@@ -4,7 +4,7 @@
  * swirl shift timer, interactive 7-day bar chart, Kanban order board, live menu editor)
  * wired directly to JAGUAR SPK's real Postgres database & server functions.
  */
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
   ArrowUpRight,
@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
+  Download,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -31,6 +32,8 @@ import {
   UserRound,
   Users,
   UtensilsCrossed,
+  Volume2,
+  VolumeX,
   XCircle,
   type LucideIcon,
 } from "lucide-react";
@@ -157,6 +160,32 @@ const FERNLY_STYLE = `
 .fy-nav-btn[aria-selected="true"]{color:#fff;background:linear-gradient(135deg,var(--fy-700),var(--fy-950))}
 `;
 
+function playOrderChime() {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = [880, 1174.66]; // A5 -> D6 crisp shop bell
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      const t0 = ctx.currentTime + idx * 0.14;
+      gain.gain.setValueAtTime(0.001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.18, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.32);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.34);
+    });
+    window.setTimeout(() => void ctx.close(), 900);
+  } catch {
+    // Ignore autoplay blocks
+  }
+}
+
 export function JaguarOwnerDashboard({
   token,
   staffName,
@@ -171,6 +200,7 @@ export function JaguarOwnerDashboard({
 }: JaguarOwnerDashboardProps) {
   const [theme, setTheme] = useState<Theme>("dark");
   const [accent, setAccent] = useState("#00a651");
+  const [soundOn, setSoundOn] = useState(true);
   const [search, setSearch] = useState("");
   const [notifOpen, setNotifOpen] = useState(false);
   const [dash, setDash] = useState<StaffDashboardData | null>(null);
@@ -180,26 +210,66 @@ export function JaguarOwnerDashboard({
   const [hoverBar, setHoverBar] = useState<number | null>(null);
   const [shiftRunning, setShiftRunning] = useState(true);
   const [shiftSec, setShiftSec] = useState(0);
+  const seenOrderIds = useRef<Set<string> | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [d, o] = await Promise.all([
-        staffDashboard({ data: { token } }),
-        staffListOrders({ data: { token } }),
-      ]);
-      setDash(d);
-      setOrders(o);
-    } catch (e) {
-      onError(e);
-    } finally {
-      setLoading(false);
-    }
-  }, [token, onError]);
+  const loadData = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true);
+      try {
+        const [d, o] = await Promise.all([
+          staffDashboard({ data: { token } }),
+          staffListOrders({ data: { token } }),
+        ]);
+        const incoming = o.filter((x) => x.status === "received");
+        if (seenOrderIds.current) {
+          const fresh = incoming.filter((x) => !seenOrderIds.current!.has(x.orderCode));
+          if (fresh.length > 0) {
+            if (soundOn) playOrderChime();
+            setToast({ msg: `ออเดอร์ใหม่เข้า! ${fresh[0].orderCode} (฿${fresh[0].total})` });
+          }
+        }
+        seenOrderIds.current = new Set(incoming.map((x) => x.orderCode));
+        setDash(d);
+        setOrders(o);
+      } catch (e) {
+        if (!silent) onError(e);
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [token, onError, soundOn, setToast],
+  );
 
   useEffect(() => {
-    void loadData();
+    void loadData(false);
+    const id = window.setInterval(() => void loadData(true), 15_000);
+    return () => window.clearInterval(id);
   }, [loadData]);
+
+  const exportSalesCsv = () => {
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const header = ["รหัสออเดอร์", "เวลา", "สถานะ", "ช่องทาง/ชำระเงิน", "รายการสินค้า", "ยอดรวม (บาท)", "พนักงาน"];
+    const rows = orders.map((o) => [
+      o.orderCode,
+      o.createdAt,
+      STATUS_LABEL[o.status],
+      o.area ?? "เดลิเวอรี่",
+      o.items.map((i) => `${i.name} x${i.qty}`).join(" | "),
+      o.total,
+      o.staffLabel ?? "",
+    ]);
+    const csv = "\uFEFF" + [header, ...rows].map((r) => r.map(esc).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `jaguar-spk-sales-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setToast({ msg: `ส่งออกไฟล์ CSV (${orders.length} รายการ) แล้ว` });
+  };
 
   useEffect(() => {
     if (!shiftRunning) return;
@@ -340,6 +410,21 @@ export function JaguarOwnerDashboard({
                   id="owner-refresh"
                 >
                   <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+                </button>
+
+                <button
+                  type="button"
+                  className="fy-ghost-btn !px-3"
+                  onClick={() => {
+                    const next = !soundOn;
+                    setSoundOn(next);
+                    if (next) playOrderChime();
+                    setToast({ msg: next ? "เปิดเสียงแจ้งเตือนออเดอร์ใหม่" : "ปิดเสียงแจ้งเตือน" });
+                  }}
+                  aria-label={soundOn ? "ปิดเสียงแจ้งเตือน" : "เปิดเสียงแจ้งเตือน"}
+                  id="owner-sound-toggle"
+                >
+                  {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
                 </button>
 
                 <button
@@ -516,6 +601,14 @@ export function JaguarOwnerDashboard({
                                 : "แตะหรือชี้ที่แท่งเพื่อดูรายละเอียดแต่ละวัน"}
                             </p>
                           </div>
+                          <button
+                            type="button"
+                            onClick={exportSalesCsv}
+                            className="fy-ghost-btn shrink-0 !min-h-9 !px-3 !text-xs"
+                            id="dash-export-csv"
+                          >
+                            <Download size={13} /> Export CSV
+                          </button>
                         </div>
 
                         <div className="mt-4 grid h-40 grid-cols-7 items-end gap-2 pt-2">

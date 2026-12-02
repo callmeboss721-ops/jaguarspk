@@ -364,6 +364,29 @@ var Delete = createLucideIcon("delete", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Download = createLucideIcon("download", [
+	["path", {
+		d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
+		key: "ih7n3h"
+	}],
+	["polyline", {
+		points: "7 10 12 15 17 10",
+		key: "2ggqvy"
+	}],
+	["line", {
+		x1: "12",
+		x2: "12",
+		y1: "15",
+		y2: "3",
+		key: "1vk2je"
+	}]
+]);
+/**
+* @license lucide-react v0.510.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Gift = createLucideIcon("gift", [
 	["rect", {
 		x: "3",
@@ -734,6 +757,30 @@ var Plus = createLucideIcon("plus", [["path", {
 	d: "M12 5v14",
 	key: "s699le"
 }]]);
+/**
+* @license lucide-react v0.510.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Printer = createLucideIcon("printer", [
+	["path", {
+		d: "M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2",
+		key: "143wyd"
+	}],
+	["path", {
+		d: "M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6",
+		key: "1itne7"
+	}],
+	["rect", {
+		x: "6",
+		y: "14",
+		width: "12",
+		height: "8",
+		rx: "1",
+		key: "1ue0tg"
+	}]
+]);
 /**
 * @license lucide-react v0.510.0 - ISC
 *
@@ -1216,6 +1263,52 @@ var UtensilsCrossed = createLucideIcon("utensils-crossed", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Volume2 = createLucideIcon("volume-2", [
+	["path", {
+		d: "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z",
+		key: "uqj9uw"
+	}],
+	["path", {
+		d: "M16 9a5 5 0 0 1 0 6",
+		key: "1q6k2b"
+	}],
+	["path", {
+		d: "M19.364 18.364a9 9 0 0 0 0-12.728",
+		key: "ijwkga"
+	}]
+]);
+/**
+* @license lucide-react v0.510.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var VolumeX = createLucideIcon("volume-x", [
+	["path", {
+		d: "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z",
+		key: "uqj9uw"
+	}],
+	["line", {
+		x1: "22",
+		x2: "16",
+		y1: "9",
+		y2: "15",
+		key: "1ewh16"
+	}],
+	["line", {
+		x1: "16",
+		x2: "22",
+		y1: "9",
+		y2: "15",
+		key: "5ykzw1"
+	}]
+]);
+/**
+* @license lucide-react v0.510.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var X = createLucideIcon("x", [["path", {
 	d: "M18 6 6 18",
 	key: "1bl5f8"
@@ -1224,4 +1317,4 @@ var X = createLucideIcon("x", [["path", {
 	key: "d8bk6v"
 }]]);
 //#endregion
-export { ArrowRight as $, MessageCircle as A, Delete as B, Pencil as C, PackageCheck as D, Package as E, Lock as F, CircleCheck as G, Clock3 as H, LoaderCircle as I, Camera as J, Check as K, LayoutDashboard as L, Mail as M, LogOut as N, Moon as O, LogIn as P, ArrowUpRight as Q, History as R, Play as S, Palette as T, ClipboardList as U, Clock as V, CircleX as W, Bike as X, CameraOff as Y, Bell as Z, RotateCcw as _, UserRound as a, QrCode as b, Trash2 as c, Store as d, ArrowLeft as et, Stamp as f, Save as g, Search as h, User as i, MapPin as j, Minus as k, Ticket as l, Settings as m, UtensilsCrossed as n, Truck as o, ShieldCheck as p, ChartColumn as q, Users as r, TriangleAlert as s, X as t, Sun as u, RefreshCw as v, Pause as w, Plus as x, ReceiptText as y, Gift as z };
+export { CameraOff as $, PackageCheck as A, LayoutDashboard as B, Printer as C, Pause as D, Pencil as E, Mail as F, Clock as G, Gift as H, LogOut as I, CircleX as J, Clock3 as K, LogIn as L, Minus as M, MessageCircle as N, Palette as O, MapPin as P, Camera as Q, Lock as R, QrCode as S, Play as T, Download as U, History as V, Delete as W, Check as X, CircleCheck as Y, ChartColumn as Z, Search as _, Users as a, RefreshCw as b, Truck as c, Ticket as d, Bike as et, Sun as f, Settings as g, ShieldCheck as h, UtensilsCrossed as i, ArrowLeft as it, Moon as j, Package as k, TriangleAlert as l, Stamp as m, VolumeX as n, ArrowUpRight as nt, User as o, Store as p, ClipboardList as q, Volume2 as r, ArrowRight as rt, UserRound as s, X as t, Bell as tt, Trash2 as u, Save as v, Plus as w, ReceiptText as x, RotateCcw as y, LoaderCircle as z };

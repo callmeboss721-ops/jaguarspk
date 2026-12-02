@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { CheckCircle2, Loader2, Minus, Plus, ReceiptText, Stamp, Trash2 } from "lucide-react";
-import { COMBO } from "@/lib/catalog";
+import { CheckCircle2, Loader2, Minus, Plus, Printer, ReceiptText, Stamp, Trash2 } from "lucide-react";
+import { COMBO, LINE_ID } from "@/lib/catalog";
 import { useShop } from "@/lib/loyalty";
 import { staffCreatePosSale, type OrderLine, type OrderView, type PosPaymentMethod } from "@/lib/ops-api";
 
@@ -228,6 +228,51 @@ export function JaguarPosCounter({
     }
   };
 
+  const printThermalReceipt = (r: NonNullable<ReceiptState>) => {
+    const win = window.open("", "_blank", "width=340,height=600");
+    if (!win) {
+      setToast({ msg: "เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาตป๊อปอัป", error: true });
+      return;
+    }
+    const when = new Intl.DateTimeFormat("th-TH", {
+      dateStyle: "short",
+      timeStyle: "short",
+      timeZone: "Asia/Bangkok",
+    }).format(new Date(r.createdAt));
+    const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const rows = r.items
+      .map(
+        (i) =>
+          `<tr><td>${esc(i.name)} ×${i.qty}</td><td style="text-align:right">฿${i.price * i.qty}</td></tr>`,
+      )
+      .join("");
+    win.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>ใบเสร็จ ${esc(r.orderCode)}</title>
+      <style>
+        @page { size: 80mm auto; margin: 4mm; }
+        body { font-family: ui-monospace, Menlo, monospace; width: 72mm; margin: 0 auto; color: #000; font-size: 12px; line-height: 1.45; }
+        h1 { text-align: center; font-size: 18px; margin: 0; letter-spacing: 1px; }
+        .sub { text-align: center; font-size: 11px; margin: 2px 0 8px; }
+        hr { border: 0; border-top: 1px dashed #000; margin: 8px 0; }
+        table { width: 100%; border-collapse: collapse; }
+        td { padding: 2px 0; vertical-align: top; }
+        .tot { font-size: 16px; font-weight: 800; }
+        .foot { text-align: center; font-size: 10px; margin-top: 10px; }
+      </style></head><body>
+      <h1>JAGUAR SPK</h1>
+      <p class="sub">Midnight Delivery · บุญศิริ ซอย 6<br>ใบเสร็จเคาน์เตอร์ #${esc(r.orderCode)}<br>${esc(when)}</p>
+      <hr><table>${rows}</table><hr>
+      <table>
+        <tr class="tot"><td>รวมสุทธิ</td><td style="text-align:right">฿${r.total}</td></tr>
+        <tr><td>ชำระโดย</td><td style="text-align:right">${r.paymentMethod === "cash" ? "เงินสด" : "โอน / QR"}</td></tr>
+        ${r.paymentMethod === "cash" ? `<tr><td>รับเงิน</td><td style="text-align:right">฿${r.cashReceived}</td></tr><tr><td>เงินทอน</td><td style="text-align:right">฿${r.changeDue}</td></tr>` : ""}
+        ${r.staffLabel ? `<tr><td>พนักงาน</td><td style="text-align:right">${esc(r.staffLabel)}</td></tr>` : ""}
+        ${r.memberCode ? `<tr><td>สมาชิก</td><td style="text-align:right">${esc(r.memberCode)}</td></tr>` : ""}
+      </table>
+      <hr><p class="foot">สะสมครบ 10 แต้ม แถมฟรี 1 ชิ้น<br>LINE ${esc(LINE_ID)} · ขอบคุณครับ</p>
+      <script>window.onload=()=>{window.print();}</script></body></html>`);
+    win.document.close();
+  };
+
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]" id="staff-pos-panel">
       {/* ── Left: Categorized Counter Menu ── */}
@@ -363,15 +408,25 @@ export function JaguarPosCounter({
             <p className="mt-1 text-[var(--fy-fg-m)]">
               ยอด <b>฿{receipt.total}</b> · {receipt.paymentMethod === "cash" ? `เงินสด (ทอน ฿${receipt.changeDue})` : "โอน/QR"}
             </p>
-            {receipt.memberCode && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
               <button
                 type="button"
-                onClick={() => onGoStamp(receipt.memberCode!)}
-                className="fy-pill-btn mt-2 w-full !min-h-9 !text-xs"
+                onClick={() => printThermalReceipt(receipt)}
+                className="fy-ghost-btn flex-1 !min-h-9 !px-2.5 !text-xs"
+                id="pos-print-receipt"
               >
-                <Stamp size={13} /> ไปปั๊มแต้มให้ {receipt.memberCode}
+                <Printer size={13} /> พิมพ์ใบเสร็จ
               </button>
-            )}
+              {receipt.memberCode && (
+                <button
+                  type="button"
+                  onClick={() => onGoStamp(receipt.memberCode!)}
+                  className="fy-pill-btn flex-1 !min-h-9 !px-2.5 !text-xs"
+                >
+                  <Stamp size={13} /> ปั๊มแต้ม
+                </button>
+              )}
+            </div>
           </div>
         )}
 

@@ -3,11 +3,11 @@ import { n as require_react } from "../_libs/@radix-ui/react-compose-refs+[...].
 import { b as Link } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react.mjs";
 import { c as staffLookup, i as parseMemberCode, o as staffApply, r as getStaffMode, s as staffLogin, t as KINDS } from "./loyalty-api-D_vMeLR7.mjs";
-import { B as Delete, C as Pencil, E as Package, G as CircleCheck, I as LoaderCircle, J as Camera, L as LayoutDashboard, N as LogOut, O as Moon, Q as ArrowUpRight, S as Play, T as Palette, U as ClipboardList, V as Clock, W as CircleX, X as Bike, Y as CameraOff, Z as Bell, _ as RotateCcw, a as UserRound, c as Trash2, d as Store, et as ArrowLeft, f as Stamp, g as Save, h as Search, k as Minus, m as Settings, n as UtensilsCrossed, p as ShieldCheck, q as ChartColumn, r as Users, u as Sun, v as RefreshCw, w as Pause, x as Plus, y as ReceiptText, z as Gift } from "../_libs/lucide-react.mjs";
-import { _ as staffResetMenuItem, d as MENU, g as staffListOrders, h as staffDashboard, m as staffCreatePosSale, o as useShop, s as COMBO, v as staffSaveMenuItem, y as staffUpdateOrderStatus } from "./router-Dqw0xUpA.mjs";
+import { $ as CameraOff, B as LayoutDashboard, C as Printer, D as Pause, E as Pencil, G as Clock, H as Gift, I as LogOut, J as CircleX, M as Minus, O as Palette, Q as Camera, T as Play, U as Download, W as Delete, Y as CircleCheck, Z as ChartColumn, _ as Search, a as Users, b as RefreshCw, et as Bike, f as Sun, g as Settings, h as ShieldCheck, i as UtensilsCrossed, it as ArrowLeft, j as Moon, k as Package, m as Stamp, n as VolumeX, nt as ArrowUpRight, p as Store, q as ClipboardList, r as Volume2, s as UserRound, tt as Bell, u as Trash2, v as Save, w as Plus, x as ReceiptText, y as RotateCcw, z as LoaderCircle } from "../_libs/lucide-react.mjs";
+import { _ as staffResetMenuItem, c as LINE_ID, d as MENU, g as staffListOrders, h as staffDashboard, m as staffCreatePosSale, o as useShop, s as COMBO, v as staffSaveMenuItem, y as staffUpdateOrderStatus } from "./router-BFm_Eimk.mjs";
 import { n as MotionConfig, r as AnimatePresence } from "../_libs/framer-motion+[...].mjs";
 import { t as motion } from "../_libs/motion.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/staff-C-gEagpl.js
+//#region node_modules/.nitro/vite/services/ssr/assets/staff-CJKbze3r.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var MENU_IMAGE_OPTIONS = MENU.map((m) => ({
@@ -521,6 +521,48 @@ function JaguarPosCounter({ token, staffName, search, onSaleRecorded, onError, s
 			setBusy(false);
 		}
 	};
+	const printThermalReceipt = (r) => {
+		const win = window.open("", "_blank", "width=340,height=600");
+		if (!win) {
+			setToast({
+				msg: "เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาตป๊อปอัป",
+				error: true
+			});
+			return;
+		}
+		const when = new Intl.DateTimeFormat("th-TH", {
+			dateStyle: "short",
+			timeStyle: "short",
+			timeZone: "Asia/Bangkok"
+		}).format(new Date(r.createdAt));
+		const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+		const rows = r.items.map((i) => `<tr><td>${esc(i.name)} ×${i.qty}</td><td style="text-align:right">฿${i.price * i.qty}</td></tr>`).join("");
+		win.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>ใบเสร็จ ${esc(r.orderCode)}</title>
+      <style>
+        @page { size: 80mm auto; margin: 4mm; }
+        body { font-family: ui-monospace, Menlo, monospace; width: 72mm; margin: 0 auto; color: #000; font-size: 12px; line-height: 1.45; }
+        h1 { text-align: center; font-size: 18px; margin: 0; letter-spacing: 1px; }
+        .sub { text-align: center; font-size: 11px; margin: 2px 0 8px; }
+        hr { border: 0; border-top: 1px dashed #000; margin: 8px 0; }
+        table { width: 100%; border-collapse: collapse; }
+        td { padding: 2px 0; vertical-align: top; }
+        .tot { font-size: 16px; font-weight: 800; }
+        .foot { text-align: center; font-size: 10px; margin-top: 10px; }
+      </style></head><body>
+      <h1>JAGUAR SPK</h1>
+      <p class="sub">Midnight Delivery · บุญศิริ ซอย 6<br>ใบเสร็จเคาน์เตอร์ #${esc(r.orderCode)}<br>${esc(when)}</p>
+      <hr><table>${rows}</table><hr>
+      <table>
+        <tr class="tot"><td>รวมสุทธิ</td><td style="text-align:right">฿${r.total}</td></tr>
+        <tr><td>ชำระโดย</td><td style="text-align:right">${r.paymentMethod === "cash" ? "เงินสด" : "โอน / QR"}</td></tr>
+        ${r.paymentMethod === "cash" ? `<tr><td>รับเงิน</td><td style="text-align:right">฿${r.cashReceived}</td></tr><tr><td>เงินทอน</td><td style="text-align:right">฿${r.changeDue}</td></tr>` : ""}
+        ${r.staffLabel ? `<tr><td>พนักงาน</td><td style="text-align:right">${esc(r.staffLabel)}</td></tr>` : ""}
+        ${r.memberCode ? `<tr><td>สมาชิก</td><td style="text-align:right">${esc(r.memberCode)}</td></tr>` : ""}
+      </table>
+      <hr><p class="foot">สะสมครบ 10 แต้ม แถมฟรี 1 ชิ้น<br>LINE ${esc(LINE_ID)} · ขอบคุณครับ</p>
+      <script>window.onload=()=>{window.print();}<\/script></body></html>`);
+		win.document.close();
+	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]",
 		id: "staff-pos-panel",
@@ -681,15 +723,20 @@ function JaguarPosCounter({ token, staffName, search, onSaleRecorded, onError, s
 								receipt.paymentMethod === "cash" ? `เงินสด (ทอน ฿${receipt.changeDue})` : "โอน/QR"
 							]
 						}),
-						receipt.memberCode && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							onClick: () => onGoStamp(receipt.memberCode),
-							className: "fy-pill-btn mt-2 w-full !min-h-9 !text-xs",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Stamp, { size: 13 }),
-								" ไปปั๊มแต้มให้ ",
-								receipt.memberCode
-							]
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "mt-2 flex flex-wrap gap-1.5",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: () => printThermalReceipt(receipt),
+								className: "fy-ghost-btn flex-1 !min-h-9 !px-2.5 !text-xs",
+								id: "pos-print-receipt",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Printer, { size: 13 }), " พิมพ์ใบเสร็จ"]
+							}), receipt.memberCode && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: () => onGoStamp(receipt.memberCode),
+								className: "fy-pill-btn flex-1 !min-h-9 !px-2.5 !text-xs",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Stamp, { size: 13 }), " ปั๊มแต้ม"]
+							})]
 						})
 					]
 				}),
@@ -1028,9 +1075,32 @@ var FERNLY_STYLE = `
 .fy-nav-btn:hover{color:var(--fy-fg);background:var(--fy-soft)}
 .fy-nav-btn[aria-selected="true"]{color:#fff;background:linear-gradient(135deg,var(--fy-700),var(--fy-950))}
 `;
+function playOrderChime() {
+	try {
+		const AudioCtx = window.AudioContext || window.webkitAudioContext;
+		if (!AudioCtx) return;
+		const ctx = new AudioCtx();
+		[880, 1174.66].forEach((freq, idx) => {
+			const osc = ctx.createOscillator();
+			const gain = ctx.createGain();
+			osc.type = "sine";
+			osc.frequency.value = freq;
+			const t0 = ctx.currentTime + idx * .14;
+			gain.gain.setValueAtTime(.001, t0);
+			gain.gain.exponentialRampToValueAtTime(.18, t0 + .02);
+			gain.gain.exponentialRampToValueAtTime(1e-4, t0 + .32);
+			osc.connect(gain);
+			gain.connect(ctx.destination);
+			osc.start(t0);
+			osc.stop(t0 + .34);
+		});
+		window.setTimeout(() => void ctx.close(), 900);
+	} catch {}
+}
 function JaguarOwnerDashboard({ token, staffName, onStaffNameChange, onLogout, onError, setToast, onPickMember, stampConsole, activeView, onViewChange }) {
 	const [theme, setTheme] = (0, import_react.useState)("dark");
 	const [accent, setAccent] = (0, import_react.useState)("#00a651");
+	const [soundOn, setSoundOn] = (0, import_react.useState)(true);
 	const [search, setSearch] = (0, import_react.useState)("");
 	const [notifOpen, setNotifOpen] = (0, import_react.useState)(false);
 	const [dash, setDash] = (0, import_react.useState)(null);
@@ -1040,21 +1110,68 @@ function JaguarOwnerDashboard({ token, staffName, onStaffNameChange, onLogout, o
 	const [hoverBar, setHoverBar] = (0, import_react.useState)(null);
 	const [shiftRunning, setShiftRunning] = (0, import_react.useState)(true);
 	const [shiftSec, setShiftSec] = (0, import_react.useState)(0);
-	const loadData = (0, import_react.useCallback)(async () => {
-		setLoading(true);
+	const seenOrderIds = (0, import_react.useRef)(null);
+	const loadData = (0, import_react.useCallback)(async (silent = false) => {
+		if (!silent) setLoading(true);
 		try {
 			const [d, o] = await Promise.all([staffDashboard({ data: { token } }), staffListOrders({ data: { token } })]);
+			const incoming = o.filter((x) => x.status === "received");
+			if (seenOrderIds.current) {
+				const fresh = incoming.filter((x) => !seenOrderIds.current.has(x.orderCode));
+				if (fresh.length > 0) {
+					if (soundOn) playOrderChime();
+					setToast({ msg: `ออเดอร์ใหม่เข้า! ${fresh[0].orderCode} (฿${fresh[0].total})` });
+				}
+			}
+			seenOrderIds.current = new Set(incoming.map((x) => x.orderCode));
 			setDash(d);
 			setOrders(o);
 		} catch (e) {
-			onError(e);
+			if (!silent) onError(e);
 		} finally {
-			setLoading(false);
+			if (!silent) setLoading(false);
 		}
-	}, [token, onError]);
+	}, [
+		token,
+		onError,
+		soundOn,
+		setToast
+	]);
 	(0, import_react.useEffect)(() => {
-		loadData();
+		loadData(false);
+		const id = window.setInterval(() => void loadData(true), 15e3);
+		return () => window.clearInterval(id);
 	}, [loadData]);
+	const exportSalesCsv = () => {
+		const esc = (v) => `"${String(v ?? "").replace(/"/g, "\"\"")}"`;
+		const csv = "﻿" + [[
+			"รหัสออเดอร์",
+			"เวลา",
+			"สถานะ",
+			"ช่องทาง/ชำระเงิน",
+			"รายการสินค้า",
+			"ยอดรวม (บาท)",
+			"พนักงาน"
+		], ...orders.map((o) => [
+			o.orderCode,
+			o.createdAt,
+			STATUS_LABEL[o.status],
+			o.area ?? "เดลิเวอรี่",
+			o.items.map((i) => `${i.name} x${i.qty}`).join(" | "),
+			o.total,
+			o.staffLabel ?? ""
+		])].map((r) => r.map(esc).join(",")).join("\n");
+		const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement("a");
+		a.href = url;
+		a.download = `jaguar-spk-sales-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}.csv`;
+		document.body.appendChild(a);
+		a.click();
+		a.remove();
+		URL.revokeObjectURL(url);
+		setToast({ msg: `ส่งออกไฟล์ CSV (${orders.length} รายการ) แล้ว` });
+	};
 	(0, import_react.useEffect)(() => {
 		if (!shiftRunning) return;
 		const id = window.setInterval(() => setShiftSec((s) => s + 1), 1e3);
@@ -1205,6 +1322,19 @@ function JaguarOwnerDashboard({ token, staffName, onStaffNameChange, onLogout, o
 											size: 15,
 											className: loading ? "animate-spin" : ""
 										})
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										className: "fy-ghost-btn !px-3",
+										onClick: () => {
+											const next = !soundOn;
+											setSoundOn(next);
+											if (next) playOrderChime();
+											setToast({ msg: next ? "เปิดเสียงแจ้งเตือนออเดอร์ใหม่" : "ปิดเสียงแจ้งเตือน" });
+										},
+										"aria-label": soundOn ? "ปิดเสียงแจ้งเตือน" : "เปิดเสียงแจ้งเตือน",
+										id: "owner-sound-toggle",
+										children: soundOn ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Volume2, { size: 15 }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VolumeX, { size: 15 })
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 										type: "button",
@@ -1436,15 +1566,21 @@ function JaguarOwnerDashboard({ token, staffName, onStaffNameChange, onLogout, o
 												className: "grid gap-3 xl:grid-cols-12",
 												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
 													className: "fy-card p-4 xl:col-span-7",
-													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 														className: "flex items-center justify-between",
-														children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 															className: "flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--fy-fg-m)]",
 															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChartColumn, { size: 14 }), " สรุป 7 วันล่าสุด (เวลาไทย)"]
 														}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 															className: "mt-0.5 text-xs text-[var(--fy-fg-m)]",
 															children: hoverBar !== null && dash?.weeklyBars[hoverBar] ? `${dash.weeklyBars[hoverBar].full}: ยอด ฿${dash.weeklyBars[hoverBar].revenue} · ${dash.weeklyBars[hoverBar].orders} ออเดอร์ · +${dash.weeklyBars[hoverBar].stamps} แต้ม` : "แตะหรือชี้ที่แท่งเพื่อดูรายละเอียดแต่ละวัน"
-														})] })
+														})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+															type: "button",
+															onClick: exportSalesCsv,
+															className: "fy-ghost-btn shrink-0 !min-h-9 !px-3 !text-xs",
+															id: "dash-export-csv",
+															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, { size: 13 }), " Export CSV"]
+														})]
 													}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 														className: "mt-4 grid h-40 grid-cols-7 items-end gap-2 pt-2",
 														children: (dash?.weeklyBars ?? []).map((bar, idx) => {
