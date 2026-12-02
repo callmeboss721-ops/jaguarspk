@@ -1,0 +1,450 @@
+import { createServerFn } from "@tanstack/react-start";
+import { authMiddleware } from "@/lib/auth/middleware";
+import { getSql, type Sql } from "@/lib/db";
+import type { MenuCat, MenuItem } from "@/lib/catalog";
+
+export type OrderStatus = "received" | "delivering" | "delivered" | "cancelled";
+
+export type OrderLine = {
+  id: string;
+  name: string;
+  qty: number;
+  price: number;
+};
+
+export type OrderView = {
+  id: number;
+  orderCode: string;
+  items: OrderLine[];
+  total: number;
+  status: OrderStatus;
+  area: string | null;
+  note: string | null;
+  staffLabel: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type MenuOverride = MenuItem & {
+  inStock: boolean;
+  updatedAt?: string;
+};
+
+export type StaffDashboardData = {
+  todayStamps: number;
+  todayRedeems: number;
+  totalMembers: number;
+  activeOrders: number;
+  todayDelivered: number;
+  todayRevenue: number;
+  topMembers: {
+    memberCode: string;
+    totalStamps: number;
+    kratomPoints: number;
+    cannabisPoints: number;
+    lastAt: string | null;
+  }[];
+  recentEvents: {
+    id: number;
+    memberCode: string;
+    kind: string;
+    action: string;
+    delta: number;
+    pointsAfter: number;
+    staffLabel: string | null;
+    createdAt: string;
+  }[];
+};
+
+const ORDER_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function newOrderCode() {
+  let code = "SPK-";
+  const bytes = crypto.getRandomValues(new Uint8Array(4));
+  for (const b of bytes) code += ORDER_ALPHA[b % ORDER_ALPHA.length];
+  return code;
+}
+
+export function parseOrderCode(input: string): string | null {
+  const raw = input.trim().toUpperCase();
+  const m = raw.match(/SPK-?([A-Z0-9]{4})/);
+  if (m) return `SPK-${m[1]}`;
+  const bare = raw.replace(/[^A-Z0-9]/g, "");
+  if (/^[A-Z0-9]{4}$/.test(bare)) return `SPK-${bare}`;
+  return null;
+}
+
+type OrderRow = {
+  id: number;
+  order_code: string;
+  items_json: string;
+  total: number;
+  status: OrderStatus;
+  area: string | null;
+  note: string | null;
+  staff_label: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+function toOrderView(r: OrderRow): OrderView {
+  let items: OrderLine[] = [];
+  try {
+    const parsed = JSON.parse(r.items_json);
+    if (Array.isArray(parsed)) items = parsed;
+  } catch {
+    items = [];
+  }
+  return {
+    id: r.id,
+    orderCode: r.order_code,
+    items,
+    total: r.total,
+    status: r.status,
+    area: r.area,
+    note: r.note,
+    staffLabel: r.staff_label,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+function validateOrderInput(input: { items: OrderLine[]; area?: string; note?: string }) {
+  const raw = Array.isArray(input?.items) ? input.items : [];
+  if (raw.length === 0 || raw.length > 30) throw new Error("ไม่มีสินค้าในออเดอร์");
+  const items: OrderLine[] = raw.map((l) => {
+    const qty = Math.floor(Number(l?.qty ?? 0));
+    const price = Math.floor(Number(l?.price ?? 0));
+    const name = String(l?.name ?? "").trim().slice(0, 80);
+    const id = String(l?.id ?? "").trim().slice(0, 40);
+    if (!id || !name || qty < 1 || qty > 50 || price < 0 || price > 10000) {
+      throw new Error("รายการสินค้าไม่ถูกต้อง");
+    }
+    return { id, name, qty, price };
+  });
+  const total = items.reduce((s, l) => s + l.price * l.qty, 0);
+  const area = String(input?.area ?? "").trim().slice(0, 60) || null;
+  const note = String(input?.note ?? "").trim().slice(0, 140) || null;
+  return { items, total, area, note };
+}
+
+async function insertOrder(
+  sql: Sql,
+  userId: string | null,
+  data: { items: OrderLine[]; total: number; area: string | null; note: string | null },
+): Promise<OrderView> {
+  const itemsJson = JSON.stringify(data.items);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = newOrderCode();
+    const rows = await sql<OrderRow>`
+      insert into orders (order_code, user_id, items_json, total, status, area, note)
+      values (${code}, ${userId}, ${itemsJson}, ${data.total}, 'received', ${data.area}, ${data.note})
+      on conflict (order_code) do nothing
+      returning id, order_code, items_json, total, status, area, note, staff_label,
+                created_at::text as created_at, updated_at::text as updated_at`;
+    if (rows[0]) return toOrderView(rows[0]);
+  }
+  throw new Error("สร้างรหัสออเดอร์ไม่สำเร็จ ลองใหม่อีกครั้ง");
+}
+
+// ── Customer / Public Order Tracking ─────────────────────────────────────
+
+export const createGuestOrder = createServerFn({ method: "POST" })
+  .validator(validateOrderInput)
+  .handler(async ({ data }): Promise<OrderView> => {
+    const sql = await getSql();
+    return insertOrder(sql, null, data);
+  });
+
+export const createMemberOrder = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(validateOrderInput)
+  .handler(async ({ context, data }): Promise<OrderView> => {
+    const sql = await getSql();
+    return insertOrder(sql, context.userId, data);
+  });
+
+export const trackOrder = createServerFn({ method: "POST" })
+  .validator((input: { code: string }) => ({ code: parseOrderCode(String(input?.code ?? "")) }))
+  .handler(async ({ data }): Promise<OrderView> => {
+    if (!data.code) throw new Error("รหัสออเดอร์ไม่ถูกต้อง (รูปแบบ SPK-XXXX)");
+    const sql = await getSql();
+    const rows = await sql<OrderRow>`
+      select id, order_code, items_json, total, status, area, note, staff_label,
+             created_at::text as created_at, updated_at::text as updated_at
+      from orders where order_code = ${data.code}`;
+    if (!rows[0]) throw new Error(`ไม่พบออเดอร์ ${data.code}`);
+    return toOrderView(rows[0]);
+  });
+
+export const getMyOrders = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }): Promise<OrderView[]> => {
+    const sql = await getSql();
+    const rows = await sql<OrderRow>`
+      select id, order_code, items_json, total, status, area, note, staff_label,
+             created_at::text as created_at, updated_at::text as updated_at
+      from orders where user_id = ${context.userId}
+      order by created_at desc, id desc limit 10`;
+    return rows.map(toOrderView);
+  });
+
+// ── Staff Orders ─────────────────────────────────────────────────────────
+
+export const staffListOrders = createServerFn({ method: "POST" })
+  .validator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
+  .handler(async ({ data }): Promise<OrderView[]> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const rows = await sql<OrderRow>`
+      select id, order_code, items_json, total, status, area, note, staff_label,
+             created_at::text as created_at, updated_at::text as updated_at
+      from orders
+      order by
+        case status when 'received' then 0 when 'delivering' then 1 when 'delivered' then 2 else 3 end,
+        created_at desc, id desc
+      limit 40`;
+    return rows.map(toOrderView);
+  });
+
+export const staffUpdateOrderStatus = createServerFn({ method: "POST" })
+  .validator((input: { token: string; orderCode: string; status: OrderStatus; staffLabel?: string }) => {
+    const status = input?.status;
+    if (status !== "received" && status !== "delivering" && status !== "delivered" && status !== "cancelled") {
+      throw new Error("สถานะไม่ถูกต้อง");
+    }
+    return {
+      token: String(input?.token ?? ""),
+      orderCode: parseOrderCode(String(input?.orderCode ?? "")),
+      status,
+      staffLabel: String(input?.staffLabel ?? "").trim().slice(0, 40) || null,
+    };
+  })
+  .handler(async ({ data }): Promise<OrderView> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    if (!data.orderCode) throw new Error("รหัสออเดอร์ไม่ถูกต้อง");
+    const sql = await getSql();
+    const rows = await sql<OrderRow>`
+      update orders
+      set status = ${data.status},
+          staff_label = coalesce(${data.staffLabel}, staff_label),
+          updated_at = now()
+      where order_code = ${data.orderCode}
+      returning id, order_code, items_json, total, status, area, note, staff_label,
+                created_at::text as created_at, updated_at::text as updated_at`;
+    if (!rows[0]) throw new Error(`ไม่พบออเดอร์ ${data.orderCode}`);
+    return toOrderView(rows[0]);
+  });
+
+// ── Staff Dashboard ──────────────────────────────────────────────────────
+
+export const staffDashboard = createServerFn({ method: "POST" })
+  .validator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
+  .handler(async ({ data }): Promise<StaffDashboardData> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+
+    // "Today" = last 24h in Asia/Bangkok midnight boundary
+    const [stampSummary] = await sql<{ stamps: string; redeems: string }>`
+      select
+        coalesce(sum(case when action = 'stamp' then delta else 0 end), 0)::text as stamps,
+        coalesce(sum(case when action = 'redeem' then 1 else 0 end), 0)::text as redeems
+      from stamp_events
+      where created_at >= date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok'`;
+
+    const [memberCount] = await sql<{ cnt: string }>`select count(*)::text as cnt from members`;
+
+    const [orderSummary] = await sql<{ active: string; delivered: string; revenue: string }>`
+      select
+        coalesce(sum(case when status in ('received', 'delivering') then 1 else 0 end), 0)::text as active,
+        coalesce(sum(case when status = 'delivered' and created_at >= date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok' then 1 else 0 end), 0)::text as delivered,
+        coalesce(sum(case when status != 'cancelled' and created_at >= date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok' then total else 0 end), 0)::text as revenue
+      from orders`;
+
+    const topRows = await sql<{
+      member_code: string;
+      total_stamps: string;
+      kratom_pts: string;
+      cannabis_pts: string;
+      last_at: string | null;
+    }>`
+      select
+        m.member_code,
+        coalesce((select sum(e.delta) from stamp_events e where e.user_id = m.user_id and e.action = 'stamp'), 0)::text as total_stamps,
+        coalesce((select b.points from stamp_balances b where b.user_id = m.user_id and b.kind = 'kratom'), 0)::text as kratom_pts,
+        coalesce((select b.points from stamp_balances b where b.user_id = m.user_id and b.kind = 'cannabis'), 0)::text as cannabis_pts,
+        (select max(e.created_at)::text from stamp_events e where e.user_id = m.user_id) as last_at
+      from members m
+      order by coalesce((select sum(e.delta) from stamp_events e where e.user_id = m.user_id and e.action = 'stamp'), 0) desc, m.created_at desc
+      limit 10`;
+
+    const recentRows = await sql<{
+      id: number;
+      member_code: string;
+      kind: string;
+      action: string;
+      delta: number;
+      points_after: number;
+      staff_label: string | null;
+      created_at: string;
+    }>`
+      select e.id, m.member_code, e.kind, e.action, e.delta, e.points_after, e.staff_label, e.created_at::text as created_at
+      from stamp_events e
+      join members m on m.user_id = e.user_id
+      order by e.created_at desc, e.id desc
+      limit 12`;
+
+    return {
+      todayStamps: Number(stampSummary?.stamps ?? 0),
+      todayRedeems: Number(stampSummary?.redeems ?? 0),
+      totalMembers: Number(memberCount?.cnt ?? 0),
+      activeOrders: Number(orderSummary?.active ?? 0),
+      todayDelivered: Number(orderSummary?.delivered ?? 0),
+      todayRevenue: Number(orderSummary?.revenue ?? 0),
+      topMembers: topRows.map((r) => ({
+        memberCode: r.member_code,
+        totalStamps: Number(r.total_stamps),
+        kratomPoints: Number(r.kratom_pts),
+        cannabisPoints: Number(r.cannabis_pts),
+        lastAt: r.last_at,
+      })),
+      recentEvents: recentRows.map((r) => ({
+        id: r.id,
+        memberCode: r.member_code,
+        kind: r.kind,
+        action: r.action,
+        delta: r.delta,
+        pointsAfter: r.points_after,
+        staffLabel: r.staff_label,
+        createdAt: r.created_at,
+      })),
+    };
+  });
+
+// ── Live Menu / Price Overrides ──────────────────────────────────────────
+
+export const getMenuOverrides = createServerFn({ method: "GET" }).handler(async (): Promise<MenuOverride[]> => {
+  const sql = await getSql();
+  const rows = await sql<{
+    id: string;
+    name: string;
+    tag: string;
+    price: number;
+    cat: MenuCat;
+    image: string;
+    note: string;
+    in_stock: boolean;
+    updated_at: string;
+  }>`
+    select id, name, tag, price, cat, image, note, in_stock, updated_at::text as updated_at
+    from menu_items_custom
+    order by updated_at asc`;
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    tag: r.tag,
+    price: r.price,
+    cat: r.cat,
+    image: r.image,
+    note: r.note,
+    inStock: r.in_stock,
+    updatedAt: r.updated_at,
+  }));
+});
+
+export const staffSaveMenuItem = createServerFn({ method: "POST" })
+  .validator(
+    (input: {
+      token: string;
+      id: string;
+      name: string;
+      tag: string;
+      price: number;
+      cat: MenuCat;
+      image: string;
+      note: string;
+      inStock: boolean;
+    }) => {
+      const id = String(input?.id ?? "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9-]/g, "")
+        .slice(0, 32);
+      const name = String(input?.name ?? "").trim().slice(0, 60);
+      const tag = String(input?.tag ?? "").trim().slice(0, 30) || "เมนูใหม่";
+      const price = Math.floor(Number(input?.price ?? 0));
+      const cat = input?.cat;
+      const image = String(input?.image ?? "").trim().slice(0, 140);
+      const note = String(input?.note ?? "").trim().slice(0, 120);
+      if (!id || !name) throw new Error("กรุณากรอกรหัสและชื่อสินค้า");
+      if (cat !== "bottle" && cat !== "flower") throw new Error("หมวดหมู่ไม่ถูกต้อง");
+      if (!(price >= 1 && price <= 9999)) throw new Error("ราคาต้องอยู่ระหว่าง 1–9,999 บาท");
+      if (!image.startsWith("/brand/")) throw new Error("รูปสินค้าไม่ถูกต้อง");
+      return {
+        token: String(input?.token ?? ""),
+        id,
+        name,
+        tag,
+        price,
+        cat,
+        image,
+        note,
+        inStock: Boolean(input?.inStock ?? true),
+      };
+    },
+  )
+  .handler(async ({ data }): Promise<MenuOverride> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const rows = await sql<{
+      id: string;
+      name: string;
+      tag: string;
+      price: number;
+      cat: MenuCat;
+      image: string;
+      note: string;
+      in_stock: boolean;
+      updated_at: string;
+    }>`
+      insert into menu_items_custom (id, name, tag, price, cat, image, note, in_stock, updated_at)
+      values (${data.id}, ${data.name}, ${data.tag}, ${data.price}, ${data.cat}, ${data.image}, ${data.note}, ${data.inStock}, now())
+      on conflict (id) do update set
+        name = excluded.name,
+        tag = excluded.tag,
+        price = excluded.price,
+        cat = excluded.cat,
+        image = excluded.image,
+        note = excluded.note,
+        in_stock = excluded.in_stock,
+        updated_at = now()
+      returning id, name, tag, price, cat, image, note, in_stock, updated_at::text as updated_at`;
+    const r = rows[0];
+    return {
+      id: r.id,
+      name: r.name,
+      tag: r.tag,
+      price: r.price,
+      cat: r.cat,
+      image: r.image,
+      note: r.note,
+      inStock: r.in_stock,
+      updatedAt: r.updated_at,
+    };
+  });
+
+export const staffResetMenuItem = createServerFn({ method: "POST" })
+  .validator((input: { token: string; id: string }) => ({
+    token: String(input?.token ?? ""),
+    id: String(input?.id ?? "").trim().slice(0, 32),
+  }))
+  .handler(async ({ data }) => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    await sql`delete from menu_items_custom where id = ${data.id}`;
+    return { ok: true };
+  });

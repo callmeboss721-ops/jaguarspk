@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Clock3, LogIn, MapPin, MessageCircle, Minus, Plus, ShieldCheck } from "lucide-react";
-import { COMBO, FREE_SHIP, LINE_ID, LINE_URL, MAPS_URL, MENU, STAMP_GOAL, type MenuCat, type MenuItem } from "@/lib/catalog";
-import { useShop } from "@/lib/loyalty";
+import { ArrowRight, Clock3, LogIn, MapPin, MessageCircle, Minus, Package, Plus, ShieldCheck } from "lucide-react";
+import { COMBO, FREE_SHIP, LINE_ID, LINE_URL, MAPS_URL, STAMP_GOAL, type MenuCat } from "@/lib/catalog";
+import { useShop, type LiveMenuItem } from "@/lib/loyalty";
 import { useMyCard } from "@/lib/use-my-card";
 
 export const Route = createFileRoute("/")({
@@ -50,11 +50,11 @@ function Home() {
   const shop = useShop();
   const clock = useBangkokClock();
   const [filter, setFilter] = useState<Filter>("all");
-  const visible = MENU.filter((item) => filter === "all" || item.cat === filter);
+  const visible = shop.menu.filter((item) => filter === "all" || item.cat === filter);
   const counts = {
-    all: MENU.length,
-    bottle: MENU.filter((m) => m.cat === "bottle").length,
-    flower: MENU.filter((m) => m.cat === "flower").length,
+    all: shop.menu.length,
+    bottle: shop.menu.filter((m) => m.cat === "bottle").length,
+    flower: shop.menu.filter((m) => m.cat === "flower").length,
   };
   const comboQty = shop.qty(COMBO.id);
 
@@ -124,6 +124,13 @@ function Home() {
                 <p className="mt-0.5 text-xs text-muted">ไรเดอร์ถึงหน้าบ้านประมาณ 30 นาที</p>
               </div>
             </div>
+            <Link
+              to="/track"
+              className="rise rise-3 mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-gold hover:underline"
+              id="hero-track-link"
+            >
+              <Package size={15} /> สั่งแล้ว? ติดตามสถานะออเดอร์ <ArrowRight size={14} />
+            </Link>
           </div>
         </div>
       </section>
@@ -373,16 +380,24 @@ function QtyStepper({ id, qty, label }: { id: string; qty: number; label: string
   );
 }
 
-function ProductCard({ item, index }: { item: MenuItem; index: number }) {
+function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
   const shop = useShop();
+  const [burstKey, setBurstKey] = useState(0);
   const qty = shop.qty(item.id);
   const hot = item.id === "red" || item.id === "superboof";
   const patch = item.id === "red" ? "best-seller" : item.id === "superboof" ? "drop-2026" : null;
+
+  const handleAdd = () => {
+    if (!item.inStock) return;
+    setBurstKey((k) => k + 1);
+    shop.add(item.id);
+  };
+
   return (
-    <article className="p-card" style={{ animationDelay: `${index * 60}ms` }}>
+    <article className={`p-card ${!item.inStock ? "opacity-65" : ""}`} style={{ animationDelay: `${index * 60}ms` }}>
       <div className="p-media">
-        <span className={`p-tag ${hot ? "is-hot" : ""}`}>{item.tag}</span>
-        {patch && (
+        <span className={`p-tag ${hot ? "is-hot" : ""}`}>{item.inStock ? item.tag : "หมดชั่วคราว"}</span>
+        {patch && item.inStock && (
           <img
             src={`/brand/ui/tag-${patch}.webp`}
             alt={patch === "best-seller" ? "Best Seller" : "Drop 2026"}
@@ -397,21 +412,38 @@ function ProductCard({ item, index }: { item: MenuItem; index: number }) {
         <p className="p-kind">{item.cat === "bottle" ? "Herbal · 1L" : "Flower"}</p>
         <h3 className="p-name">{item.name}</h3>
         <p className="p-note">{item.note}</p>
-        <div className="p-foot">
+        <div className="p-foot relative">
           <p className="price text-xl text-gold">฿{item.price}</p>
-          {qty > 0 ? (
-            <QtyStepper id={item.id} qty={qty} label={item.name} />
-          ) : (
-            <button
-              type="button"
-              className="add-btn"
-              aria-label={`เพิ่ม ${item.name} ลงตะกร้า`}
-              onClick={() => shop.add(item.id)}
-              id={`add-${item.id}`}
-            >
-              <span className="sr-only">เพิ่ม</span>
-            </button>
-          )}
+          <div className="relative">
+            {burstKey > 0 && (
+              <span key={burstKey} className="spray-burst" aria-hidden>
+                <i className="sp sp-1" />
+                <i className="sp sp-2" />
+                <i className="sp sp-3" />
+                <i className="sp sp-4" />
+                <i className="sp sp-5" />
+                <i className="sp sp-6" />
+                <span className="sp-plus">+1</span>
+              </span>
+            )}
+            {!item.inStock ? (
+              <span className="inline-flex min-h-11 items-center rounded-full bg-bg/70 px-3 text-xs font-semibold text-muted ring-1 ring-line">
+                หมด
+              </span>
+            ) : qty > 0 ? (
+              <QtyStepper id={item.id} qty={qty} label={item.name} />
+            ) : (
+              <button
+                type="button"
+                className="add-btn"
+                aria-label={`เพิ่ม ${item.name} ลงตะกร้า`}
+                onClick={handleAdd}
+                id={`add-${item.id}`}
+              >
+                <span className="sr-only">เพิ่ม</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </article>

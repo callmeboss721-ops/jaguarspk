@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Camera, CameraOff, Delete, Gift, Loader2, LogOut, Minus, Search, ShieldCheck, Stamp, UserRound } from "lucide-react";
+import { ArrowLeft, BarChart3, Camera, CameraOff, Delete, Gift, Loader2, LogOut, Minus, Package, Search, ShieldCheck, Stamp, UserRound, UtensilsCrossed } from "lucide-react";
 import {
   KINDS,
   STAMP_GOAL,
@@ -13,6 +13,7 @@ import {
   type StampAction,
   type StampKind,
 } from "@/lib/loyalty-api";
+import { StaffDashboardPanel, StaffMenuPanel, StaffOrdersPanel } from "@/components/staff-panels";
 
 export const Route = createFileRoute("/staff")({
   head: () => ({ meta: [{ title: "พนักงาน · ปั๊มแต้ม · JAGUAR SPK" }, { name: "robots", content: "noindex" }] }),
@@ -83,7 +84,7 @@ function StaffPage() {
       <p className="kicker mt-4 flex items-center gap-1.5">
         <ShieldCheck size={14} /> Staff only
       </p>
-      <h1 className="mt-1 font-display text-3xl font-extrabold italic">ปั๊มแต้มให้ลูกค้า</h1>
+      <h1 className="mt-1 font-display text-3xl font-extrabold italic">ระบบจัดการร้าน</h1>
 
       {!ready || !mode ? (
         <div className="mt-10 flex justify-center text-muted">
@@ -197,7 +198,10 @@ function PinScreen({ previewPin, onUnlock }: { previewPin: string | null; onUnlo
   );
 }
 
+type StaffTab = "stamp" | "orders" | "dash" | "menu";
+
 function Console({ session, onExpired, setToast }: { session: Session; onExpired: () => void; setToast: (t: Toast) => void }) {
+  const [tab, setTab] = useState<StaffTab>("stamp");
   const [staffName, setStaffName] = useState("");
   const [code, setCode] = useState("");
   const [member, setMember] = useState<StaffMemberView | null>(null);
@@ -208,11 +212,14 @@ function Console({ session, onExpired, setToast }: { session: Session; onExpired
     setStaffName(sessionStorage.getItem(NAME_KEY) ?? "");
   }, []);
 
-  const fail = (e: unknown) => {
-    const m = msgOf(e);
-    if (isExpired(m)) onExpired();
-    else setToast({ msg: m, error: true });
-  };
+  const fail = useCallback(
+    (e: unknown) => {
+      const m = msgOf(e);
+      if (isExpired(m)) onExpired();
+      else setToast({ msg: m, error: true });
+    },
+    [onExpired, setToast],
+  );
 
   const lookup = async (raw: string) => {
     const parsed = parseMemberCode(raw);
@@ -260,9 +267,50 @@ function Console({ session, onExpired, setToast }: { session: Session; onExpired
     void lookup(code);
   };
 
+  const tabs: { id: StaffTab; label: string; icon: typeof Stamp }[] = [
+    { id: "stamp", label: "ปั๊มแต้ม", icon: Stamp },
+    { id: "orders", label: "ออเดอร์", icon: Package },
+    { id: "dash", label: "แดชบอร์ด", icon: BarChart3 },
+    { id: "menu", label: "เมนู/ราคา", icon: UtensilsCrossed },
+  ];
+
   return (
-    <div className="mt-6 grid gap-4">
-      <label className="field">
+    <div className="mt-5">
+      <div className="staff-tabs" role="tablist" aria-label="เมนูพนักงาน">
+        {tabs.map((t) => {
+          const Icon = t.icon;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              className="staff-tab"
+              onClick={() => setTab(t.id)}
+              id={`staff-tab-${t.id}`}
+            >
+              <Icon size={15} /> {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {tab === "orders" ? (
+        <StaffOrdersPanel token={session.token} staffName={staffName} onError={fail} setToast={setToast} />
+      ) : tab === "dash" ? (
+        <StaffDashboardPanel
+          token={session.token}
+          onError={fail}
+          onPickMember={(memberCode) => {
+            setTab("stamp");
+            void lookup(memberCode);
+          }}
+        />
+      ) : tab === "menu" ? (
+        <StaffMenuPanel token={session.token} onError={fail} setToast={setToast} />
+      ) : (
+        <div className="mt-5 grid gap-4">
+          <label className="field">
         <span className="sr-only">ชื่อพนักงาน</span>
         <UserRound size={16} className="text-muted" />
         <input
@@ -337,6 +385,8 @@ function Console({ session, onExpired, setToast }: { session: Session; onExpired
               </ul>
             </div>
           )}
+        </div>
+      )}
         </div>
       )}
     </div>

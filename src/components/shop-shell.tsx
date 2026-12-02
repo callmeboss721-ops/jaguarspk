@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Ticket, ArrowRight, LogOut } from "lucide-react";
+import { Ticket, ArrowRight, LogOut, Package } from "lucide-react";
 import { LINE_URL } from "@/lib/catalog";
 import { useShop } from "@/lib/loyalty";
 import { CartSheet } from "@/components/cart-sheet";
@@ -59,6 +59,9 @@ function AccountButton() {
           <Link to="/card" className="btn btn-ghost mt-3 w-full" onClick={() => setOpen(false)} id="account-card">
             <Ticket size={16} /> บัตรสะสมแต้มของฉัน
           </Link>
+          <Link to="/track" className="btn btn-ghost mt-2 w-full" onClick={() => setOpen(false)} id="account-track">
+            <Package size={16} /> ติดตามออเดอร์
+          </Link>
           {canSignOut && (
             <button
               type="button"
@@ -102,14 +105,14 @@ export function ShopShell({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (shop.count > prevCount.current) {
+    if ((shop.count > prevCount.current || shop.pulseTick > 0) && shop.count > 0) {
       setBump(true);
-      const t = window.setTimeout(() => setBump(false), 400);
+      const t = window.setTimeout(() => setBump(false), 480);
       prevCount.current = shop.count;
       return () => window.clearTimeout(t);
     }
     prevCount.current = shop.count;
-  }, [shop.count]);
+  }, [shop.count, shop.pulseTick]);
 
   const onHome = path === "/";
   const menuOn = onHome && hash === "menu";
@@ -141,7 +144,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
             <AccountButton />
             <button
               type="button"
-              className="icon-btn"
+              className={`icon-btn ${bump ? "bag-bounce" : ""}`}
               aria-label={`ตะกร้า ${shop.count} ชิ้น`}
               onClick={() => shop.setCartOpen(true)}
               id="header-cart"
@@ -159,7 +162,12 @@ export function ShopShell({ children }: { children: ReactNode }) {
 
       <div className="dock">
         {shop.count > 0 && !shop.cartOpen && (
-          <button type="button" className="cartbar" onClick={() => shop.setCartOpen(true)} id="dock-cartbar">
+          <button
+            type="button"
+            className={`cartbar ${bump ? "cartbar-pop" : ""}`}
+            onClick={() => shop.setCartOpen(true)}
+            id="dock-cartbar"
+          >
             <img src="/brand/ui/ic-bag.webp" alt="" className="size-10 shrink-0 object-contain drop-shadow-[0_3px_0_rgb(0_0_0/0.5)]" />
             <span className="leading-tight">
               <span className="block text-xs opacity-60">{shop.count} ชิ้นในตะกร้า</span>

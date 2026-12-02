@@ -2356,6 +2356,184 @@
   transform: translateY(3px);
 }
 
+/* ── STAFF TABS ───────────────────────────────────────────── */
+.staff-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+  border-radius: 1rem;
+  padding: 0.3rem;
+  background: rgb(13 18 16 / 0.9);
+  box-shadow:
+    inset 0 0 0 1px var(--color-line),
+    0 4px 0 #000;
+}
+.staff-tab {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 3.1rem;
+  border-radius: 0.75rem;
+  padding: 0.35rem 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-muted);
+  transition: color 160ms ease, background 160ms ease;
+}
+.staff-tab[aria-selected="true"] {
+  color: #fff;
+  background: linear-gradient(180deg, #00b85a, #007d3d);
+  box-shadow: 0 2px 0 #000;
+}
+
+/* ── ORDER TRACKER ────────────────────────────────────────── */
+.track-steps {
+  display: grid;
+  gap: 1.1rem;
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+}
+.track-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  opacity: 0.45;
+  transition: opacity 220ms ease;
+}
+.track-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 1.35rem;
+  top: 2.75rem;
+  width: 2px;
+  height: calc(100% - 1.5rem);
+  background: var(--color-line);
+}
+.track-step.is-done,
+.track-step.is-current {
+  opacity: 1;
+}
+.track-step.is-done::after {
+  background: var(--color-em);
+}
+.track-dot {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--color-raise);
+  color: var(--color-muted);
+  box-shadow: inset 0 0 0 1.5px var(--color-line);
+}
+.track-step.is-done .track-dot {
+  background: var(--color-em);
+  color: #fff;
+  box-shadow: 0 3px 0 #000;
+}
+.track-step.is-current .track-dot {
+  background: linear-gradient(180deg, #f3d57a, #c79528);
+  color: #1a1204;
+  box-shadow:
+    0 3px 0 #000,
+    0 0 18px rgb(216 183 94 / 0.5);
+  animation: pulse-ring 1.6s ease-in-out infinite;
+}
+@keyframes pulse-ring {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+/* ── SPRAY BURST & CART BOUNCE ────────────────────────────── */
+.spray-burst {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+.spray-burst .sp {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-em-hi);
+  box-shadow: 0 0 8px var(--color-em-hi);
+  animation: spray-pop 520ms var(--ease-out-quint) forwards;
+}
+.spray-burst .sp-1 { --dx: -26px; --dy: -28px; background: #f0cf6d; }
+.spray-burst .sp-2 { --dx: 24px; --dy: -30px; }
+.spray-burst .sp-3 { --dx: -32px; --dy: 4px; width: 6px; height: 6px; }
+.spray-burst .sp-4 { --dx: 30px; --dy: 6px; background: #f0cf6d; width: 6px; height: 6px; }
+.spray-burst .sp-5 { --dx: -14px; --dy: -38px; width: 5px; height: 5px; }
+.spray-burst .sp-6 { --dx: 12px; --dy: 22px; width: 5px; height: 5px; background: #f0cf6d; }
+.spray-burst .sp-plus {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 800;
+  font-style: italic;
+  color: #f0cf6d;
+  text-shadow: 0 2px 0 #000;
+  animation: float-plus 580ms var(--ease-out-quint) forwards;
+}
+@keyframes spray-pop {
+  0% {
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, -20px))) scale(0);
+    opacity: 0;
+  }
+}
+@keyframes float-plus {
+  0% {
+    transform: translate(-50%, 6px) scale(0.7);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -32px) scale(1.15);
+    opacity: 0;
+  }
+}
+.bag-bounce {
+  animation: bag-hop 460ms var(--ease-out-quint);
+}
+@keyframes bag-hop {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.22) rotate(-8deg); }
+  60% { transform: scale(0.94) rotate(5deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+.cartbar-pop {
+  animation: cartbar-hop 420ms var(--ease-out-quint);
+}
+@keyframes cartbar-hop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.035); }
+  100% { transform: scale(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

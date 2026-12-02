@@ -1,25 +1,58 @@
+import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Drawer } from "vaul";
-import { Minus, Plus, Trash2, Truck, X } from "lucide-react";
-import { COMBO, FREE_SHIP, LINE_ID, MENU, findProduct, lineMessage, lineOrderUrl } from "@/lib/catalog";
+import { ArrowRight, Loader2, Minus, PackageCheck, Plus, Trash2, Truck, X } from "lucide-react";
+import { COMBO, FREE_SHIP, LINE_ID, lineMessage, lineOrderUrl } from "@/lib/catalog";
+import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { shipCopy, useShop } from "@/lib/loyalty";
-
-function imageFor(id: string) {
-  if (id === COMBO.id) return "/brand/menu-v2/kratom-red.webp";
-  return MENU.find((m) => m.id === id)?.image ?? "/brand/menu-v2/kratom-red.webp";
-}
+import { createGuestOrder, createMemberOrder, type OrderView } from "@/lib/ops-api";
+import { LAST_ORDER_KEY } from "@/routes/track";
 
 export function CartSheet() {
   const shop = useShop();
+  const { user } = useCurrentUserState();
+  const [creating, setCreating] = useState(false);
+  const [created, setCreated] = useState<OrderView | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
   const lines = shop.cart.flatMap((line) => {
-    const product = findProduct(line.id);
+    const product = shop.findLiveProduct(line.id);
     return product ? [{ ...product, qty: line.qty }] : [];
   });
   const fill = Math.min(100, Math.round((shop.total / FREE_SHIP) * 100));
-  const orderUrl = lineOrderUrl(lineMessage(lines, shop.total));
+  const baseMsg = lineMessage(lines, shop.total);
+  const orderUrl = lineOrderUrl(created ? `${baseMsg}\nรหัสติดตาม: ${created.orderCode}` : baseMsg);
   const freeShip = shop.total >= FREE_SHIP;
 
+  const createTrackedOrder = async () => {
+    if (lines.length === 0 || creating) return;
+    setCreating(true);
+    setErr(null);
+    try {
+      const payload = {
+        items: lines.map((l) => ({ id: l.id, name: l.name, qty: l.qty, price: l.price })),
+        area: freeShip ? "บางเมือง–ปากน้ำ (ส่งฟรี)" : undefined,
+      };
+      const o = user
+        ? await createMemberOrder({ data: payload })
+        : await createGuestOrder({ data: payload });
+      setCreated(o);
+      localStorage.setItem(LAST_ORDER_KEY, o.orderCode);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "สร้างรหัสออเดอร์ไม่สำเร็จ");
+    } finally {
+      setCreating(false);
+    }
+  };
+
   return (
-    <Drawer.Root open={shop.cartOpen} onOpenChange={shop.setCartOpen}>
+    <Drawer.Root
+      open={shop.cartOpen}
+      onOpenChange={(open) => {
+        shop.setCartOpen(open);
+        if (!open) setErr(null);
+      }}
+    >
       <Drawer.Portal>
         <Drawer.Overlay className="sheet-overlay" />
         <Drawer.Content className="sheet" aria-describedby={undefined}>
@@ -73,7 +106,7 @@ export function CartSheet() {
               <ul>
                 {lines.map((line) => (
                   <li key={line.id} className="line-row">
-                    <img src={imageFor(line.id)} alt="" />
+                    <img src={line.image ?? "/brand/menu-v2/kratom-red.webp"} alt="" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-display font-medium">{line.name}</p>
                       <p className="price text-sm text-gold">฿{line.price * line.qty}</p>
@@ -103,24 +136,61 @@ export function CartSheet() {
                 <span className="font-display text-lg">รวมทั้งหมด</span>
                 <span className="price text-3xl text-ink">฿{shop.total}</span>
               </div>
+
+              {created && (
+                <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-em/15 px-3.5 py-2.5 text-sm ring-1 ring-em/40" id="cart-order-created">
+                  <div className="min-w-0">
+                    <p className="text-xs text-em-hi">สร้างออเดอร์แล้ว</p>
+                    <p className="font-mono text-base font-extrabold text-gold">{created.orderCode}</p>
+                  </div>
+                  <Link
+                    to="/track"
+                    search={{}}
+                    onClick={() => shop.setCartOpen(false)}
+                    className="btn btn-primary min-h-10 px-3.5 text-xs"
+                    id="cart-goto-track"
+                  >
+                    ติดตาม <ArrowRight size={14} />
+                  </Link>
+                </div>
+              )}
+
+              {err && <p className="mt-2 text-xs text-gold">{err}</p>}
+
               <a
                 href={orderUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-gold btn-checkout mt-4 w-full text-base"
+                className="btn btn-gold btn-checkout mt-3.5 w-full text-base"
                 id="cart-checkout-line"
               >
                 <img src="/brand/ui/ic-line-3d.webp" alt="" className="size-8 object-contain" />
                 ยืนยันสั่งผ่าน LINE {LINE_ID}
               </a>
-              <button
-                type="button"
-                className="mt-2 w-full py-2 text-xs text-muted hover:text-ink"
-                onClick={shop.clear}
-                id="cart-clear"
-              >
-                ล้างตะกร้า
-              </button>
+
+              <div className="mt-2.5 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  className="btn btn-ghost min-h-11 flex-1 px-3 text-xs"
+                  onClick={() => void createTrackedOrder()}
+                  disabled={creating}
+                  id="cart-create-order"
+                >
+                  {creating ? <Loader2 size={14} className="animate-spin" /> : <PackageCheck size={15} />}
+                  {created ? "สร้างรหัสใหม่" : "บันทึก & ติดตามสถานะ"}
+                </button>
+                <button
+                  type="button"
+                  className="min-h-11 px-3 text-xs text-muted hover:text-ink"
+                  onClick={() => {
+                    shop.clear();
+                    setCreated(null);
+                  }}
+                  id="cart-clear"
+                >
+                  ล้างตะกร้า
+                </button>
+              </div>
             </div>
           )}
         </Drawer.Content>

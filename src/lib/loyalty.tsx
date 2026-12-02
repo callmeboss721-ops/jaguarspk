@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { findProduct, FREE_SHIP } from "@/lib/catalog";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { COMBO, FREE_SHIP, MENU, type MenuItem, type Priced } from "@/lib/catalog";
+import { getMenuOverrides, type MenuOverride } from "@/lib/ops-api";
 
 /**
  * Cart state (device-local). Stamp cards live on the server — see
@@ -8,19 +9,34 @@ import { findProduct, FREE_SHIP } from "@/lib/catalog";
 const KEY = "jaguar-spk-shop-v1";
 
 export type CartLine = { id: string; qty: number };
+export type LiveMenuItem = MenuItem & { inStock: boolean; isCustom?: boolean };
 
 type ShopState = { cart: CartLine[] };
 
 const EMPTY: ShopState = { cart: [] };
+
+function mergeMenu(overrides: MenuOverride[]): LiveMenuItem[] {
+  const byId = new Map(overrides.map((o) => [o.id, o]));
+  const base: LiveMenuItem[] = MENU.map((item) => {
+    const ov = byId.get(item.id);
+    if (!ov) return { ...item, inStock: true };
+    byId.delete(item.id);
+    return { ...ov, isCustom: false };
+  });
+  for (const extra of byId.values()) {
+    base.push({ ...extra, isCustom: true });
+  }
+  return base;
+}
 
 function sanitize(raw: unknown): ShopState {
   const data = raw && typeof raw === "object" ? (raw as Partial<ShopState>) : {};
   const cart = Array.isArray(data.cart)
     ? data.cart.flatMap((line) => {
         if (!line || typeof line !== "object") return [];
-        const id = "id" in line && typeof line.id === "string" ? line.id : "";
+        const id = "id" in line && typeof line.id === "string" ? line.id.trim() : "";
         const qty = "qty" in line && typeof line.qty === "number" ? Math.floor(line.qty) : 0;
-        if (!findProduct(id) || qty < 1) return [];
+        if (!id || qty < 1) return [];
         return [{ id, qty: Math.min(99, qty) }];
       })
     : [];
@@ -29,12 +45,16 @@ function sanitize(raw: unknown): ShopState {
 
 type ShopApi = {
   ready: boolean;
+  menu: LiveMenuItem[];
+  findLiveProduct: (id: string) => (Priced & { image?: string }) | undefined;
+  refreshMenu: () => void;
   cart: CartLine[];
   total: number;
   count: number;
   qty: (id: string) => number;
   cartOpen: boolean;
   setCartOpen: (open: boolean) => void;
+  pulseTick: number;
   add: (id: string) => void;
   remove: (id: string) => void;
   clear: () => void;
@@ -46,6 +66,14 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ShopState>(EMPTY);
   const [ready, setReady] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
+  const [pulseTick, setPulseTick] = useState(0);
+  const [overrides, setOverrides] = useState<MenuOverride[]>([]);
+
+  const refreshMenu = useCallback(() => {
+    getMenuOverrides()
+      .then(setOverrides)
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     try {
@@ -55,29 +83,45 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       setState(EMPTY);
     }
     setReady(true);
-  }, []);
+    refreshMenu();
+  }, [refreshMenu]);
 
   useEffect(() => {
     if (!ready) return;
     localStorage.setItem(KEY, JSON.stringify(state));
   }, [ready, state]);
 
+  const menu = useMemo(() => mergeMenu(overrides), [overrides]);
+
+  const findLiveProduct = useCallback(
+    (id: string): (Priced & { image?: string }) | undefined => {
+      if (id === COMBO.id) return { ...COMBO, image: "/brand/menu-v2/kratom-red.webp" };
+      return menu.find((item) => item.id === id);
+    },
+    [menu],
+  );
+
   const api = useMemo<ShopApi>(() => {
     const total = state.cart.reduce((sum, line) => {
-      const product = findProduct(line.id);
+      const product = findLiveProduct(line.id);
       return sum + (product ? product.price * line.qty : 0);
     }, 0);
     const count = state.cart.reduce((sum, line) => sum + line.qty, 0);
     return {
       ready,
+      menu,
+      findLiveProduct,
+      refreshMenu,
       cart: state.cart,
       total,
       count,
       qty: (id: string) => state.cart.find((line) => line.id === id)?.qty ?? 0,
       cartOpen,
       setCartOpen,
+      pulseTick,
       add: (id: string) => {
-        if (!findProduct(id)) return;
+        if (!findLiveProduct(id)) return;
+        setPulseTick((t) => t + 1);
         setState((prev) => {
           const hit = prev.cart.find((line) => line.id === id);
           const cart = hit
@@ -97,7 +141,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       },
       clear: () => setState((prev) => ({ ...prev, cart: [] })),
     };
-  }, [ready, state, cartOpen]);
+  }, [ready, menu, findLiveProduct, refreshMenu, state, cartOpen, pulseTick]);
 
   return <ShopContext.Provider value={api}>{children}</ShopContext.Provider>;
 }
