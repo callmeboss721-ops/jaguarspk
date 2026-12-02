@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "JAGUAR SPK",
+      "hasCanvas": false,
+      "bodyTextLen": 1089,
+      "bodyTextHash": "92145cfdb0cbf47a047880359af8bb581e646f8a9a778e373dd7f8c273cbabe9",
+      "bodyTextPrefix": "JAGUAR SPK เปิด 24 ชม. · ซอยบุญศิริ 6 ตะกร้า 0 JAGUAR ATELIER · ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "JAGUAR SPK",
+      "hasCanvas": false,
+      "bodyTextLen": 1062,
+      "bodyTextHash": "d04b0bb44f962e36623620d0fdcd1e7ac7f62f688d5dd82ece32ce4e5fe22e66",
+      "bodyTextPrefix": "JAGUAR SPK ตะกร้า 0 JAGUAR ATELIER · ซอยบุญศิริ 6 สตรีทพรีเมียม ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-preview.json"
+}

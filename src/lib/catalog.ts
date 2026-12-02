@@ -1,0 +1,115 @@
+export const LINE_ID = "@880beqva";
+export const LINE_URL = "https://line.me/R/ti/p/@880beqva";
+export const MAPS_URL =
+  "https://www.google.com/maps/search/?api=1&query=13.6078933,100.6027725&query_place_id=ChIJDxvJJHuh4jARidTbyNYu1S0";
+export const FREE_SHIP = 150;
+export const STAMP_GOAL = 10;
+
+export type MenuCat = "bottle" | "flower";
+
+export type MenuItem = {
+  id: string;
+  name: string;
+  tag: string;
+  price: number;
+  cat: MenuCat;
+  image: string;
+};
+
+export const MENU: MenuItem[] = [
+  {
+    id: "red",
+    name: "สูตรแดง 1L",
+    tag: "ขายดีอันดับ 1",
+    price: 50,
+    cat: "bottle",
+    image: "/brand/menu/kratom-red.webp",
+  },
+  {
+    id: "silver",
+    name: "สูตรเงิน 1L",
+    tag: "นุ่มละมุน",
+    price: 50,
+    cat: "bottle",
+    image: "/brand/menu/kratom-silver.webp",
+  },
+  {
+    id: "kai",
+    name: "สูตรไก่ 1L",
+    tag: "เข้มข้นจัดเต็ม",
+    price: 50,
+    cat: "bottle",
+    image: "/brand/menu/kratom-kai.webp",
+  },
+  {
+    id: "king",
+    name: "คิง (King) 1G",
+    tag: "ท็อปเชลฟ์",
+    price: 40,
+    cat: "flower",
+    image: "/brand/menu/cannabis-king.webp",
+  },
+  {
+    id: "superboof",
+    name: "ซุปเปอร์บูฟ 3G",
+    tag: "โปร 3G ร้อย",
+    price: 100,
+    cat: "flower",
+    image: "/brand/menu/cannabis-superboof.webp",
+  },
+  {
+    id: "mochi",
+    name: "โมชิ (Moshi) 1G",
+    tag: "แน่นหอมนุ่ม",
+    price: 25,
+    cat: "flower",
+    image: "/brand/menu/cannabis-mochi.webp",
+  },
+  {
+    id: "miami",
+    name: "ไมอามี่ 1G",
+    tag: "สดชื่นสายเขียว",
+    price: 20,
+    cat: "flower",
+    image: "/brand/menu/cannabis-miami.webp",
+  },
+  {
+    id: "trim",
+    name: "ทริม (Trim) 1G",
+    tag: "สายประหยัด",
+    price: 15,
+    cat: "flower",
+    image: "/brand/menu/cannabis-trim.webp",
+  },
+];
+
+export const COMBO = {
+  id: "combo-150",
+  name: "ชุดคอมโบ 150฿",
+  price: 150,
+} as const;
+
+export type Priced = { id: string; name: string; price: number };
+
+export function findProduct(id: string): Priced | undefined {
+  if (id === COMBO.id) return COMBO;
+  return MENU.find((item) => item.id === id);
+}
+
+export function lineMessage(lines: { name: string; qty: number; price: number }[], total: number) {
+  const body =
+    lines.length === 0
+      ? "สนใจสั่ง JAGUAR SPK"
+      : lines.map((line) => `- ${line.name} x${line.qty} = ${line.price * line.qty}฿`).join("\n");
+  const ship =
+    total >= FREE_SHIP
+      ? "ส่งฟรีบางเมือง–ปากน้ำ"
+      : total === 0
+        ? "ยังไม่เลือกสินค้า"
+        : `ขาดอีก ${FREE_SHIP - total}฿ ถึงส่งฟรี`;
+  return `สั่ง JAGUAR SPK\n${body}\nรวม ${total}฿\n${ship}\nซอยบุญศิริ 6`;
+}
+
+export function lineOrderUrl(text: string) {
+  return `https://line.me/R/oaMessage/${LINE_ID}/?${encodeURIComponent(text)}`;
+}
