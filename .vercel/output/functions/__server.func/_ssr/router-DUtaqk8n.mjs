@@ -6,9 +6,9 @@ import { c as __exportAll } from "./ssr.mjs";
 import { L as string, N as number, P as object, R as union, j as literal } from "../_libs/@better-auth/core+[...].mjs";
 import { i as signOut, t as authClient } from "./client-DWZQ9vLV.mjs";
 import { a as hasGateSessionMarker, n as auth } from "./server-BKLBk0lH.mjs";
-import { O as ArrowRight, a as TriangleAlert, i as Truck, l as ShieldCheck, m as Minus, o as Trash2, p as Plus, s as Ticket, t as X, v as LogOut } from "../_libs/lucide-react.mjs";
+import { a as TriangleAlert, i as Truck, k as ArrowRight, l as ShieldCheck, m as Minus, o as Trash2, p as Plus, s as Ticket, t as X, v as LogOut } from "../_libs/lucide-react.mjs";
 import { t as Drawer } from "../_libs/vaul.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/router-Izewx_fP.js
+//#region node_modules/.nitro/vite/services/ssr/assets/router-DUtaqk8n.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var FALLBACK_MESSAGE = "An unexpected error occurred. Try reloading the page.";
@@ -1121,9 +1121,9 @@ function ShopShell({ children }) {
 		]
 	});
 }
-var styles_default = "/assets/styles-CafpiyIn.css";
+var styles_default = "/assets/styles-MaQDawzM.css";
 var APP_NAME = "JAGUAR SPK";
-var Route$6 = createRootRoute({
+var Route$7 = createRootRoute({
 	head: () => ({
 		meta: [
 			{ charSet: "utf-8" },
@@ -1188,33 +1188,41 @@ var Route$6 = createRootRoute({
 		] })]
 	})
 });
-var $$splitComponentImporter$4 = () => import("./routes-C32UNqvo.mjs");
-var Route$5 = createFileRoute("/")({
+var $$splitComponentImporter$5 = () => import("./routes-D6QLUe9w.mjs");
+var Route$6 = createFileRoute("/")({
 	head: () => ({ meta: [{ title: "JAGUAR SPK · ส่งเครื่องดื่มสมุนไพรและกัญชาตอนเที่ยงคืน สมุทรปราการ" }, {
 		name: "description",
 		content: "JAGUAR SPK มิดไนท์เดลิเวอรี่ น้ำกระท่อม 1 ลิตรและดอกกัญชาคัดเกรด เปิด 24 ชม. ส่งฟรีบางเมือง–ปากน้ำเมื่อครบ 150฿ สำหรับผู้มีอายุ 20 ปีขึ้นไป"
 	}] }),
+	component: lazyRouteComponent($$splitComponentImporter$5, "component")
+});
+var $$splitComponentImporter$4 = () => import("./cannabis-card-B1ePWR68.mjs");
+var Route$5 = createFileRoute("/cannabis-card")({
+	head: () => ({ meta: [{ title: "บัตรกัญชา · JAGUAR SPK" }] }),
 	component: lazyRouteComponent($$splitComponentImporter$4, "component")
 });
-var $$splitComponentImporter$3 = () => import("./cannabis-card-DfLrIWXS.mjs");
-var Route$4 = createFileRoute("/cannabis-card")({
-	head: () => ({ meta: [{ title: "บัตรกัญชา · JAGUAR SPK" }] }),
+var $$splitComponentImporter$3 = () => import("./card-ZXnPLoO_.mjs");
+var Route$4 = createFileRoute("/card")({
+	head: () => ({ meta: [{ title: "บัตรกระท่อม · JAGUAR SPK" }] }),
 	component: lazyRouteComponent($$splitComponentImporter$3, "component")
 });
-var $$splitComponentImporter$2 = () => import("./card-DP4wWjJn.mjs");
-var Route$3 = createFileRoute("/card")({
-	head: () => ({ meta: [{ title: "บัตรกระท่อม · JAGUAR SPK" }] }),
-	component: lazyRouteComponent($$splitComponentImporter$2, "component")
-});
-var $$splitComponentImporter$1 = () => import("./login-DbSWPyr7.mjs");
-var Route$2 = createFileRoute("/login")({
+var $$splitComponentImporter$2 = () => import("./login-5kL8N7YW.mjs");
+var Route$3 = createFileRoute("/login")({
 	validateSearch: (s) => {
 		return { next: typeof s.next === "string" && s.next.startsWith("/") && !s.next.startsWith("//") ? s.next : void 0 };
 	},
 	head: () => ({ meta: [{ title: "เข้าสู่ระบบ · JAGUAR SPK" }] }),
-	component: lazyRouteComponent($$splitComponentImporter$1, "component")
+	component: lazyRouteComponent($$splitComponentImporter$2, "component")
 });
 /** Same key the auth client reads; the preview iframe can't keep cookies, so keep the bearer. */
+var $$splitComponentImporter$1 = () => import("./promo-Bv_e-VRO.mjs");
+var Route$2 = createFileRoute("/promo")({
+	head: () => ({ meta: [{ title: "โปรเด็ดคืนนี้ · JAGUAR SPK" }, {
+		name: "description",
+		content: "รวมโปรโมชัน JAGUAR SPK: คอมโบ 150฿ ส่งฟรี, ซุปเปอร์บูฟ 3 กรัม 100฿, 3 ขวดส่งฟรี และสะสม 10 แถม 1"
+	}] }),
+	component: lazyRouteComponent($$splitComponentImporter$1, "component")
+});
 var $$splitComponentImporter = () => import("./staff-BXs9zILb.mjs");
 var Route$1 = createFileRoute("/staff")({
 	head: () => ({ meta: [{ title: "พนักงาน · ปั๊มแต้ม · JAGUAR SPK" }, {
@@ -1228,38 +1236,43 @@ var Route = createFileRoute("/api/auth/$")({ server: { handlers: {
 	POST: ({ request }) => auth.handler(request)
 } } });
 var rootRouteChildren = {
-	IndexRoute: Route$5.update({
+	IndexRoute: Route$6.update({
 		id: "/",
 		path: "/",
-		getParentRoute: () => Route$6
+		getParentRoute: () => Route$7
 	}),
-	CannabisCardRoute: Route$4.update({
+	CannabisCardRoute: Route$5.update({
 		id: "/cannabis-card",
 		path: "/cannabis-card",
-		getParentRoute: () => Route$6
+		getParentRoute: () => Route$7
 	}),
-	CardRoute: Route$3.update({
+	CardRoute: Route$4.update({
 		id: "/card",
 		path: "/card",
-		getParentRoute: () => Route$6
+		getParentRoute: () => Route$7
 	}),
-	LoginRoute: Route$2.update({
+	LoginRoute: Route$3.update({
 		id: "/login",
 		path: "/login",
-		getParentRoute: () => Route$6
+		getParentRoute: () => Route$7
+	}),
+	PromoRoute: Route$2.update({
+		id: "/promo",
+		path: "/promo",
+		getParentRoute: () => Route$7
 	}),
 	StaffRoute: Route$1.update({
 		id: "/staff",
 		path: "/staff",
-		getParentRoute: () => Route$6
+		getParentRoute: () => Route$7
 	}),
 	ApiAuthSplatRoute: Route.update({
 		id: "/api/auth/$",
 		path: "/api/auth/$",
-		getParentRoute: () => Route$6
+		getParentRoute: () => Route$7
 	})
 };
-var routeTree = Route$6._addFileChildren(rootRouteChildren)._addFileTypes();
+var routeTree = Route$7._addFileChildren(rootRouteChildren)._addFileTypes();
 var router_exports = /* @__PURE__ */ __exportAll({ getRouter: () => getRouter });
 function getRouter() {
 	return createRouter({
@@ -1269,4 +1282,4 @@ function getRouter() {
 	});
 }
 //#endregion
-export { COMBO as a, MAPS_URL as c, useShop as i, MENU as l, Route$2 as n, LINE_ID as o, useCurrentUserState as r, LINE_URL as s, router_exports as t };
+export { useShop as a, LINE_URL as c, shipCopy as i, MAPS_URL as l, Route$3 as n, COMBO as o, useCurrentUserState as r, LINE_ID as s, router_exports as t, MENU as u };

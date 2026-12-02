@@ -150,6 +150,16 @@ var Camera = createLucideIcon("camera", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Check = createLucideIcon("check", [["path", {
+	d: "M20 6 9 17l-5-5",
+	key: "1gmf2c"
+}]]);
+/**
+* @license lucide-react v0.510.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Clock3 = createLucideIcon("clock-3", [["circle", {
 	cx: "12",
 	cy: "12",
@@ -660,4 +670,4 @@ var X = createLucideIcon("x", [["path", {
 	key: "d8bk6v"
 }]]);
 //#endregion
-export { Gift as C, CameraOff as D, Camera as E, ArrowRight as O, History as S, Clock3 as T, Mail as _, TriangleAlert as a, Lock as b, Stamp as c, RefreshCw as d, QrCode as f, MapPin as g, MessageCircle as h, Truck as i, ArrowLeft as k, ShieldCheck as l, Minus as m, User as n, Trash2 as o, Plus as p, UserRound as r, Ticket as s, X as t, Search as u, LogOut as v, Delete as w, LoaderCircle as x, LogIn as y };
+export { ArrowLeft as A, Gift as C, Camera as D, Check as E, CameraOff as O, History as S, Clock3 as T, Mail as _, TriangleAlert as a, Lock as b, Stamp as c, RefreshCw as d, QrCode as f, MapPin as g, MessageCircle as h, Truck as i, ArrowRight as k, ShieldCheck as l, Minus as m, User as n, Trash2 as o, Plus as p, UserRound as r, Ticket as s, X as t, Search as u, LogOut as v, Delete as w, LoaderCircle as x, LogIn as y };

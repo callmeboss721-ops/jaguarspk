@@ -157,6 +157,18 @@ function Home() {
           </div>
         </div>
 
+        {/* ── Promo strip ── */}
+        <Link to="/promo" className="promo-strip mt-6" id="home-promo">
+          <div className="min-w-0">
+            <img src="/brand/ui/tag-combo-150.webp" alt="" className="h-5 w-auto" width={280} height={60} />
+            <p className="mt-2 font-display text-xl font-extrabold italic leading-tight">
+              <span className="text-em-hi">โปรเด็ด</span> <span className="text-[#f0cf6d]">คืนนี้</span>
+            </p>
+            <p className="mt-0.5 text-xs text-ink/80">คอมโบ ฿{COMBO.price} · 3 ขวดส่งฟรี · ซุปเปอร์บูฟ ฿100</p>
+          </div>
+          <ArrowRight size={22} className="ml-auto shrink-0 text-gold" />
+        </Link>
+
         {/* ── Menu ── */}
         <section id="menu" className="section wall wall-menu" aria-labelledby="menu-title">
           <p className="eyebrow">Tonight&apos;s menu</p>

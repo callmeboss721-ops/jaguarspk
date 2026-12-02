@@ -1,0 +1,1 @@
+import{c as e}from"./createLucideIcon-DRw096lB.js";import{t}from"./stamp-card-CXfwd0qO.js";var n=e();function r(){return(0,n.jsx)(`div`,{className:`py-6`,children:(0,n.jsx)(t,{kind:`kratom`})})}export{r as component};

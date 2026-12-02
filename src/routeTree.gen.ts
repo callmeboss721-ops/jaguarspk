@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as CannabisCardRouteImport } from './routes/cannabis-card'
 import { Route as CardRouteImport } from './routes/card'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PromoRouteImport } from './routes/promo'
 import { Route as StaffRouteImport } from './routes/staff'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
@@ -36,6 +37,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PromoRoute = PromoRouteImport.update({
+  id: '/promo',
+  path: '/promo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StaffRoute = StaffRouteImport.update({
   id: '/staff',
   path: '/staff',
@@ -52,6 +58,7 @@ export interface FileRoutesByFullPath {
   '/cannabis-card': typeof CannabisCardRoute
   '/card': typeof CardRoute
   '/login': typeof LoginRoute
+  '/promo': typeof PromoRoute
   '/staff': typeof StaffRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -60,6 +67,7 @@ export interface FileRoutesByTo {
   '/cannabis-card': typeof CannabisCardRoute
   '/card': typeof CardRoute
   '/login': typeof LoginRoute
+  '/promo': typeof PromoRoute
   '/staff': typeof StaffRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -69,21 +77,36 @@ export interface FileRoutesById {
   '/cannabis-card': typeof CannabisCardRoute
   '/card': typeof CardRoute
   '/login': typeof LoginRoute
+  '/promo': typeof PromoRoute
   '/staff': typeof StaffRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/cannabis-card' | '/card' | '/login' | '/staff' | '/api/auth/$'
+    | '/'
+    | '/cannabis-card'
+    | '/card'
+    | '/login'
+    | '/promo'
+    | '/staff'
+    | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/cannabis-card' | '/card' | '/login' | '/staff' | '/api/auth/$'
+  to:
+    | '/'
+    | '/cannabis-card'
+    | '/card'
+    | '/login'
+    | '/promo'
+    | '/staff'
+    | '/api/auth/$'
   id:
     | '__root__'
     | '/'
     | '/cannabis-card'
     | '/card'
     | '/login'
+    | '/promo'
     | '/staff'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
@@ -93,6 +116,7 @@ export interface RootRouteChildren {
   CannabisCardRoute: typeof CannabisCardRoute
   CardRoute: typeof CardRoute
   LoginRoute: typeof LoginRoute
+  PromoRoute: typeof PromoRoute
   StaffRoute: typeof StaffRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -127,6 +151,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/promo': {
+      id: '/promo'
+      path: '/promo'
+      fullPath: '/promo'
+      preLoaderRoute: typeof PromoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/staff': {
       id: '/staff'
       path: '/staff'
@@ -149,6 +180,7 @@ const rootRouteChildren: RootRouteChildren = {
   CannabisCardRoute: CannabisCardRoute,
   CardRoute: CardRoute,
   LoginRoute: LoginRoute,
+  PromoRoute: PromoRoute,
   StaffRoute: StaffRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }

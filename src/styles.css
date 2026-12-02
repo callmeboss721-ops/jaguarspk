@@ -2124,6 +2124,236 @@
   padding-top: 2.9rem;
 }
 
+/* ── PROMO PAGE ───────────────────────────────────────────── */
+.promo-hero {
+  position: relative;
+  display: grid;
+  min-height: 34rem;
+  overflow: hidden;
+  isolation: isolate;
+}
+.promo-hero picture,
+.promo-hero-img {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+.promo-hero-img {
+  object-fit: cover;
+  object-position: 70% 20%;
+}
+.promo-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgb(6 8 7 / 0) 25%, rgb(6 8 7 / 0.85) 68%, var(--color-bg) 100%),
+    linear-gradient(90deg, rgb(6 8 7 / 0.55), transparent 60%);
+}
+.promo-hero-copy {
+  align-self: end;
+  width: 100%;
+  padding-top: 12rem;
+  padding-bottom: 1.5rem;
+}
+.promo-hero-tag {
+  height: 1.7rem;
+  width: auto;
+  transform: rotate(-3deg);
+  filter: drop-shadow(0 3px 0 #000);
+}
+@media (min-width: 768px) {
+  .promo-hero {
+    min-height: 32rem;
+  }
+  .promo-hero-img {
+    object-position: center;
+  }
+  .promo-hero::after {
+    background:
+      linear-gradient(90deg, rgb(6 8 7 / 0.9) 10%, rgb(6 8 7 / 0.2) 55%, transparent),
+      linear-gradient(180deg, transparent 70%, var(--color-bg));
+  }
+  .promo-hero-copy {
+    align-self: center;
+    padding-top: 2rem;
+  }
+}
+
+.ship-panel {
+  border-radius: 1rem;
+  padding: 0.9rem 1rem;
+  background: rgb(13 18 16 / 0.85);
+  box-shadow:
+    inset 0 0 0 1px var(--color-line),
+    0 4px 0 #000;
+}
+
+.deal-grid {
+  display: grid;
+  gap: 1.1rem;
+}
+@media (min-width: 768px) {
+  .deal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.deal {
+  position: relative;
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: center;
+  border-radius: 1.25rem;
+  padding: 1rem;
+  background:
+    url("/brand/ui/card-pro-product-showcase.webp") center / 105% 106% no-repeat,
+    #0d1310;
+  box-shadow:
+    0 5px 0 #000,
+    0 18px 30px -18px rgb(0 0 0 / 0.9);
+}
+.deal-gold {
+  box-shadow:
+    0 0 0 2px rgb(216 183 94 / 0.55),
+    0 5px 0 #000,
+    0 18px 30px -14px rgb(216 183 94 / 0.35);
+}
+.deal-patch {
+  position: absolute;
+  z-index: 2;
+  top: -0.7rem;
+  right: 0.8rem;
+  height: 1.5rem;
+  width: auto;
+  transform: rotate(3deg);
+  filter: drop-shadow(0 3px 0 #000);
+  pointer-events: none;
+}
+.deal-media {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 0.9rem;
+  background: #000;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.deal-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.deal-media.duo,
+.deal-media.trio {
+  display: flex;
+}
+.deal-media.duo img,
+.deal-media.trio img {
+  flex: 1;
+  min-width: 0;
+}
+.deal-media.trio img:nth-child(2) {
+  transform: scale(1.12);
+  z-index: 1;
+}
+.deal-media.ticket {
+  background: none;
+  box-shadow: none;
+  display: grid;
+  place-items: center;
+}
+.deal-media.ticket img {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 0 #000) drop-shadow(0 0 18px rgb(216 183 94 / 0.35));
+}
+.deal-title {
+  font-family: var(--font-display, inherit);
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.deal-note {
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+.deal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+.deal-price {
+  font-size: 1.4rem;
+  color: #f0cf6d;
+}
+.deal-btn {
+  min-height: 2.9rem;
+  padding-inline: 1.1rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.chip {
+  min-height: 2.75rem;
+  border-radius: 999px;
+  padding: 0 0.9rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-ink);
+  background: rgb(0 0 0 / 0.45);
+  box-shadow: inset 0 0 0 1.5px var(--color-line);
+}
+.chip[aria-checked="true"] {
+  color: #fff;
+  border: 0 solid transparent;
+  border-image: url("/brand/ui/btn-pro-pill-emerald.webp") 0 50 fill / 0 20px / 0 stretch;
+  box-shadow: none;
+}
+@media (max-width: 380px) {
+  .deal {
+    grid-template-columns: 6rem minmax(0, 1fr);
+  }
+}
+
+/* Home → promo strip */
+.promo-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 6.5rem;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  padding: 1rem 1.1rem;
+  color: var(--color-ink);
+  text-decoration: none;
+  background:
+    linear-gradient(90deg, rgb(6 8 7 / 0.92) 35%, rgb(6 8 7 / 0.15)),
+    url("/brand/promo/banner-wide.webp") 85% 25% / cover no-repeat;
+  box-shadow:
+    0 0 0 2px rgb(216 183 94 / 0.45),
+    0 5px 0 #000;
+  transition: transform 200ms var(--ease-out-quint);
+}
+.promo-strip:hover {
+  transform: translateY(-2px);
+}
+.promo-strip:active {
+  transform: translateY(3px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
