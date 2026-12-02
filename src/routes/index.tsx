@@ -365,10 +365,20 @@ function ProductCard({ item, index }: { item: MenuItem; index: number }) {
   const shop = useShop();
   const qty = shop.qty(item.id);
   const hot = item.id === "red" || item.id === "superboof";
+  const patch = item.id === "red" ? "best-seller" : item.id === "superboof" ? "drop-2026" : null;
   return (
     <article className="p-card" style={{ animationDelay: `${index * 60}ms` }}>
       <div className="p-media">
         <span className={`p-tag ${hot ? "is-hot" : ""}`}>{item.tag}</span>
+        {patch && (
+          <img
+            src={`/brand/ui/tag-${patch}.webp`}
+            alt={patch === "best-seller" ? "Best Seller" : "Drop 2026"}
+            className="p-patch"
+            width={patch === "best-seller" ? 220 : 320}
+            height={patch === "best-seller" ? 60 : 64}
+          />
+        )}
         <img src={item.image} alt={item.name} className="p-img" loading="lazy" width={768} height={768} />
       </div>
       <div className="p-body">

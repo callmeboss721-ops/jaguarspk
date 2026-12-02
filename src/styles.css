@@ -1930,6 +1930,24 @@
   filter: drop-shadow(0 1px 0 #000);
 }
 
+.btn-checkout {
+  min-height: 3.6rem;
+  gap: 0.55rem;
+  font-weight: 800;
+}
+
+.p-patch {
+  position: absolute;
+  z-index: 3;
+  right: 0.45rem;
+  top: 2.4rem;
+  width: auto;
+  height: 1.45rem;
+  transform: rotate(3deg);
+  filter: drop-shadow(0 3px 0 #000) drop-shadow(0 6px 8px rgb(0 0 0 / 0.5));
+  pointer-events: none;
+}
+
 .btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;

@@ -3,9 +3,9 @@ import { n as require_react } from "../_libs/@radix-ui/react-compose-refs+[...].
 import { b as Link } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react.mjs";
 import { O as ArrowRight, T as Clock3, g as MapPin, h as MessageCircle, l as ShieldCheck, m as Minus, p as Plus, y as LogIn } from "../_libs/lucide-react.mjs";
-import { a as COMBO, c as MAPS_URL, i as useShop, l as MENU, o as LINE_ID, s as LINE_URL } from "./router-C4fke0Kv.mjs";
-import { t as useMyCard } from "./use-my-card-DfZMJ-mG.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-BUojKyFw.js
+import { a as COMBO, c as MAPS_URL, i as useShop, l as MENU, o as LINE_ID, s as LINE_URL } from "./router-Izewx_fP.mjs";
+import { t as useMyCard } from "./use-my-card-CfJnHEA2.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-C32UNqvo.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var TAPE = [
@@ -568,22 +568,33 @@ function ProductCard({ item, index }) {
 	const shop = useShop();
 	const qty = shop.qty(item.id);
 	const hot = item.id === "red" || item.id === "superboof";
+	const patch = item.id === "red" ? "best-seller" : item.id === "superboof" ? "drop-2026" : null;
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", {
 		className: "p-card",
 		style: { animationDelay: `${index * 60}ms` },
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "p-media",
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-				className: `p-tag ${hot ? "is-hot" : ""}`,
-				children: item.tag
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-				src: item.image,
-				alt: item.name,
-				className: "p-img",
-				loading: "lazy",
-				width: 768,
-				height: 768
-			})]
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: `p-tag ${hot ? "is-hot" : ""}`,
+					children: item.tag
+				}),
+				patch && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+					src: `/brand/ui/tag-${patch}.webp`,
+					alt: patch === "best-seller" ? "Best Seller" : "Drop 2026",
+					className: "p-patch",
+					width: patch === "best-seller" ? 220 : 320,
+					height: patch === "best-seller" ? 60 : 64
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+					src: item.image,
+					alt: item.name,
+					className: "p-img",
+					loading: "lazy",
+					width: 768,
+					height: 768
+				})
+			]
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "p-body",
 			children: [

@@ -8,7 +8,7 @@ import { i as signOut, t as authClient } from "./client-DWZQ9vLV.mjs";
 import { a as hasGateSessionMarker, n as auth } from "./server-BKLBk0lH.mjs";
 import { O as ArrowRight, a as TriangleAlert, i as Truck, l as ShieldCheck, m as Minus, o as Trash2, p as Plus, s as Ticket, t as X, v as LogOut } from "../_libs/lucide-react.mjs";
 import { t as Drawer } from "../_libs/vaul.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/router-C4fke0Kv.js
+//#region node_modules/.nitro/vite/services/ssr/assets/router-Izewx_fP.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var FALLBACK_MESSAGE = "An unexpected error occurred. Try reloading the page.";
@@ -681,13 +681,13 @@ function CartSheet() {
 							href: orderUrl,
 							target: "_blank",
 							rel: "noopener noreferrer",
-							className: "btn btn-primary mt-4 w-full text-base",
+							className: "btn btn-gold btn-checkout mt-4 w-full text-base",
 							id: "cart-checkout-line",
 							children: [
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-									src: "/brand/v4/png/128/line-chat.png",
+									src: "/brand/ui/ic-line-3d.webp",
 									alt: "",
-									className: "size-6 object-contain"
+									className: "size-8 object-contain"
 								}),
 								"ยืนยันสั่งผ่าน LINE ",
 								"@880beqva"
@@ -1121,7 +1121,7 @@ function ShopShell({ children }) {
 		]
 	});
 }
-var styles_default = "/assets/styles-C8N7pFW4.css";
+var styles_default = "/assets/styles-CafpiyIn.css";
 var APP_NAME = "JAGUAR SPK";
 var Route$6 = createRootRoute({
 	head: () => ({
@@ -1188,7 +1188,7 @@ var Route$6 = createRootRoute({
 		] })]
 	})
 });
-var $$splitComponentImporter$4 = () => import("./routes-BUojKyFw.mjs");
+var $$splitComponentImporter$4 = () => import("./routes-C32UNqvo.mjs");
 var Route$5 = createFileRoute("/")({
 	head: () => ({ meta: [{ title: "JAGUAR SPK · ส่งเครื่องดื่มสมุนไพรและกัญชาตอนเที่ยงคืน สมุทรปราการ" }, {
 		name: "description",
@@ -1196,17 +1196,17 @@ var Route$5 = createFileRoute("/")({
 	}] }),
 	component: lazyRouteComponent($$splitComponentImporter$4, "component")
 });
-var $$splitComponentImporter$3 = () => import("./cannabis-card-BEae0p3w.mjs");
+var $$splitComponentImporter$3 = () => import("./cannabis-card-DfLrIWXS.mjs");
 var Route$4 = createFileRoute("/cannabis-card")({
 	head: () => ({ meta: [{ title: "บัตรกัญชา · JAGUAR SPK" }] }),
 	component: lazyRouteComponent($$splitComponentImporter$3, "component")
 });
-var $$splitComponentImporter$2 = () => import("./card-CzqS2FjE.mjs");
+var $$splitComponentImporter$2 = () => import("./card-DP4wWjJn.mjs");
 var Route$3 = createFileRoute("/card")({
 	head: () => ({ meta: [{ title: "บัตรกระท่อม · JAGUAR SPK" }] }),
 	component: lazyRouteComponent($$splitComponentImporter$2, "component")
 });
-var $$splitComponentImporter$1 = () => import("./login-Bv1zUbLM.mjs");
+var $$splitComponentImporter$1 = () => import("./login-DbSWPyr7.mjs");
 var Route$2 = createFileRoute("/login")({
 	validateSearch: (s) => {
 		return { next: typeof s.next === "string" && s.next.startsWith("/") && !s.next.startsWith("//") ? s.next : void 0 };

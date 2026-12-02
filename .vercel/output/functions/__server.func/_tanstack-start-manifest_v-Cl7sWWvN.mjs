@@ -1,4 +1,4 @@
-//#region node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-BsEKUXnp.js
+//#region node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-Cl7sWWvN.js
 var tsrStartManifest = () => ({ routes: {
 	__root__: {
 		filePath: "/home/antigravity/callmeboss721-ops/jaguarspk/src/routes/__root.tsx",
@@ -11,7 +11,7 @@ var tsrStartManifest = () => ({ routes: {
 			"/api/auth/$"
 		],
 		preloads: [
-			"/assets/index-7XUzfs2t.js",
+			"/assets/index-BHYWKa3d.js",
 			"/assets/rolldown-runtime-hePW80VL.js",
 			"/assets/react-Cvdyeg_0.js",
 			"/assets/shield-check-DKIs4e8L.js",
@@ -23,13 +23,13 @@ var tsrStartManifest = () => ({ routes: {
 		scripts: [{ attrs: {
 			type: "module",
 			async: !0,
-			src: "/assets/index-7XUzfs2t.js"
+			src: "/assets/index-BHYWKa3d.js"
 		} }]
 	},
 	"/": {
 		filePath: "/home/antigravity/callmeboss721-ops/jaguarspk/src/routes/index.tsx",
 		children: void 0,
-		preloads: ["/assets/routes-BXT4vT6O.js", "/assets/use-my-card-DrVR5E-N.js"]
+		preloads: ["/assets/routes-PP3JYylP.js", "/assets/use-my-card-DrVR5E-N.js"]
 	},
 	"/cannabis-card": {
 		filePath: "/home/antigravity/callmeboss721-ops/jaguarspk/src/routes/cannabis-card.tsx",
@@ -54,7 +54,7 @@ var tsrStartManifest = () => ({ routes: {
 		filePath: "/home/antigravity/callmeboss721-ops/jaguarspk/src/routes/staff.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/staff-CdlpRYy0.js",
+			"/assets/staff-BKZ_EBI2.js",
 			"/assets/loyalty-api-nmnVn4Vq.js",
 			"/assets/arrow-left-VOoAvKMO.js",
 			"/assets/loader-circle-DdUJluOU.js"

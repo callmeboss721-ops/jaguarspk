@@ -107,10 +107,10 @@ export function CartSheet() {
                 href={orderUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-primary mt-4 w-full text-base"
+                className="btn btn-gold btn-checkout mt-4 w-full text-base"
                 id="cart-checkout-line"
               >
-                <img src="/brand/v4/png/128/line-chat.png" alt="" className="size-6 object-contain" />
+                <img src="/brand/ui/ic-line-3d.webp" alt="" className="size-8 object-contain" />
                 ยืนยันสั่งผ่าน LINE {LINE_ID}
               </a>
               <button
