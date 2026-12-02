@@ -49,6 +49,7 @@ import {
 import { StaffMenuPanel } from "@/components/staff-panels";
 import { JaguarPosCounter } from "@/components/ui/jaguar-pos-counter";
 import { JaguarShiftClose } from "@/components/ui/jaguar-shift-close";
+import { JaguarShiftMissions } from "@/components/ui/jaguar-shift-missions";
 
 export type OwnerView = "stamp" | "pos" | "dash" | "orders" | "shift" | "menu" | "settings";
 type Theme = "dark" | "light";
@@ -74,14 +75,14 @@ const ACCENTS = [
   { name: "Obsidian Slate", hex: "#334155" },
 ];
 
-const NAV_ITEMS: { id: OwnerView; label: string; short: string; icon: LucideIcon }[] = [
-  { id: "stamp", label: "ปั๊มแต้ม QR", short: "ปั๊มแต้ม", icon: Stamp },
-  { id: "pos", label: "ขายหน้าร้าน POS", short: "ขายของ", icon: Store },
-  { id: "orders", label: "บอร์ดออเดอร์", short: "ออเดอร์", icon: Package },
-  { id: "dash", label: "แดชบอร์ดเจ้าของ", short: "แดชบอร์ด", icon: LayoutDashboard },
-  { id: "shift", label: "สรุปปิดกะ", short: "ปิดกะ", icon: Calculator },
-  { id: "menu", label: "จัดการเมนู/ราคา", short: "เมนู/ราคา", icon: UtensilsCrossed },
-  { id: "settings", label: "ตั้งค่าหน้าจอ", short: "ตั้งค่า", icon: Settings },
+const NAV_ITEMS: { id: OwnerView; label: string; short: string; hint: string; img: string }[] = [
+  { id: "stamp", label: "ปั๊มแต้ม QR", short: "ปั๊มแต้ม", hint: "สแกนบัตร 10 แถม 1", img: "/brand/staff/staff-nav-stamp.webp" },
+  { id: "pos", label: "ขายหน้าร้าน POS", short: "ขายของ", hint: "คิดเงิน & พิมพ์ใบเสร็จ", img: "/brand/pos/pos-counter-badge.webp" },
+  { id: "orders", label: "บอร์ดออเดอร์", short: "ออเดอร์", hint: "รับส่งเดลิเวอรี่", img: "/brand/staff/staff-nav-orders.webp" },
+  { id: "dash", label: "แดชบอร์ดเจ้าของ", short: "แดชบอร์ด", hint: "ยอดขาย & ลูกค้าประจำ", img: "/brand/staff/staff-nav-dash.webp" },
+  { id: "shift", label: "สรุปปิดกะ", short: "ปิดกะ", hint: "นับเก๊ะ & ส่งยอด", img: "/brand/staff/staff-nav-shift.webp" },
+  { id: "menu", label: "จัดการเมนู/ราคา", short: "เมนู/ราคา", hint: "แก้ราคา / ของหมด", img: "/brand/staff/staff-nav-menu.webp" },
+  { id: "settings", label: "ตั้งค่าหน้าจอ", short: "ตั้งค่า", hint: "สีธีม & ชื่อพนักงาน", img: "/brand/staff/staff-nav-settings.webp" },
 ];
 
 const KANBAN_COLS: { id: OrderStatus; label: string; dot: string }[] = [
@@ -213,6 +214,7 @@ export function JaguarOwnerDashboard({
   const [hoverBar, setHoverBar] = useState<number | null>(null);
   const [shiftRunning, setShiftRunning] = useState(true);
   const [shiftSec, setShiftSec] = useState(0);
+  const [shiftClosedToday, setShiftClosedToday] = useState(false);
   const seenOrderIds = useRef<Set<string> | null>(null);
 
   const loadData = useCallback(
@@ -346,28 +348,34 @@ export function JaguarOwnerDashboard({
             </div>
 
             <p className="px-2 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">เมนูจัดการ</p>
-            <nav className="grid gap-1" role="tablist" aria-label="เมนูพนักงาน">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeView === item.id}
-                    className="fy-nav-btn"
-                    onClick={() => onViewChange(item.id)}
-                  >
-                    <Icon size={17} />
-                    <span className="flex-1 text-left">{item.label}</span>
-                    {item.id === "orders" && activeOrders.length > 0 && (
-                      <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-400">
-                        {activeOrders.length}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+            <nav className="grid gap-1.5" role="tablist" aria-label="เมนูพนักงาน">
+              {NAV_ITEMS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeView === item.id}
+                  className="fy-nav-btn !py-2"
+                  onClick={() => onViewChange(item.id)}
+                >
+                  <img
+                    src={item.img}
+                    alt=""
+                    className="size-7 shrink-0 object-contain drop-shadow-[0_3px_4px_rgb(0_0_0/0.45)]"
+                  />
+                  <span className="min-w-0 flex-1 text-left leading-tight">
+                    <span className="block truncate text-[13px] font-bold">{item.label}</span>
+                    <span className={`block truncate text-[10px] ${activeView === item.id ? "text-white/75" : "text-[var(--fy-fg-m)]"}`}>
+                      {item.hint}
+                    </span>
+                  </span>
+                  {item.id === "orders" && activeOrders.length > 0 && (
+                    <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-400">
+                      {activeOrders.length}
+                    </span>
+                  )}
+                </button>
+              ))}
             </nav>
 
             <div className="fy-swirl mt-auto p-3.5">
@@ -496,10 +504,9 @@ export function JaguarOwnerDashboard({
               </div>
             </div>
 
-            {/* Mobile / Tablet Compact Nav Tabs (unique #staff-tab-* IDs) */}
-            <div className="mt-3 grid grid-cols-3 gap-1 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-1 sm:grid-cols-6 lg:hidden" role="tablist">
+            {/* Mobile / Tablet Visual 3D PNG Nav Grid (unique #staff-tab-* IDs) */}
+            <div className="mt-3 grid grid-cols-4 gap-1.5 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-1.5 sm:grid-cols-7 lg:hidden" role="tablist">
               {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
                 const on = activeView === item.id;
                 return (
                   <button
@@ -509,16 +516,38 @@ export function JaguarOwnerDashboard({
                     aria-selected={on}
                     onClick={() => onViewChange(item.id)}
                     id={`staff-tab-${item.id}`}
-                    className={`flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-bold transition ${
-                      on ? "bg-[var(--fy-700)] text-white" : "text-[var(--fy-fg-m)]"
+                    className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-bold transition ${
+                      on ? "bg-gradient-to-b from-[var(--fy-700)] to-[var(--fy-950)] text-white shadow" : "text-[var(--fy-fg-m)]"
                     }`}
                   >
-                    <Icon size={15} />
+                    <img
+                      src={item.img}
+                      alt=""
+                      className="size-7 object-contain drop-shadow-[0_2px_3px_rgb(0_0_0/0.45)]"
+                    />
                     <span className="truncate">{item.short}</span>
+                    {item.id === "orders" && activeOrders.length > 0 && (
+                      <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-amber-500 text-[9px] font-extrabold text-black">
+                        {activeOrders.length}
+                      </span>
+                    )}
                   </button>
                 );
               })}
             </div>
+
+            {/* Anti-Forget & Gamified Shift Missions Strip */}
+            <JaguarShiftMissions
+              todayStamps={dash?.todayStamps ?? 0}
+              todayDelivered={dash?.todayDelivered ?? 0}
+              activeOrders={activeOrders.length}
+              hasClosedToday={shiftClosedToday}
+              onNavigate={onViewChange}
+              onAllDone={() => {
+                if (soundOn) playOrderChime();
+                setToast({ msg: "ครบภารกิจกะนี้ 5/5 แล้ว! เยี่ยมมาก" });
+              }}
+            />
 
             {/* ── View Switcher ── */}
             <AnimatePresence mode="wait">
@@ -550,6 +579,7 @@ export function JaguarOwnerDashboard({
                     staffName={staffName}
                     onError={onError}
                     setToast={setToast}
+                    onClosed={() => setShiftClosedToday(true)}
                   />
                 )}
 

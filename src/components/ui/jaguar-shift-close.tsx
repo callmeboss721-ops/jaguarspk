@@ -24,11 +24,13 @@ export function JaguarShiftClose({
   staffName,
   onError,
   setToast,
+  onClosed,
 }: {
   token: string;
   staffName: string;
   onError: (e: unknown) => void;
   setToast: (t: { msg: string; error?: boolean } | null) => void;
+  onClosed?: () => void;
 }) {
   const [summary, setSummary] = useState<ShiftSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -68,6 +70,7 @@ export function JaguarShiftClose({
       setLastClosed(rec);
       setNote("");
       setToast({ msg: `บันทึกปิดกะ #${rec.id} เรียบร้อยแล้ว` });
+      onClosed?.();
       const fresh = await staffShiftSummary({ data: { token } });
       setSummary(fresh);
       setCashCounted(String(fresh.cashExpected));
