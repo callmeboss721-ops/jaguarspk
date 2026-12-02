@@ -244,6 +244,69 @@ export const staffUpdateOrderStatus = createServerFn({ method: "POST" })
     return toOrderView(rows[0]);
   });
 
+export type PosPaymentMethod = "cash" | "qr";
+
+export const staffCreatePosSale = createServerFn({ method: "POST" })
+  .validator(
+    (input: {
+      token: string;
+      items: OrderLine[];
+      paymentMethod: PosPaymentMethod;
+      cashReceived?: number;
+      memberCode?: string;
+      staffLabel?: string;
+      note?: string;
+    }) => {
+      const paymentMethod = input?.paymentMethod;
+      if (paymentMethod !== "cash" && paymentMethod !== "qr") throw new Error("วิธีชำระเงินไม่ถูกต้อง");
+      const validated = validateOrderInput({
+        items: input?.items ?? [],
+        area: paymentMethod === "cash" ? "เคาน์เตอร์ · เงินสด" : "เคาน์เตอร์ · โอน/QR",
+        note: input?.note,
+      });
+      const cashReceived =
+        paymentMethod === "cash" && input?.cashReceived != null
+          ? Math.max(0, Math.floor(Number(input.cashReceived)))
+          : validated.total;
+      const memberCode = String(input?.memberCode ?? "").trim().toUpperCase().slice(0, 16) || null;
+      const staffLabel = String(input?.staffLabel ?? "").trim().slice(0, 40) || null;
+      const noteParts = [validated.note, memberCode ? `สมาชิก ${memberCode}` : null].filter(Boolean);
+      return {
+        token: String(input?.token ?? ""),
+        ...validated,
+        paymentMethod,
+        cashReceived,
+        changeDue: paymentMethod === "cash" ? Math.max(0, cashReceived - validated.total) : 0,
+        staffLabel,
+        note: noteParts.join(" · ") || null,
+      };
+    },
+  )
+  .handler(async ({ data }): Promise<OrderView & { paymentMethod: PosPaymentMethod; cashReceived: number; changeDue: number }> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const itemsJson = JSON.stringify(data.items);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = newOrderCode();
+      const rows = await sql<OrderRow>`
+        insert into orders (order_code, user_id, items_json, total, status, area, note, staff_label)
+        values (${code}, null, ${itemsJson}, ${data.total}, 'delivered', ${data.area}, ${data.note}, ${data.staffLabel})
+        on conflict (order_code) do nothing
+        returning id, order_code, items_json, total, status, area, note, staff_label,
+                  created_at::text as created_at, updated_at::text as updated_at`;
+      if (rows[0]) {
+        return {
+          ...toOrderView(rows[0]),
+          paymentMethod: data.paymentMethod,
+          cashReceived: data.cashReceived,
+          changeDue: data.changeDue,
+        };
+      }
+    }
+    throw new Error("บันทึกการขายไม่สำเร็จ ลองใหม่อีกครั้ง");
+  });
+
 // ── Staff Dashboard ──────────────────────────────────────────────────────
 
 export const staffDashboard = createServerFn({ method: "POST" })

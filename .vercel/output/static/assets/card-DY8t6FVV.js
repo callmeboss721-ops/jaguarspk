@@ -1,1 +1,0 @@
-import{l as e}from"./preload-helper-Con7h9Hn.js";import{t}from"./stamp-card-Dt9SGnDh.js";var n=e();function r(){return(0,n.jsx)(`div`,{className:`py-6`,children:(0,n.jsx)(t,{kind:`kratom`})})}export{r as component};

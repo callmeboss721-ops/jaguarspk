@@ -26,6 +26,7 @@ import {
   Search,
   Settings,
   Stamp,
+  Store,
   Sun,
   UserRound,
   Users,
@@ -42,8 +43,9 @@ import {
   type StaffDashboardData,
 } from "@/lib/ops-api";
 import { StaffMenuPanel } from "@/components/staff-panels";
+import { JaguarPosCounter } from "@/components/ui/jaguar-pos-counter";
 
-export type OwnerView = "stamp" | "dash" | "orders" | "menu" | "settings";
+export type OwnerView = "stamp" | "pos" | "dash" | "orders" | "menu" | "settings";
 type Theme = "dark" | "light";
 
 export interface JaguarOwnerDashboardProps {
@@ -69,6 +71,7 @@ const ACCENTS = [
 
 const NAV_ITEMS: { id: OwnerView; label: string; short: string; icon: LucideIcon }[] = [
   { id: "stamp", label: "ปั๊มแต้ม QR", short: "ปั๊มแต้ม", icon: Stamp },
+  { id: "pos", label: "ขายหน้าร้าน POS", short: "ขายของ", icon: Store },
   { id: "orders", label: "บอร์ดออเดอร์", short: "ออเดอร์", icon: Package },
   { id: "dash", label: "แดชบอร์ดเจ้าของ", short: "แดชบอร์ด", icon: LayoutDashboard },
   { id: "menu", label: "จัดการเมนู/ราคา", short: "เมนู/ราคา", icon: UtensilsCrossed },
@@ -399,7 +402,7 @@ export function JaguarOwnerDashboard({
             </div>
 
             {/* Mobile / Tablet Compact Nav Tabs (unique #staff-tab-* IDs) */}
-            <div className="mt-3 grid grid-cols-5 gap-1 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-1 lg:hidden" role="tablist">
+            <div className="mt-3 grid grid-cols-3 gap-1 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-1 sm:grid-cols-6 lg:hidden" role="tablist">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const on = activeView === item.id;
@@ -433,6 +436,18 @@ export function JaguarOwnerDashboard({
                 className="mt-4"
               >
                 {activeView === "stamp" && <div>{stampConsole}</div>}
+
+                {activeView === "pos" && (
+                  <JaguarPosCounter
+                    token={token}
+                    staffName={staffName}
+                    search={search}
+                    onSaleRecorded={() => void loadData()}
+                    onError={onError}
+                    setToast={setToast}
+                    onGoStamp={onPickMember}
+                  />
+                )}
 
                 {activeView === "dash" && (
                   <div className="grid gap-4" id="staff-dash-panel">

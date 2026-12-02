@@ -1,0 +1,524 @@
+import { useMemo, useState } from "react";
+import { CheckCircle2, Loader2, Minus, Plus, ReceiptText, Stamp, Trash2 } from "lucide-react";
+import { COMBO } from "@/lib/catalog";
+import { useShop } from "@/lib/loyalty";
+import { staffCreatePosSale, type OrderLine, type OrderView, type PosPaymentMethod } from "@/lib/ops-api";
+
+type PosCat = "all" | "bottle" | "flower" | "combo";
+
+type PosProduct = {
+  id: string;
+  name: string;
+  sub: string;
+  price: number;
+  cat: Exclude<PosCat, "all">;
+  image: string;
+  inStock: boolean;
+  /** Underlying items to record in the order line */
+  expand?: { id: string; name: string; qty: number; price: number }[];
+};
+
+const CAT_TABS: { id: PosCat; label: string; icon: string }[] = [
+  { id: "all", label: "ทั้งหมด", icon: "/brand/pos/pos-counter-badge.webp" },
+  { id: "bottle", label: "น้ำสมุนไพร 1L", icon: "/brand/pos/pos-cat-bottle.webp" },
+  { id: "flower", label: "ดอกกัญชา", icon: "/brand/pos/pos-cat-flower.webp" },
+  { id: "combo", label: "ชุดคอมโบ/โปร", icon: "/brand/pos/pos-cat-combo.webp" },
+];
+
+const SECTION_META: Record<Exclude<PosCat, "all">, { title: string; icon: string; badge: string }> = {
+  bottle: { title: "หมวดน้ำสมุนไพร 1 ลิตร", icon: "/brand/pos/pos-cat-bottle.webp", badge: "HERBAL 1L" },
+  flower: { title: "หมวดดอกกัญชาคัดเกรด", icon: "/brand/pos/pos-cat-flower.webp", badge: "FLOWER 20+" },
+  combo: { title: "หมวดชุดคอมโบ & โปรเคาน์เตอร์", icon: "/brand/pos/pos-cat-combo.webp", badge: "COMBO DEAL" },
+};
+
+function cutImageFor(image: string) {
+  if (image.startsWith("/brand/menu-v2/") && image.endsWith(".webp") && !image.endsWith("-cut.webp")) {
+    return image.replace(".webp", "-cut.webp");
+  }
+  return image;
+}
+
+type ReceiptState = (OrderView & { paymentMethod: PosPaymentMethod; cashReceived: number; changeDue: number; memberCode?: string }) | null;
+
+export function JaguarPosCounter({
+  token,
+  staffName,
+  search,
+  onSaleRecorded,
+  onError,
+  setToast,
+  onGoStamp,
+}: {
+  token: string;
+  staffName: string;
+  search: string;
+  onSaleRecorded: () => void;
+  onError: (e: unknown) => void;
+  setToast: (t: { msg: string; error?: boolean } | null) => void;
+  onGoStamp: (memberCode: string) => void;
+}) {
+  const shop = useShop();
+  const [cat, setCat] = useState<PosCat>("all");
+  const [ticket, setTicket] = useState<Map<string, { item: PosProduct; qty: number }>>(() => new Map());
+  const [payMethod, setPayMethod] = useState<PosPaymentMethod>("cash");
+  const [cashInput, setCashInput] = useState("");
+  const [memberCode, setMemberCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [receipt, setReceipt] = useState<ReceiptState>(null);
+
+  const catalog = useMemo<PosProduct[]>(() => {
+    const liveItems: PosProduct[] = shop.menu.map((m) => ({
+      id: m.id,
+      name: m.name,
+      sub: m.tag,
+      price: m.price,
+      cat: m.cat,
+      image: cutImageFor(m.image),
+      inStock: m.inStock,
+    }));
+
+    const red = shop.menu.find((m) => m.id === "red");
+    const silver = shop.menu.find((m) => m.id === "silver");
+    const kai = shop.menu.find((m) => m.id === "kai");
+
+    const combos: PosProduct[] = [
+      {
+        id: COMBO.id,
+        name: COMBO.name,
+        sub: "น้ำสมุนไพร + ดอก (เลือกสูตร)",
+        price: COMBO.price,
+        cat: "combo",
+        image: "/brand/pos/pos-cat-combo.webp",
+        inStock: true,
+      },
+      ...(red
+        ? [
+            {
+              id: "pos-trio-red",
+              name: "เซต 3 ขวด สูตรแดง",
+              sub: "3 × 1L คุ้มส่งฟรี",
+              price: red.price * 3,
+              cat: "combo" as const,
+              image: cutImageFor(red.image),
+              inStock: red.inStock,
+              expand: [{ id: red.id, name: red.name, qty: 3, price: red.price }],
+            },
+          ]
+        : []),
+      ...(silver
+        ? [
+            {
+              id: "pos-trio-silver",
+              name: "เซต 3 ขวด สูตรเงิน",
+              sub: "3 × 1L รสนุ่ม",
+              price: silver.price * 3,
+              cat: "combo" as const,
+              image: cutImageFor(silver.image),
+              inStock: silver.inStock,
+              expand: [{ id: silver.id, name: silver.name, qty: 3, price: silver.price }],
+            },
+          ]
+        : []),
+      ...(kai
+        ? [
+            {
+              id: "pos-trio-kai",
+              name: "เซต 3 ขวด สูตรไก่",
+              sub: "3 × 1L เข้มจัดเต็ม",
+              price: kai.price * 3,
+              cat: "combo" as const,
+              image: cutImageFor(kai.image),
+              inStock: kai.inStock,
+              expand: [{ id: kai.id, name: kai.name, qty: 3, price: kai.price }],
+            },
+          ]
+        : []),
+    ];
+
+    return [...liveItems, ...combos];
+  }, [shop.menu]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return catalog.filter((p) => {
+      if (cat !== "all" && p.cat !== cat) return false;
+      if (!q) return true;
+      return p.name.toLowerCase().includes(q) || p.sub.toLowerCase().includes(q) || p.id.toLowerCase().includes(q);
+    });
+  }, [catalog, cat, search]);
+
+  const grouped = useMemo(() => {
+    const order: Exclude<PosCat, "all">[] = cat === "all" ? ["bottle", "flower", "combo"] : [cat];
+    return order
+      .map((section) => ({
+        key: section,
+        meta: SECTION_META[section],
+        items: filtered.filter((i) => i.cat === section),
+      }))
+      .filter((g) => g.items.length > 0);
+  }, [filtered, cat]);
+
+  const addItem = (item: PosProduct) => {
+    if (!item.inStock) return;
+    setReceipt(null);
+    setTicket((prev) => {
+      const next = new Map(prev);
+      const cur = next.get(item.id);
+      next.set(item.id, { item, qty: Math.min(50, (cur?.qty ?? 0) + 1) });
+      return next;
+    });
+  };
+
+  const decItem = (id: string) => {
+    setTicket((prev) => {
+      const next = new Map(prev);
+      const cur = next.get(id);
+      if (!cur) return prev;
+      if (cur.qty <= 1) next.delete(id);
+      else next.set(id, { ...cur, qty: cur.qty - 1 });
+      return next;
+    });
+  };
+
+  const ticketEntries = Array.from(ticket.values());
+  const total = ticketEntries.reduce((s, e) => s + e.item.price * e.qty, 0);
+  const totalCount = ticketEntries.reduce((s, e) => s + e.qty, 0);
+  const cashNum = cashInput === "" ? total : Math.max(0, Math.floor(Number(cashInput) || 0));
+  const changeDue = payMethod === "cash" ? Math.max(0, cashNum - total) : 0;
+  const earnedStamps = Math.floor(total / 100);
+
+  const checkout = async () => {
+    if (ticketEntries.length === 0 || busy) return;
+    if (payMethod === "cash" && cashNum < total) {
+      setToast({ msg: `รับเงินมาไม่พอ (ขาดอีก ฿${total - cashNum})`, error: true });
+      return;
+    }
+    setBusy(true);
+    try {
+      const merged = new Map<string, OrderLine>();
+      for (const { item, qty } of ticketEntries) {
+        const parts = item.expand
+          ? item.expand.map((ex) => ({ ...ex, qty: ex.qty * qty }))
+          : [{ id: item.id, name: item.name, qty, price: item.price }];
+        for (const line of parts) {
+          const prev = merged.get(line.id);
+          if (prev) prev.qty += line.qty;
+          else merged.set(line.id, { ...line });
+        }
+      }
+      const sale = await staffCreatePosSale({
+        data: {
+          token,
+          items: Array.from(merged.values()),
+          paymentMethod: payMethod,
+          cashReceived: payMethod === "cash" ? cashNum : total,
+          memberCode: memberCode.trim() || undefined,
+          staffLabel: staffName,
+        },
+      });
+      setReceipt({ ...sale, memberCode: memberCode.trim().toUpperCase() || undefined });
+      setTicket(new Map());
+      setCashInput("");
+      setToast({ msg: `บันทึกขาย ${sale.orderCode} · ฿${sale.total} แล้ว` });
+      onSaleRecorded();
+    } catch (e) {
+      onError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]" id="staff-pos-panel">
+      {/* ── Left: Categorized Counter Menu ── */}
+      <div className="min-w-0 grid gap-4">
+        {/* Category Pills with 3D Brand PNG Icons */}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="tablist" aria-label="หมวดสินค้าเคาน์เตอร์">
+          {CAT_TABS.map((t) => {
+            const on = cat === t.id;
+            const count = t.id === "all" ? catalog.length : catalog.filter((p) => p.cat === t.id).length;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => setCat(t.id)}
+                id={`pos-cat-${t.id}`}
+                className={`flex min-h-14 items-center gap-2.5 rounded-2xl border px-3 py-2 text-left transition ${
+                  on
+                    ? "border-[var(--fy-600)] bg-gradient-to-br from-[var(--fy-700)] to-[var(--fy-950)] text-white shadow-md"
+                    : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] hover:bg-[var(--fy-soft)]"
+                }`}
+              >
+                <img src={t.icon} alt="" className="size-9 shrink-0 object-contain drop-shadow-[0_3px_4px_rgb(0_0_0/0.45)]" />
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-extrabold">{t.label}</p>
+                  <p className={`text-[11px] ${on ? "text-white/80" : "text-[var(--fy-fg-m)]"}`}>{count} รายการ</p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Grouped Product Grids */}
+        {grouped.length === 0 ? (
+          <div className="fy-card p-8 text-center text-sm text-[var(--fy-fg-m)]">ไม่พบสินค้าที่ตรงกับคำค้นหา</div>
+        ) : (
+          grouped.map((group) => (
+            <section key={group.key} className="grid gap-2.5" aria-label={group.meta.title}>
+              <div className="flex items-center justify-between gap-2 px-1">
+                <div className="flex items-center gap-2">
+                  <img src={group.meta.icon} alt="" className="size-6 object-contain" />
+                  <h2 className="font-display text-sm font-extrabold tracking-wide">{group.meta.title}</h2>
+                </div>
+                <span className="rounded-full bg-[var(--fy-soft)] px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[var(--fy-fg)]">
+                  {group.meta.badge} · {group.items.length}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {group.items.map((item) => {
+                  const qty = ticket.get(item.id)?.qty ?? 0;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      disabled={!item.inStock}
+                      onClick={() => addItem(item)}
+                      id={`pos-item-${item.id}`}
+                      className={`fy-card group relative flex flex-col items-center p-3 text-center transition ${
+                        !item.inStock
+                          ? "cursor-not-allowed opacity-50"
+                          : qty > 0
+                            ? "!border-[var(--fy-600)] ring-2 ring-[var(--fy-600)]/40"
+                            : "hover:-translate-y-0.5 hover:border-[var(--fy-600)]"
+                      }`}
+                    >
+                      {qty > 0 && (
+                        <span className="absolute right-2 top-2 grid min-w-6 place-items-center rounded-full bg-[var(--fy-700)] px-1.5 py-0.5 text-xs font-extrabold text-white shadow">
+                          ×{qty}
+                        </span>
+                      )}
+                      {!item.inStock && (
+                        <span className="absolute left-2 top-2 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                          หมด
+                        </span>
+                      )}
+                      <div className="grid h-24 w-full place-items-center rounded-xl bg-[radial-gradient(circle_at_50%_60%,color-mix(in_srgb,var(--fy-700)_22%,transparent),transparent_72%)]">
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          className="h-20 w-20 object-contain drop-shadow-[0_6px_8px_rgb(0_0_0/0.55)] transition-transform duration-200 group-hover:scale-105"
+                          loading="lazy"
+                        />
+                      </div>
+                      <p className="mt-2 line-clamp-1 font-display text-sm font-bold">{item.name}</p>
+                      <p className="line-clamp-1 text-[11px] text-[var(--fy-fg-m)]">{item.sub}</p>
+                      <p className="price mt-1.5 text-lg font-extrabold text-amber-400">฿{item.price}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ))
+        )}
+      </div>
+
+      {/* ── Right: Counter Register & Receipt ── */}
+      <aside className="fy-card flex flex-col gap-3.5 p-4 xl:sticky xl:top-4 xl:self-start" id="pos-register">
+        <div className="flex items-center justify-between border-b border-[var(--fy-border)] pb-3">
+          <div className="flex items-center gap-2">
+            <img src="/brand/pos/pos-counter-badge.webp" alt="" className="size-8 object-contain" />
+            <div>
+              <p className="font-display text-sm font-extrabold">บิลเคาน์เตอร์</p>
+              <p className="text-[11px] text-[var(--fy-fg-m)]">{totalCount} ชิ้นในบิล</p>
+            </div>
+          </div>
+          {ticketEntries.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setTicket(new Map());
+                setCashInput("");
+              }}
+              className="fy-ghost-btn !min-h-9 !px-2.5 !text-xs"
+              aria-label="ล้างบิล"
+              id="pos-clear"
+            >
+              <Trash2 size={14} /> ล้าง
+            </button>
+          )}
+        </div>
+
+        {/* Receipt confirmation banner after checkout */}
+        {receipt && (
+          <div className="rounded-xl border border-[var(--fy-600)]/50 bg-[var(--fy-soft)] p-3 text-xs" id="pos-receipt">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-1 font-bold text-[var(--fy-600)]">
+                <CheckCircle2 size={14} /> ปิดบิลแล้ว
+              </span>
+              <span className="font-mono font-extrabold">{receipt.orderCode}</span>
+            </div>
+            <p className="mt-1 text-[var(--fy-fg-m)]">
+              ยอด <b>฿{receipt.total}</b> · {receipt.paymentMethod === "cash" ? `เงินสด (ทอน ฿${receipt.changeDue})` : "โอน/QR"}
+            </p>
+            {receipt.memberCode && (
+              <button
+                type="button"
+                onClick={() => onGoStamp(receipt.memberCode!)}
+                className="fy-pill-btn mt-2 w-full !min-h-9 !text-xs"
+              >
+                <Stamp size={13} /> ไปปั๊มแต้มให้ {receipt.memberCode}
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Itemized list */}
+        {ticketEntries.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[var(--fy-border)] py-8 text-center text-xs text-[var(--fy-fg-m)]">
+            <ReceiptText size={24} className="mx-auto mb-1.5 opacity-60" />
+            แตะสินค้าด้านซ้ายเพื่อเปิดบิลขายหน้าร้าน
+          </div>
+        ) : (
+          <ul className="grid max-h-60 gap-2 overflow-y-auto pr-1" id="pos-ticket-lines">
+            {ticketEntries.map(({ item, qty }) => (
+              <li key={item.id} className="flex items-center justify-between gap-2 rounded-xl bg-[var(--fy-muted)] px-2.5 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-bold">{item.name}</p>
+                  <p className="price text-xs text-amber-400">฿{item.price * qty}</p>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => decItem(item.id)}
+                    aria-label={`ลด ${item.name}`}
+                    className="grid size-8 place-items-center rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)]"
+                  >
+                    <Minus size={13} />
+                  </button>
+                  <span className="w-6 text-center text-xs font-extrabold">{qty}</span>
+                  <button
+                    type="button"
+                    onClick={() => addItem(item)}
+                    aria-label={`เพิ่ม ${item.name}`}
+                    className="grid size-8 place-items-center rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)]"
+                  >
+                    <Plus size={13} />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {/* Payment method selector with 3D brand icons */}
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setPayMethod("cash")}
+            id="pos-pay-cash"
+            className={`flex min-h-12 items-center justify-center gap-2 rounded-xl border px-2.5 text-xs font-bold transition ${
+              payMethod === "cash"
+                ? "border-[var(--fy-600)] bg-[var(--fy-soft)]"
+                : "border-[var(--fy-border)] bg-[var(--fy-muted)] opacity-75"
+            }`}
+          >
+            <img src="/brand/pos/pos-pay-cash.webp" alt="" className="size-7 object-contain" />
+            เงินสด
+          </button>
+          <button
+            type="button"
+            onClick={() => setPayMethod("qr")}
+            id="pos-pay-qr"
+            className={`flex min-h-12 items-center justify-center gap-2 rounded-xl border px-2.5 text-xs font-bold transition ${
+              payMethod === "qr"
+                ? "border-[var(--fy-600)] bg-[var(--fy-soft)]"
+                : "border-[var(--fy-border)] bg-[var(--fy-muted)] opacity-75"
+            }`}
+          >
+            <img src="/brand/pos/pos-pay-qr.webp" alt="" className="size-7 object-contain" />
+            โอน / QR
+          </button>
+        </div>
+
+        {/* Cash received & change calculator */}
+        {payMethod === "cash" && total > 0 && (
+          <div className="grid gap-2 rounded-xl bg-[var(--fy-muted)] p-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-[var(--fy-fg-m)]">รับเงินสด</span>
+              <input
+                type="number"
+                min={0}
+                value={cashInput}
+                placeholder={String(total)}
+                onChange={(e) => setCashInput(e.target.value)}
+                className="w-24 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-1 text-right font-mono text-sm font-bold"
+                id="pos-cash-input"
+              />
+            </div>
+            <div className="grid grid-cols-4 gap-1">
+              {[
+                { label: "พอดี", val: total },
+                { label: "฿100", val: 100 },
+                { label: "฿500", val: 500 },
+                { label: "฿1,000", val: 1000 },
+              ].map((b) => (
+                <button
+                  key={b.label}
+                  type="button"
+                  onClick={() => setCashInput(String(b.val))}
+                  className="min-h-8 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] text-[11px] font-bold hover:bg-[var(--fy-soft)]"
+                >
+                  {b.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-baseline justify-between border-t border-[var(--fy-border)] pt-2 text-xs">
+              <span className="text-[var(--fy-fg-m)]">เงินทอน</span>
+              <span className="price text-base font-extrabold text-[var(--fy-600)]" id="pos-change">
+                ฿{changeDue}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Optional Member Code */}
+        <div className="grid gap-1">
+          <input
+            type="text"
+            value={memberCode}
+            onChange={(e) => setMemberCode(e.target.value.toUpperCase())}
+            placeholder="รหัสสมาชิก (ถ้ามี เช่น JG-XXXXXX)"
+            className="min-h-10 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-xs uppercase"
+            id="pos-member-code"
+          />
+          {earnedStamps > 0 && (
+            <p className="px-1 text-[11px] text-[var(--fy-600)]">บิลนี้สะสมได้ +{earnedStamps} แต้ม (ทุก ฿100 = 1 แต้ม)</p>
+          )}
+        </div>
+
+        {/* Total & Submit */}
+        <div className="border-t border-[var(--fy-border)] pt-3">
+          <div className="flex items-baseline justify-between">
+            <span className="text-sm font-bold">ยอดรวมสุทธิ</span>
+            <span className="price text-3xl font-extrabold text-amber-400" id="pos-total">
+              ฿{total}
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={ticketEntries.length === 0 || busy}
+            onClick={() => void checkout()}
+            className="fy-pill-btn mt-3 w-full !min-h-12 !text-sm disabled:opacity-45"
+            id="pos-checkout"
+          >
+            {busy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
+            บันทึกขาย &amp; รับเงิน ฿{total}
+          </button>
+        </div>
+      </aside>
+    </div>
+  );
+}

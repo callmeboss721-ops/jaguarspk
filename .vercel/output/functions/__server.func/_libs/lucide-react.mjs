@@ -808,6 +808,30 @@ var QrCode = createLucideIcon("qr-code", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var ReceiptText = createLucideIcon("receipt-text", [
+	["path", {
+		d: "M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z",
+		key: "q3az6g"
+	}],
+	["path", {
+		d: "M14 8H8",
+		key: "1l3xfs"
+	}],
+	["path", {
+		d: "M16 12H8",
+		key: "1fr5h0"
+	}],
+	["path", {
+		d: "M13 16H8",
+		key: "wsln4y"
+	}]
+]);
+/**
+* @license lucide-react v0.510.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var RefreshCw = createLucideIcon("refresh-cw", [
 	["path", {
 		d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8",
@@ -920,6 +944,34 @@ var Stamp = createLucideIcon("stamp", [
 	["path", {
 		d: "M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.66 0-3 1-3 3s1 2 1 3.5V13",
 		key: "cnxgux"
+	}]
+]);
+/**
+* @license lucide-react v0.510.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Store = createLucideIcon("store", [
+	["path", {
+		d: "m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7",
+		key: "ztvudi"
+	}],
+	["path", {
+		d: "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8",
+		key: "1b2hhj"
+	}],
+	["path", {
+		d: "M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4",
+		key: "2ebpfo"
+	}],
+	["path", {
+		d: "M2 7h20",
+		key: "1fcdvo"
+	}],
+	["path", {
+		d: "M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7",
+		key: "6c3vgh"
 	}]
 ]);
 /**
@@ -1172,4 +1224,4 @@ var X = createLucideIcon("x", [["path", {
 	key: "d8bk6v"
 }]]);
 //#endregion
-export { Mail as A, Clock3 as B, Palette as C, Minus as D, Moon as E, LayoutDashboard as F, ChartColumn as G, CircleX as H, History as I, Bike as J, Camera as K, Gift as L, LogIn as M, Lock as N, MessageCircle as O, LoaderCircle as P, ArrowLeft as Q, Delete as R, Pause as S, PackageCheck as T, CircleCheck as U, ClipboardList as V, Check as W, ArrowUpRight as X, Bell as Y, ArrowRight as Z, RefreshCw as _, UserRound as a, Play as b, Trash2 as c, Stamp as d, ShieldCheck as f, RotateCcw as g, Save as h, User as i, LogOut as j, MapPin as k, Ticket as l, Search as m, UtensilsCrossed as n, Truck as o, Settings as p, CameraOff as q, Users as r, TriangleAlert as s, X as t, Sun as u, QrCode as v, Package as w, Pencil as x, Plus as y, Clock as z };
+export { ArrowRight as $, MessageCircle as A, Delete as B, Pencil as C, PackageCheck as D, Package as E, Lock as F, CircleCheck as G, Clock3 as H, LoaderCircle as I, Camera as J, Check as K, LayoutDashboard as L, Mail as M, LogOut as N, Moon as O, LogIn as P, ArrowUpRight as Q, History as R, Play as S, Palette as T, ClipboardList as U, Clock as V, CircleX as W, Bike as X, CameraOff as Y, Bell as Z, RotateCcw as _, UserRound as a, QrCode as b, Trash2 as c, Store as d, ArrowLeft as et, Stamp as f, Save as g, Search as h, User as i, MapPin as j, Minus as k, Ticket as l, Settings as m, UtensilsCrossed as n, Truck as o, ShieldCheck as p, ChartColumn as q, Users as r, TriangleAlert as s, X as t, Sun as u, RefreshCw as v, Pause as w, Plus as x, ReceiptText as y, Gift as z };
