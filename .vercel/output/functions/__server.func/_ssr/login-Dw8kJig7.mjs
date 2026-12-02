@@ -5,8 +5,8 @@ import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react
 import { r as signIn, t as authClient } from "./client-DWZQ9vLV.mjs";
 import { t as GROK_PROVIDERS } from "./server-BBJGO8tO.mjs";
 import { I as Lock, L as LoaderCircle, N as Mail, a as User, it as ArrowLeft } from "../_libs/lucide-react.mjs";
-import { i as useCurrentUserState, n as Route$3 } from "./router-Brz-6nc1.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/login-CAS49kHk.js
+import { i as useCurrentUserState, n as Route$3 } from "./router-9FypalFq.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/login-Dw8kJig7.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 /** Same key the auth client reads; the preview iframe can't keep cookies, so keep the bearer. */
