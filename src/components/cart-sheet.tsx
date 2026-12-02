@@ -4,8 +4,8 @@ import { COMBO, FREE_SHIP, LINE_ID, MENU, findProduct, lineMessage, lineOrderUrl
 import { shipCopy, useShop } from "@/lib/loyalty";
 
 function imageFor(id: string) {
-  if (id === COMBO.id) return "/brand/menu/kratom-red.webp";
-  return MENU.find((m) => m.id === id)?.image ?? "/brand/menu/kratom-red.webp";
+  if (id === COMBO.id) return "/brand/menu-v2/kratom-red.webp";
+  return MENU.find((m) => m.id === id)?.image ?? "/brand/menu-v2/kratom-red.webp";
 }
 
 export function CartSheet() {

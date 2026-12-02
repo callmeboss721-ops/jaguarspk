@@ -212,8 +212,8 @@ function Home() {
         <section className="section" aria-labelledby="combo-title">
           <div className="panel combo">
             <div className="combo-media">
-              <img src="/brand/menu/kratom-red.webp" alt="น้ำกระท่อมสูตรแดง 1 ลิตร" loading="lazy" />
-              <img src="/brand/menu/cannabis-superboof.webp" alt="ดอกซุปเปอร์บูฟ 3 กรัม" loading="lazy" />
+              <img src="/brand/menu-v2/kratom-red.webp" alt="น้ำกระท่อมสูตรแดง 1 ลิตร" loading="lazy" />
+              <img src="/brand/menu-v2/cannabis-superboof.webp" alt="ดอกซุปเปอร์บูฟ 3 กรัม" loading="lazy" />
               <span className="combo-plus" aria-hidden>
                 <Plus size={20} />
               </span>

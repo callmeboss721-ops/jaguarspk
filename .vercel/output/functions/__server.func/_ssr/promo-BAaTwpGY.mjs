@@ -3,8 +3,8 @@ import { n as require_react } from "../_libs/@radix-ui/react-compose-refs+[...].
 import { b as Link } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react.mjs";
 import { E as Check, i as Truck, k as ArrowRight } from "../_libs/lucide-react.mjs";
-import { a as useShop, i as shipCopy, o as COMBO, u as MENU } from "./router-DUtaqk8n.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/promo-Bv_e-VRO.js
+import { a as useShop, i as shipCopy, o as COMBO, u as MENU } from "./router-DMBCw5qY.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/promo-BAaTwpGY.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var BOTTLES = MENU.filter((m) => m.cat === "bottle");
@@ -143,13 +143,13 @@ function PromoPage() {
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 										className: "deal-media duo",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-											src: "/brand/menu/kratom-red.webp",
+											src: "/brand/menu-v2/kratom-red.webp",
 											alt: "",
 											loading: "lazy",
 											width: 768,
 											height: 768
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-											src: "/brand/menu/cannabis-superboof.webp",
+											src: "/brand/menu-v2/cannabis-superboof.webp",
 											alt: "",
 											loading: "lazy",
 											width: 768,

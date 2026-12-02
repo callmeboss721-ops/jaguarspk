@@ -4,8 +4,8 @@ import { b as Link } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react.mjs";
 import { a as qrPayload } from "./loyalty-api-_dAoGrgH.mjs";
 import { S as History, d as RefreshCw, f as QrCode, l as ShieldCheck, x as LoaderCircle } from "../_libs/lucide-react.mjs";
-import { t as useMyCard } from "./use-my-card-B_1CexAh.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/stamp-card-pfgQRXNa.js
+import { t as useMyCard } from "./use-my-card-DlfALk-t.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/stamp-card-COQa0oCj.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var TITLES = {

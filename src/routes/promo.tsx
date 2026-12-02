@@ -96,8 +96,8 @@ function PromoPage() {
             <article className="deal deal-gold" id="deal-combo">
               <img src="/brand/ui/tag-combo-150.webp" alt="Combo 150฿" className="deal-patch" width={280} height={60} />
               <div className="deal-media duo">
-                <img src="/brand/menu/kratom-red.webp" alt="" loading="lazy" width={768} height={768} />
-                <img src="/brand/menu/cannabis-superboof.webp" alt="" loading="lazy" width={768} height={768} />
+                <img src="/brand/menu-v2/kratom-red.webp" alt="" loading="lazy" width={768} height={768} />
+                <img src="/brand/menu-v2/cannabis-superboof.webp" alt="" loading="lazy" width={768} height={768} />
               </div>
               <div className="deal-body">
                 <h3 className="deal-title">ชุดคอมโบ ฿{COMBO.price}</h3>

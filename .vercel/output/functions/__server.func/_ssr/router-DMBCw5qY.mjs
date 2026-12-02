@@ -8,7 +8,7 @@ import { i as signOut, t as authClient } from "./client-DWZQ9vLV.mjs";
 import { a as hasGateSessionMarker, n as auth } from "./server-BKLBk0lH.mjs";
 import { a as TriangleAlert, i as Truck, k as ArrowRight, l as ShieldCheck, m as Minus, o as Trash2, p as Plus, s as Ticket, t as X, v as LogOut } from "../_libs/lucide-react.mjs";
 import { t as Drawer } from "../_libs/vaul.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/router-DUtaqk8n.js
+//#region node_modules/.nitro/vite/services/ssr/assets/router-DMBCw5qY.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var FALLBACK_MESSAGE = "An unexpected error occurred. Try reloading the page.";
@@ -346,7 +346,7 @@ var MENU = [
 		tag: "ขายดีอันดับ 1",
 		price: 50,
 		cat: "bottle",
-		image: "/brand/menu/kratom-red.webp",
+		image: "/brand/menu-v2/kratom-red.webp",
 		note: "สูตรดั้งเดิม เข้มกลมกล่อม แช่เย็นจัด"
 	},
 	{
@@ -355,7 +355,7 @@ var MENU = [
 		tag: "นุ่มละมุน",
 		price: 50,
 		cat: "bottle",
-		image: "/brand/menu/kratom-silver.webp",
+		image: "/brand/menu-v2/kratom-silver.webp",
 		note: "รสนุ่ม ดื่มง่าย หวานน้อย"
 	},
 	{
@@ -364,7 +364,7 @@ var MENU = [
 		tag: "เข้มข้นจัดเต็ม",
 		price: 50,
 		cat: "bottle",
-		image: "/brand/menu/kratom-kai.webp",
+		image: "/brand/menu-v2/kratom-kai.webp",
 		note: "เข้มข้นที่สุด สำหรับสายจัดเต็ม"
 	},
 	{
@@ -373,7 +373,7 @@ var MENU = [
 		tag: "ท็อปเชลฟ์",
 		price: 40,
 		cat: "flower",
-		image: "/brand/menu/cannabis-king.webp",
+		image: "/brand/menu-v2/cannabis-king.webp",
 		note: "ดอกแน่นเกรดท็อป หอมสนเข้ม"
 	},
 	{
@@ -382,7 +382,7 @@ var MENU = [
 		tag: "โปร 3G ร้อย",
 		price: 100,
 		cat: "flower",
-		image: "/brand/menu/cannabis-superboof.webp",
+		image: "/brand/menu-v2/cannabis-superboof.webp",
 		note: "แพ็กคุ้ม 3 กรัม ราคาเดียว"
 	},
 	{
@@ -391,7 +391,7 @@ var MENU = [
 		tag: "แน่นหอมนุ่ม",
 		price: 25,
 		cat: "flower",
-		image: "/brand/menu/cannabis-mochi.webp",
+		image: "/brand/menu-v2/cannabis-mochi.webp",
 		note: "กลิ่นหวานผลไม้ ควันนุ่ม"
 	},
 	{
@@ -400,7 +400,7 @@ var MENU = [
 		tag: "สดชื่นสายเขียว",
 		price: 20,
 		cat: "flower",
-		image: "/brand/menu/cannabis-miami.webp",
+		image: "/brand/menu-v2/cannabis-miami.webp",
 		note: "กลิ่นซิตรัสสดชื่น"
 	},
 	{
@@ -409,7 +409,7 @@ var MENU = [
 		tag: "สายประหยัด",
 		price: 15,
 		cat: "flower",
-		image: "/brand/menu/cannabis-trim.webp",
+		image: "/brand/menu-v2/cannabis-trim.webp",
 		note: "เศษใบคัดพิเศษ สายประหยัด"
 	}
 ];
@@ -533,8 +533,8 @@ function shipCopy(total) {
 	return `ขาดอีก ${150 - total}฿ ถึงหลอดส่งฟรี`;
 }
 function imageFor(id) {
-	if (id === COMBO.id) return "/brand/menu/kratom-red.webp";
-	return MENU.find((m) => m.id === id)?.image ?? "/brand/menu/kratom-red.webp";
+	if (id === COMBO.id) return "/brand/menu-v2/kratom-red.webp";
+	return MENU.find((m) => m.id === id)?.image ?? "/brand/menu-v2/kratom-red.webp";
 }
 function CartSheet() {
 	const shop = useShop();
@@ -1121,7 +1121,7 @@ function ShopShell({ children }) {
 		]
 	});
 }
-var styles_default = "/assets/styles-MaQDawzM.css";
+var styles_default = "/assets/styles-DaXF3rF_.css";
 var APP_NAME = "JAGUAR SPK";
 var Route$7 = createRootRoute({
 	head: () => ({
@@ -1188,7 +1188,7 @@ var Route$7 = createRootRoute({
 		] })]
 	})
 });
-var $$splitComponentImporter$5 = () => import("./routes-D6QLUe9w.mjs");
+var $$splitComponentImporter$5 = () => import("./routes-DXvn-p5m.mjs");
 var Route$6 = createFileRoute("/")({
 	head: () => ({ meta: [{ title: "JAGUAR SPK · ส่งเครื่องดื่มสมุนไพรและกัญชาตอนเที่ยงคืน สมุทรปราการ" }, {
 		name: "description",
@@ -1196,17 +1196,17 @@ var Route$6 = createFileRoute("/")({
 	}] }),
 	component: lazyRouteComponent($$splitComponentImporter$5, "component")
 });
-var $$splitComponentImporter$4 = () => import("./cannabis-card-B1ePWR68.mjs");
+var $$splitComponentImporter$4 = () => import("./cannabis-card-C4Bjw2VQ.mjs");
 var Route$5 = createFileRoute("/cannabis-card")({
 	head: () => ({ meta: [{ title: "บัตรกัญชา · JAGUAR SPK" }] }),
 	component: lazyRouteComponent($$splitComponentImporter$4, "component")
 });
-var $$splitComponentImporter$3 = () => import("./card-ZXnPLoO_.mjs");
+var $$splitComponentImporter$3 = () => import("./card-DQgnnUmO.mjs");
 var Route$4 = createFileRoute("/card")({
 	head: () => ({ meta: [{ title: "บัตรกระท่อม · JAGUAR SPK" }] }),
 	component: lazyRouteComponent($$splitComponentImporter$3, "component")
 });
-var $$splitComponentImporter$2 = () => import("./login-5kL8N7YW.mjs");
+var $$splitComponentImporter$2 = () => import("./login-CtBBqPB7.mjs");
 var Route$3 = createFileRoute("/login")({
 	validateSearch: (s) => {
 		return { next: typeof s.next === "string" && s.next.startsWith("/") && !s.next.startsWith("//") ? s.next : void 0 };
@@ -1215,7 +1215,7 @@ var Route$3 = createFileRoute("/login")({
 	component: lazyRouteComponent($$splitComponentImporter$2, "component")
 });
 /** Same key the auth client reads; the preview iframe can't keep cookies, so keep the bearer. */
-var $$splitComponentImporter$1 = () => import("./promo-Bv_e-VRO.mjs");
+var $$splitComponentImporter$1 = () => import("./promo-BAaTwpGY.mjs");
 var Route$2 = createFileRoute("/promo")({
 	head: () => ({ meta: [{ title: "โปรเด็ดคืนนี้ · JAGUAR SPK" }, {
 		name: "description",
