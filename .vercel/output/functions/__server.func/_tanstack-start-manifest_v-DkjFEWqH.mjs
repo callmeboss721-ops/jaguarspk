@@ -1,4 +1,4 @@
-//#region node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-C21ISWwt.js
+//#region node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-DkjFEWqH.js
 var tsrStartManifest = () => ({ routes: {
 	__root__: {
 		filePath: "/home/antigravity/callmeboss721-ops/jaguarspk/src/routes/__root.tsx",
@@ -13,7 +13,7 @@ var tsrStartManifest = () => ({ routes: {
 			"/api/auth/$"
 		],
 		preloads: [
-			"/assets/index-rJXaHr46.js",
+			"/assets/index-C6pqqT5m.js",
 			"/assets/rolldown-runtime-hePW80VL.js",
 			"/assets/react-Cvdyeg_0.js",
 			"/assets/middleware-DoauacWF.js",
@@ -28,23 +28,23 @@ var tsrStartManifest = () => ({ routes: {
 		scripts: [{ attrs: {
 			type: "module",
 			async: !0,
-			src: "/assets/index-rJXaHr46.js"
+			src: "/assets/index-C6pqqT5m.js"
 		} }]
 	},
 	"/": {
 		filePath: "/home/antigravity/callmeboss721-ops/jaguarspk/src/routes/index.tsx",
 		children: void 0,
-		preloads: ["/assets/routes-CP_-Nt-E.js", "/assets/use-my-card-BNHSJc8I.js"]
+		preloads: ["/assets/routes-Dffo9g4A.js", "/assets/use-my-card-BNHSJc8I.js"]
 	},
 	"/cannabis-card": {
 		filePath: "/home/antigravity/callmeboss721-ops/jaguarspk/src/routes/cannabis-card.tsx",
 		children: void 0,
-		preloads: ["/assets/cannabis-card-CofWazyC.js", "/assets/stamp-card-BeDzsoM1.js"]
+		preloads: ["/assets/cannabis-card-D13AP8Sq.js", "/assets/stamp-card-Dt9SGnDh.js"]
 	},
 	"/card": {
 		filePath: "/home/antigravity/callmeboss721-ops/jaguarspk/src/routes/card.tsx",
 		children: void 0,
-		preloads: ["/assets/card-y-09Q9Jo.js", "/assets/stamp-card-BeDzsoM1.js"]
+		preloads: ["/assets/card-DY8t6FVV.js", "/assets/stamp-card-Dt9SGnDh.js"]
 	},
 	"/login": {
 		filePath: "/home/antigravity/callmeboss721-ops/jaguarspk/src/routes/login.tsx",
@@ -54,13 +54,13 @@ var tsrStartManifest = () => ({ routes: {
 	"/promo": {
 		filePath: "/home/antigravity/callmeboss721-ops/jaguarspk/src/routes/promo.tsx",
 		children: void 0,
-		preloads: ["/assets/promo-B_PwOCp5.js"]
+		preloads: ["/assets/promo-CFoP7wvz.js"]
 	},
 	"/staff": {
 		filePath: "/home/antigravity/callmeboss721-ops/jaguarspk/src/routes/staff.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/staff-C77LMqU1.js",
+			"/assets/staff-Cf-A5km9.js",
 			"/assets/arrow-left-VOoAvKMO.js",
 			"/assets/search-Jdo-ZMX4.js",
 			"/assets/refresh-cw-Cgr7YgLt.js",
@@ -71,7 +71,7 @@ var tsrStartManifest = () => ({ routes: {
 		filePath: "/home/antigravity/callmeboss721-ops/jaguarspk/src/routes/track.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/track-DbvVo0hR.js",
+			"/assets/track-CrxwOq1H.js",
 			"/assets/arrow-left-VOoAvKMO.js",
 			"/assets/search-Jdo-ZMX4.js",
 			"/assets/refresh-cw-Cgr7YgLt.js"

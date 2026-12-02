@@ -1,7 +1,7 @@
 import { r as createServerFn } from "./ssr.mjs";
 import { a as getSql, t as authMiddleware } from "./middleware-Bm5nVcBP.mjs";
 import { t as createServerRpc } from "./createServerRpc-CcvdN_gc.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/ops-api-BqYlxtYq.js
+//#region node_modules/.nitro/vite/services/ssr/assets/ops-api-DaXp4O-Y.js
 var ORDER_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function newOrderCode() {
 	let code = "SPK-";
@@ -200,6 +200,60 @@ var staffDashboard = createServerFn({ method: "POST" }).validator((input) => ({ 
       join members m on m.user_id = e.user_id
       order by e.created_at desc, e.id desc
       limit 12`;
+	const weekOrderRows = await sql`
+      select
+        to_char(created_at at time zone 'Asia/Bangkok', 'YYYY-MM-DD') as d,
+        count(*)::text as cnt,
+        coalesce(sum(total), 0)::text as rev
+      from orders
+      where status != 'cancelled'
+        and created_at >= (date_trunc('day', now() at time zone 'Asia/Bangkok') - interval '6 days') at time zone 'Asia/Bangkok'
+      group by 1`;
+	const weekStampRows = await sql`
+      select
+        to_char(created_at at time zone 'Asia/Bangkok', 'YYYY-MM-DD') as d,
+        coalesce(sum(delta), 0)::text as cnt
+      from stamp_events
+      where action = 'stamp'
+        and created_at >= (date_trunc('day', now() at time zone 'Asia/Bangkok') - interval '6 days') at time zone 'Asia/Bangkok'
+      group by 1`;
+	const orderByDay = new Map(weekOrderRows.map((r) => [r.d, {
+		cnt: Number(r.cnt),
+		rev: Number(r.rev)
+	}]));
+	const stampByDay = new Map(weekStampRows.map((r) => [r.d, Number(r.cnt)]));
+	const shortFmt = new Intl.DateTimeFormat("th-TH", {
+		weekday: "narrow",
+		timeZone: "Asia/Bangkok"
+	});
+	const fullFmt = new Intl.DateTimeFormat("th-TH", {
+		weekday: "short",
+		day: "numeric",
+		month: "short",
+		timeZone: "Asia/Bangkok"
+	});
+	const isoFmt = new Intl.DateTimeFormat("en-CA", {
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+		timeZone: "Asia/Bangkok"
+	});
+	const weeklyBars = Array.from({ length: 7 }, (_, i) => {
+		const dt = /* @__PURE__ */ new Date(Date.now() - (6 - i) * 864e5);
+		const key = isoFmt.format(dt);
+		const o = orderByDay.get(key) ?? {
+			cnt: 0,
+			rev: 0
+		};
+		const s = stampByDay.get(key) ?? 0;
+		return {
+			day: shortFmt.format(dt),
+			full: fullFmt.format(dt),
+			orders: o.cnt,
+			stamps: s,
+			revenue: o.rev
+		};
+	});
 	return {
 		todayStamps: Number(stampSummary?.stamps ?? 0),
 		todayRedeems: Number(stampSummary?.redeems ?? 0),
@@ -223,7 +277,8 @@ var staffDashboard = createServerFn({ method: "POST" }).validator((input) => ({ 
 			pointsAfter: r.points_after,
 			staffLabel: r.staff_label,
 			createdAt: r.created_at
-		}))
+		})),
+		weeklyBars
 	};
 });
 var getMenuOverrides_createServerFn_handler = createServerRpc({
