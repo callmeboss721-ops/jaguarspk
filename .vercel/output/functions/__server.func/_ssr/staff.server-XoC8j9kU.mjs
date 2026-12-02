@@ -1,7 +1,7 @@
 import { s as getRequestIP$1 } from "./ssr.mjs";
-import { a as getSql, n as dbSource } from "./middleware-Bm5nVcBP.mjs";
+import { a as getSql, n as dbSource } from "./middleware-BpnkwWEg.mjs";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-//#region node_modules/.nitro/vite/services/ssr/assets/staff.server-3Ilm0ohQ.js
+//#region node_modules/.nitro/vite/services/ssr/assets/staff.server-XoC8j9kU.js
 /**
 * Staff authorization for stamping (server-only).
 *

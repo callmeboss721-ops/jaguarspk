@@ -2,12 +2,12 @@ import { o as __toESM } from "../_runtime.mjs";
 import { n as require_react } from "../_libs/@radix-ui/react-compose-refs+[...].mjs";
 import { b as Link } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react.mjs";
-import { c as staffLookup, i as parseMemberCode, o as staffApply, r as getStaffMode, s as staffLogin, t as KINDS } from "./loyalty-api-D_vMeLR7.mjs";
-import { $ as CameraOff, B as LayoutDashboard, C as Printer, D as Pause, E as Pencil, G as Clock, H as Gift, I as LogOut, J as CircleX, M as Minus, O as Palette, Q as Camera, T as Play, U as Download, W as Delete, Y as CircleCheck, Z as ChartColumn, _ as Search, a as Users, b as RefreshCw, et as Bike, f as Sun, g as Settings, h as ShieldCheck, i as UtensilsCrossed, it as ArrowLeft, j as Moon, k as Package, m as Stamp, n as VolumeX, nt as ArrowUpRight, p as Store, q as ClipboardList, r as Volume2, s as UserRound, tt as Bell, u as Trash2, v as Save, w as Plus, x as ReceiptText, y as RotateCcw, z as LoaderCircle } from "../_libs/lucide-react.mjs";
-import { _ as staffResetMenuItem, c as LINE_ID, d as MENU, g as staffListOrders, h as staffDashboard, m as staffCreatePosSale, o as useShop, s as COMBO, v as staffSaveMenuItem, y as staffUpdateOrderStatus } from "./router-BFm_Eimk.mjs";
+import { c as staffLookup, i as parseMemberCode, o as staffApply, r as getStaffMode, s as staffLogin, t as KINDS } from "./loyalty-api-CRNtfvr2.mjs";
+import { $ as Camera, B as LayoutDashboard, C as Printer, D as Pause, E as Pencil, G as Clock, H as Gift, I as LogOut, J as ClipboardCopy, M as Minus, O as Palette, Q as ChartColumn, T as Play, U as Download, V as History, W as Delete, X as CircleCheck, Y as CircleX, _ as Search, a as Users, b as RefreshCw, et as CameraOff, f as Sun, g as Settings, h as ShieldCheck, i as UtensilsCrossed, it as ArrowUpRight, j as Moon, k as Package, m as Stamp, n as VolumeX, nt as Bike, ot as ArrowLeft, p as Store, q as ClipboardList, r as Volume2, rt as Bell, s as UserRound, tt as Calculator, u as Trash2, v as Save, w as Plus, x as ReceiptText, y as RotateCcw, z as LoaderCircle } from "../_libs/lucide-react.mjs";
+import { _ as staffListOrders, b as staffShiftSummary, c as LINE_ID, d as MENU, g as staffDashboard, h as staffCreatePosSale, m as staffCloseShift, o as useShop, s as COMBO, v as staffResetMenuItem, x as staffUpdateOrderStatus, y as staffSaveMenuItem } from "./router-BdmwXP5C.mjs";
 import { n as MotionConfig, r as AnimatePresence } from "../_libs/framer-motion+[...].mjs";
 import { t as motion } from "../_libs/motion.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/staff-CJKbze3r.js
+//#region node_modules/.nitro/vite/services/ssr/assets/staff-4sMBRRR0.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var MENU_IMAGE_OPTIONS = MENU.map((m) => ({
@@ -916,6 +916,467 @@ function JaguarPosCounter({ token, staffName, search, onSaleRecorded, onError, s
 		})]
 	});
 }
+function fmtDateTime(iso) {
+	try {
+		return new Intl.DateTimeFormat("th-TH", {
+			dateStyle: "short",
+			timeStyle: "short",
+			timeZone: "Asia/Bangkok"
+		}).format(new Date(iso));
+	} catch {
+		return iso;
+	}
+}
+function JaguarShiftClose({ token, staffName, onError, setToast }) {
+	const [summary, setSummary] = (0, import_react.useState)(null);
+	const [loading, setLoading] = (0, import_react.useState)(true);
+	const [cashCounted, setCashCounted] = (0, import_react.useState)("");
+	const [note, setNote] = (0, import_react.useState)("");
+	const [busy, setBusy] = (0, import_react.useState)(false);
+	const [lastClosed, setLastClosed] = (0, import_react.useState)(null);
+	const load = (0, import_react.useCallback)(async () => {
+		setLoading(true);
+		try {
+			const s = await staffShiftSummary({ data: { token } });
+			setSummary(s);
+			setCashCounted((cur) => cur === "" ? String(s.cashExpected) : cur);
+		} catch (e) {
+			onError(e);
+		} finally {
+			setLoading(false);
+		}
+	}, [token, onError]);
+	(0, import_react.useEffect)(() => {
+		load();
+	}, [load]);
+	const countedNum = cashCounted === "" ? summary?.cashExpected ?? 0 : Math.max(0, Math.floor(Number(cashCounted) || 0));
+	const diff = countedNum - (summary?.cashExpected ?? 0);
+	const submitClose = async (e) => {
+		e.preventDefault();
+		if (busy) return;
+		setBusy(true);
+		try {
+			const rec = await staffCloseShift({ data: {
+				token,
+				cashCounted: countedNum,
+				staffLabel: staffName,
+				note: note.trim() || void 0
+			} });
+			setLastClosed(rec);
+			setNote("");
+			setToast({ msg: `บันทึกปิดกะ #${rec.id} เรียบร้อยแล้ว` });
+			const fresh = await staffShiftSummary({ data: { token } });
+			setSummary(fresh);
+			setCashCounted(String(fresh.cashExpected));
+		} catch (err) {
+			onError(err);
+		} finally {
+			setBusy(false);
+		}
+	};
+	const buildReportText = (rec) => {
+		const s = rec ? {
+			cashExpected: rec.cashExpected,
+			cashCounted: rec.cashCounted,
+			cashDiff: rec.cashDiff,
+			qrTotal: rec.qrTotal,
+			deliveryTotal: rec.deliveryTotal,
+			grandTotal: rec.grandTotal,
+			orderCount: rec.orderCount,
+			stampCount: rec.stampCount,
+			redeemCount: rec.redeemCount,
+			staff: rec.staffLabel || staffName || "พนักงานกะดึก",
+			when: fmtDateTime(rec.createdAt),
+			note: rec.note
+		} : {
+			cashExpected: summary?.cashExpected ?? 0,
+			cashCounted: countedNum,
+			cashDiff: diff,
+			qrTotal: summary?.qrTotal ?? 0,
+			deliveryTotal: summary?.deliveryTotal ?? 0,
+			grandTotal: summary?.grandTotal ?? 0,
+			orderCount: summary?.orderCount ?? 0,
+			stampCount: summary?.stampCount ?? 0,
+			redeemCount: summary?.redeemCount ?? 0,
+			staff: staffName || "พนักงานกะดึก",
+			when: fmtDateTime((/* @__PURE__ */ new Date()).toISOString()),
+			note: note.trim() || null
+		};
+		const diffLabel = s.cashDiff === 0 ? "ตรงเป๊ะ (฿0)" : s.cashDiff > 0 ? `เกิน +฿${s.cashDiff}` : `ขาด -฿${Math.abs(s.cashDiff)}`;
+		return [
+			`สรุปปิดกะ JAGUAR SPK`,
+			`เวลา: ${s.when}`,
+			`พนักงาน: ${s.staff}`,
+			`----------------`,
+			`เงินสด (ระบบ): ฿${s.cashExpected}`,
+			`เงินสด (นับจริง): ฿${s.cashCounted} [${diffLabel}]`,
+			`โอน / QR: ฿${s.qrTotal}`,
+			`เดลิเวอรี่: ฿${s.deliveryTotal}`,
+			`ยอดรวมทั้งหมด: ฿${s.grandTotal} (${s.orderCount} บิล)`,
+			`ปั๊มแต้ม: +${s.stampCount} · แลกฟรี: ${s.redeemCount}`,
+			...s.note ? [`หมายเหตุ: ${s.note}`] : []
+		].join("\n");
+	};
+	const copySummary = async (rec) => {
+		try {
+			await navigator.clipboard.writeText(buildReportText(rec));
+			setToast({ msg: "คัดลอกสรุปปิดกะแล้ว วางส่ง LINE เจ้าของร้านได้เลย" });
+		} catch {
+			setToast({
+				msg: "คัดลอกไม่สำเร็จ",
+				error: true
+			});
+		}
+	};
+	const printReport = (rec) => {
+		const win = window.open("", "_blank", "width=340,height=640");
+		if (!win) {
+			setToast({
+				msg: "เบราว์เซอร์บล็อกหน้าต่างพิมพ์",
+				error: true
+			});
+			return;
+		}
+		const esc = (v) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+		const text = esc(buildReportText(rec)).replace(/\n/g, "<br>");
+		const topRows = (summary?.topItems ?? []).map((i) => `<tr><td>${esc(i.name)} ×${i.qty}</td><td style="text-align:right">฿${i.revenue}</td></tr>`).join("");
+		win.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>สรุปปิดกะ JAGUAR SPK</title>
+      <style>
+        @page { size: 80mm auto; margin: 4mm; }
+        body { font-family: ui-monospace, Menlo, monospace; width: 72mm; margin: 0 auto; color: #000; font-size: 12px; line-height: 1.5; }
+        h1 { text-align: center; font-size: 16px; margin: 0 0 6px; }
+        hr { border: 0; border-top: 1px dashed #000; margin: 8px 0; }
+        table { width: 100%; border-collapse: collapse; }
+        td { padding: 2px 0; }
+      </style></head><body>
+      <h1>JAGUAR SPK · SHIFT CLOSE</h1>
+      <div>${text}</div>
+      ${topRows ? `<hr><p style="margin:0 0 4px;font-weight:700">สินค้าขายดีในกะ</p><table>${topRows}</table>` : ""}
+      <script>window.onload=()=>{window.print();}<\/script></body></html>`);
+		win.document.close();
+	};
+	if (loading && !summary) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "flex justify-center py-10 text-[var(--fy-fg-m)]",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, { className: "animate-spin" })
+	});
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "grid gap-4",
+		id: "staff-shift-panel",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex flex-wrap items-center justify-between gap-2",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "font-display text-base font-extrabold",
+					children: "สรุปยอดปิดกะ (Shift Closing)"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+					className: "text-xs text-[var(--fy-fg-m)]",
+					children: [
+						"นับยอดตั้งแต่ ",
+						summary ? fmtDateTime(summary.sinceAt) : "—",
+						" · ",
+						summary?.orderCount ?? 0,
+						" บิล",
+						summary && summary.cancelledCount > 0 ? ` (ยกเลิก ${summary.cancelledCount})` : ""
+					]
+				})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex flex-wrap gap-1.5",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							className: "fy-ghost-btn !min-h-10 !px-3 !text-xs",
+							onClick: () => void load(),
+							disabled: loading,
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(RefreshCw, {
+								size: 14,
+								className: loading ? "animate-spin" : ""
+							}), " อัปเดต"]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							className: "fy-ghost-btn !min-h-10 !px-3 !text-xs",
+							onClick: () => void copySummary(lastClosed),
+							id: "shift-copy-summary",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ClipboardCopy, { size: 14 }), " คัดลอกส่ง LINE"]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							className: "fy-ghost-btn !min-h-10 !px-3 !text-xs",
+							onClick: () => printReport(lastClosed),
+							id: "shift-print-report",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Printer, { size: 14 }), " พิมพ์ 80mm"]
+						})
+					]
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "grid grid-cols-2 gap-3 xl:grid-cols-4",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "fy-hero p-4",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "text-xs font-semibold opacity-85",
+								children: "ยอดรวมประจำกะ"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: "price mt-1.5 text-3xl font-extrabold",
+								id: "shift-grand-total",
+								children: ["฿", summary?.grandTotal ?? 0]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: "mt-1 text-[11px] opacity-80",
+								children: [
+									"ปั๊ม +",
+									summary?.stampCount ?? 0,
+									" แต้ม · แลกฟรี ",
+									summary?.redeemCount ?? 0
+								]
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "fy-card p-4",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center justify-between",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-xs font-semibold text-[var(--fy-fg-m)]",
+									children: "เงินสดในเก๊ะ"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+									src: "/brand/pos/pos-pay-cash.webp",
+									alt: "",
+									className: "size-7 object-contain"
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: "price mt-1.5 text-2xl font-extrabold text-[var(--fy-600)]",
+								id: "shift-cash-expected",
+								children: ["฿", summary?.cashExpected ?? 0]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "mt-0.5 text-[11px] text-[var(--fy-fg-m)]",
+								children: "ยอดเคาน์เตอร์เงินสด"
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "fy-card p-4",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center justify-between",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-xs font-semibold text-[var(--fy-fg-m)]",
+									children: "โอน / QR"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+									src: "/brand/pos/pos-pay-qr.webp",
+									alt: "",
+									className: "size-7 object-contain"
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: "price mt-1.5 text-2xl font-extrabold",
+								id: "shift-qr-total",
+								children: ["฿", summary?.qrTotal ?? 0]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "mt-0.5 text-[11px] text-[var(--fy-fg-m)]",
+								children: "ยอดเคาน์เตอร์โอนเข้าบัญชี"
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "fy-card p-4",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center justify-between text-[var(--fy-fg-m)]",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-xs font-semibold",
+									children: "เดลิเวอรี่"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Bike, { size: 16 })]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: "price mt-1.5 text-2xl font-extrabold",
+								id: "shift-delivery-total",
+								children: ["฿", summary?.deliveryTotal ?? 0]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "mt-0.5 text-[11px] text-[var(--fy-fg-m)]",
+								children: "ออเดอร์ออนไลน์/ส่งดึก"
+							})
+						]
+					})
+				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "grid gap-3 xl:grid-cols-12",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+					onSubmit: submitClose,
+					className: "fy-card grid gap-3 p-4 xl:col-span-7",
+					id: "shift-close-form",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+							className: "flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--fy-fg-m)]",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldCheck, { size: 14 }), " ตรวจนับเงินสดจริง & บันทึกปิดกะ"]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "grid gap-3 sm:grid-cols-2",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+								className: "grid gap-1 text-xs text-[var(--fy-fg-m)]",
+								children: ["เงินสดที่นับได้จริงในลิ้นชัก (บาท)", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+									type: "number",
+									min: 0,
+									max: 1e6,
+									value: cashCounted,
+									onChange: (e) => setCashCounted(e.target.value),
+									className: "min-h-11 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-lg font-extrabold text-[var(--fy-fg)]",
+									id: "shift-cash-input"
+								})]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex flex-col justify-center rounded-xl bg-[var(--fy-muted)] px-3.5 py-2.5",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[11px] text-[var(--fy-fg-m)]",
+									children: "ส่วนต่างเงินสด (นับจริง − ระบบ)"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: `price mt-0.5 text-xl font-extrabold ${diff === 0 ? "text-[var(--fy-600)]" : diff > 0 ? "text-amber-400" : "text-rose-400"}`,
+									id: "shift-cash-diff",
+									children: diff === 0 ? "ตรงเป๊ะ ฿0" : diff > 0 ? `เกิน +฿${diff}` : `ขาด -฿${Math.abs(diff)}`
+								})]
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+							className: "grid gap-1 text-xs text-[var(--fy-fg-m)]",
+							children: ["หมายเหตุส่งกะ (เช่น ของใกล้หมด, เงินทอนสำรอง)", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								type: "text",
+								maxLength: 200,
+								value: note,
+								onChange: (e) => setNote(e.target.value),
+								placeholder: "พิมพ์หมายเหตุถึงเจ้าของร้านหรือกะถัดไป...",
+								className: "min-h-11 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]",
+								id: "shift-note-input"
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex flex-wrap items-center gap-2 pt-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "submit",
+								disabled: busy,
+								className: "fy-pill-btn !min-h-11 !px-5",
+								id: "shift-close-submit",
+								children: [busy ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, {
+									size: 15,
+									className: "animate-spin"
+								}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { size: 15 }), "ยืนยันบันทึกปิดกะ"]
+							}), lastClosed && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "text-xs font-semibold text-[var(--fy-600)]",
+								id: "shift-closed-badge",
+								children: [
+									"ปิดกะล่าสุด #",
+									lastClosed.id,
+									" แล้ว · ยอด ฿",
+									lastClosed.grandTotal
+								]
+							})]
+						})
+					]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+					className: "fy-card p-4 xl:col-span-5",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "text-xs font-bold uppercase tracking-wider text-[var(--fy-fg-m)]",
+						children: "สินค้าขายดีในกะนี้"
+					}), !summary?.topItems.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "mt-3 text-xs text-[var(--fy-fg-m)]",
+						children: "ยังไม่มีรายการขายในกะนี้"
+					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+						className: "mt-2.5 divide-y divide-[var(--fy-border)] text-sm",
+						children: summary.topItems.map((it) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+							className: "flex items-center justify-between gap-2 py-2",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "truncate font-medium",
+								children: [
+									it.name,
+									" ",
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "text-xs text-[var(--fy-fg-m)]",
+										children: ["×", it.qty]
+									})
+								]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "price text-sm font-bold text-amber-400",
+								children: ["฿", it.revenue]
+							})]
+						}, it.name))
+					})]
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				className: "fy-card p-4",
+				id: "shift-history",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+					className: "flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--fy-fg-m)]",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(History, { size: 14 }), " ประวัติการปิดกะล่าสุด"]
+				}), !summary?.recentCloses.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "mt-3 text-xs text-[var(--fy-fg-m)]",
+					children: "ยังไม่มีประวัติการปิดกะ"
+				}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "mt-2.5 grid gap-2",
+					children: summary.recentCloses.map((c) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--fy-muted)] px-3.5 py-2.5 text-xs",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+							className: "font-bold",
+							children: [
+								"กะ #",
+								c.id,
+								" · ",
+								fmtDateTime(c.createdAt),
+								" ",
+								c.staffLabel ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "text-[var(--fy-fg-m)]",
+									children: [
+										"(",
+										c.staffLabel,
+										")"
+									]
+								}) : null
+							]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+							className: "mt-0.5 text-[var(--fy-fg-m)]",
+							children: [
+								"สด ฿",
+								c.cashExpected,
+								" (นับ ฿",
+								c.cashCounted,
+								") · โอน ฿",
+								c.qrTotal,
+								" · ส่ง ฿",
+								c.deliveryTotal,
+								c.note ? ` · ${c.note}` : ""
+							]
+						})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-2",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: `rounded-full px-2 py-0.5 font-bold ${c.cashDiff === 0 ? "bg-[var(--fy-soft)] text-[var(--fy-600)]" : c.cashDiff > 0 ? "bg-amber-500/15 text-amber-400" : "bg-rose-500/15 text-rose-400"}`,
+									children: c.cashDiff === 0 ? "ตรงเป๊ะ" : c.cashDiff > 0 ? `+฿${c.cashDiff}` : `-฿${Math.abs(c.cashDiff)}`
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "price text-base font-extrabold",
+									children: ["฿", c.grandTotal]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => printReport(c),
+									className: "fy-ghost-btn !min-h-8 !px-2",
+									"aria-label": `พิมพ์ใบสรุปกะ ${c.id}`,
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Printer, { size: 13 })
+								})
+							]
+						})]
+					}, c.id))
+				})]
+			})
+		]
+	});
+}
 /**
 * JAGUAR SPK — Owner & Staff Command Dashboard
 * Built in the Fernly dashboard design language (emerald accent mixing, hero KPI card,
@@ -968,6 +1429,12 @@ var NAV_ITEMS = [
 		label: "แดชบอร์ดเจ้าของ",
 		short: "แดชบอร์ด",
 		icon: LayoutDashboard
+	},
+	{
+		id: "shift",
+		label: "สรุปปิดกะ",
+		short: "ปิดกะ",
+		icon: Calculator
 	},
 	{
 		id: "menu",
@@ -1278,14 +1745,19 @@ function JaguarOwnerDashboard({ token, staffName, onStaffNameChange, onLogout, o
 									className: "mt-0.5 truncate text-xs opacity-75",
 									children: staffName || "พนักงานกะดึก"
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-									className: "mt-3 flex gap-2",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "mt-3 flex gap-1.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 										type: "button",
 										onClick: () => setShiftRunning((r) => !r),
-										className: "inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-full bg-white/15 px-3 text-xs font-bold text-white hover:bg-white/25",
+										className: "inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-full bg-white/15 px-2.5 text-xs font-bold text-white hover:bg-white/25",
 										children: [shiftRunning ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pause, { size: 13 }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Play, { size: 13 }), shiftRunning ? "พักกะ" : "ต่อกะ"]
-									})
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => onViewChange("shift"),
+										className: "inline-flex min-h-9 items-center justify-center rounded-full bg-white px-3 text-xs font-extrabold text-[#0b2616] hover:bg-white/90",
+										children: "ปิดกะ"
+									})]
 								})
 							]
 						})
@@ -1457,6 +1929,12 @@ function JaguarOwnerDashboard({ token, staffName, onStaffNameChange, onLogout, o
 										onError,
 										setToast,
 										onGoStamp: onPickMember
+									}),
+									activeView === "shift" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(JaguarShiftClose, {
+										token,
+										staffName,
+										onError,
+										setToast
 									}),
 									activeView === "dash" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 										className: "grid gap-4",

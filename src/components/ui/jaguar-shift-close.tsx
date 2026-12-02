@@ -1,0 +1,381 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Bike, CheckCircle2, ClipboardCopy, History, Loader2, Printer, RefreshCw, ShieldCheck } from "lucide-react";
+import {
+  staffCloseShift,
+  staffShiftSummary,
+  type ShiftCloseRecord,
+  type ShiftSummary,
+} from "@/lib/ops-api";
+
+function fmtDateTime(iso: string) {
+  try {
+    return new Intl.DateTimeFormat("th-TH", {
+      dateStyle: "short",
+      timeStyle: "short",
+      timeZone: "Asia/Bangkok",
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
+export function JaguarShiftClose({
+  token,
+  staffName,
+  onError,
+  setToast,
+}: {
+  token: string;
+  staffName: string;
+  onError: (e: unknown) => void;
+  setToast: (t: { msg: string; error?: boolean } | null) => void;
+}) {
+  const [summary, setSummary] = useState<ShiftSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [cashCounted, setCashCounted] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [lastClosed, setLastClosed] = useState<ShiftCloseRecord | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const s = await staffShiftSummary({ data: { token } });
+      setSummary(s);
+      setCashCounted((cur) => (cur === "" ? String(s.cashExpected) : cur));
+    } catch (e) {
+      onError(e);
+    } finally {
+      setLoading(false);
+    }
+  }, [token, onError]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const countedNum = cashCounted === "" ? (summary?.cashExpected ?? 0) : Math.max(0, Math.floor(Number(cashCounted) || 0));
+  const diff = countedNum - (summary?.cashExpected ?? 0);
+
+  const submitClose = async (e: FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    try {
+      const rec = await staffCloseShift({
+        data: { token, cashCounted: countedNum, staffLabel: staffName, note: note.trim() || undefined },
+      });
+      setLastClosed(rec);
+      setNote("");
+      setToast({ msg: `บันทึกปิดกะ #${rec.id} เรียบร้อยแล้ว` });
+      const fresh = await staffShiftSummary({ data: { token } });
+      setSummary(fresh);
+      setCashCounted(String(fresh.cashExpected));
+    } catch (err) {
+      onError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const buildReportText = (rec?: ShiftCloseRecord | null) => {
+    const s = rec
+      ? {
+          cashExpected: rec.cashExpected,
+          cashCounted: rec.cashCounted,
+          cashDiff: rec.cashDiff,
+          qrTotal: rec.qrTotal,
+          deliveryTotal: rec.deliveryTotal,
+          grandTotal: rec.grandTotal,
+          orderCount: rec.orderCount,
+          stampCount: rec.stampCount,
+          redeemCount: rec.redeemCount,
+          staff: rec.staffLabel || staffName || "พนักงานกะดึก",
+          when: fmtDateTime(rec.createdAt),
+          note: rec.note,
+        }
+      : {
+          cashExpected: summary?.cashExpected ?? 0,
+          cashCounted: countedNum,
+          cashDiff: diff,
+          qrTotal: summary?.qrTotal ?? 0,
+          deliveryTotal: summary?.deliveryTotal ?? 0,
+          grandTotal: summary?.grandTotal ?? 0,
+          orderCount: summary?.orderCount ?? 0,
+          stampCount: summary?.stampCount ?? 0,
+          redeemCount: summary?.redeemCount ?? 0,
+          staff: staffName || "พนักงานกะดึก",
+          when: fmtDateTime(new Date().toISOString()),
+          note: note.trim() || null,
+        };
+    const diffLabel = s.cashDiff === 0 ? "ตรงเป๊ะ (฿0)" : s.cashDiff > 0 ? `เกิน +฿${s.cashDiff}` : `ขาด -฿${Math.abs(s.cashDiff)}`;
+    return [
+      `สรุปปิดกะ JAGUAR SPK`,
+      `เวลา: ${s.when}`,
+      `พนักงาน: ${s.staff}`,
+      `----------------`,
+      `เงินสด (ระบบ): ฿${s.cashExpected}`,
+      `เงินสด (นับจริง): ฿${s.cashCounted} [${diffLabel}]`,
+      `โอน / QR: ฿${s.qrTotal}`,
+      `เดลิเวอรี่: ฿${s.deliveryTotal}`,
+      `ยอดรวมทั้งหมด: ฿${s.grandTotal} (${s.orderCount} บิล)`,
+      `ปั๊มแต้ม: +${s.stampCount} · แลกฟรี: ${s.redeemCount}`,
+      ...(s.note ? [`หมายเหตุ: ${s.note}`] : []),
+    ].join("\n");
+  };
+
+  const copySummary = async (rec?: ShiftCloseRecord | null) => {
+    try {
+      await navigator.clipboard.writeText(buildReportText(rec));
+      setToast({ msg: "คัดลอกสรุปปิดกะแล้ว วางส่ง LINE เจ้าของร้านได้เลย" });
+    } catch {
+      setToast({ msg: "คัดลอกไม่สำเร็จ", error: true });
+    }
+  };
+
+  const printReport = (rec?: ShiftCloseRecord | null) => {
+    const win = window.open("", "_blank", "width=340,height=640");
+    if (!win) {
+      setToast({ msg: "เบราว์เซอร์บล็อกหน้าต่างพิมพ์", error: true });
+      return;
+    }
+    const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const text = esc(buildReportText(rec)).replace(/\n/g, "<br>");
+    const topRows = (summary?.topItems ?? [])
+      .map((i) => `<tr><td>${esc(i.name)} ×${i.qty}</td><td style="text-align:right">฿${i.revenue}</td></tr>`)
+      .join("");
+    win.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>สรุปปิดกะ JAGUAR SPK</title>
+      <style>
+        @page { size: 80mm auto; margin: 4mm; }
+        body { font-family: ui-monospace, Menlo, monospace; width: 72mm; margin: 0 auto; color: #000; font-size: 12px; line-height: 1.5; }
+        h1 { text-align: center; font-size: 16px; margin: 0 0 6px; }
+        hr { border: 0; border-top: 1px dashed #000; margin: 8px 0; }
+        table { width: 100%; border-collapse: collapse; }
+        td { padding: 2px 0; }
+      </style></head><body>
+      <h1>JAGUAR SPK · SHIFT CLOSE</h1>
+      <div>${text}</div>
+      ${topRows ? `<hr><p style="margin:0 0 4px;font-weight:700">สินค้าขายดีในกะ</p><table>${topRows}</table>` : ""}
+      <script>window.onload=()=>{window.print();}</script></body></html>`);
+    win.document.close();
+  };
+
+  if (loading && !summary) {
+    return (
+      <div className="flex justify-center py-10 text-[var(--fy-fg-m)]">
+        <Loader2 className="animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-4" id="staff-shift-panel">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="font-display text-base font-extrabold">สรุปยอดปิดกะ (Shift Closing)</p>
+          <p className="text-xs text-[var(--fy-fg-m)]">
+            นับยอดตั้งแต่ {summary ? fmtDateTime(summary.sinceAt) : "—"} · {summary?.orderCount ?? 0} บิล
+            {summary && summary.cancelledCount > 0 ? ` (ยกเลิก ${summary.cancelledCount})` : ""}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" className="fy-ghost-btn !min-h-10 !px-3 !text-xs" onClick={() => void load()} disabled={loading}>
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> อัปเดต
+          </button>
+          <button
+            type="button"
+            className="fy-ghost-btn !min-h-10 !px-3 !text-xs"
+            onClick={() => void copySummary(lastClosed)}
+            id="shift-copy-summary"
+          >
+            <ClipboardCopy size={14} /> คัดลอกส่ง LINE
+          </button>
+          <button
+            type="button"
+            className="fy-ghost-btn !min-h-10 !px-3 !text-xs"
+            onClick={() => printReport(lastClosed)}
+            id="shift-print-report"
+          >
+            <Printer size={14} /> พิมพ์ 80mm
+          </button>
+        </div>
+      </div>
+
+      {/* 4 Breakdown KPI Cards */}
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <div className="fy-hero p-4">
+          <p className="text-xs font-semibold opacity-85">ยอดรวมประจำกะ</p>
+          <p className="price mt-1.5 text-3xl font-extrabold" id="shift-grand-total">
+            ฿{summary?.grandTotal ?? 0}
+          </p>
+          <p className="mt-1 text-[11px] opacity-80">
+            ปั๊ม +{summary?.stampCount ?? 0} แต้ม · แลกฟรี {summary?.redeemCount ?? 0}
+          </p>
+        </div>
+
+        <div className="fy-card p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[var(--fy-fg-m)]">เงินสดในเก๊ะ</span>
+            <img src="/brand/pos/pos-pay-cash.webp" alt="" className="size-7 object-contain" />
+          </div>
+          <p className="price mt-1.5 text-2xl font-extrabold text-[var(--fy-600)]" id="shift-cash-expected">
+            ฿{summary?.cashExpected ?? 0}
+          </p>
+          <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">ยอดเคาน์เตอร์เงินสด</p>
+        </div>
+
+        <div className="fy-card p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[var(--fy-fg-m)]">โอน / QR</span>
+            <img src="/brand/pos/pos-pay-qr.webp" alt="" className="size-7 object-contain" />
+          </div>
+          <p className="price mt-1.5 text-2xl font-extrabold" id="shift-qr-total">
+            ฿{summary?.qrTotal ?? 0}
+          </p>
+          <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">ยอดเคาน์เตอร์โอนเข้าบัญชี</p>
+        </div>
+
+        <div className="fy-card p-4">
+          <div className="flex items-center justify-between text-[var(--fy-fg-m)]">
+            <span className="text-xs font-semibold">เดลิเวอรี่</span>
+            <Bike size={16} />
+          </div>
+          <p className="price mt-1.5 text-2xl font-extrabold" id="shift-delivery-total">
+            ฿{summary?.deliveryTotal ?? 0}
+          </p>
+          <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">ออเดอร์ออนไลน์/ส่งดึก</p>
+        </div>
+      </div>
+
+      {/* Cash Drawer Count Form + Top Items */}
+      <div className="grid gap-3 xl:grid-cols-12">
+        <form onSubmit={submitClose} className="fy-card grid gap-3 p-4 xl:col-span-7" id="shift-close-form">
+          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">
+            <ShieldCheck size={14} /> ตรวจนับเงินสดจริง &amp; บันทึกปิดกะ
+          </p>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
+              เงินสดที่นับได้จริงในลิ้นชัก (บาท)
+              <input
+                type="number"
+                min={0}
+                max={1000000}
+                value={cashCounted}
+                onChange={(e) => setCashCounted(e.target.value)}
+                className="min-h-11 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-lg font-extrabold text-[var(--fy-fg)]"
+                id="shift-cash-input"
+              />
+            </label>
+            <div className="flex flex-col justify-center rounded-xl bg-[var(--fy-muted)] px-3.5 py-2.5">
+              <span className="text-[11px] text-[var(--fy-fg-m)]">ส่วนต่างเงินสด (นับจริง − ระบบ)</span>
+              <span
+                className={`price mt-0.5 text-xl font-extrabold ${
+                  diff === 0 ? "text-[var(--fy-600)]" : diff > 0 ? "text-amber-400" : "text-rose-400"
+                }`}
+                id="shift-cash-diff"
+              >
+                {diff === 0 ? "ตรงเป๊ะ ฿0" : diff > 0 ? `เกิน +฿${diff}` : `ขาด -฿${Math.abs(diff)}`}
+              </span>
+            </div>
+          </div>
+
+          <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
+            หมายเหตุส่งกะ (เช่น ของใกล้หมด, เงินทอนสำรอง)
+            <input
+              type="text"
+              maxLength={200}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="พิมพ์หมายเหตุถึงเจ้าของร้านหรือกะถัดไป..."
+              className="min-h-11 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
+              id="shift-note-input"
+            />
+          </label>
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <button type="submit" disabled={busy} className="fy-pill-btn !min-h-11 !px-5" id="shift-close-submit">
+              {busy ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />}
+              ยืนยันบันทึกปิดกะ
+            </button>
+            {lastClosed && (
+              <span className="text-xs font-semibold text-[var(--fy-600)]" id="shift-closed-badge">
+                ปิดกะล่าสุด #{lastClosed.id} แล้ว · ยอด ฿{lastClosed.grandTotal}
+              </span>
+            )}
+          </div>
+        </form>
+
+        <section className="fy-card p-4 xl:col-span-5">
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">สินค้าขายดีในกะนี้</p>
+          {!summary?.topItems.length ? (
+            <p className="mt-3 text-xs text-[var(--fy-fg-m)]">ยังไม่มีรายการขายในกะนี้</p>
+          ) : (
+            <ul className="mt-2.5 divide-y divide-[var(--fy-border)] text-sm">
+              {summary.topItems.map((it) => (
+                <li key={it.name} className="flex items-center justify-between gap-2 py-2">
+                  <span className="truncate font-medium">
+                    {it.name} <span className="text-xs text-[var(--fy-fg-m)]">×{it.qty}</span>
+                  </span>
+                  <span className="price text-sm font-bold text-amber-400">฿{it.revenue}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      {/* Past Shift Closes History */}
+      <section className="fy-card p-4" id="shift-history">
+        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">
+          <History size={14} /> ประวัติการปิดกะล่าสุด
+        </p>
+        {!summary?.recentCloses.length ? (
+          <p className="mt-3 text-xs text-[var(--fy-fg-m)]">ยังไม่มีประวัติการปิดกะ</p>
+        ) : (
+          <div className="mt-2.5 grid gap-2">
+            {summary.recentCloses.map((c) => (
+              <div
+                key={c.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--fy-muted)] px-3.5 py-2.5 text-xs"
+              >
+                <div>
+                  <p className="font-bold">
+                    กะ #{c.id} · {fmtDateTime(c.createdAt)}{" "}
+                    {c.staffLabel ? <span className="text-[var(--fy-fg-m)]">({c.staffLabel})</span> : null}
+                  </p>
+                  <p className="mt-0.5 text-[var(--fy-fg-m)]">
+                    สด ฿{c.cashExpected} (นับ ฿{c.cashCounted}) · โอน ฿{c.qrTotal} · ส่ง ฿{c.deliveryTotal}
+                    {c.note ? ` · ${c.note}` : ""}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-bold ${
+                      c.cashDiff === 0
+                        ? "bg-[var(--fy-soft)] text-[var(--fy-600)]"
+                        : c.cashDiff > 0
+                          ? "bg-amber-500/15 text-amber-400"
+                          : "bg-rose-500/15 text-rose-400"
+                    }`}
+                  >
+                    {c.cashDiff === 0 ? "ตรงเป๊ะ" : c.cashDiff > 0 ? `+฿${c.cashDiff}` : `-฿${Math.abs(c.cashDiff)}`}
+                  </span>
+                  <span className="price text-base font-extrabold">฿{c.grandTotal}</span>
+                  <button
+                    type="button"
+                    onClick={() => printReport(c)}
+                    className="fy-ghost-btn !min-h-8 !px-2"
+                    aria-label={`พิมพ์ใบสรุปกะ ${c.id}`}
+                  >
+                    <Printer size={13} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

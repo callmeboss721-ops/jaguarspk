@@ -1,6 +1,6 @@
 import { o as getRequest } from "./ssr.mjs";
-import { i as gateIdentityEnabled, n as auth, r as authConfigured } from "./server-BOFybROq.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/verify.server-DKysNIIO.js
+import { i as gateIdentityEnabled, n as auth, r as authConfigured } from "./server-BBJGO8tO.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/verify.server-4E1Ba0MB.js
 /**
 * Server-side session resolution (server-only).
 *

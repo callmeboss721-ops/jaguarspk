@@ -164,6 +164,64 @@ var Bike = createLucideIcon("bike", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Calculator = createLucideIcon("calculator", [
+	["rect", {
+		width: "16",
+		height: "20",
+		x: "4",
+		y: "2",
+		rx: "2",
+		key: "1nb95v"
+	}],
+	["line", {
+		x1: "8",
+		x2: "16",
+		y1: "6",
+		y2: "6",
+		key: "x4nwl0"
+	}],
+	["line", {
+		x1: "16",
+		x2: "16",
+		y1: "14",
+		y2: "18",
+		key: "wjye3r"
+	}],
+	["path", {
+		d: "M16 10h.01",
+		key: "1m94wz"
+	}],
+	["path", {
+		d: "M12 10h.01",
+		key: "1nrarc"
+	}],
+	["path", {
+		d: "M8 10h.01",
+		key: "19clt8"
+	}],
+	["path", {
+		d: "M12 14h.01",
+		key: "1etili"
+	}],
+	["path", {
+		d: "M8 14h.01",
+		key: "6423bh"
+	}],
+	["path", {
+		d: "M12 18h.01",
+		key: "mhygvu"
+	}],
+	["path", {
+		d: "M8 18h.01",
+		key: "lrp35t"
+	}]
+]);
+/**
+* @license lucide-react v0.510.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var CameraOff = createLucideIcon("camera-off", [
 	["line", {
 		x1: "2",
@@ -269,6 +327,39 @@ var CircleX = createLucideIcon("circle-x", [
 	["path", {
 		d: "m9 9 6 6",
 		key: "z0biqf"
+	}]
+]);
+/**
+* @license lucide-react v0.510.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var ClipboardCopy = createLucideIcon("clipboard-copy", [
+	["rect", {
+		width: "8",
+		height: "4",
+		x: "8",
+		y: "2",
+		rx: "1",
+		ry: "1",
+		key: "tgr4d6"
+	}],
+	["path", {
+		d: "M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2",
+		key: "4jdomd"
+	}],
+	["path", {
+		d: "M16 4h2a2 2 0 0 1 2 2v4",
+		key: "3hqy98"
+	}],
+	["path", {
+		d: "M21 14H11",
+		key: "1bme5i"
+	}],
+	["path", {
+		d: "m15 10-4 4 4 4",
+		key: "5dvupr"
 	}]
 ]);
 /**
@@ -1317,4 +1408,4 @@ var X = createLucideIcon("x", [["path", {
 	key: "d8bk6v"
 }]]);
 //#endregion
-export { CameraOff as $, PackageCheck as A, LayoutDashboard as B, Printer as C, Pause as D, Pencil as E, Mail as F, Clock as G, Gift as H, LogOut as I, CircleX as J, Clock3 as K, LogIn as L, Minus as M, MessageCircle as N, Palette as O, MapPin as P, Camera as Q, Lock as R, QrCode as S, Play as T, Download as U, History as V, Delete as W, Check as X, CircleCheck as Y, ChartColumn as Z, Search as _, Users as a, RefreshCw as b, Truck as c, Ticket as d, Bike as et, Sun as f, Settings as g, ShieldCheck as h, UtensilsCrossed as i, ArrowLeft as it, Moon as j, Package as k, TriangleAlert as l, Stamp as m, VolumeX as n, ArrowUpRight as nt, User as o, Store as p, ClipboardList as q, Volume2 as r, ArrowRight as rt, UserRound as s, X as t, Bell as tt, Trash2 as u, Save as v, Plus as w, ReceiptText as x, RotateCcw as y, LoaderCircle as z };
+export { Camera as $, PackageCheck as A, LayoutDashboard as B, Printer as C, Pause as D, Pencil as E, Mail as F, Clock as G, Gift as H, LogOut as I, ClipboardCopy as J, Clock3 as K, LogIn as L, Minus as M, MessageCircle as N, Palette as O, MapPin as P, ChartColumn as Q, Lock as R, QrCode as S, Play as T, Download as U, History as V, Delete as W, CircleCheck as X, CircleX as Y, Check as Z, Search as _, Users as a, ArrowRight as at, RefreshCw as b, Truck as c, Ticket as d, CameraOff as et, Sun as f, Settings as g, ShieldCheck as h, UtensilsCrossed as i, ArrowUpRight as it, Moon as j, Package as k, TriangleAlert as l, Stamp as m, VolumeX as n, Bike as nt, User as o, ArrowLeft as ot, Store as p, ClipboardList as q, Volume2 as r, Bell as rt, UserRound as s, X as t, Calculator as tt, Trash2 as u, Save as v, Plus as w, ReceiptText as x, RotateCcw as y, LoaderCircle as z };

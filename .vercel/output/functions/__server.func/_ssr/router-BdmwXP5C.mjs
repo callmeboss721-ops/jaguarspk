@@ -3,11 +3,11 @@ import { n as require_react } from "../_libs/@radix-ui/react-compose-refs+[...].
 import { S as useRouter, _ as lazyRouteComponent, b as Link, d as Scripts, f as HeadContent, g as Outlet, h as createRouter, p as useRouterState, v as createFileRoute, y as createRootRoute } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react.mjs";
 import { a as getServerFnById, c as __exportAll, i as TSS_SERVER_FUNCTION, r as createServerFn } from "./ssr.mjs";
-import { t as authMiddleware } from "./middleware-Bm5nVcBP.mjs";
+import { t as authMiddleware } from "./middleware-BpnkwWEg.mjs";
 import { L as string, N as number, P as object, R as union, j as literal } from "../_libs/@better-auth/core+[...].mjs";
 import { i as signOut, t as authClient } from "./client-DWZQ9vLV.mjs";
-import { a as hasGateSessionMarker, n as auth } from "./server-BOFybROq.mjs";
-import { A as PackageCheck, I as LogOut, M as Minus, c as Truck, d as Ticket, h as ShieldCheck, k as Package, l as TriangleAlert, rt as ArrowRight, t as X, u as Trash2, w as Plus, z as LoaderCircle } from "../_libs/lucide-react.mjs";
+import { a as hasGateSessionMarker, n as auth } from "./server-BBJGO8tO.mjs";
+import { A as PackageCheck, I as LogOut, M as Minus, at as ArrowRight, c as Truck, d as Ticket, h as ShieldCheck, k as Package, l as TriangleAlert, t as X, u as Trash2, w as Plus, z as LoaderCircle } from "../_libs/lucide-react.mjs";
 import { t as Drawer } from "../_libs/vaul.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/createSsrRpc-B2Izd0c7.js
 var createSsrRpc = (functionId) => {
@@ -23,7 +23,7 @@ var createSsrRpc = (functionId) => {
 	});
 };
 //#endregion
-//#region node_modules/.nitro/vite/services/ssr/assets/ops-api-DHCB-xDw.js
+//#region node_modules/.nitro/vite/services/ssr/assets/ops-api-DCyWg03C.js
 var LINE_ID = "@880beqva";
 var LINE_URL = "https://line.me/R/ti/p/@880beqva";
 var MAPS_URL = "https://www.google.com/maps/search/?api=1&query=13.6078933,100.6027725&query_place_id=ChIJDxvJJHuh4jARidTbyNYu1S0";
@@ -210,8 +210,19 @@ var staffResetMenuItem = createServerFn({ method: "POST" }).validator((input) =>
 	token: String(input?.token ?? ""),
 	id: String(input?.id ?? "").trim().slice(0, 32)
 })).handler(createSsrRpc("df01dacf28d40b0ce2e12242456edf48dec1fd904a54129e0dc3c885e195951b"));
+var staffShiftSummary = createServerFn({ method: "POST" }).validator((input) => ({ token: String(input?.token ?? "") })).handler(createSsrRpc("916549875be4390aa23f6ebe92a00276e898c41f86672c3c9197ebeefc0c8131"));
+var staffCloseShift = createServerFn({ method: "POST" }).validator((input) => {
+	const cashCounted = Math.floor(Number(input?.cashCounted ?? 0));
+	if (!Number.isFinite(cashCounted) || cashCounted < 0 || cashCounted > 1e6) throw new Error("ยอดเงินสดที่นับได้ไม่ถูกต้อง");
+	return {
+		token: String(input?.token ?? ""),
+		cashCounted,
+		staffLabel: String(input?.staffLabel ?? "").trim().slice(0, 40) || null,
+		note: String(input?.note ?? "").trim().slice(0, 200) || null
+	};
+}).handler(createSsrRpc("338c4d66ce7934537387c8ac4719ea40de87e07c6fddc3f925c5bd7d21d14569"));
 //#endregion
-//#region node_modules/.nitro/vite/services/ssr/assets/router-BFm_Eimk.js
+//#region node_modules/.nitro/vite/services/ssr/assets/router-BdmwXP5C.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var FALLBACK_MESSAGE = "An unexpected error occurred. Try reloading the page.";
@@ -733,7 +744,7 @@ function useSessionUserState() {
 		isPending
 	}), [user, isPending]);
 }
-var $$splitComponentImporter$6 = () => import("./track-CuNdEWcG.mjs");
+var $$splitComponentImporter$6 = () => import("./track-B4a72oLr.mjs");
 var Route$8 = createFileRoute("/track")({
 	head: () => ({ meta: [{ title: "ติดตามออเดอร์ · JAGUAR SPK" }] }),
 	component: lazyRouteComponent($$splitComponentImporter$6, "component")
@@ -1356,7 +1367,7 @@ function ShopShell({ children }) {
 		]
 	});
 }
-var styles_default = "/assets/styles-CKyaS456.css";
+var styles_default = "/assets/styles-Dzx1rx-J.css";
 var APP_NAME = "JAGUAR SPK";
 var Route$7 = createRootRoute({
 	head: () => ({
@@ -1423,7 +1434,7 @@ var Route$7 = createRootRoute({
 		] })]
 	})
 });
-var $$splitComponentImporter$5 = () => import("./routes-ix67XLJK.mjs");
+var $$splitComponentImporter$5 = () => import("./routes-DyGeemMj.mjs");
 var Route$6 = createFileRoute("/")({
 	head: () => ({ meta: [{ title: "JAGUAR SPK · ส่งเครื่องดื่มสมุนไพรและกัญชาตอนเที่ยงคืน สมุทรปราการ" }, {
 		name: "description",
@@ -1431,17 +1442,17 @@ var Route$6 = createFileRoute("/")({
 	}] }),
 	component: lazyRouteComponent($$splitComponentImporter$5, "component")
 });
-var $$splitComponentImporter$4 = () => import("./cannabis-card-Du4SwcgB.mjs");
+var $$splitComponentImporter$4 = () => import("./cannabis-card-BIatntwd.mjs");
 var Route$5 = createFileRoute("/cannabis-card")({
 	head: () => ({ meta: [{ title: "บัตรกัญชา · JAGUAR SPK" }] }),
 	component: lazyRouteComponent($$splitComponentImporter$4, "component")
 });
-var $$splitComponentImporter$3 = () => import("./card-CTvyUHjo.mjs");
+var $$splitComponentImporter$3 = () => import("./card-BgNeN6jb.mjs");
 var Route$4 = createFileRoute("/card")({
 	head: () => ({ meta: [{ title: "บัตรกระท่อม · JAGUAR SPK" }] }),
 	component: lazyRouteComponent($$splitComponentImporter$3, "component")
 });
-var $$splitComponentImporter$2 = () => import("./login-CArlrz2U.mjs");
+var $$splitComponentImporter$2 = () => import("./login-szXfPx9z.mjs");
 var Route$3 = createFileRoute("/login")({
 	validateSearch: (s) => {
 		return { next: typeof s.next === "string" && s.next.startsWith("/") && !s.next.startsWith("//") ? s.next : void 0 };
@@ -1450,7 +1461,7 @@ var Route$3 = createFileRoute("/login")({
 	component: lazyRouteComponent($$splitComponentImporter$2, "component")
 });
 /** Same key the auth client reads; the preview iframe can't keep cookies, so keep the bearer. */
-var $$splitComponentImporter$1 = () => import("./promo-BL2fNkW4.mjs");
+var $$splitComponentImporter$1 = () => import("./promo-BMyoGoEX.mjs");
 var Route$2 = createFileRoute("/promo")({
 	head: () => ({ meta: [{ title: "โปรเด็ดคืนนี้ · JAGUAR SPK" }, {
 		name: "description",
@@ -1458,7 +1469,7 @@ var Route$2 = createFileRoute("/promo")({
 	}] }),
 	component: lazyRouteComponent($$splitComponentImporter$1, "component")
 });
-var $$splitComponentImporter = () => import("./staff-CJKbze3r.mjs");
+var $$splitComponentImporter = () => import("./staff-4sMBRRR0.mjs");
 var Route$1 = createFileRoute("/staff")({
 	head: () => ({ meta: [{ title: "พนักงาน · ปั๊มแต้ม · JAGUAR SPK" }, {
 		name: "robots",
@@ -1522,4 +1533,4 @@ function getRouter() {
 	});
 }
 //#endregion
-export { staffResetMenuItem as _, shipCopy as a, trackOrder as b, LINE_ID as c, MENU as d, getMyOrders as f, staffListOrders as g, staffDashboard as h, useCurrentUserState as i, LINE_URL as l, staffCreatePosSale as m, Route$3 as n, useShop as o, parseOrderCode as p, LAST_ORDER_KEY as r, COMBO as s, router_exports as t, MAPS_URL as u, staffSaveMenuItem as v, createSsrRpc as x, staffUpdateOrderStatus as y };
+export { createSsrRpc as C, trackOrder as S, staffListOrders as _, shipCopy as a, staffShiftSummary as b, LINE_ID as c, MENU as d, getMyOrders as f, staffDashboard as g, staffCreatePosSale as h, useCurrentUserState as i, LINE_URL as l, staffCloseShift as m, Route$3 as n, useShop as o, parseOrderCode as p, LAST_ORDER_KEY as r, COMBO as s, router_exports as t, MAPS_URL as u, staffResetMenuItem as v, staffUpdateOrderStatus as x, staffSaveMenuItem as y };

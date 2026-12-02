@@ -11,6 +11,7 @@ import {
   BarChart3,
   Bell,
   Bike,
+  Calculator,
   CheckCircle2,
   ClipboardList,
   Clock,
@@ -47,8 +48,9 @@ import {
 } from "@/lib/ops-api";
 import { StaffMenuPanel } from "@/components/staff-panels";
 import { JaguarPosCounter } from "@/components/ui/jaguar-pos-counter";
+import { JaguarShiftClose } from "@/components/ui/jaguar-shift-close";
 
-export type OwnerView = "stamp" | "pos" | "dash" | "orders" | "menu" | "settings";
+export type OwnerView = "stamp" | "pos" | "dash" | "orders" | "shift" | "menu" | "settings";
 type Theme = "dark" | "light";
 
 export interface JaguarOwnerDashboardProps {
@@ -77,6 +79,7 @@ const NAV_ITEMS: { id: OwnerView; label: string; short: string; icon: LucideIcon
   { id: "pos", label: "ขายหน้าร้าน POS", short: "ขายของ", icon: Store },
   { id: "orders", label: "บอร์ดออเดอร์", short: "ออเดอร์", icon: Package },
   { id: "dash", label: "แดชบอร์ดเจ้าของ", short: "แดชบอร์ด", icon: LayoutDashboard },
+  { id: "shift", label: "สรุปปิดกะ", short: "ปิดกะ", icon: Calculator },
   { id: "menu", label: "จัดการเมนู/ราคา", short: "เมนู/ราคา", icon: UtensilsCrossed },
   { id: "settings", label: "ตั้งค่าหน้าจอ", short: "ตั้งค่า", icon: Settings },
 ];
@@ -371,14 +374,21 @@ export function JaguarOwnerDashboard({
               <p className="text-[11px] font-semibold uppercase tracking-wider opacity-80">Shift Live</p>
               <p className="mt-1 font-mono text-2xl font-extrabold tracking-tight">{hms(shiftSec)}</p>
               <p className="mt-0.5 truncate text-xs opacity-75">{staffName || "พนักงานกะดึก"}</p>
-              <div className="mt-3 flex gap-2">
+              <div className="mt-3 flex gap-1.5">
                 <button
                   type="button"
                   onClick={() => setShiftRunning((r) => !r)}
-                  className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-full bg-white/15 px-3 text-xs font-bold text-white hover:bg-white/25"
+                  className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-full bg-white/15 px-2.5 text-xs font-bold text-white hover:bg-white/25"
                 >
                   {shiftRunning ? <Pause size={13} /> : <Play size={13} />}
                   {shiftRunning ? "พักกะ" : "ต่อกะ"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onViewChange("shift")}
+                  className="inline-flex min-h-9 items-center justify-center rounded-full bg-white px-3 text-xs font-extrabold text-[#0b2616] hover:bg-white/90"
+                >
+                  ปิดกะ
                 </button>
               </div>
             </div>
@@ -531,6 +541,15 @@ export function JaguarOwnerDashboard({
                     onError={onError}
                     setToast={setToast}
                     onGoStamp={onPickMember}
+                  />
+                )}
+
+                {activeView === "shift" && (
+                  <JaguarShiftClose
+                    token={token}
+                    staffName={staffName}
+                    onError={onError}
+                    setToast={setToast}
                   />
                 )}
 

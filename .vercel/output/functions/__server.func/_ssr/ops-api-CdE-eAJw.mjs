@@ -1,7 +1,7 @@
 import { r as createServerFn } from "./ssr.mjs";
-import { a as getSql, t as authMiddleware } from "./middleware-Bm5nVcBP.mjs";
+import { a as getSql, t as authMiddleware } from "./middleware-BpnkwWEg.mjs";
 import { t as createServerRpc } from "./createServerRpc-CcvdN_gc.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/ops-api-GuBMorMe.js
+//#region node_modules/.nitro/vite/services/ssr/assets/ops-api-CdE-eAJw.js
 var ORDER_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function newOrderCode() {
 	let code = "SPK-";
@@ -122,7 +122,7 @@ var staffListOrders_createServerFn_handler = createServerRpc({
 	filename: "src/lib/ops-api.ts"
 }, (opts) => staffListOrders.__executeServer(opts));
 var staffListOrders = createServerFn({ method: "POST" }).validator((input) => ({ token: String(input?.token ?? "") })).handler(staffListOrders_createServerFn_handler, async ({ data }) => {
-	const { assertStaff } = await import("./staff.server-3Ilm0ohQ.mjs");
+	const { assertStaff } = await import("./staff.server-XoC8j9kU.mjs");
 	assertStaff(data.token);
 	return (await (await getSql())`
       select id, order_code, items_json, total, status, area, note, staff_label,
@@ -148,7 +148,7 @@ var staffUpdateOrderStatus = createServerFn({ method: "POST" }).validator((input
 		staffLabel: String(input?.staffLabel ?? "").trim().slice(0, 40) || null
 	};
 }).handler(staffUpdateOrderStatus_createServerFn_handler, async ({ data }) => {
-	const { assertStaff } = await import("./staff.server-3Ilm0ohQ.mjs");
+	const { assertStaff } = await import("./staff.server-XoC8j9kU.mjs");
 	assertStaff(data.token);
 	if (!data.orderCode) throw new Error("รหัสออเดอร์ไม่ถูกต้อง");
 	const rows = await (await getSql())`
@@ -189,7 +189,7 @@ var staffCreatePosSale = createServerFn({ method: "POST" }).validator((input) =>
 		note: noteParts.join(" · ") || null
 	};
 }).handler(staffCreatePosSale_createServerFn_handler, async ({ data }) => {
-	const { assertStaff } = await import("./staff.server-3Ilm0ohQ.mjs");
+	const { assertStaff } = await import("./staff.server-XoC8j9kU.mjs");
 	assertStaff(data.token);
 	const sql = await getSql();
 	const itemsJson = JSON.stringify(data.items);
@@ -215,7 +215,7 @@ var staffDashboard_createServerFn_handler = createServerRpc({
 	filename: "src/lib/ops-api.ts"
 }, (opts) => staffDashboard.__executeServer(opts));
 var staffDashboard = createServerFn({ method: "POST" }).validator((input) => ({ token: String(input?.token ?? "") })).handler(staffDashboard_createServerFn_handler, async ({ data }) => {
-	const { assertStaff } = await import("./staff.server-3Ilm0ohQ.mjs");
+	const { assertStaff } = await import("./staff.server-XoC8j9kU.mjs");
 	assertStaff(data.token);
 	const sql = await getSql();
 	const [stampSummary] = await sql`
@@ -378,7 +378,7 @@ var staffSaveMenuItem = createServerFn({ method: "POST" }).validator((input) => 
 		inStock: Boolean(input?.inStock ?? true)
 	};
 }).handler(staffSaveMenuItem_createServerFn_handler, async ({ data }) => {
-	const { assertStaff } = await import("./staff.server-3Ilm0ohQ.mjs");
+	const { assertStaff } = await import("./staff.server-XoC8j9kU.mjs");
 	assertStaff(data.token);
 	const r = (await (await getSql())`
       insert into menu_items_custom (id, name, tag, price, cat, image, note, in_stock, updated_at)
@@ -414,10 +414,141 @@ var staffResetMenuItem = createServerFn({ method: "POST" }).validator((input) =>
 	token: String(input?.token ?? ""),
 	id: String(input?.id ?? "").trim().slice(0, 32)
 })).handler(staffResetMenuItem_createServerFn_handler, async ({ data }) => {
-	const { assertStaff } = await import("./staff.server-3Ilm0ohQ.mjs");
+	const { assertStaff } = await import("./staff.server-XoC8j9kU.mjs");
 	assertStaff(data.token);
 	await (await getSql())`delete from menu_items_custom where id = ${data.id}`;
 	return { ok: true };
 });
+function toShiftCloseRecord(r) {
+	return {
+		id: r.id,
+		staffLabel: r.staff_label,
+		cashExpected: r.cash_expected,
+		cashCounted: r.cash_counted,
+		cashDiff: r.cash_diff,
+		qrTotal: r.qr_total,
+		deliveryTotal: r.delivery_total,
+		grandTotal: r.grand_total,
+		orderCount: r.order_count,
+		stampCount: r.stamp_count,
+		redeemCount: r.redeem_count,
+		note: r.note,
+		createdAt: r.created_at
+	};
+}
+async function computeShiftWindow(sql) {
+	const lastClose = await sql`
+    select created_at::text as created_at from shift_closes order by created_at desc, id desc limit 1`;
+	const [midnightRow] = await sql`
+    select (date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok')::text as ts`;
+	const sinceAt = lastClose[0]?.created_at ?? midnightRow.ts;
+	const orderRows = await sql`
+    select items_json, total, status, area
+    from orders
+    where created_at > ${sinceAt}::timestamptz`;
+	let cashExpected = 0;
+	let qrTotal = 0;
+	let deliveryTotal = 0;
+	let orderCount = 0;
+	let cancelledCount = 0;
+	const itemAgg = /* @__PURE__ */ new Map();
+	for (const o of orderRows) {
+		if (o.status === "cancelled") {
+			cancelledCount++;
+			continue;
+		}
+		orderCount++;
+		const area = o.area ?? "";
+		if (area.includes("เงินสด")) cashExpected += o.total;
+		else if (area.includes("โอน/QR")) qrTotal += o.total;
+		else deliveryTotal += o.total;
+		try {
+			const items = JSON.parse(o.items_json);
+			if (Array.isArray(items)) for (const it of items) {
+				const cur = itemAgg.get(it.name) ?? {
+					name: it.name,
+					qty: 0,
+					revenue: 0
+				};
+				cur.qty += it.qty;
+				cur.revenue += it.price * it.qty;
+				itemAgg.set(it.name, cur);
+			}
+		} catch {}
+	}
+	const [stampRow] = await sql`
+    select
+      coalesce(sum(case when action = 'stamp' then delta else 0 end), 0)::text as stamps,
+      coalesce(sum(case when action = 'redeem' then 1 else 0 end), 0)::text as redeems
+    from stamp_events
+    where created_at > ${sinceAt}::timestamptz`;
+	const topItems = Array.from(itemAgg.values()).sort((a, b) => b.qty - a.qty || b.revenue - a.revenue).slice(0, 6);
+	return {
+		sinceAt,
+		cashExpected,
+		qrTotal,
+		deliveryTotal,
+		grandTotal: cashExpected + qrTotal + deliveryTotal,
+		orderCount,
+		cancelledCount,
+		stampCount: Number(stampRow?.stamps ?? 0),
+		redeemCount: Number(stampRow?.redeems ?? 0),
+		topItems
+	};
+}
+var staffShiftSummary_createServerFn_handler = createServerRpc({
+	id: "916549875be4390aa23f6ebe92a00276e898c41f86672c3c9197ebeefc0c8131",
+	name: "staffShiftSummary",
+	filename: "src/lib/ops-api.ts"
+}, (opts) => staffShiftSummary.__executeServer(opts));
+var staffShiftSummary = createServerFn({ method: "POST" }).validator((input) => ({ token: String(input?.token ?? "") })).handler(staffShiftSummary_createServerFn_handler, async ({ data }) => {
+	const { assertStaff } = await import("./staff.server-XoC8j9kU.mjs");
+	assertStaff(data.token);
+	const sql = await getSql();
+	const cur = await computeShiftWindow(sql);
+	const closes = await sql`
+      select id, staff_label, cash_expected, cash_counted, cash_diff, qr_total, delivery_total,
+             grand_total, order_count, stamp_count, redeem_count, note, created_at::text as created_at
+      from shift_closes
+      order by created_at desc, id desc
+      limit 10`;
+	return {
+		...cur,
+		recentCloses: closes.map(toShiftCloseRecord)
+	};
+});
+var staffCloseShift_createServerFn_handler = createServerRpc({
+	id: "338c4d66ce7934537387c8ac4719ea40de87e07c6fddc3f925c5bd7d21d14569",
+	name: "staffCloseShift",
+	filename: "src/lib/ops-api.ts"
+}, (opts) => staffCloseShift.__executeServer(opts));
+var staffCloseShift = createServerFn({ method: "POST" }).validator((input) => {
+	const cashCounted = Math.floor(Number(input?.cashCounted ?? 0));
+	if (!Number.isFinite(cashCounted) || cashCounted < 0 || cashCounted > 1e6) throw new Error("ยอดเงินสดที่นับได้ไม่ถูกต้อง");
+	return {
+		token: String(input?.token ?? ""),
+		cashCounted,
+		staffLabel: String(input?.staffLabel ?? "").trim().slice(0, 40) || null,
+		note: String(input?.note ?? "").trim().slice(0, 200) || null
+	};
+}).handler(staffCloseShift_createServerFn_handler, async ({ data }) => {
+	const { assertStaff } = await import("./staff.server-XoC8j9kU.mjs");
+	assertStaff(data.token);
+	const sql = await getSql();
+	const cur = await computeShiftWindow(sql);
+	const cashDiff = data.cashCounted - cur.cashExpected;
+	return toShiftCloseRecord((await sql`
+      insert into shift_closes (
+        staff_label, cash_expected, cash_counted, cash_diff, qr_total, delivery_total,
+        grand_total, order_count, stamp_count, redeem_count, note
+      )
+      values (
+        ${data.staffLabel}, ${cur.cashExpected}, ${data.cashCounted}, ${cashDiff},
+        ${cur.qrTotal}, ${cur.deliveryTotal}, ${cur.grandTotal}, ${cur.orderCount},
+        ${cur.stampCount}, ${cur.redeemCount}, ${data.note}
+      )
+      returning id, staff_label, cash_expected, cash_counted, cash_diff, qr_total, delivery_total,
+                grand_total, order_count, stamp_count, redeem_count, note, created_at::text as created_at`)[0]);
+});
 //#endregion
-export { createGuestOrder_createServerFn_handler, createMemberOrder_createServerFn_handler, getMenuOverrides_createServerFn_handler, getMyOrders_createServerFn_handler, staffCreatePosSale_createServerFn_handler, staffDashboard_createServerFn_handler, staffListOrders_createServerFn_handler, staffResetMenuItem_createServerFn_handler, staffSaveMenuItem_createServerFn_handler, staffUpdateOrderStatus_createServerFn_handler, trackOrder_createServerFn_handler };
+export { createGuestOrder_createServerFn_handler, createMemberOrder_createServerFn_handler, getMenuOverrides_createServerFn_handler, getMyOrders_createServerFn_handler, staffCloseShift_createServerFn_handler, staffCreatePosSale_createServerFn_handler, staffDashboard_createServerFn_handler, staffListOrders_createServerFn_handler, staffResetMenuItem_createServerFn_handler, staffSaveMenuItem_createServerFn_handler, staffShiftSummary_createServerFn_handler, staffUpdateOrderStatus_createServerFn_handler, trackOrder_createServerFn_handler };

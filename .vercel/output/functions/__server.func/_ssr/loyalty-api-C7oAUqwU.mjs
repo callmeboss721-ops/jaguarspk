@@ -1,7 +1,7 @@
 import { r as createServerFn } from "./ssr.mjs";
-import { a as getSql, t as authMiddleware } from "./middleware-Bm5nVcBP.mjs";
+import { a as getSql, t as authMiddleware } from "./middleware-BpnkwWEg.mjs";
 import { t as createServerRpc } from "./createServerRpc-CcvdN_gc.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/loyalty-api-F0k9g_4M.js
+//#region node_modules/.nitro/vite/services/ssr/assets/loyalty-api-C7oAUqwU.js
 var STAMP_GOAL = 10;
 function parseMemberCode(input) {
 	const raw = input.trim().toUpperCase();
@@ -80,7 +80,7 @@ var getStaffMode_createServerFn_handler = createServerRpc({
 	filename: "src/lib/loyalty-api.ts"
 }, (opts) => getStaffMode.__executeServer(opts));
 var getStaffMode = createServerFn({ method: "GET" }).handler(getStaffMode_createServerFn_handler, async () => {
-	const { staffMode } = await import("./staff.server-3Ilm0ohQ.mjs");
+	const { staffMode } = await import("./staff.server-XoC8j9kU.mjs");
 	return staffMode();
 });
 var staffLogin_createServerFn_handler = createServerRpc({
@@ -89,7 +89,7 @@ var staffLogin_createServerFn_handler = createServerRpc({
 	filename: "src/lib/loyalty-api.ts"
 }, (opts) => staffLogin.__executeServer(opts));
 var staffLogin = createServerFn({ method: "POST" }).validator((input) => ({ pin: String(input?.pin ?? "").replace(/\D/g, "").slice(0, 12) })).handler(staffLogin_createServerFn_handler, async ({ data }) => {
-	const { loginStaff } = await import("./staff.server-3Ilm0ohQ.mjs");
+	const { loginStaff } = await import("./staff.server-XoC8j9kU.mjs");
 	return loginStaff(data.pin);
 });
 async function memberByCode(sql, code) {
@@ -105,7 +105,7 @@ var staffLookup = createServerFn({ method: "POST" }).validator((input) => ({
 	token: String(input?.token ?? ""),
 	code: parseMemberCode(String(input?.code ?? ""))
 })).handler(staffLookup_createServerFn_handler, async ({ data }) => {
-	const { assertStaff } = await import("./staff.server-3Ilm0ohQ.mjs");
+	const { assertStaff } = await import("./staff.server-XoC8j9kU.mjs");
 	assertStaff(data.token);
 	if (!data.code) throw new Error("รหัสสมาชิกไม่ถูกต้อง (รูปแบบ JG-XXXXXX)");
 	const sql = await getSql();
@@ -137,7 +137,7 @@ var staffApply = createServerFn({ method: "POST" }).validator((input) => {
 		staffLabel: String(input?.staffLabel ?? "").trim().slice(0, 40) || null
 	};
 }).handler(staffApply_createServerFn_handler, async ({ data }) => {
-	const { assertStaff } = await import("./staff.server-3Ilm0ohQ.mjs");
+	const { assertStaff } = await import("./staff.server-XoC8j9kU.mjs");
 	assertStaff(data.token);
 	if (!data.code) throw new Error("รหัสสมาชิกไม่ถูกต้อง");
 	const sql = await getSql();

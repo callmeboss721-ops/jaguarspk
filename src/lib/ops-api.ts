@@ -557,3 +557,192 @@ export const staffResetMenuItem = createServerFn({ method: "POST" })
     await sql`delete from menu_items_custom where id = ${data.id}`;
     return { ok: true };
   });
+
+// ── Shift Closing (Cash vs QR vs Delivery) ──────────────────────────────
+
+export type ShiftCloseRecord = {
+  id: number;
+  staffLabel: string | null;
+  cashExpected: number;
+  cashCounted: number;
+  cashDiff: number;
+  qrTotal: number;
+  deliveryTotal: number;
+  grandTotal: number;
+  orderCount: number;
+  stampCount: number;
+  redeemCount: number;
+  note: string | null;
+  createdAt: string;
+};
+
+export type ShiftSummary = {
+  sinceAt: string;
+  cashExpected: number;
+  qrTotal: number;
+  deliveryTotal: number;
+  grandTotal: number;
+  orderCount: number;
+  cancelledCount: number;
+  stampCount: number;
+  redeemCount: number;
+  topItems: { name: string; qty: number; revenue: number }[];
+  recentCloses: ShiftCloseRecord[];
+};
+
+type ShiftCloseRow = {
+  id: number;
+  staff_label: string | null;
+  cash_expected: number;
+  cash_counted: number;
+  cash_diff: number;
+  qr_total: number;
+  delivery_total: number;
+  grand_total: number;
+  order_count: number;
+  stamp_count: number;
+  redeem_count: number;
+  note: string | null;
+  created_at: string;
+};
+
+function toShiftCloseRecord(r: ShiftCloseRow): ShiftCloseRecord {
+  return {
+    id: r.id,
+    staffLabel: r.staff_label,
+    cashExpected: r.cash_expected,
+    cashCounted: r.cash_counted,
+    cashDiff: r.cash_diff,
+    qrTotal: r.qr_total,
+    deliveryTotal: r.delivery_total,
+    grandTotal: r.grand_total,
+    orderCount: r.order_count,
+    stampCount: r.stamp_count,
+    redeemCount: r.redeem_count,
+    note: r.note,
+    createdAt: r.created_at,
+  };
+}
+
+async function computeShiftWindow(sql: Sql): Promise<Omit<ShiftSummary, "recentCloses">> {
+  const lastClose = await sql<{ created_at: string }>`
+    select created_at::text as created_at from shift_closes order by created_at desc, id desc limit 1`;
+  const [midnightRow] = await sql<{ ts: string }>`
+    select (date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok')::text as ts`;
+  const sinceAt = lastClose[0]?.created_at ?? midnightRow.ts;
+
+  const orderRows = await sql<{ items_json: string; total: number; status: OrderStatus; area: string | null }>`
+    select items_json, total, status, area
+    from orders
+    where created_at > ${sinceAt}::timestamptz`;
+
+  let cashExpected = 0;
+  let qrTotal = 0;
+  let deliveryTotal = 0;
+  let orderCount = 0;
+  let cancelledCount = 0;
+  const itemAgg = new Map<string, { name: string; qty: number; revenue: number }>();
+
+  for (const o of orderRows) {
+    if (o.status === "cancelled") {
+      cancelledCount++;
+      continue;
+    }
+    orderCount++;
+    const area = o.area ?? "";
+    if (area.includes("เงินสด")) cashExpected += o.total;
+    else if (area.includes("โอน/QR")) qrTotal += o.total;
+    else deliveryTotal += o.total;
+
+    try {
+      const items = JSON.parse(o.items_json) as OrderLine[];
+      if (Array.isArray(items)) {
+        for (const it of items) {
+          const cur = itemAgg.get(it.name) ?? { name: it.name, qty: 0, revenue: 0 };
+          cur.qty += it.qty;
+          cur.revenue += it.price * it.qty;
+          itemAgg.set(it.name, cur);
+        }
+      }
+    } catch {
+      // ignore malformed JSON
+    }
+  }
+
+  const [stampRow] = await sql<{ stamps: string; redeems: string }>`
+    select
+      coalesce(sum(case when action = 'stamp' then delta else 0 end), 0)::text as stamps,
+      coalesce(sum(case when action = 'redeem' then 1 else 0 end), 0)::text as redeems
+    from stamp_events
+    where created_at > ${sinceAt}::timestamptz`;
+
+  const topItems = Array.from(itemAgg.values())
+    .sort((a, b) => b.qty - a.qty || b.revenue - a.revenue)
+    .slice(0, 6);
+
+  return {
+    sinceAt,
+    cashExpected,
+    qrTotal,
+    deliveryTotal,
+    grandTotal: cashExpected + qrTotal + deliveryTotal,
+    orderCount,
+    cancelledCount,
+    stampCount: Number(stampRow?.stamps ?? 0),
+    redeemCount: Number(stampRow?.redeems ?? 0),
+    topItems,
+  };
+}
+
+export const staffShiftSummary = createServerFn({ method: "POST" })
+  .validator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
+  .handler(async ({ data }): Promise<ShiftSummary> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const cur = await computeShiftWindow(sql);
+    const closes = await sql<ShiftCloseRow>`
+      select id, staff_label, cash_expected, cash_counted, cash_diff, qr_total, delivery_total,
+             grand_total, order_count, stamp_count, redeem_count, note, created_at::text as created_at
+      from shift_closes
+      order by created_at desc, id desc
+      limit 10`;
+    return {
+      ...cur,
+      recentCloses: closes.map(toShiftCloseRecord),
+    };
+  });
+
+export const staffCloseShift = createServerFn({ method: "POST" })
+  .validator((input: { token: string; cashCounted: number; staffLabel?: string; note?: string }) => {
+    const cashCounted = Math.floor(Number(input?.cashCounted ?? 0));
+    if (!Number.isFinite(cashCounted) || cashCounted < 0 || cashCounted > 1_000_000) {
+      throw new Error("ยอดเงินสดที่นับได้ไม่ถูกต้อง");
+    }
+    return {
+      token: String(input?.token ?? ""),
+      cashCounted,
+      staffLabel: String(input?.staffLabel ?? "").trim().slice(0, 40) || null,
+      note: String(input?.note ?? "").trim().slice(0, 200) || null,
+    };
+  })
+  .handler(async ({ data }): Promise<ShiftCloseRecord> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const cur = await computeShiftWindow(sql);
+    const cashDiff = data.cashCounted - cur.cashExpected;
+    const rows = await sql<ShiftCloseRow>`
+      insert into shift_closes (
+        staff_label, cash_expected, cash_counted, cash_diff, qr_total, delivery_total,
+        grand_total, order_count, stamp_count, redeem_count, note
+      )
+      values (
+        ${data.staffLabel}, ${cur.cashExpected}, ${data.cashCounted}, ${cashDiff},
+        ${cur.qrTotal}, ${cur.deliveryTotal}, ${cur.grandTotal}, ${cur.orderCount},
+        ${cur.stampCount}, ${cur.redeemCount}, ${data.note}
+      )
+      returning id, staff_label, cash_expected, cash_counted, cash_diff, qr_total, delivery_total,
+                grand_total, order_count, stamp_count, redeem_count, note, created_at::text as created_at`;
+    return toShiftCloseRecord(rows[0]);
+  });
