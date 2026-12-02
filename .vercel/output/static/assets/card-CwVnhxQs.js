@@ -1,1 +1,0 @@
-import{m as e}from"./index-CpMzu7Zw.js";import{t}from"./stamp-card-WvBA_F9E.js";var n=e();function r(){return(0,n.jsx)(`div`,{className:`py-6`,children:(0,n.jsx)(t,{kind:`kratom`})})}export{r as component};

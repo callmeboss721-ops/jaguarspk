@@ -1,55 +1,205 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
+import { Ticket, ArrowRight, LogOut } from "lucide-react";
 import { LINE_URL } from "@/lib/catalog";
 import { useShop } from "@/lib/loyalty";
+import { CartSheet } from "@/components/cart-sheet";
+import { AgeGate } from "@/components/age-gate";
+import { useCurrentUserState } from "@/lib/auth/use-current-user";
+import { signOut } from "@/lib/auth/client";
+import { hasGateSessionMarker } from "@/lib/auth/gate-session-marker";
+
+function AccountButton() {
+  const { user, isPending } = useCurrentUserState();
+  const [open, setOpen] = useState(false);
+  const [canSignOut, setCanSignOut] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => setCanSignOut(!hasGateSessionMarker()), [user]);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted || isPending) return <span className="icon-btn opacity-40" aria-hidden />;
+  if (!user)
+    return (
+      <Link to="/login" className="icon-btn" aria-label="เข้าสู่ระบบสมาชิก" id="header-login">
+        <img src="/brand/ui/ic-user.webp" alt="" className="icon-img" />
+      </Link>
+    );
+  const initial = (user.displayName || user.primaryEmail || "?").trim().charAt(0).toUpperCase();
+  return (
+    <div className="relative" ref={box}>
+      <button
+        type="button"
+        className="icon-btn !bg-em font-display font-extrabold !text-white"
+        aria-label="บัญชีของฉัน"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        id="header-account"
+      >
+        {initial}
+      </button>
+      {open && (
+        <div className="gate-card absolute right-0 top-14 z-50 w-64 !p-4 text-left" style={{ animation: "none" }} id="account-menu">
+          <p className="truncate font-display font-bold">{user.displayName || "สมาชิก"}</p>
+          {user.primaryEmail && <p className="truncate text-xs text-muted">{user.primaryEmail}</p>}
+          <Link to="/card" className="btn btn-ghost mt-3 w-full" onClick={() => setOpen(false)} id="account-card">
+            <Ticket size={16} /> บัตรสะสมแต้มของฉัน
+          </Link>
+          {canSignOut && (
+            <button
+              type="button"
+              className="btn btn-ghost mt-2 w-full"
+              onClick={async () => {
+                setOpen(false);
+                try {
+                  await signOut("/");
+                } catch {
+                  window.location.assign("/");
+                }
+              }}
+              id="account-signout"
+            >
+              <LogOut size={16} /> ออกจากระบบ
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function ShopShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const { count } = useShop();
+  const routerHash = useRouterState({ select: (s) => s.location.hash });
+  // The server never sees the URL hash, so only apply it after hydration
+  // to keep SSR and client markup identical.
+  const [hash, setHash] = useState("");
+  useEffect(() => setHash(routerHash), [routerHash]);
+  const shop = useShop();
+  const [scrolled, setScrolled] = useState(false);
+  const [bump, setBump] = useState(false);
+  const prevCount = useRef(shop.count);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (shop.count > prevCount.current) {
+      setBump(true);
+      const t = window.setTimeout(() => setBump(false), 400);
+      prevCount.current = shop.count;
+      return () => window.clearTimeout(t);
+    }
+    prevCount.current = shop.count;
+  }, [shop.count]);
+
+  const onHome = path === "/";
+  const menuOn = onHome && hash === "menu";
 
   return (
-    <div className="page-scrim safe-dock">
-      <header className="sticky top-0 z-40 border-b border-line bg-bg/75 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4">
-          <Link to="/" className="flex min-w-0 items-center gap-2.5 text-ink">
+    <div className="safe-dock min-h-dvh">
+      <header className={`topbar ${scrolled || !onHome ? "is-scrolled" : ""}`}>
+        <div className="wrap flex h-16 items-center justify-between gap-3">
+          <Link to="/" className="flex min-w-0 items-center gap-2.5 text-ink no-underline" id="nav-logo">
             <img
-              src="/brand/logo-hd-2026/jaguar_spk_logo_street_badge.png"
-              alt=""
-              className="size-11 object-contain"
+              src="/brand/logo-hd-2026/logo-nav.webp"
+              alt="JAGUAR SPK"
+              width={512}
+              height={226}
+              className="h-12 w-auto object-contain drop-shadow-[0_3px_0_rgb(0_0_0/0.6)]"
             />
-            <span className="truncate font-display text-xl font-extrabold tracking-wide">
-              JAGUAR <span className="text-em-hi">SPK</span>
-            </span>
           </Link>
-          <div className="flex items-center gap-2 text-xs font-bold text-em-hi">
-            <span className="inline-block size-2 rounded-full bg-em-hi" aria-hidden />
-            <span className="hidden sm:inline">เปิด 24 ชม. · ซอยบุญศิริ 6</span>
-            <Link to="/" hash="ship" className="rounded-full border border-line px-3 py-2 text-gold">
-              ตะกร้า {count}
-            </Link>
+          <div className="flex items-center gap-2">
+            <a
+              href={LINE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="icon-btn hidden sm:grid"
+              aria-label="แชท LINE"
+              id="header-line"
+            >
+              <img src="/brand/ui/ic-line-3d.webp" alt="" className="icon-img" />
+            </a>
+            <AccountButton />
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={`ตะกร้า ${shop.count} ชิ้น`}
+              onClick={() => shop.setCartOpen(true)}
+              id="header-cart"
+            >
+              <img src="/brand/ui/ic-bag.webp" alt="" className="icon-img" />
+              {shop.count > 0 && (
+                <span className={`badge-count ${bump ? "pop" : ""}`}>{shop.count}</span>
+              )}
+            </button>
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl px-4">{children}</main>
-      <nav className="dock-fixed" aria-label="เมนูลัด">
-        <div className="dock-nav">
-          <Link to="/" className={`dock-link ${path === "/" ? "is-on" : ""}`}>
+
+      <main>{children}</main>
+
+      <div className="dock">
+        {shop.count > 0 && !shop.cartOpen && (
+          <button type="button" className="cartbar" onClick={() => shop.setCartOpen(true)} id="dock-cartbar">
+            <img src="/brand/ui/ic-bag.webp" alt="" className="size-10 shrink-0 object-contain drop-shadow-[0_3px_0_rgb(0_0_0/0.5)]" />
+            <span className="leading-tight">
+              <span className="block text-xs opacity-60">{shop.count} ชิ้นในตะกร้า</span>
+              <span className="price block text-lg">฿{shop.total}</span>
+            </span>
+            <span className="cartbar-go">
+              ดูตะกร้า <ArrowRight size={16} />
+            </span>
+          </button>
+        )}
+        <nav className="nav" aria-label="เมนูหลัก">
+          <Link to="/" hash="" className={`nav-link ${onHome && !menuOn ? "is-on" : ""}`} id="dock-home">
+            <img src="/brand/ui/ic-home.webp" alt="" className="nav-ic" />
             หน้าแรก
           </Link>
-          <Link to="/" hash="menu" className="dock-link">
+          <Link to="/" hash="menu" className={`nav-link ${menuOn ? "is-on" : ""}`} id="dock-menu">
+            <img src="/brand/ui/ic-menu.webp" alt="" className="nav-ic" />
             เมนู
           </Link>
-          <Link to="/card" className={`dock-link dock-center ${path === "/card" ? "is-on" : ""}`}>
-            แต้ม
+          <Link to="/card" className={`nav-link ${path === "/card" ? "is-on" : ""}`} id="dock-kratom-card">
+            <img src="/brand/ui/ic-stamp-coin.webp" alt="" className="nav-ic" />
+            บัตรแต้ม
           </Link>
-          <Link to="/cannabis-card" className={`dock-link ${path === "/cannabis-card" ? "is-on" : ""}`}>
-            กัญชา
+          <Link
+            to="/cannabis-card"
+            className={`nav-link ${path === "/cannabis-card" ? "is-on" : ""}`}
+            id="dock-cannabis-card"
+          >
+            <img src="/brand/ui/ic-cannabis-pass.webp" alt="" className="nav-ic" />
+            บัตรกัญชา
           </Link>
-          <a href={LINE_URL} target="_blank" rel="noopener noreferrer" className="dock-link">
+          <a href={LINE_URL} target="_blank" rel="noopener noreferrer" className="nav-link" id="dock-line">
+            <img src="/brand/ui/ic-line-3d.webp" alt="" className="nav-ic" />
             LINE
           </a>
-        </div>
-      </nav>
+        </nav>
+      </div>
+
+      <CartSheet />
+      <AgeGate />
     </div>
   );
 }

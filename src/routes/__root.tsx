@@ -18,14 +18,14 @@ export const Route = createRootRoute({
         content:
           "เครื่องดื่มสมุนไพรและบัตรสมาชิก JAGUAR SPK เปิด 24 ชม. ซอยบุญศิริ 6 สมุทรปราการ ส่งฟรีเมื่อครบ 150฿",
       },
-      { name: "theme-color", content: "#00a651" },
+      { name: "theme-color", content: "#060807" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Kanit:wght@600;700;800&family=Prompt:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&display=swap",
       },
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "stylesheet", href: appCss },

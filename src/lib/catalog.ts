@@ -14,6 +14,7 @@ export type MenuItem = {
   price: number;
   cat: MenuCat;
   image: string;
+  note: string;
 };
 
 export const MENU: MenuItem[] = [
@@ -24,6 +25,7 @@ export const MENU: MenuItem[] = [
     price: 50,
     cat: "bottle",
     image: "/brand/menu/kratom-red.webp",
+    note: "สูตรดั้งเดิม เข้มกลมกล่อม แช่เย็นจัด",
   },
   {
     id: "silver",
@@ -32,6 +34,7 @@ export const MENU: MenuItem[] = [
     price: 50,
     cat: "bottle",
     image: "/brand/menu/kratom-silver.webp",
+    note: "รสนุ่ม ดื่มง่าย หวานน้อย",
   },
   {
     id: "kai",
@@ -40,6 +43,7 @@ export const MENU: MenuItem[] = [
     price: 50,
     cat: "bottle",
     image: "/brand/menu/kratom-kai.webp",
+    note: "เข้มข้นที่สุด สำหรับสายจัดเต็ม",
   },
   {
     id: "king",
@@ -48,6 +52,7 @@ export const MENU: MenuItem[] = [
     price: 40,
     cat: "flower",
     image: "/brand/menu/cannabis-king.webp",
+    note: "ดอกแน่นเกรดท็อป หอมสนเข้ม",
   },
   {
     id: "superboof",
@@ -56,6 +61,7 @@ export const MENU: MenuItem[] = [
     price: 100,
     cat: "flower",
     image: "/brand/menu/cannabis-superboof.webp",
+    note: "แพ็กคุ้ม 3 กรัม ราคาเดียว",
   },
   {
     id: "mochi",
@@ -64,6 +70,7 @@ export const MENU: MenuItem[] = [
     price: 25,
     cat: "flower",
     image: "/brand/menu/cannabis-mochi.webp",
+    note: "กลิ่นหวานผลไม้ ควันนุ่ม",
   },
   {
     id: "miami",
@@ -72,6 +79,7 @@ export const MENU: MenuItem[] = [
     price: 20,
     cat: "flower",
     image: "/brand/menu/cannabis-miami.webp",
+    note: "กลิ่นซิตรัสสดชื่น",
   },
   {
     id: "trim",
@@ -80,6 +88,7 @@ export const MENU: MenuItem[] = [
     price: 15,
     cat: "flower",
     image: "/brand/menu/cannabis-trim.webp",
+    note: "เศษใบคัดพิเศษ สายประหยัด",
   },
 ];
 

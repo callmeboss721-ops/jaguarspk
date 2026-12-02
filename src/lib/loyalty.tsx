@@ -1,35 +1,17 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { COMBO, findProduct, FREE_SHIP, MENU, STAMP_GOAL } from "@/lib/catalog";
+import { findProduct, FREE_SHIP } from "@/lib/catalog";
 
+/**
+ * Cart state (device-local). Stamp cards live on the server — see
+ * `@/lib/loyalty-api` — so customers can't edit their own points.
+ */
 const KEY = "jaguar-spk-shop-v1";
-
-export type CardKind = "kratom" | "cannabis";
 
 export type CartLine = { id: string; qty: number };
 
-type ShopState = {
-  kratom: number;
-  cannabis: number;
-  member: string;
-  cart: CartLine[];
-};
+type ShopState = { cart: CartLine[] };
 
-const EMPTY: ShopState = { kratom: 0, cannabis: 0, member: "", cart: [] };
-
-function clampStamp(value: unknown) {
-  const n = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(n)) return 0;
-  return Math.max(0, Math.min(STAMP_GOAL, Math.floor(n)));
-}
-
-function memberId() {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let id = "JG-";
-  for (let i = 0; i < 6; i += 1) {
-    id += alphabet[Math.floor(Math.random() * alphabet.length)];
-  }
-  return id;
-}
+const EMPTY: ShopState = { cart: [] };
 
 function sanitize(raw: unknown): ShopState {
   const data = raw && typeof raw === "object" ? (raw as Partial<ShopState>) : {};
@@ -42,29 +24,20 @@ function sanitize(raw: unknown): ShopState {
         return [{ id, qty: Math.min(99, qty) }];
       })
     : [];
-  const member = typeof data.member === "string" && /^JG-[A-Z0-9]{6}$/.test(data.member)
-    ? data.member
-    : memberId();
-  return {
-    kratom: clampStamp(data.kratom),
-    cannabis: clampStamp(data.cannabis),
-    member,
-    cart,
-  };
+  return { cart };
 }
 
 type ShopApi = {
   ready: boolean;
-  member: string;
   cart: CartLine[];
   total: number;
   count: number;
-  stamps: Record<CardKind, number>;
+  qty: (id: string) => number;
+  cartOpen: boolean;
+  setCartOpen: (open: boolean) => void;
   add: (id: string) => void;
   remove: (id: string) => void;
   clear: () => void;
-  pump: (kind: CardKind) => void;
-  redeem: (kind: CardKind) => void;
 };
 
 const ShopContext = createContext<ShopApi | null>(null);
@@ -72,13 +45,14 @@ const ShopContext = createContext<ShopApi | null>(null);
 export function ShopProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ShopState>(EMPTY);
   const [ready, setReady] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY);
-      setState(raw ? sanitize(JSON.parse(raw) as unknown) : sanitize({}));
+      setState(raw ? sanitize(JSON.parse(raw) as unknown) : EMPTY);
     } catch {
-      setState(sanitize({}));
+      setState(EMPTY);
     }
     setReady(true);
   }, []);
@@ -96,19 +70,18 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     const count = state.cart.reduce((sum, line) => sum + line.qty, 0);
     return {
       ready,
-      member: state.member,
       cart: state.cart,
       total,
       count,
-      stamps: { kratom: state.kratom, cannabis: state.cannabis },
+      qty: (id: string) => state.cart.find((line) => line.id === id)?.qty ?? 0,
+      cartOpen,
+      setCartOpen,
       add: (id: string) => {
         if (!findProduct(id)) return;
         setState((prev) => {
           const hit = prev.cart.find((line) => line.id === id);
           const cart = hit
-            ? prev.cart.map((line) =>
-                line.id === id ? { ...line, qty: Math.min(99, line.qty + 1) } : line,
-              )
+            ? prev.cart.map((line) => (line.id === id ? { ...line, qty: Math.min(99, line.qty + 1) } : line))
             : [...prev.cart, { id, qty: 1 }];
           return { ...prev, cart };
         });
@@ -123,17 +96,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         }));
       },
       clear: () => setState((prev) => ({ ...prev, cart: [] })),
-      pump: (kind: CardKind) => {
-        setState((prev) => ({
-          ...prev,
-          [kind]: prev[kind] >= STAMP_GOAL ? prev[kind] : prev[kind] + 1,
-        }));
-      },
-      redeem: (kind: CardKind) => {
-        setState((prev) => (prev[kind] >= STAMP_GOAL ? { ...prev, [kind]: 0 } : prev));
-      },
     };
-  }, [ready, state]);
+  }, [ready, state, cartOpen]);
 
   return <ShopContext.Provider value={api}>{children}</ShopContext.Provider>;
 }
@@ -149,20 +113,3 @@ export function shipCopy(total: number) {
   if (total <= 0) return "เลือกสินค้าครบ 150฿ ส่งฟรีบางเมือง–ปากน้ำ";
   return `ขาดอีก ${FREE_SHIP - total}฿ ถึงหลอดส่งฟรี`;
 }
-
-export function productName(id: string) {
-  return findProduct(id)?.name ?? id;
-}
-
-export const QUICK = [
-  { href: "/#menu", label: "น้ำสมุนไพร", icon: "/brand/v4/png/128/kratom-bottle.png" },
-  { href: "/card", label: "บัตรกระท่อม", icon: "/brand/v4/png/128/kratom-leaf.png" },
-  { href: "/cannabis-card", label: "บัตรกัญชา", icon: "/brand/v4/png/128/cannabis-pass.png" },
-  { href: "/#ship", label: "ส่งฟรี 150฿", icon: "/brand/v4/png/128/delivery-24h.png" },
-  { href: "/card", label: "ครบ 10 ฟรี 1", icon: "/brand/v4/png/128/reward-gift.png" },
-  { href: "/#menu", label: "โปร 3G ร้อย", icon: "/brand/v4/png/128/spark-bonus.png", add: "superboof" },
-  { href: "line", label: "ทักไลน์ร้าน", icon: "/brand/v4/png/128/line-chat.png" },
-  { href: "maps", label: "ซอยบุญศิริ 6", icon: "/brand/v4/png/128/map-pin-spk.png" },
-] as const;
-
-export { COMBO, MENU };

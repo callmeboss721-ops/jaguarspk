@@ -1,26 +1,29 @@
 import { useEffect, useState } from "react";
-import type { CardKind } from "@/lib/loyalty";
+import { qrPayload, STAMP_GOAL, type StampKind } from "@/lib/loyalty-api";
 
-const TITLES: Record<CardKind, string> = {
+const TITLES: Record<StampKind, string> = {
   kratom: "บัตรกระท่อม",
   cannabis: "บัตรกัญชา",
 };
 
+/** Full-screen white QR for scanning in the dark. Live: re-renders as staff stamps. */
 export function QrNight({
   kind,
   points,
-  member,
+  memberCode,
   open,
+  flash,
   onClose,
 }: {
-  kind: CardKind;
+  kind: StampKind;
   points: number;
-  member: string;
+  memberCode: string;
   open: boolean;
+  flash: string | null;
   onClose: () => void;
 }) {
   const [src, setSrc] = useState("");
-  const code = `JAGUARSPK|${kind === "kratom" ? "KRATOM" : "CANNABIS"}|${member || "GUEST"}|${points}/10`;
+  const code = qrPayload(memberCode);
 
   useEffect(() => {
     if (!open) return;
@@ -41,15 +44,14 @@ export function QrNight({
     let alive = true;
     setSrc("");
     void import("qrcode")
-      .then((mod) => {
-        const qr = mod.default;
-        return qr.toDataURL(code, {
+      .then((mod) =>
+        mod.default.toDataURL(code, {
           margin: 2,
           width: 720,
-          errorCorrectionLevel: "H",
+          errorCorrectionLevel: "M",
           color: { dark: "#111311", light: "#ffffff" },
-        });
-      })
+        }),
+      )
       .then((url) => {
         if (alive) setSrc(url);
       });
@@ -62,25 +64,27 @@ export function QrNight({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-scan text-scan-ink" role="dialog" aria-modal="true" aria-label="คิวอาร์สแกนกลางคืน">
-      <div className="flex min-h-full flex-col items-center justify-center gap-5 px-5 py-8">
-      <p className="font-display text-2xl font-extrabold">{TITLES[kind]}</p>
-      <p className="text-center text-sm font-semibold">พื้นขาวเต็มจอ · ให้พนักงานสแกนตอนกลางคืน</p>
-      {src ? (
-        <img src={src} alt={`คิวอาร์${TITLES[kind]} ${points} จาก 10`} className="w-full max-w-xs bg-scan" />
-      ) : (
-        <div className="grid size-64 place-items-center text-sm font-semibold">กำลังสร้างคิวอาร์…</div>
-      )}
-      <p className="text-center font-display text-xl font-extrabold">
-        {points} / 10
-      </p>
-      <p className="max-w-xs break-all text-center font-mono text-xs">{code}</p>
-      <button
-        type="button"
-        onClick={onClose}
-        className="mt-2 h-12 min-w-40 rounded-full bg-bg px-6 font-display text-base font-extrabold text-ink"
-      >
-        ปิดหน้าสแกน
-      </button>
+      <div className="flex min-h-full flex-col items-center justify-center gap-4 px-5 py-8">
+        <p className="font-display text-2xl font-extrabold">{TITLES[kind]}</p>
+        <p className="text-center text-sm font-semibold">ให้พนักงานสแกนเพื่อปั๊มแต้ม · หน้านี้อัปเดตเองอัตโนมัติ</p>
+        {src ? (
+          <img src={src} alt={`คิวอาร์สมาชิก ${memberCode}`} className="w-full max-w-xs bg-scan" />
+        ) : (
+          <div className="grid size-64 place-items-center text-sm font-semibold">กำลังสร้างคิวอาร์…</div>
+        )}
+        <p className="text-center font-display text-3xl font-extrabold tracking-wider" id="qr-member">
+          {memberCode}
+        </p>
+        <p className={`text-center font-display text-xl font-extrabold ${flash ? "qr-flash" : ""}`} id="qr-points">
+          {flash ?? `${points} / ${STAMP_GOAL} แต้ม`}
+        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-2 h-12 min-w-40 rounded-full bg-bg px-6 font-display text-base font-extrabold text-ink"
+        >
+          ปิดหน้าสแกน
+        </button>
       </div>
     </div>
   );
