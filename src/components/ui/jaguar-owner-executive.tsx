@@ -110,37 +110,37 @@ export function JaguarOwnerExecutive({
                 </div>
               )}
             </div>
-
-            {/* 4 One-Tap Owner Command Shortcuts */}
-            <div className="mt-4 grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
-              {[
-                { id: "pos" as OwnerView, label: "ขาย POS", full: "ขายหน้าร้าน POS", img: "/brand/pos/pos-counter-badge.webp" },
-                { id: "ledger" as OwnerView, label: "บัญชีร้าน", full: "บัญชี รายรับ-จ่าย", img: "/brand/staff/staff-nav-dash.webp" },
-                { id: "stock" as OwnerView, label: "เช็กสต๊อก", full: "สต๊อก & รับของ", img: "/brand/staff/staff-nav-orders.webp" },
-                { id: "menu" as OwnerView, label: "แก้ราคา", full: "แก้ราคา / ของหมด", img: "/brand/staff/staff-nav-menu.webp" },
-              ].map((q) => (
-                <button
-                  key={q.id}
-                  type="button"
-                  onClick={() => onViewChange(q.id)}
-                  className="flex min-w-0 items-center gap-2 rounded-2xl border border-amber-400/30 bg-black/45 px-3 py-2.5 text-left text-xs font-extrabold text-amber-100 transition hover:border-amber-400/70 active:scale-95"
-                  id={`owner-quick-${q.id}`}
-                >
-                  <img src={q.img} alt="" className="size-6 shrink-0 object-contain" />
-                  <span className="truncate sm:hidden">{q.label}</span>
-                  <span className="hidden truncate sm:inline">{q.full}</span>
-                </button>
-              ))}
-            </div>
           </div>
 
           <JaguarMascot
             variant="jaguar"
             pose="idle"
             autoNightChill
-            className="hidden h-32 w-24 shrink-0 sm:inline-grid"
+            className="h-28 w-20 shrink-0 sm:h-32 sm:w-24"
             tapLine="กิจการรุ่งเรืองครับบอส! 👑"
           />
+        </div>
+
+        {/* 4 One-Tap Owner Command Shortcuts (full banner width) */}
+        <div className="mt-4 grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
+          {[
+            { id: "pos" as OwnerView, label: "ขาย POS", full: "ขายหน้าร้าน POS", img: "/brand/pos/pos-counter-badge.webp" },
+            { id: "ledger" as OwnerView, label: "บัญชีร้าน", full: "บัญชี รายรับ-จ่าย", img: "/brand/staff/staff-nav-dash.webp" },
+            { id: "stock" as OwnerView, label: "เช็กสต๊อก", full: "สต๊อก & รับของ", img: "/brand/staff/staff-nav-orders.webp" },
+            { id: "menu" as OwnerView, label: "แก้ราคา", full: "แก้ราคา / ของหมด", img: "/brand/staff/staff-nav-menu.webp" },
+          ].map((q) => (
+            <button
+              key={q.id}
+              type="button"
+              onClick={() => onViewChange(q.id)}
+              className="flex min-w-0 items-center gap-2 rounded-2xl border border-amber-400/30 bg-black/45 px-3 py-2.5 text-left text-xs font-extrabold text-amber-100 transition hover:border-amber-400/70 active:scale-95"
+              id={`owner-quick-${q.id}`}
+            >
+              <img src={q.img} alt="" className="size-6 shrink-0 object-contain" />
+              <span className="truncate sm:hidden">{q.label}</span>
+              <span className="hidden truncate sm:inline">{q.full}</span>
+            </button>
+          ))}
         </div>
       </section>
 
