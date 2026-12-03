@@ -17,6 +17,11 @@ import { PinScreen, STAFF_EVENT } from "@/components/staff-gate";
 import { JaguarOwnerDashboard, type OwnerView } from "@/components/ui/jaguar-owner-dashboard";
 
 export const Route = createFileRoute("/staff")({
+  validateSearch: (s: Record<string, unknown>): { view?: OwnerView } => {
+    const v = typeof s.view === "string" ? s.view : undefined;
+    const allowed: OwnerView[] = ["stamp", "pos", "dash", "orders", "shift", "menu", "stock", "ledger", "settings"];
+    return { view: v && allowed.includes(v as OwnerView) ? (v as OwnerView) : undefined };
+  },
   head: () => ({ meta: [{ title: "พนักงาน · ปั๊มแต้ม · JAGUAR SPK" }, { name: "robots", content: "noindex" }] }),
   component: StaffPage,
 });
@@ -134,7 +139,8 @@ function Console({
   onExpired: () => void;
   setToast: (t: Toast) => void;
 }) {
-  const [tab, setTab] = useState<OwnerView>("stamp");
+  const { view } = Route.useSearch();
+  const [tab, setTab] = useState<OwnerView>(view ?? "stamp");
   const [staffName, setStaffName] = useState("");
   const [code, setCode] = useState("");
   const [member, setMember] = useState<StaffMemberView | null>(null);

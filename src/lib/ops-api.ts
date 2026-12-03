@@ -287,6 +287,7 @@ export const staffCreatePosSale = createServerFn({ method: "POST" })
       token: string;
       items: OrderLine[];
       paymentMethod: PosPaymentMethod;
+      actualTotal?: number;
       cashReceived?: number;
       memberCode?: string;
       staffLabel?: string;
@@ -299,19 +300,25 @@ export const staffCreatePosSale = createServerFn({ method: "POST" })
         area: paymentMethod === "cash" ? "เคาน์เตอร์ · เงินสด" : "เคาน์เตอร์ · โอน/QR",
         note: input?.note,
       });
+      const finalTotal =
+        input?.actualTotal != null && Number.isFinite(Number(input.actualTotal))
+          ? Math.max(0, Math.floor(Number(input.actualTotal)))
+          : validated.total;
       const cashReceived =
         paymentMethod === "cash" && input?.cashReceived != null
           ? Math.max(0, Math.floor(Number(input.cashReceived)))
-          : validated.total;
+          : finalTotal;
       const memberCode = String(input?.memberCode ?? "").trim().toUpperCase().slice(0, 16) || null;
       const staffLabel = String(input?.staffLabel ?? "").trim().slice(0, 40) || null;
-      const noteParts = [validated.note, memberCode ? `สมาชิก ${memberCode}` : null].filter(Boolean);
+      const diffNote = finalTotal !== validated.total ? `ราคาป้าย ฿${validated.total} → รับจริง ฿${finalTotal}` : null;
+      const noteParts = [validated.note, diffNote, memberCode ? `สมาชิก ${memberCode}` : null].filter(Boolean);
       return {
         token: String(input?.token ?? ""),
         ...validated,
+        total: finalTotal,
         paymentMethod,
         cashReceived,
-        changeDue: paymentMethod === "cash" ? Math.max(0, cashReceived - validated.total) : 0,
+        changeDue: paymentMethod === "cash" ? Math.max(0, cashReceived - finalTotal) : 0,
         staffLabel,
         note: noteParts.join(" · ") || null,
       };

@@ -133,9 +133,9 @@ export function JaguarShiftMissions({
 
   return (
     <section
-      className={`mt-3 overflow-hidden rounded-2xl border transition ${
+      className={`mt-2 overflow-hidden rounded-xl border transition ${
         allDone
-          ? "border-amber-400/60 bg-gradient-to-r from-emerald-950/60 via-[var(--fy-card)] to-amber-950/30"
+          ? "border-amber-400/50 bg-emerald-950/40"
           : "border-[var(--fy-border)] bg-[var(--fy-card)]"
       }`}
       id="staff-missions"
@@ -143,42 +143,36 @@ export function JaguarShiftMissions({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left hover:bg-[var(--fy-soft)]"
+        className="flex min-h-10 w-full items-center gap-2.5 px-3 py-1.5 text-left hover:bg-[var(--fy-soft)]"
         id="staff-missions-toggle"
         aria-expanded={open}
       >
         <img
           src={allDone ? "/brand/gfx/gfx-clean-check.webp" : "/brand/staff/staff-nav-mission.webp"}
           alt=""
-          className="size-9 shrink-0 object-contain drop-shadow-[0_3px_4px_rgb(0_0_0/0.45)]"
+          className="size-6 shrink-0 object-contain"
         />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2">
-            <p className="truncate text-xs font-extrabold">
-              {allDone ? (
-                <span className="inline-flex items-center gap-1 text-amber-400">
-                  <Sparkles size={13} /> ครบภารกิจกะนี้ 100%! ยอดเยี่ยมมาก
-                </span>
-              ) : (
-                `ภารกิจประจำกะ · ทำแล้ว ${doneCount}/${missions.length} ข้อ (${pct}%)`
-              )}
-            </p>
-            <span className="shrink-0 rounded-full bg-[var(--fy-soft)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--fy-600)]">
-              {doneCount * 20}/100 XP
+        <p className="min-w-0 flex-1 truncate text-xs font-bold">
+          {allDone ? (
+            <span className="inline-flex items-center gap-1 text-amber-400">
+              <Sparkles size={12} /> เช็คลิสต์ครบ {doneCount}/{missions.length}
             </span>
-          </div>
-          <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[var(--fy-muted)]">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${
-                allDone
-                  ? "bg-gradient-to-r from-emerald-400 to-amber-400"
-                  : "bg-gradient-to-r from-[var(--fy-700)] to-[var(--fy-400)]"
-              }`}
-              style={{ width: `${pct}%` }}
-            />
-          </div>
+          ) : (
+            `เช็คลิสต์ประจำกะ · ${doneCount}/${missions.length}`
+          )}
+        </p>
+        <div className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-[var(--fy-muted)] sm:block">
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${
+              allDone ? "bg-amber-400" : "bg-[var(--fy-600)]"
+            }`}
+            style={{ width: `${pct}%` }}
+          />
         </div>
-        {open ? <ChevronUp size={16} className="shrink-0 text-[var(--fy-fg-m)]" /> : <ChevronDown size={16} className="shrink-0 text-[var(--fy-fg-m)]" />}
+        <span className="shrink-0 rounded-full bg-[var(--fy-soft)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--fy-600)]">
+          {pct}%
+        </span>
+        {open ? <ChevronUp size={15} className="shrink-0 text-[var(--fy-fg-m)]" /> : <ChevronDown size={15} className="shrink-0 text-[var(--fy-fg-m)]" />}
       </button>
 
       {open && (

@@ -182,8 +182,11 @@ export function JaguarPosCounter({
     });
   };
 
+  const [actualInput, setActualInput] = useState("");
   const ticketEntries = Array.from(ticket.values());
-  const total = ticketEntries.reduce((s, e) => s + e.item.price * e.qty, 0);
+  const listTotal = ticketEntries.reduce((s, e) => s + e.item.price * e.qty, 0);
+  const total = actualInput.trim() === "" ? listTotal : Math.max(0, Math.floor(Number(actualInput) || 0));
+  const totalDiff = total - listTotal;
   const totalCount = ticketEntries.reduce((s, e) => s + e.qty, 0);
   const cashNum = cashInput === "" ? total : Math.max(0, Math.floor(Number(cashInput) || 0));
   const changeDue = payMethod === "cash" ? Math.max(0, cashNum - total) : 0;
@@ -213,6 +216,7 @@ export function JaguarPosCounter({
           token,
           items: Array.from(merged.values()),
           paymentMethod: payMethod,
+          actualTotal: actualInput.trim() === "" ? undefined : total,
           cashReceived: payMethod === "cash" ? cashNum : total,
           memberCode: memberCode.trim() || undefined,
           staffLabel: staffName,
@@ -221,7 +225,8 @@ export function JaguarPosCounter({
       setReceipt({ ...sale, memberCode: memberCode.trim().toUpperCase() || undefined });
       setTicket(new Map());
       setCashInput("");
-      setToast({ msg: `บันทึกขาย ${sale.orderCode} · ฿${sale.total} แล้ว` });
+      setActualInput("");
+      setToast({ msg: `บันทึกขาย ${sale.orderCode} · รับจริง ฿${sale.total} แล้ว` });
       onSaleRecorded();
     } catch (e) {
       onError(e);
@@ -556,10 +561,40 @@ export function JaguarPosCounter({
           )}
         </div>
 
-        {/* Total & Submit */}
-        <div className="border-t border-[var(--fy-border)] pt-3">
+        {/* Editable Actual Received Amount + Submit */}
+        <div className="grid gap-2.5 border-t border-[var(--fy-border)] pt-3">
+          {ticketEntries.length > 0 && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-400/35 bg-amber-400/5 px-3 py-2">
+              <div className="min-w-0">
+                <label htmlFor="pos-actual-total" className="block text-xs font-bold text-amber-300">
+                  ยอดเงินจริงที่ได้รับ (แก้ได้)
+                </label>
+                {totalDiff !== 0 ? (
+                  <span className="text-[11px] text-[var(--fy-fg-m)]">
+                    ราคาป้าย ฿{listTotal} ({totalDiff < 0 ? `ลด ฿${Math.abs(totalDiff)}` : `+฿${totalDiff}`})
+                  </span>
+                ) : (
+                  <span className="text-[11px] text-[var(--fy-fg-m)]">เว้นว่าง = ใช้ราคาป้าย ฿{listTotal}</span>
+                )}
+              </div>
+              <div className="flex items-center gap-1">
+                <span className="text-sm font-bold text-amber-400">฿</span>
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={actualInput}
+                  placeholder={String(listTotal)}
+                  onChange={(e) => setActualInput(e.target.value)}
+                  className="w-24 rounded-lg border border-amber-400/45 bg-[var(--fy-card)] px-2 py-1.5 text-right font-mono text-base font-extrabold text-amber-300"
+                  id="pos-actual-total"
+                />
+              </div>
+            </div>
+          )}
+
           <div className="flex items-baseline justify-between">
-            <span className="text-sm font-bold">ยอดรวมสุทธิ</span>
+            <span className="text-sm font-bold">ยอดรับจริงสุทธิ</span>
             <span className="price text-3xl font-extrabold text-amber-400" id="pos-total">
               ฿{total}
             </span>
@@ -568,11 +603,11 @@ export function JaguarPosCounter({
             type="button"
             disabled={ticketEntries.length === 0 || busy}
             onClick={() => void checkout()}
-            className="fy-pill-btn mt-3 w-full !min-h-12 !text-sm disabled:opacity-45"
+            className="fy-pill-btn w-full !min-h-12 !text-sm disabled:opacity-45"
             id="pos-checkout"
           >
             {busy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
-            บันทึกขาย &amp; รับเงิน ฿{total}
+            บันทึกขาย &amp; รับจริง ฿{total}
           </button>
         </div>
       </aside>
