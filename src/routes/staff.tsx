@@ -93,8 +93,9 @@ function StaffPage() {
   }, [toast]);
 
   const logout = useCallback(() => {
-    setSession(null);
-    void logoutStaffSession();
+    void logoutStaffSession().finally(() => {
+      setSession(null);
+    });
   }, []);
 
   return (
