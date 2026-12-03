@@ -1,0 +1,198 @@
+import { createServerFn } from "@tanstack/react-start";
+import { getSql } from "@/lib/db";
+
+export type Range = "today" | "7d" | "30d";
+export const EXPENSE_CATS = ["ค่าของ/สต๊อก", "ค่าส่ง", "ค่าแรง", "ค่าเช่า", "ค่าน้ำ-ไฟ", "การตลาด", "อื่นๆ"] as const;
+
+export type FeedItem = {
+  key: string;
+  id: number | null; // ledger id (deletable) — null for orders
+  kind: "income" | "expense";
+  src: "order" | "manual" | "slip" | "telegram";
+  amount: number;
+  label: string;
+  sub: string;
+  at: string;
+  counted: boolean;
+};
+
+export type LedgerSummary = {
+  range: Range;
+  income: number;
+  expense: number;
+  net: number;
+  orderCount: number;
+  incomeByMethod: { cash: number; qr: number; other: number };
+  expenseByCat: { cat: string; amount: number }[];
+  days: { date: string; income: number; expense: number }[];
+  feed: FeedItem[];
+  slipsToday: number;
+  /** Changes whenever anything changes — the client polls and re-renders on difference. */
+  version: string;
+};
+
+const rangeDays = (r: Range) => (r === "today" ? 1 : r === "7d" ? 7 : 30);
+
+export const staffLedgerSummary = createServerFn({ method: "POST" })
+  .validator((i: { token: string; range: Range }) => ({
+    token: String(i?.token ?? ""),
+    range: (["today", "7d", "30d"].includes(i?.range) ? i.range : "today") as Range,
+  }))
+  .handler(async ({ data }): Promise<LedgerSummary> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const days = rangeDays(data.range);
+    // Bangkok-day window start
+    const start = (await sql<{ s: string }>`
+      select (((now() at time zone 'Asia/Bangkok')::date - (${days - 1})::int)::timestamp at time zone 'Asia/Bangkok')::text as s`)[0].s;
+
+    const [ord] = await sql<{ n: number; total: number; cash: number; qr: number }>`
+      select count(*)::int as n, coalesce(sum(total),0)::float8 as total,
+        coalesce(sum(total) filter (where area ilike '%เงินสด%'),0)::float8 as cash,
+        coalesce(sum(total) filter (where area ilike '%QR%'),0)::float8 as qr
+      from orders where status <> 'cancelled' and created_at >= ${start}::timestamptz`;
+    const [li] = await sql<{ total: number; cash: number; qr: number }>`
+      select coalesce(sum(amount),0)::float8 as total,
+        coalesce(sum(amount) filter (where method='cash'),0)::float8 as cash,
+        coalesce(sum(amount) filter (where method<>'cash'),0)::float8 as qr
+      from ledger_entries where kind='income' and counts and created_at >= ${start}::timestamptz`;
+    const [ex] = await sql<{ total: number }>`
+      select coalesce(sum(amount),0)::float8 as total from ledger_entries where kind='expense' and created_at >= ${start}::timestamptz`;
+    const cats = await sql<{ cat: string; amount: number }>`
+      select category as cat, sum(amount)::float8 as amount from ledger_entries
+      where kind='expense' and created_at >= ${start}::timestamptz group by category order by 2 desc`;
+
+    const series = await sql<{ d: string; income: number; expense: number }>`
+      with d as (select generate_series((now() at time zone 'Asia/Bangkok')::date - 6, (now() at time zone 'Asia/Bangkok')::date, interval '1 day')::date as d)
+      select d.d::text as d,
+        (coalesce((select sum(total) from orders o where o.status <> 'cancelled' and (o.created_at at time zone 'Asia/Bangkok')::date = d.d),0)
+         + coalesce((select sum(amount) from ledger_entries l where l.kind='income' and l.counts and (l.created_at at time zone 'Asia/Bangkok')::date = d.d),0))::float8 as income,
+        coalesce((select sum(amount) from ledger_entries l where l.kind='expense' and (l.created_at at time zone 'Asia/Bangkok')::date = d.d),0)::float8 as expense
+      from d order by d.d`;
+
+    const orders = await sql<{ id: number; order_code: string; total: number; area: string | null; status: string; at: string }>`
+      select id, order_code, total::float8 as total, area, status, created_at::text as at
+      from orders where status <> 'cancelled' and created_at >= ${start}::timestamptz order by created_at desc limit 40`;
+    const entries = await sql<{
+      id: number; kind: "income" | "expense"; amount: number; category: string; method: string; note: string | null;
+      source: "manual" | "slip" | "telegram"; slip_bank: string | null; order_code: string | null; counts: boolean; at: string;
+    }>`select id::int as id, kind, amount::float8 as amount, category, method, note, source, slip_bank, order_code, counts, created_at::text as at
+       from ledger_entries where created_at >= ${start}::timestamptz order by created_at desc limit 40`;
+
+    const feed: FeedItem[] = [
+      ...orders.map<FeedItem>((o) => ({
+        key: `o${o.id}`, id: null, kind: "income", src: "order", amount: o.total,
+        label: `ออเดอร์ ${o.order_code}`, sub: o.area ?? "ออนไลน์", at: o.at, counted: true,
+      })),
+      ...entries.map<FeedItem>((e) => ({
+        key: `l${e.id}`, id: e.id, kind: e.kind, src: e.source, amount: e.amount,
+        label: e.kind === "expense" ? e.category : e.source === "slip" ? `สลิป${e.slip_bank ? ` ${e.slip_bank}` : ""}` : e.category,
+        sub: [e.note, e.order_code ? `ยืนยัน ${e.order_code}` : null].filter(Boolean).join(" · ") || (e.method === "cash" ? "เงินสด" : "โอน"),
+        at: e.at, counted: e.counts,
+      })),
+    ].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 40);
+
+    const [sl] = await sql<{ n: number }>`
+      select count(*)::int as n from ledger_entries where source='slip'
+      and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`;
+
+    const income = ord.total + li.total;
+    return {
+      range: data.range,
+      income,
+      expense: ex.total,
+      net: income - ex.total,
+      orderCount: ord.n,
+      incomeByMethod: { cash: ord.cash + li.cash, qr: ord.qr + li.qr, other: Math.max(0, income - ord.cash - li.cash - ord.qr - li.qr) },
+      expenseByCat: cats.map((c) => ({ cat: c.cat, amount: c.amount })),
+      days: series.map((s) => ({ date: s.d, income: s.income, expense: s.expense })),
+      feed,
+      slipsToday: sl.n,
+      version: `${feed[0]?.key ?? "-"}|${feed[0]?.at ?? ""}|${income}|${ex.total}|${feed.length}`,
+    };
+  });
+
+export type OrderMatch = { code: string; total: number; area: string | null; at: string };
+
+/** Orders that could be paid by a slip of this amount (last 48h, not yet confirmed by a slip). */
+export const staffMatchOrders = createServerFn({ method: "POST" })
+  .validator((i: { token: string; amount: number }) => ({ token: String(i?.token ?? ""), amount: Number(i?.amount) }))
+  .handler(async ({ data }): Promise<OrderMatch[]> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    if (!Number.isFinite(data.amount) || data.amount <= 0 || data.amount !== Math.round(data.amount)) return [];
+    const sql = await getSql();
+    const rows = await sql<{ code: string; total: number; area: string | null; at: string }>`
+      select order_code as code, total::float8 as total, area, created_at::text as at from orders o
+      where status <> 'cancelled' and total = ${Math.round(data.amount)}
+        and created_at > now() - interval '48 hours'
+        and not exists (select 1 from ledger_entries l where l.order_code = o.order_code)
+      order by created_at desc limit 5`;
+    return rows;
+  });
+
+export type EntryInput = {
+  token: string;
+  kind: "income" | "expense";
+  amount: number;
+  category?: string;
+  method?: "cash" | "qr" | "transfer";
+  note?: string;
+  staffLabel?: string;
+  slip?: { ref: string | null; bank: string | null; at: string | null };
+  orderCode?: string;
+};
+
+export const staffAddEntry = createServerFn({ method: "POST" })
+  .validator((i: EntryInput) => {
+    if (i?.kind !== "income" && i?.kind !== "expense") throw new Error("ประเภทไม่ถูกต้อง");
+    const amount = Math.round(Number(i.amount) * 100) / 100;
+    if (!(amount > 0 && amount <= 10_000_000)) throw new Error("จำนวนเงินไม่ถูกต้อง");
+    const method = i.method === "qr" || i.method === "transfer" ? i.method : "cash";
+    const slipRef = i.slip?.ref ? String(i.slip.ref).trim().toUpperCase().slice(0, 40) : null;
+    return {
+      token: String(i.token ?? ""),
+      kind: i.kind,
+      amount,
+      category: String(i.category ?? "").trim().slice(0, 30) || (i.kind === "expense" ? "อื่นๆ" : "รายรับอื่น"),
+      method,
+      note: String(i.note ?? "").trim().slice(0, 120) || null,
+      staff: String(i.staffLabel ?? "").trim().slice(0, 40) || null,
+      slipRef,
+      slipBank: i.slip?.bank ? String(i.slip.bank).slice(0, 30) : null,
+      slipAt: i.slip?.at && !Number.isNaN(Date.parse(i.slip.at)) ? i.slip.at : null,
+      orderCode: i.orderCode ? String(i.orderCode).trim().toUpperCase().slice(0, 16) : null,
+    };
+  })
+  .handler(async ({ data }) => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const isSlip = !!(data.slipRef || data.slipBank || data.slipAt);
+    // A slip that confirms an existing order must not add income a second time.
+    const counts = !(data.orderCode && data.kind === "income");
+    try {
+      const r = await sql<{ id: number }>`
+        insert into ledger_entries (kind, amount, category, method, note, source, slip_ref, slip_bank, slip_at, order_code, counts, staff_label)
+        values (${data.kind}, ${data.amount}, ${data.category}, ${isSlip ? "transfer" : data.method}, ${data.note},
+                ${isSlip ? "slip" : "manual"}, ${data.slipRef}, ${data.slipBank}, ${data.slipAt}, ${data.orderCode}, ${counts}, ${data.staff})
+        returning id::int as id`;
+      return { id: r[0].id };
+    } catch (e) {
+      if (data.slipRef && /ledger_slip_ref_uidx|unique|duplicate/i.test(String(e instanceof Error ? e.message : e))) {
+        throw new Error(`สลิปนี้ถูกบันทึกแล้ว (อ้างอิง ${data.slipRef}) — กันบันทึกซ้ำ`);
+      }
+      throw e;
+    }
+  });
+
+export const staffDeleteEntry = createServerFn({ method: "POST" })
+  .validator((i: { token: string; id: number }) => ({ token: String(i?.token ?? ""), id: Math.floor(Number(i?.id)) }))
+  .handler(async ({ data }) => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    await sql`delete from ledger_entries where id = ${data.id}`;
+    return { ok: true };
+  });
