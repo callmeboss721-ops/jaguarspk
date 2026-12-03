@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { authEnabled } from "@/lib/auth/client";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { MemberAuthForm } from "@/components/member-auth-form";
+import { JaguarMascot } from "@/components/jaguar-mascot";
 
 type Search = { next?: string };
 
@@ -32,10 +33,11 @@ function Login() {
         <ArrowLeft size={16} /> กลับหน้าแรก
       </Link>
       <div className="gate-card relative mx-auto mt-14 w-full" style={{ animation: "none" }}>
-        <img
-          src="/brand/street/mascot-admin-girl.webp"
-          alt=""
-          className="mx-auto -mt-20 h-32 w-auto object-contain drop-shadow-[0_10px_14px_rgb(0_0_0/0.7)]"
+        <JaguarMascot
+          variant="admin"
+          className="mx-auto -mt-20 h-32 w-28"
+          autoWink
+          tapLine="ยินดีต้อนรับค่ะ 💚"
         />
         <p className="kicker mt-3">Jaguar Club</p>
         <h1 className="mt-1 font-display text-2xl font-extrabold italic">บัตรสะสมแต้ม</h1>
