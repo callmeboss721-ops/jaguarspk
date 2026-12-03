@@ -3278,3 +3278,46 @@ html::after {
   height: 1.85rem !important;
   transform: none !important;
 }
+
+/* ── Live Stamp Badge on Center VIP Orb + Sticky Menu Category Bar ── */
+.nav-vip-orb {
+  position: relative;
+}
+.nav-vip-badge {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.55rem;
+  padding: 0.08rem 0.36rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #052e16, #14532d);
+  border: 1px solid #facc15;
+  color: #fef08a;
+  font-size: 0.58rem;
+  font-weight: 900;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.65);
+}
+.nav-vip-badge.is-free {
+  background: linear-gradient(135deg, #facc15, #f59e0b);
+  border-color: #fffbeb;
+  color: #052e16;
+  animation: stk-pulse 1.3s ease-in-out infinite;
+}
+
+/* Sticky Menu Category Filter Bar (zero blur, 60fps GPU) */
+#menu {
+  overflow: visible !important;
+}
+.seg-wrap {
+  position: sticky;
+  top: 4.15rem;
+  z-index: 25;
+  padding-top: 0.35rem;
+  padding-bottom: 0.45rem;
+}
+.seg {
+  background: rgb(4 20 11 / 0.96) !important;
+  border: 1px solid rgb(52 211 153 / 0.4) !important;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.55);
+}

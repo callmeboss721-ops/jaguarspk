@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Ticket, ArrowRight, LogOut, Package } from "lucide-react";
-import { LINE_URL } from "@/lib/catalog";
+import { LINE_URL, STAMP_GOAL } from "@/lib/catalog";
+import { useMyCard } from "@/lib/use-my-card";
 import { useShop } from "@/lib/loyalty";
 import { CartSheet } from "@/components/cart-sheet";
 import { AgeGate } from "@/components/age-gate";
@@ -114,6 +115,9 @@ export function ShopShell({ children }: { children: ReactNode }) {
     prevCount.current = shop.count;
   }, [shop.count, shop.pulseTick]);
 
+  const myCard = useMyCard(0);
+  const topStamps = Math.max(myCard.card?.balances.kratom ?? 0, myCard.card?.balances.cannabis ?? 0);
+  const hasFree = topStamps >= STAMP_GOAL;
   const onHome = path === "/";
   const menuOn = onHome && hash === "menu";
 
@@ -195,6 +199,11 @@ export function ShopShell({ children }: { children: ReactNode }) {
           <Link to="/card" className={`nav-link nav-center-vip ${path === "/card" ? "is-on" : ""}`} id="dock-kratom-card">
             <span className="nav-vip-orb">
               <img src="/brand/ui/ic-stamp-coin.webp" alt="" className="nav-ic" />
+              {topStamps > 0 && (
+                <span className={`nav-vip-badge ${hasFree ? "is-free" : ""}`} id="dock-stamp-badge">
+                  {hasFree ? "FREE!" : `${topStamps}/${STAMP_GOAL}`}
+                </span>
+              )}
             </span>
             <span>บัตรแต้ม</span>
           </Link>
