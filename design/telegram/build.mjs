@@ -220,7 +220,7 @@ for (const [k, l, c] of [["ok", "รับทราบ", "linear-gradient(180deg
 
 const only = process.env.ONLY ? process.env.ONLY.split(",") : null;
 const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
-const ctx = await browser.newContext({ deviceScaleFactor: 1 });
+const ctx = await browser.newContext({ deviceScaleFactor: Number(process.env.SCALE || 2) });
 for (const [name, it] of Object.entries(items)) {
   if (only && !only.some((o) => name.startsWith(o))) continue;
   const file = path.join(here, `.${name}.html`);
