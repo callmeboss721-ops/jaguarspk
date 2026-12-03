@@ -2740,3 +2740,6 @@ html::after {
   .hero-mascot { animation: none; }
 }
 .hero-mascot { right: 1%; }
+/* Logo-style member passes: art already carries the gold frame */
+.pass-kratom,
+.pass-flower { background-size: auto, 100% 100%; background-position: center; border-radius: 1.1rem; }

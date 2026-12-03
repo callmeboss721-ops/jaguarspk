@@ -85,7 +85,7 @@ export function StampCard({ kind }: { kind: StampKind }) {
   if (my.signedOut) {
     return (
       <section className="panel mx-auto max-w-lg p-6 text-center" id="card-signin">
-        <img src="/brand/street/mascot-shout.webp" alt="" className="mx-auto h-36 w-auto object-contain" />
+        <img src="/brand/street/mascot-kratom.webp" alt="" className="mx-auto h-36 w-auto object-contain" />
         <p className="kicker mt-3">Jaguar Club</p>
         <h1 className="mt-1 font-display text-3xl font-extrabold italic">{copy.title}</h1>
         <p className="lede mt-2">

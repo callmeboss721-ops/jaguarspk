@@ -92,7 +92,7 @@ function Login() {
       </Link>
       <div className="gate-card relative mx-auto mt-14 w-full" style={{ animation: "none" }}>
         <img
-          src="/brand/street/mascot-shout.webp"
+          src="/brand/street/mascot-kratom.webp"
           alt=""
           className="mx-auto -mt-20 h-32 w-auto object-contain drop-shadow-[0_10px_14px_rgb(0_0_0/0.7)]"
         />
