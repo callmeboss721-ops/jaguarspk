@@ -21,7 +21,7 @@ function QrPoster() {
   return (
     <div className="wrap grid max-w-md place-items-center py-8 text-center">
       <div className="gate-card w-full" style={{ animation: "none" }}>
-        <img src="/brand/street/mascot-kratom.webp" alt="" className="mx-auto -mt-16 h-28 w-auto object-contain" />
+        <img src="/brand/street/mascot-jaguar-cool.webp" alt="" className="mx-auto -mt-16 h-28 w-auto object-contain" />
         <p className="kicker mt-2">Jaguar Club</p>
         <h1 className="mt-1 font-display text-3xl font-extrabold italic">สแกนสะสมแต้ม</h1>
         <p className="lede mt-1 text-sm">ทุก ฿100 = 1 แต้ม · ครบ 10 แถมฟรี 1</p>

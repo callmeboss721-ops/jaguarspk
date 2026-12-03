@@ -86,7 +86,7 @@ export function StampCard({ kind }: { kind: StampKind }) {
   if (my.signedOut) {
     return (
       <section className="panel mx-auto max-w-lg p-6 text-center" id="card-signin">
-        <img src="/brand/street/mascot-kratom.webp" alt="" className="mx-auto h-36 w-auto object-contain" />
+        <img src="/brand/street/mascot-jaguar-cool.webp" alt="" className="mx-auto h-36 w-auto object-contain" />
         <p className="kicker mt-3">Jaguar Club</p>
         <h1 className="mt-1 font-display text-3xl font-extrabold italic">{copy.title}</h1>
         <p className="lede mt-2 text-sm">สมัครครั้งเดียว ใช้เบอร์โทร + ชื่อเล่น + PIN 6 หลัก แต้มไม่หายแม้เปลี่ยนมือถือ</p>

@@ -75,7 +75,7 @@ function Home() {
               fetchPriority="high"
             />
             <img
-              src="/brand/street/mascot-kratom.webp"
+              src="/brand/street/mascot-jaguar-cool.webp"
               alt="มาสคอตเสือจากัวร์ใส่ฮู้ดดี้ถือขวดน้ำกระท่อมเย็นๆ"
               className="hero-mascot"
               width={560}
