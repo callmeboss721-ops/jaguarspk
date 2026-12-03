@@ -121,7 +121,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
     <div className="safe-dock min-h-dvh">
       <header className={`topbar ${scrolled || !onHome ? "is-scrolled" : ""}`}>
         <div className="wrap flex h-16 items-center justify-between gap-3">
-          <Link to="/" className="flex min-w-0 items-center gap-2.5 text-ink no-underline" id="nav-logo">
+          <Link to="/" className="flex min-w-0 items-center gap-2 text-ink no-underline" id="nav-logo">
             <img
               src="/brand/logo-hd-2026/logo-nav.webp"
               alt="JAGUAR SPK"
@@ -129,6 +129,10 @@ export function ShopShell({ children }: { children: ReactNode }) {
               height={226}
               className="h-12 w-auto object-contain drop-shadow-[0_3px_0_rgb(0_0_0/0.6)]"
             />
+            <span className="nav-live-pill" aria-label="เปิดบริการ 24 ชั่วโมง">
+              <i aria-hidden="true" />
+              <span className="hidden xs:inline sm:inline">24H</span>
+            </span>
           </Link>
           <div className="flex items-center gap-2">
             <a
@@ -179,18 +183,20 @@ export function ShopShell({ children }: { children: ReactNode }) {
             </span>
           </button>
         )}
-        <nav className="nav" aria-label="เมนูหลัก">
+        <nav className="nav nav-crown-dock" aria-label="เมนูหลัก">
           <Link to="/" hash="" className={`nav-link ${onHome && !menuOn ? "is-on" : ""}`} id="dock-home">
             <img src="/brand/ui/ic-home.webp" alt="" className="nav-ic" />
-            หน้าแรก
+            <span>หน้าแรก</span>
           </Link>
           <Link to="/" hash="menu" className={`nav-link ${menuOn ? "is-on" : ""}`} id="dock-menu">
             <img src="/brand/ui/ic-menu.webp" alt="" className="nav-ic" />
-            เมนู
+            <span>เมนู</span>
           </Link>
-          <Link to="/card" className={`nav-link ${path === "/card" ? "is-on" : ""}`} id="dock-kratom-card">
-            <img src="/brand/ui/ic-stamp-coin.webp" alt="" className="nav-ic" />
-            บัตรแต้ม
+          <Link to="/card" className={`nav-link nav-center-vip ${path === "/card" ? "is-on" : ""}`} id="dock-kratom-card">
+            <span className="nav-vip-orb">
+              <img src="/brand/ui/ic-stamp-coin.webp" alt="" className="nav-ic" />
+            </span>
+            <span>บัตรแต้ม</span>
           </Link>
           <Link
             to="/cannabis-card"
@@ -198,11 +204,11 @@ export function ShopShell({ children }: { children: ReactNode }) {
             id="dock-cannabis-card"
           >
             <img src="/brand/ui/ic-cannabis-pass.webp" alt="" className="nav-ic" />
-            บัตรกัญชา
+            <span>บัตรกัญชา</span>
           </Link>
           <a href={LINE_URL} target="_blank" rel="noopener noreferrer" className="nav-link" id="dock-line">
             <img src="/brand/ui/ic-line-3d.webp" alt="" className="nav-ic" />
-            LINE
+            <span>LINE</span>
           </a>
         </nav>
       </div>

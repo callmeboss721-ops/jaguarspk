@@ -3189,3 +3189,92 @@ html::after {
   will-change: transform;
   transform: translate3d(0, 0, 0);
 }
+
+/* ── Creative Crown-Medallion Navigation Bar (60fps GPU) ── */
+.nav-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgb(6 40 20 / 0.9);
+  border: 1px solid rgb(52 211 153 / 0.55);
+  color: #86efac;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.nav-live-pill i {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: #4ade80;
+  animation: stk-pulse 1.6s ease-in-out infinite;
+}
+
+.nav-crown-dock {
+  overflow: visible !important;
+  border: 1.5px solid rgb(250 204 21 / 0.48) !important;
+  box-shadow:
+    0 12px 28px rgb(0 0 0 / 0.72),
+    inset 0 1px 0 rgb(253 224 71 / 0.32) !important;
+}
+.nav-crown-dock .nav-link {
+  position: relative;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms ease;
+}
+.nav-crown-dock .nav-link:active {
+  transform: scale(0.92);
+}
+.nav-crown-dock .nav-link .nav-ic {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-crown-dock .nav-link.is-on .nav-ic {
+  transform: translate3d(0, -3px, 0) scale(1.08);
+}
+/* Glowing emerald-gold active laser indicator under active tab */
+.nav-crown-dock .nav-link.is-on::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 1.5rem;
+  height: 3px;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, #4ade80, #facc15);
+}
+
+/* Center Elevated VIP Stamp Medallion */
+.nav-center-vip {
+  overflow: visible !important;
+}
+.nav-vip-orb {
+  display: grid;
+  place-items: center;
+  width: 3.1rem;
+  height: 3.1rem;
+  margin-top: -1.35rem;
+  margin-bottom: 0.1rem;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 25%, #16a34a 0%, #064e3b 65%, #022c22 100%);
+  border: 2px solid #facc15;
+  box-shadow:
+    0 6px 16px rgb(0 0 0 / 0.65),
+    0 0 0 4px rgb(4 18 11 / 0.92),
+    0 0 18px rgb(34 197 94 / 0.45);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-center-vip.is-on .nav-vip-orb {
+  transform: translate3d(0, -3px, 0) scale(1.08);
+  border-color: #fef08a;
+  box-shadow:
+    0 8px 20px rgb(0 0 0 / 0.72),
+    0 0 0 4px rgb(4 18 11 / 0.92),
+    0 0 22px rgb(250 204 21 / 0.65);
+}
+.nav-vip-orb .nav-ic {
+  width: 1.85rem !important;
+  height: 1.85rem !important;
+  transform: none !important;
+}
