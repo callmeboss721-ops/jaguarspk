@@ -7,7 +7,7 @@ import { getSql, type Sql } from "@/lib/db";
 import { assertStaff, loginStaff, staffPin } from "@/lib/staff.server";
 import { listStock, moveStock, recentMoves } from "@/lib/stock.server";
 
-const API = "https://api.telegram.org";
+const API = process.env.TELEGRAM_API_BASE?.trim() || "https://api.telegram.org";
 const baht = (n: number) => `฿${n.toLocaleString("th-TH")}`;
 
 export function telegramConfigured() {
@@ -31,6 +31,37 @@ export async function sendTelegram(chatId: string | number, text: string, kb?: K
   }
 }
 
+/** Raw Bot API call (JSON). Never throws. */
+export async function tgCall(method: string, body: Record<string, unknown>) {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (!token) return false;
+  try {
+    const r = await fetch(`${API}/bot${token}/${method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Upload a PNG card (sendPhoto multipart). Never throws. */
+export async function sendPhotoTg(chatId: string | number, png: Buffer, caption: string, kb?: Kb, replyTo?: number) {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (!token) return false;
+  try {
+    const f = new FormData();
+    f.set("chat_id", String(chatId));
+    f.set("caption", caption.slice(0, 1000));
+    f.set("parse_mode", "HTML");
+    if (replyTo) f.set("reply_to_message_id", String(replyTo));
+    if (kb) f.set("reply_markup", JSON.stringify({ inline_keyboard: kb }));
+    f.set("photo", new Blob([new Uint8Array(png)], { type: "image/png" }), "card.png");
+    const r = await fetch(`${API}/bot${token}/sendPhoto`, { method: "POST", body: f });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
 /** Push an alert to every linked staff chat. Never throws. */
 export async function notifyStaff(text: string, kb?: Kb) {
   if (!telegramConfigured()) return;
@@ -40,6 +71,24 @@ export async function notifyStaff(text: string, kb?: Kb) {
     await Promise.all(rows.map((r) => sendTelegram(r.chat_id, text, kb)));
   } catch {
     /* alerts are best-effort */
+  }
+}
+
+/** Card to every linked staff chat; falls back to plain text if rendering/upload fails. */
+export async function notifyStaffCard(render: () => Promise<Buffer>, caption: string, kb?: Kb) {
+  if (!telegramConfigured()) return;
+  try {
+    const sql = await getSql();
+    const rows = await sql<{ chat_id: string }>`select chat_id from telegram_chats where notify`;
+    let png: Buffer | null = null;
+    try {
+      png = await render();
+    } catch (e) {
+      console.error("card render failed", e);
+    }
+    await Promise.all(rows.map(async (r) => ((png && (await sendPhotoTg(r.chat_id, png, caption, kb))) || (await sendTelegram(r.chat_id, caption, kb)))));
+  } catch {
+    /* best-effort */
   }
 }
 
@@ -58,19 +107,32 @@ export const MAIN_KB: Kb = [
     { text: "🛵 ออเดอร์ค้าง", callback_data: "c:orders" },
     { text: "💰 ยอดวันนี้", callback_data: "c:today" },
   ],
-  [{ text: "🧾 ล่าสุด", callback_data: "c:log" }],
+  [
+    { text: "🧾 ลงรายจ่าย", callback_data: "c:exp" },
+    { text: "➕ รับของเข้า", callback_data: "c:recv" },
+  ],
+  [{ text: "🕘 ล่าสุด", callback_data: "c:log" }],
 ];
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export async function notifyNewOrder(o: { code: string; total: number; items: { name: string; qty: number }[]; area: string | null }) {
   const lines = o.items.map((i) => `• ${esc(i.name)} ×${i.qty}`).join("\n");
-  await notifyStaff(`🛵 <b>ออเดอร์ใหม่ ${o.code}</b>\n${lines}\nรวม <b>${baht(o.total)}</b>${o.area ? `\n📍 ${esc(o.area)}` : ""}`, [
+  const caption = `🛵 <b>ออเดอร์ใหม่ ${o.code}</b>\n${lines}\nรวม <b>${baht(o.total)}</b>${o.area ? `\n📍 ${esc(o.area)}` : ""}`;
+  await notifyStaffCard(
+    async () => {
+      const { orderCard } = await import("@/lib/bot-cards.server");
+      const rows = await listStock();
+      return orderCard({ ...o, items: o.items.map((i) => ({ ...i, image: rows.find((r) => r.name === i.name)?.image })) });
+    },
+    caption,
     [
-      { text: "🚚 กำลังส่ง", callback_data: `o:go:${o.code}` },
-      { text: "✅ ส่งแล้ว", callback_data: `o:done:${o.code}` },
+      [
+        { text: "🚚 กำลังส่ง", callback_data: `o:go:${o.code}` },
+        { text: "✅ ส่งแล้ว", callback_data: `o:done:${o.code}` },
+      ],
     ],
-  ]);
+  );
 }
 
 export async function notifyLowStock(low: { id: string; qty: number }[]) {
@@ -79,25 +141,33 @@ export async function notifyLowStock(low: { id: string; qty: number }[]) {
   const text = low
     .map((l) => `${l.qty <= 0 ? "🔴 หมด" : "🟠 ใกล้หมด"} ${esc(rows.find((r) => r.id === l.id)?.name ?? l.id)} เหลือ ${l.qty}`)
     .join("\n");
-  await notifyStaff(
+  await notifyStaffCard(
+    async () => {
+      const { stockCard } = await import("@/lib/bot-cards.server");
+      const ids = new Set(low.map((l) => l.id));
+      return stockCard(rows.filter((r) => ids.has(r.id)), "สต๊อกแจ้งเตือน");
+    },
     `⚠️ <b>สต๊อกแจ้งเตือน</b>\n${text}`,
     chunk(low.map((l) => ({ text: `➕ ${rows.find((r) => r.id === l.id)?.name ?? l.id} +10`, callback_data: `s:add:${l.id}:10` }))),
   );
 }
 
-const HELP = `🐆 <b>JAGUAR SPK Bot</b>
-/stock — ดูสต๊อกทั้งหมด
-/low — รายการใกล้หมด
-/add &lt;รหัส&gt; &lt;จำนวน&gt; — รับของเข้า
-/sell &lt;รหัส&gt; &lt;จำนวน&gt; — ตัดขายหน้าร้าน
-/set &lt;รหัส&gt; &lt;จำนวน&gt; — นับสต๊อกใหม่
-/today — ยอดขายวันนี้
-/orders — ออเดอร์ค้างส่ง
-/done &lt;SPK-XXXX&gt; — ปิดออเดอร์ส่งแล้ว
-/log — ความเคลื่อนไหวล่าสุด
-/logout — ยกเลิกการเชื่อมต่อ`;
+export const HELP = `🐆 <b>JAGUAR SPK Ops Bot</b>
 
-async function isLinked(sql: Sql, chatId: string) {
+<b>ลงรายจ่ายเร็ว</b>
+📷 ส่งรูปสลิป/ใบเสร็จ (พิมพ์ยอดในแคปชั่นได้ เช่น <code>350 ค่าขวด</code>) → กดหมวด จบ
+✍️ พิมพ์ <code>/exp 350 ค่าขวด</code> หรือแค่ <code>350 ค่าขวด</code>
+💰 รายรับ: <code>/inc 500 โอนหน้าร้าน</code>
+
+<b>สต๊อก</b>
+/stock — การ์ดสต๊อก · /low — ใกล้หมด
+/add &lt;รหัส&gt; &lt;จำนวน&gt; · /sell · /set
+
+<b>อื่นๆ</b>
+/today — สรุปยอด · /orders — ออเดอร์ค้าง
+/done &lt;SPK-XXXX&gt; · /log · /menu · /logout`;
+
+export async function isLinked(sql: Sql, chatId: string) {
   return (await sql`select 1 from telegram_chats where chat_id = ${chatId}`).length > 0;
 }
 
@@ -198,10 +268,19 @@ export async function dailySummary(sql: Sql, title = "วันนี้") {
   }`;
 }
 
-/** Cron entry: push the evening summary to every linked chat. */
+/** Cron entry: push the evening summary card to every linked chat. */
 export async function sendDailySummary() {
   const sql = await getSql();
-  await notifyStaff(await dailySummary(sql, "สรุปยอดประจำวัน"), MAIN_KB);
+  const text = await dailySummary(sql, "สรุปยอดประจำวัน");
+  await notifyStaffCard(
+    async () => {
+      const { summaryCard } = await import("@/lib/bot-cards.server");
+      const { ledgerSnapshot } = await import("@/lib/ledger.server");
+      return summaryCard(await ledgerSnapshot(sql), "สรุปยอดประจำวัน");
+    },
+    text,
+    MAIN_KB,
+  );
 }
 
 /** Inline-button presses. Returns the reply (and optional toast text). */

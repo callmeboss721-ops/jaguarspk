@@ -1,0 +1,335 @@
+/**
+ * Telegram conversation flow (server-only): quick expense logging from chat (photo / text / buttons),
+ * goods-receipt quick pick, and live PNG cards. Entry point: handleUpdate().
+ */
+import { getSql, type Sql } from "@/lib/db";
+import { listStock, moveStock } from "@/lib/stock.server";
+import { addEntry, BOT_CATS, guessCat, ledgerSnapshot, todayTotals } from "@/lib/ledger.server";
+import {
+  HELP,
+  MAIN_KB,
+  esc,
+  handleCallback,
+  handleTelegramMessage,
+  isLinked,
+  sendPhotoTg,
+  sendTelegram,
+  tgCall,
+  type Kb,
+} from "@/lib/telegram.server";
+
+type TgPhoto = { file_id: string; file_unique_id: string };
+type TgMessage = {
+  message_id: number;
+  chat: { id: number; type?: string };
+  from?: { id: number; first_name?: string; is_bot?: boolean };
+  text?: string;
+  caption?: string;
+  photo?: TgPhoto[];
+};
+export type TgUpdate = {
+  message?: TgMessage;
+  callback_query?: { id: string; data?: string; from: { id: number; first_name?: string }; message?: TgMessage };
+};
+
+const baht = (n: number) => `฿${Math.round(n).toLocaleString("en-US")}`;
+const QUICK_AMOUNTS = [50, 100, 200, 300, 500, 1000];
+const RECV_QTY = [5, 10, 20, 50, 100];
+
+type Draft = {
+  id: number;
+  chat_id: string;
+  user_id: string;
+  kind: "income" | "expense";
+  amount: number | null;
+  note: string | null;
+  category: string | null;
+  file_uid: string | null;
+  awaiting: boolean;
+};
+
+/** "350 ค่าขวด" / "฿350" / "1,200 ของ" → amount + note. */
+export function parseAmountText(text: string): { amount: number; note: string | null } | null {
+  const m = text.trim().match(/^฿?\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(?:บาท|฿|฿\.)?\s*(.*)$/s);
+  if (!m) return null;
+  const amount = Number(m[1].replace(/,/g, ""));
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 10_000_000) return null;
+  return { amount, note: m[2].trim() || null };
+}
+
+function draftText(d: Draft) {
+  const kind = d.kind === "income" ? "💰 รายรับ" : "💸 รายจ่าย";
+  const head = d.amount ? `<b>${baht(Number(d.amount))}</b> · ${kind}` : `${kind} · ยังไม่ระบุยอด`;
+  const note = d.note ? `\n📝 ${esc(d.note)}` : "";
+  const slip = d.file_uid ? "\n📷 แนบสลิป/รูปแล้ว (กันบันทึกซ้ำอัตโนมัติ)" : "";
+  return `🧾 ${head}${note}${slip}\n\n${d.amount ? "เลือกหมวดเพื่อบันทึก 👇" : "เลือกยอด หรือกด ✏️ แล้วพิมพ์ตัวเลข 👇"}`;
+}
+
+function draftKb(d: Draft): Kb {
+  const toggle = { text: d.kind === "income" ? "↔️ เป็นรายจ่าย" : "↔️ เป็นรายรับ", callback_data: `x:${d.id}:k` };
+  const cancel = { text: "🚫 ยกเลิก", callback_data: `x:${d.id}:z` };
+  if (!d.amount) {
+    const amts = QUICK_AMOUNTS.map((n) => ({ text: `฿${n}`, callback_data: `x:${d.id}:a:${n}` }));
+    return [amts.slice(0, 3), amts.slice(3), [{ text: "✏️ พิมพ์ยอดเอง", callback_data: `x:${d.id}:ask` }], [toggle, cancel]];
+  }
+  const guess = guessCat(`${d.note ?? ""}`);
+  const cats = [...BOT_CATS].sort((a, b) => (a.key === guess ? -1 : b.key === guess ? 1 : 0));
+  const btns = cats.map((c) => ({ text: `${c.key === guess ? "⭐ " : ""}${c.icon} ${c.label}`, callback_data: `x:${d.id}:c:${c.key}` }));
+  const rows: Kb = [];
+  for (let i = 0; i < btns.length; i += 2) rows.push(btns.slice(i, i + 2));
+  rows.push([{ text: "✏️ แก้ยอด", callback_data: `x:${d.id}:ask` }, toggle, cancel]);
+  return rows;
+}
+
+async function getDraft(sql: Sql, id: number) {
+  const r = await sql<Draft>`select id::int as id, chat_id, user_id, kind, amount::float8 as amount, note, category, file_uid, awaiting from telegram_drafts where id = ${id}`;
+  return r[0] ?? null;
+}
+
+async function newDraft(sql: Sql, p: { chat: string; user: string; amount: number | null; note: string | null; fileId?: string; fileUid?: string; kind?: "income" | "expense" }) {
+  await sql`delete from telegram_drafts where created_at < now() - interval '2 days'`;
+  const r = await sql<{ id: number }>`
+    insert into telegram_drafts (chat_id, user_id, kind, amount, note, file_id, file_uid)
+    values (${p.chat}, ${p.user}, ${p.kind ?? "expense"}, ${p.amount}, ${p.note}, ${p.fileId ?? null}, ${p.fileUid ?? null})
+    returning id::int as id`;
+  return (await getDraft(sql, r[0].id))!;
+}
+
+async function recvPicker(): Promise<{ text: string; kb: Kb }> {
+  const rows = (await listStock()).slice(0, 12);
+  const btns = rows.map((r) => ({ text: `${r.tracked ? (r.qty <= 0 ? "🔴" : r.qty <= r.low ? "🟠" : "🟢") : "⚪"} ${r.name} (${r.tracked ? r.qty : "-"})`, callback_data: `r:${r.id}` }));
+  const kb: Kb = [];
+  for (let i = 0; i < btns.length; i += 2) kb.push(btns.slice(i, i + 2));
+  return { text: "📦 <b>รับของเข้าสต๊อก</b>\nเลือกสินค้าที่ได้รับ 👇", kb };
+}
+
+/** Send a rendered card, falling back to plain text. */
+async function sendCard(chat: string | number, render: () => Promise<Buffer>, caption: string, kb?: Kb, replyTo?: number) {
+  try {
+    const png = await render();
+    if (await sendPhotoTg(chat, png, caption, kb, replyTo)) return;
+  } catch (e) {
+    console.error("card failed", e);
+  }
+  await sendTelegram(chat, caption, kb);
+}
+
+async function cardCommand(cmd: string, chat: string | number, replyTo?: number): Promise<boolean> {
+  const sql = await getSql();
+  const cards = await import("@/lib/bot-cards.server");
+  if (cmd === "stock" || cmd === "menu") {
+    const rows = await listStock(sql);
+    const low = rows.filter((r) => r.tracked && r.qty <= r.low);
+    await sendCard(chat, () => cards.stockCard(rows, cmd === "menu" ? "JAGUAR SPK · เมนูร้าน" : "สต๊อกสินค้า"), `📦 <b>สต๊อกสินค้า</b> ${low.length ? `· ⚠️ ใกล้หมด ${low.length}` : "· ✅ ปกติ"}`, MAIN_KB, replyTo);
+    return true;
+  }
+  if (cmd === "low") {
+    const rows = (await listStock(sql)).filter((r) => r.tracked && r.qty <= r.low);
+    if (!rows.length) return false;
+    await sendCard(
+      chat,
+      () => cards.stockCard(rows, "สินค้าใกล้หมด"),
+      `⚠️ <b>ใกล้หมด ${rows.length} รายการ</b> — กดเติมได้เลย`,
+      [...rows.slice(0, 8).map((r) => [{ text: `➕ ${r.name} +10`, callback_data: `s:add:${r.id}:10` }]), ...MAIN_KB.slice(-1)],
+      replyTo,
+    );
+    return true;
+  }
+  if (cmd === "today") {
+    const snap = await ledgerSnapshot(sql);
+    await sendCard(chat, () => cards.summaryCard(snap), `💰 รายรับ <b>${baht(snap.income)}</b> · รายจ่าย <b>${baht(snap.expense)}</b>\nคงเหลือ <b>${baht(snap.income - snap.expense)}</b>`, MAIN_KB, replyTo);
+    return true;
+  }
+  return false;
+}
+
+async function runCommand(chat: string | number, userId: string, name: string, text: string, replyTo?: number) {
+  const cmd = text.trim().split(/\s+/)[0].toLowerCase().replace(/@.*$/, "").replace(/^\//, "");
+  if (["stock", "low", "today", "menu"].includes(cmd) && (await cardCommand(cmd, chat, replyTo))) return;
+  if (cmd === "start") {
+    await cardCommand("menu", chat, replyTo);
+    await sendTelegram(chat, HELP);
+    return;
+  }
+  if (cmd === "exp" || cmd === "inc" || cmd === "e" || cmd === "i") {
+    const body = text.trim().split(/\s+/).slice(1).join(" ");
+    const sql = await getSql();
+    const parsed = parseAmountText(body);
+    const d = await newDraft(sql, { chat: String(chat), user: userId, amount: parsed?.amount ?? null, note: parsed?.note ?? (body && !parsed ? body : null), kind: cmd.startsWith("i") ? "income" : "expense" });
+    await sendTelegram(chat, draftText(d), draftKb(d));
+    return;
+  }
+  const reply = await handleTelegramMessage(userId, name, text);
+  await sendTelegram(chat, reply, MAIN_KB);
+}
+
+async function saveDraft(sql: Sql, d: Draft, catKey: string, by: string) {
+  const cat = BOT_CATS.find((c) => c.key === catKey) ?? BOT_CATS[BOT_CATS.length - 1];
+  const category = d.kind === "income" ? "ขายหน้าร้าน" : cat.label;
+  const res = await addEntry(sql, {
+    kind: d.kind,
+    amount: Number(d.amount),
+    category,
+    note: d.note,
+    slipRef: d.file_uid ? `tg:${d.file_uid}` : null,
+    staff: `tg:${by}`.slice(0, 40),
+  });
+  if (res.duplicate) return { ok: false as const, category };
+  await sql`delete from telegram_drafts where id = ${d.id}`;
+  return { ok: true as const, category, cat };
+}
+
+async function handleDraftCallback(cq: NonNullable<TgUpdate["callback_query"]>, dest: number, msgId: number | undefined) {
+  const sql = await getSql();
+  const [, idS, act, val] = (cq.data ?? "").split(":");
+  const edit = (text: string, kb?: Kb) =>
+    msgId ? tgCall("editMessageText", { chat_id: dest, message_id: msgId, text, parse_mode: "HTML", reply_markup: { inline_keyboard: kb ?? [] } }) : sendTelegram(dest, text, kb);
+  const d = await getDraft(sql, Number(idS));
+  if (!d) return void (await edit("⌛ รายการนี้หมดอายุหรือถูกบันทึกแล้ว"));
+  const by = cq.from.first_name ?? "staff";
+  if (act === "z") {
+    await sql`delete from telegram_drafts where id = ${d.id}`;
+    return void (await edit("🚫 ยกเลิกแล้ว"));
+  }
+  if (act === "k") {
+    await sql`update telegram_drafts set kind = ${d.kind === "income" ? "expense" : "income"} where id = ${d.id}`;
+    const n = (await getDraft(sql, d.id))!;
+    return void (await edit(draftText(n), draftKb(n)));
+  }
+  if (act === "ask") {
+    await sql`update telegram_drafts set awaiting = true, amount = null where id = ${d.id}`;
+    return void (await edit(`✏️ พิมพ์ยอดเงินตอบกลับมาได้เลย เช่น <code>350</code> หรือ <code>350 ค่าขวด</code>`, [[{ text: "🚫 ยกเลิก", callback_data: `x:${d.id}:z` }]]));
+  }
+  if (act === "a") {
+    await sql`update telegram_drafts set amount = ${Number(val)}, awaiting = false where id = ${d.id}`;
+    const n = (await getDraft(sql, d.id))!;
+    return void (await edit(draftText(n), draftKb(n)));
+  }
+  if (act === "c") {
+    if (!d.amount) return void (await edit(draftText(d), draftKb(d)));
+    const r = await saveDraft(sql, d, val, by);
+    if (!r.ok) {
+      await sql`delete from telegram_drafts where id = ${d.id}`;
+      return void (await edit("⚠️ สลิป/รูปนี้เคยบันทึกไปแล้ว — กันบันทึกซ้ำ"));
+    }
+    await edit(`✅ บันทึก${d.kind === "income" ? "รายรับ" : "รายจ่าย"} <b>${baht(Number(d.amount))}</b> · ${esc(r.category)}`);
+    const totals = await todayTotals(sql);
+    const cards = await import("@/lib/bot-cards.server");
+    await sendCard(
+      dest,
+      () => cards.entryCard({ kind: d.kind, amount: Number(d.amount), category: r.category, note: d.note, by }, totals),
+      `📒 วันนี้ รายรับ <b>${baht(totals.income)}</b> · รายจ่าย <b>${baht(totals.expense)}</b>`,
+      d.kind === "expense" && val === "stock" ? [[{ text: "📦 รับของเข้าสต๊อกด้วย", callback_data: "c:recv" }]] : undefined,
+    );
+  }
+}
+
+async function handleRecvCallback(cq: NonNullable<TgUpdate["callback_query"]>, dest: number) {
+  const sql = await getSql();
+  const [, id, n] = (cq.data ?? "").split(":");
+  const row = (await listStock(sql)).find((r) => r.id === id);
+  if (!row) return void (await sendTelegram(dest, "ไม่พบสินค้า"));
+  if (!n) {
+    const kb: Kb = [RECV_QTY.map((q) => ({ text: `+${q}`, callback_data: `r:${id}:${q}` })), [{ text: "↩️ เลือกสินค้าอื่น", callback_data: "c:recv" }]];
+    return void (await sendTelegram(dest, `📦 <b>${esc(row.name)}</b> (มี ${row.tracked ? row.qty : "ไม่ติดตาม"})\nได้รับกี่ชิ้น? 👇`, kb));
+  }
+  const q = Math.min(10000, Math.max(1, Math.floor(Number(n))));
+  const r = await moveStock(sql, { itemId: id, kind: "receive", amount: q, staff: `tg:${cq.from.first_name ?? "staff"}`.slice(0, 40), ref: "telegram" });
+  await sendTelegram(dest, `✅ รับเข้า ${esc(row.name)} +${q} → คงเหลือ <b>${r.qty}</b>`, [[{ text: "➕ รับสินค้าอื่นต่อ", callback_data: "c:recv" }, { text: "📦 ดูสต๊อก", callback_data: "c:stock" }]]);
+}
+
+export async function handleUpdate(update: TgUpdate) {
+  const sql = await getSql();
+
+  /* ---------- buttons ---------- */
+  const cq = update.callback_query;
+  if (cq?.data && cq.message) {
+    void tgCall("answerCallbackQuery", { callback_query_id: cq.id });
+    const dest = cq.message.chat.id;
+    const uid = String(cq.from.id);
+    if (!(await isLinked(sql, uid))) {
+      await sendTelegram(dest, "🔐 ส่ง <code>/login PIN</code> ในแชทส่วนตัวกับบอทก่อน");
+      return;
+    }
+    const kind = cq.data.split(":")[0];
+    if (kind === "x") return handleDraftCallback(cq, dest, cq.message.message_id);
+    if (kind === "r") return handleRecvCallback(cq, dest);
+    if (cq.data === "c:exp") {
+      await sendTelegram(dest, "🧾 <b>ลงรายจ่ายเร็ว</b>\n• ส่งรูปสลิป/ใบเสร็จ (ใส่ยอดในแคปชั่นได้)\n• หรือพิมพ์ <code>350 ค่าขวด</code>\n• รายรับ: <code>/inc 500 โอนหน้าร้าน</code>\n\nหรือเริ่มเลย 👇", [QUICK_AMOUNTS.slice(0, 3).map((n) => ({ text: `฿${n}`, callback_data: `q:${n}` })), QUICK_AMOUNTS.slice(3).map((n) => ({ text: `฿${n}`, callback_data: `q:${n}` }))]);
+      return;
+    }
+    if (kind === "q") {
+      const d = await newDraft(sql, { chat: String(dest), user: uid, amount: Number(cq.data.split(":")[1]), note: null });
+      await sendTelegram(dest, draftText(d), draftKb(d));
+      return;
+    }
+    if (cq.data === "c:recv") {
+      const p = await recvPicker();
+      await sendTelegram(dest, p.text, p.kb);
+      return;
+    }
+    if (kind === "c" && (await cardCommand(cq.data.split(":")[1], dest))) return;
+    const res = await handleCallback(uid, cq.from.first_name ?? "staff", cq.data);
+    if (res) await sendTelegram(dest, res.text, res.kb);
+    return;
+  }
+
+  /* ---------- messages ---------- */
+  const m = update.message;
+  if (!m?.from || m.from.is_bot) return;
+  const chat = m.chat.id;
+  const uid = String(m.from.id);
+  const name = m.from.first_name ?? "staff";
+  const isPrivate = m.chat.type === "private";
+  const text = m.text ?? "";
+  const cmd = text.startsWith("/") ? text.split(/\s+/)[0].toLowerCase().replace(/@.*$/, "") : "";
+
+  if (cmd === "/login") {
+    if (!isPrivate) return void (await sendTelegram(chat, "🔒 ส่ง /login ในแชทส่วนตัวกับบอท (อย่าพิมพ์ PIN ในกลุ่ม)"));
+    return void (await sendTelegram(chat, await handleTelegramMessage(String(chat), name, text), MAIN_KB));
+  }
+  // Strangers in a group (e.g. customers posting slips) are ignored silently.
+  if (!(await isLinked(sql, uid))) {
+    if (isPrivate && (cmd || m.photo)) await sendTelegram(chat, "🔐 ส่ง <code>/login PIN</code> เพื่อเริ่มใช้งาน");
+    return;
+  }
+
+  // Photo (slip / receipt / goods) → draft with quick buttons
+  if (m.photo?.length) {
+    const ph = m.photo[m.photo.length - 1];
+    const parsed = m.caption ? parseAmountText(m.caption.replace(/^\/(exp|inc)\s*/i, "")) : null;
+    const isInc = /^\/inc/i.test(m.caption ?? "");
+    const d = await newDraft(sql, { chat: String(chat), user: uid, amount: parsed?.amount ?? null, note: parsed?.note ?? (m.caption && !parsed ? m.caption : null), fileId: ph.file_id, fileUid: ph.file_unique_id, kind: isInc ? "income" : "expense" });
+    await tgCall("sendMessage", { chat_id: chat, text: draftText(d), parse_mode: "HTML", reply_to_message_id: m.message_id, reply_markup: { inline_keyboard: draftKb(d) } });
+    return;
+  }
+
+  if (!text) return;
+
+  // Awaiting an amount for an open draft
+  const open = await sql<{ id: number }>`
+    select id::int as id from telegram_drafts where chat_id = ${String(chat)} and user_id = ${uid} and awaiting and created_at > now() - interval '30 minutes'
+    order by created_at desc limit 1`;
+  if (open[0] && !cmd) {
+    const p = parseAmountText(text);
+    if (p) {
+      await sql`update telegram_drafts set amount = ${p.amount}, awaiting = false, note = coalesce(${p.note}, note) where id = ${open[0].id}`;
+      const d = (await getDraft(sql, open[0].id))!;
+      await sendTelegram(chat, draftText(d), draftKb(d));
+      return;
+    }
+  }
+
+  if (cmd) return runCommand(chat, uid, name, text, m.message_id);
+
+  // Private chat: "350 ค่าขวด" → quick expense
+  if (isPrivate) {
+    const p = parseAmountText(text);
+    if (p) {
+      const d = await newDraft(sql, { chat: String(chat), user: uid, amount: p.amount, note: p.note });
+      await sendTelegram(chat, draftText(d), draftKb(d));
+      return;
+    }
+    await sendTelegram(chat, "พิมพ์ยอด เช่น <code>350 ค่าขวด</code> หรือส่งรูปสลิป · เมนูด้านล่าง 👇", MAIN_KB);
+  }
+}

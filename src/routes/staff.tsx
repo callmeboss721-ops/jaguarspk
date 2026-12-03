@@ -13,6 +13,7 @@ import {
   type StampAction,
   type StampKind,
 } from "@/lib/loyalty-api";
+import { PinScreen, STAFF_EVENT } from "@/components/staff-gate";
 import { JaguarOwnerDashboard, type OwnerView } from "@/components/ui/jaguar-owner-dashboard";
 
 export const Route = createFileRoute("/staff")({
@@ -67,6 +68,7 @@ function StaffPage() {
   const logout = useCallback(() => {
     sessionStorage.removeItem(TOKEN_KEY);
     setSession(null);
+    window.dispatchEvent(new Event(STAFF_EVENT));
   }, []);
 
   return (
@@ -116,81 +118,6 @@ function StaffPage() {
         <div className={`toast ${toast.error ? "is-error" : ""}`} role="status" id="staff-toast">
           {toast.msg}
         </div>
-      )}
-    </div>
-  );
-}
-
-function PinScreen({ previewPin, onUnlock }: { previewPin: string | null; onUnlock: (s: Session) => void }) {
-  const [pin, setPin] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const submit = async (value = pin) => {
-    if (value.length < 4 || busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      onUnlock(await staffLogin({ data: { pin: value } }));
-    } catch (e) {
-      setError(msgOf(e));
-      setPin("");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (/^\d$/.test(e.key)) setPin((p) => (p.length < 12 ? p + e.key : p));
-      else if (e.key === "Backspace") setPin((p) => p.slice(0, -1));
-      else if (e.key === "Enter") void submit();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
-  return (
-    <div className="gate-card mx-auto mt-8 w-full max-w-sm" style={{ animation: "none" }} id="staff-pin">
-      <p className="font-display text-lg font-bold">ใส่ PIN พนักงาน</p>
-      <p className="mt-1 text-sm text-muted">เครื่องนี้จะปลดล็อก 12 ชม. (หนึ่งกะ)</p>
-      <div className="pin-dots mt-5" aria-label={`ใส่แล้ว ${pin.length} หลัก`}>
-        {Array.from({ length: Math.max(4, pin.length) }, (_, i) => (
-          <i key={i} className={i < pin.length ? "on" : ""} />
-        ))}
-      </div>
-      {error && (
-        <p className="mt-4 rounded-xl bg-bg/60 p-2.5 text-sm text-gold ring-1 ring-line" role="alert" id="staff-pin-error">
-          {error}
-        </p>
-      )}
-      <div className="pinpad mt-5">
-        {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
-          <button key={d} type="button" onClick={() => setPin((p) => (p.length < 12 ? p + d : p))} id={`pin-${d}`}>
-            {d}
-          </button>
-        ))}
-        <button type="button" aria-label="ลบ" onClick={() => setPin((p) => p.slice(0, -1))} id="pin-del">
-          <Delete className="mx-auto" size={22} />
-        </button>
-        <button type="button" onClick={() => setPin((p) => (p.length < 12 ? p + "0" : p))} id="pin-0">
-          0
-        </button>
-        <button
-          type="button"
-          aria-label="ยืนยัน"
-          className="!bg-em !text-white"
-          disabled={pin.length < 4 || busy}
-          onClick={() => void submit()}
-          id="pin-ok"
-        >
-          {busy ? <Loader2 className="mx-auto animate-spin" size={22} /> : "OK"}
-        </button>
-      </div>
-      {previewPin && (
-        <p className="mt-4 text-xs text-muted" id="staff-preview-pin">
-          โหมดพรีวิว: PIN ทดลอง <b className="text-ink">{previewPin}</b> (ใช้ไม่ได้บนเว็บจริง)
-        </p>
       )}
     </div>
   );

@@ -157,6 +157,9 @@ export default defineConfig(({ command, isPreview }) => ({
     strictPort: true,
   },
   resolve: { tsconfigPaths: true },
+  // Server-only PNG renderer (native .node binding) must never be pre-bundled for the browser.
+  optimizeDeps: { exclude: ["@resvg/resvg-js", "satori"] },
+  ssr: { external: ["@resvg/resvg-js"] },
   plugins: [
     pgliteBootstrapPlugin(),
     // Before tanstackStart so /auth/popup never falls through to the SPA.

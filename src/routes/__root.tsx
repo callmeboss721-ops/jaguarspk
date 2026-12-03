@@ -3,6 +3,8 @@ import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { ShopProvider } from "@/lib/loyalty";
 import { ShopShell } from "@/components/shop-shell";
+import { StaffGate } from "@/components/staff-gate";
+import { getStaffMode } from "@/lib/loyalty-api";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "JAGUAR SPK";
@@ -44,11 +46,13 @@ export const Route = createRootRoute({
       <body>
         <PreviewHostBridge />
         <AuthProvider>
-          <ShopProvider>
-            <ShopShell>
-              <Outlet />
-            </ShopShell>
-          </ShopProvider>
+          <StaffGate getMode={() => getStaffMode()}>
+            <ShopProvider>
+              <ShopShell>
+                <Outlet />
+              </ShopShell>
+            </ShopProvider>
+          </StaffGate>
         </AuthProvider>
         <Scripts />
       </body>
