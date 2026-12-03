@@ -97,7 +97,8 @@ export function JaguarMascot({
       step = (step + 1) % 2;
       const next: JaguarPose = step === 0 ? "pointing" : "celebrate";
       setTempPose(next);
-      hold = window.setTimeout(() => setTempPose(null), next === "celebrate" ? 1250 : 1800);
+      // Exact one-shot durations: Celebrate = 1.35s, Pointing = 1.10s
+      hold = window.setTimeout(() => setTempPose(null), next === "celebrate" ? 1350 : 1100);
     }, 6500);
     return () => {
       window.clearInterval(id);
@@ -147,11 +148,11 @@ export function JaguarMascot({
   const handleJaguarTap = () => {
     setTempPose("celebrate");
     if (tapLine) setPopText(true);
-    // Spec #2 Celebrate: jump + emerald-gold sparkles -> return to idle in 1.2s
+    // Spec #2 Celebrate: exact 1.35s one-shot -> return to Idle/Chill
     window.setTimeout(() => {
       setTempPose(null);
       setPopText(false);
-    }, 1250);
+    }, 1350);
   };
 
   return (
