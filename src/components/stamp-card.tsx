@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { History, Loader2, QrCode, RefreshCw, ShieldCheck } from "lucide-react";
 import { QrNight } from "@/components/qr-night";
+import { MemberAuthForm } from "@/components/member-auth-form";
 import { STAMP_GOAL, type StampEvent, type StampKind } from "@/lib/loyalty-api";
 import { useMyCard } from "@/lib/use-my-card";
 
@@ -88,12 +89,10 @@ export function StampCard({ kind }: { kind: StampKind }) {
         <img src="/brand/street/mascot-kratom.webp" alt="" className="mx-auto h-36 w-auto object-contain" />
         <p className="kicker mt-3">Jaguar Club</p>
         <h1 className="mt-1 font-display text-3xl font-extrabold italic">{copy.title}</h1>
-        <p className="lede mt-2">
-          เข้าสู่ระบบเพื่อเปิดบัตรสะสมแต้ม แต้มเก็บบนระบบ ใช้ได้ทุกเครื่อง ไม่หายแม้เปลี่ยนมือถือ
-        </p>
-        <Link to="/login" search={{ next: copy.next }} className="btn btn-primary mt-6 w-full" id="card-signin-cta">
-          <ShieldCheck size={18} /> เข้าสู่ระบบ / สมัครฟรี
-        </Link>
+        <p className="lede mt-2 text-sm">สมัครครั้งเดียว ใช้เบอร์โทร + ชื่อเล่น + PIN 6 หลัก แต้มไม่หายแม้เปลี่ยนมือถือ</p>
+        <div className="mt-5">
+          <MemberAuthForm onDone={() => window.location.reload()} />
+        </div>
         <p className="mt-3 text-xs text-muted">ทุก ฿100 = 1 แต้ม · ครบ {STAMP_GOAL} แถมฟรี 1 · พนักงานเป็นผู้ปั๊มแต้ม</p>
       </section>
     );

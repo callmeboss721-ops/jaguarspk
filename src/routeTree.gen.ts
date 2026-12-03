@@ -14,8 +14,10 @@ import { Route as CannabisCardRouteImport } from './routes/cannabis-card'
 import { Route as CardRouteImport } from './routes/card'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PromoRouteImport } from './routes/promo'
+import { Route as QrRouteImport } from './routes/qr'
 import { Route as StaffRouteImport } from './routes/staff'
 import { Route as TrackRouteImport } from './routes/track'
+import { Route as ApiMemberRouteImport } from './routes/api/member'
 import { Route as ApiTelegramRouteImport } from './routes/api/telegram'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCronDailyRouteImport } from './routes/api/cron/daily'
@@ -46,6 +48,11 @@ const PromoRoute = PromoRouteImport.update({
   path: '/promo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QrRoute = QrRouteImport.update({
+  id: '/qr',
+  path: '/qr',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StaffRoute = StaffRouteImport.update({
   id: '/staff',
   path: '/staff',
@@ -54,6 +61,11 @@ const StaffRoute = StaffRouteImport.update({
 const TrackRoute = TrackRouteImport.update({
   id: '/track',
   path: '/track',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMemberRoute = ApiMemberRouteImport.update({
+  id: '/api/member',
+  path: '/api/member',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTelegramRoute = ApiTelegramRouteImport.update({
@@ -83,8 +95,10 @@ export interface FileRoutesByFullPath {
   '/card': typeof CardRoute
   '/login': typeof LoginRoute
   '/promo': typeof PromoRoute
+  '/qr': typeof QrRoute
   '/staff': typeof StaffRoute
   '/track': typeof TrackRoute
+  '/api/member': typeof ApiMemberRoute
   '/api/telegram': typeof ApiTelegramRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/daily': typeof ApiCronDailyRoute
@@ -96,8 +110,10 @@ export interface FileRoutesByTo {
   '/card': typeof CardRoute
   '/login': typeof LoginRoute
   '/promo': typeof PromoRoute
+  '/qr': typeof QrRoute
   '/staff': typeof StaffRoute
   '/track': typeof TrackRoute
+  '/api/member': typeof ApiMemberRoute
   '/api/telegram': typeof ApiTelegramRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/daily': typeof ApiCronDailyRoute
@@ -110,8 +126,10 @@ export interface FileRoutesById {
   '/card': typeof CardRoute
   '/login': typeof LoginRoute
   '/promo': typeof PromoRoute
+  '/qr': typeof QrRoute
   '/staff': typeof StaffRoute
   '/track': typeof TrackRoute
+  '/api/member': typeof ApiMemberRoute
   '/api/telegram': typeof ApiTelegramRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/daily': typeof ApiCronDailyRoute
@@ -125,8 +143,10 @@ export interface FileRouteTypes {
     | '/card'
     | '/login'
     | '/promo'
+    | '/qr'
     | '/staff'
     | '/track'
+    | '/api/member'
     | '/api/telegram'
     | '/api/auth/$'
     | '/api/cron/daily'
@@ -138,8 +158,10 @@ export interface FileRouteTypes {
     | '/card'
     | '/login'
     | '/promo'
+    | '/qr'
     | '/staff'
     | '/track'
+    | '/api/member'
     | '/api/telegram'
     | '/api/auth/$'
     | '/api/cron/daily'
@@ -151,8 +173,10 @@ export interface FileRouteTypes {
     | '/card'
     | '/login'
     | '/promo'
+    | '/qr'
     | '/staff'
     | '/track'
+    | '/api/member'
     | '/api/telegram'
     | '/api/auth/$'
     | '/api/cron/daily'
@@ -165,8 +189,10 @@ export interface RootRouteChildren {
   CardRoute: typeof CardRoute
   LoginRoute: typeof LoginRoute
   PromoRoute: typeof PromoRoute
+  QrRoute: typeof QrRoute
   StaffRoute: typeof StaffRoute
   TrackRoute: typeof TrackRoute
+  ApiMemberRoute: typeof ApiMemberRoute
   ApiTelegramRoute: typeof ApiTelegramRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCronDailyRoute: typeof ApiCronDailyRoute
@@ -210,6 +236,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PromoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/qr': {
+      id: '/qr'
+      path: '/qr'
+      fullPath: '/qr'
+      preLoaderRoute: typeof QrRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/staff': {
       id: '/staff'
       path: '/staff'
@@ -222,6 +255,13 @@ declare module '@tanstack/react-router' {
       path: '/track'
       fullPath: '/track'
       preLoaderRoute: typeof TrackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/member': {
+      id: '/api/member'
+      path: '/api/member'
+      fullPath: '/api/member'
+      preLoaderRoute: typeof ApiMemberRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/telegram': {
@@ -261,8 +301,10 @@ const rootRouteChildren: RootRouteChildren = {
   CardRoute: CardRoute,
   LoginRoute: LoginRoute,
   PromoRoute: PromoRoute,
+  QrRoute: QrRoute,
   StaffRoute: StaffRoute,
   TrackRoute: TrackRoute,
+  ApiMemberRoute: ApiMemberRoute,
   ApiTelegramRoute: ApiTelegramRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCronDailyRoute: ApiCronDailyRoute,
