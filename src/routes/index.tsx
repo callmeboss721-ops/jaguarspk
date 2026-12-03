@@ -73,11 +73,11 @@ function Home() {
               fetchPriority="high"
             />
             <img
-              src="/brand/street/mascot-shout.webp"
-              alt="มาสคอตเสือจากัวร์ใส่ฮู้ดดี้ตะโกนเรียก"
+              src="/brand/street/mascot-kratom.webp"
+              alt="มาสคอตเสือจากัวร์ใส่ฮู้ดดี้ถือขวดน้ำกระท่อมเย็นๆ"
               className="hero-mascot"
-              width={481}
-              height={542}
+              width={560}
+              height={676}
             />
             <span className="bubble">ดึกแค่ไหนก็ส่ง!</span>
           </div>
