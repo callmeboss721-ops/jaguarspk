@@ -71,7 +71,7 @@ export function JaguarShiftMissions({
         id: "ice",
         title: "เช็กน้ำแข็ง & แช่เย็น 1L",
         hint: "เช็กขวดสูตรแดง เงิน ไก่ พร้อมเสิร์ฟเย็นจัด",
-        icon: "/brand/pos/pos-cat-bottle.webp",
+        icon: "/brand/gfx/gfx-clean-cooler.webp",
         xp: 20,
         done: Boolean(manual.ice),
       },
@@ -148,7 +148,7 @@ export function JaguarShiftMissions({
         aria-expanded={open}
       >
         <img
-          src="/brand/staff/staff-nav-mission.webp"
+          src={allDone ? "/brand/gfx/gfx-clean-check.webp" : "/brand/staff/staff-nav-mission.webp"}
           alt=""
           className="size-9 shrink-0 object-contain drop-shadow-[0_3px_4px_rgb(0_0_0/0.45)]"
         />

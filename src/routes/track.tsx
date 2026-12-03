@@ -127,11 +127,22 @@ function TrackPage() {
         <ArrowLeft size={16} /> กลับหน้าร้าน
       </Link>
 
-      <p className="eyebrow mt-4">Live Delivery Tracker</p>
-      <h1 className="street-title mt-2 text-4xl">
-        <span className="hl">ติดตาม</span> <span className="gold">ออเดอร์</span>
-      </h1>
-      <p className="mt-2 text-sm text-muted">ใส่รหัสออเดอร์ (SPK-XXXX) เพื่อเช็กสถานะการจัดส่งแบบเรียลไทม์</p>
+      <div className="mt-4 flex items-center gap-3.5">
+        <img
+          src="/brand/gfx/gfx-clean-delivery.webp"
+          alt=""
+          width={80}
+          height={80}
+          className="size-16 shrink-0 object-contain drop-shadow-[0_6px_12px_rgb(0_0_0/0.6)]"
+        />
+        <div>
+          <p className="eyebrow">Live Delivery Tracker</p>
+          <h1 className="street-title mt-1 text-4xl">
+            <span className="hl">ติดตาม</span> <span className="gold">ออเดอร์</span>
+          </h1>
+        </div>
+      </div>
+      <p className="mt-2.5 text-sm text-muted">ใส่รหัสออเดอร์ (SPK-XXXX) เพื่อเช็กสถานะการจัดส่งแบบเรียลไทม์</p>
 
       <form onSubmit={onSubmit} className="mt-5 flex gap-2" id="track-form">
         <input
