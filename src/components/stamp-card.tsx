@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { History, Loader2, QrCode, RefreshCw, ShieldCheck } from "lucide-react";
+import { Check, Copy, Crown, Gift, History, Loader2, QrCode, RefreshCw, ShoppingBag, Sparkles } from "lucide-react";
 import { QrNight } from "@/components/qr-night";
 import { MemberAuthForm } from "@/components/member-auth-form";
 import { JaguarMascot } from "@/components/jaguar-mascot";
@@ -9,25 +9,32 @@ import { useMyCard } from "@/lib/use-my-card";
 
 const COPY: Record<
   StampKind,
-  { title: string; kicker: string; skin: string; otherLabel: string; otherTo: "/card" | "/cannabis-card"; next: string }
+  { title: string; kicker: string; unit: string; skin: string; otherLabel: string; otherTo: "/card" | "/cannabis-card" }
 > = {
   kratom: {
-    title: "บัตรกระท่อม",
-    kicker: "น้ำกระท่อม 1L",
+    title: "บัตรกระท่อม 1L",
+    kicker: "KRATOM VIP PASS",
+    unit: "ขวด",
     skin: "skin-kratom",
-    otherLabel: "ไปบัตรกัญชา",
+    otherLabel: "บัตรสายดอก",
     otherTo: "/cannabis-card",
-    next: "/card",
   },
   cannabis: {
-    title: "บัตรกัญชา",
-    kicker: "ดอกสมุนไพร",
+    title: "บัตรสายดอก",
+    kicker: "CANNABIS VIP PASS",
+    unit: "กรัม",
     skin: "skin-flower",
-    otherLabel: "ไปบัตรกระท่อม",
+    otherLabel: "บัตรกระท่อม 1L",
     otherTo: "/card",
-    next: "/cannabis-card",
   },
 };
+
+function getTier(points: number) {
+  if (points >= STAMP_GOAL) return { name: "VIP FREE", cls: "tier-vip", hint: "ครบ 10 แล้ว! กดแสดง QR รับฟรีได้เลยค่ะ 🎉" };
+  if (points >= 7) return { name: "GOLD", cls: "tier-gold", hint: `ใกล้ครบแล้ว! อีกแค่ ${STAMP_GOAL - points} แต้มรับฟรี 1 ค่ะ ✨` };
+  if (points >= 4) return { name: "SILVER", cls: "tier-silver", hint: `มาครึ่งทางแล้ว อีก ${STAMP_GOAL - points} แต้มรับฟรี 1 ค่ะ 💚` };
+  return { name: "MEMBER", cls: "tier-member", hint: `ทุก ฿100 = 1 แต้ม · อีก ${STAMP_GOAL - points} แต้มรับฟรี 1 ค่ะ` };
+}
 
 function coinSrc(index: number, points: number) {
   if (index === STAMP_GOAL) return "/ui/street-emerald-2026/stamps/stamp-free-10-street.png";
@@ -56,13 +63,16 @@ function when(ts: string) {
 export function StampCard({ kind }: { kind: StampKind }) {
   const copy = COPY[kind];
   const [night, setNight] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const my = useMyCard(night ? 3000 : 20000);
   const points = my.card?.balances[kind] ?? 0;
+  const pct = Math.min(100, Math.round((points / STAMP_GOAL) * 100));
   const ready = points >= STAMP_GOAL;
+  const tier = getTier(points);
   const [flash, setFlash] = useState<string | null>(null);
   const prev = useRef<number | null>(null);
 
-  // Celebrate when staff stamps while the customer is watching.
   useEffect(() => {
     if (!my.card) return;
     const before = prev.current;
@@ -72,6 +82,26 @@ export function StampCard({ kind }: { kind: StampKind }) {
     const t = window.setTimeout(() => setFlash(null), 3200);
     return () => window.clearTimeout(t);
   }, [my.card, points]);
+
+  const copyCode = async () => {
+    if (!my.card) return;
+    try {
+      await navigator.clipboard.writeText(my.card.memberCode);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const handleRefresh = async () => {
+    setSyncing(true);
+    try {
+      await my.refresh();
+    } finally {
+      window.setTimeout(() => setSyncing(false), 400);
+    }
+  };
 
   if (my.loading) {
     return (
@@ -87,10 +117,10 @@ export function StampCard({ kind }: { kind: StampKind }) {
   if (my.signedOut) {
     return (
       <section className="panel mx-auto max-w-lg p-6 text-center" id="card-signin">
-        <JaguarMascot className="mx-auto h-36 w-28" autoWink tapLine="สมัครง่าย 10 วิ! ⚡" />
-        <p className="kicker mt-3">Jaguar Club</p>
+        <JaguarMascot variant="admin-vip" className="mx-auto h-40 w-32" autoWink tapLine="สมัครง่าย 10 วิค่ะ! 💚" />
+        <p className="kicker mt-3">Jaguar VIP Club</p>
         <h1 className="mt-1 font-display text-3xl font-extrabold italic">{copy.title}</h1>
-        <p className="lede mt-2 text-sm">สมัครครั้งเดียว ใช้เบอร์โทร + ชื่อเล่น + PIN 6 หลัก แต้มไม่หายแม้เปลี่ยนมือถือ</p>
+        <p className="lede mt-2 text-sm">สมัครครั้งเดียว ใช้เบอร์โทร + ชื่อเล่น + รหัส 6 หลัก แต้มไม่หายแม้เปลี่ยนมือถือ</p>
         <div className="mt-5">
           <MemberAuthForm onDone={() => window.location.reload()} />
         </div>
@@ -115,76 +145,156 @@ export function StampCard({ kind }: { kind: StampKind }) {
 
   return (
     <section className="grid items-start gap-6 lg:grid-cols-2">
-      <div>
-        <p className="kicker" id="member-code">
-          สมาชิก {my.card.memberCode}
-        </p>
-        <h1 className="mt-3 font-display text-4xl font-extrabold italic leading-none">{copy.title}</h1>
-        <p className="mt-3 max-w-md text-sm leading-relaxed text-muted">
-          ทุก ฿100 = 1 แต้ม · ปั๊มครบ {STAMP_GOAL} ช่องรับฟรี 1 · แสดง QR ให้พนักงานสแกนเพื่อปั๊มแต้มหรือแลกของ
-        </p>
-        <button type="button" className="bounce-qr plate plate-em mt-5 h-14 w-full max-w-sm text-base" onClick={() => setNight(true)} id="open-qr">
-          <QrCode size={20} className="mr-2" /> {ready ? "แสดง QR รับของฟรี" : "แสดง QR ให้พนักงานสแกน"}
-        </button>
-        <img
-          src="/ui/street-emerald-2026/wallet_cards/ticket-free-1-street.png"
-          alt="คูปอง FREE แถมฟรี 1"
-          className={`mt-5 w-full max-w-sm transition-opacity duration-200 ${ready ? "opacity-100" : "opacity-40"}`}
-        />
-        <p className="mt-2 text-xs font-semibold text-gold" id="coupon-status">
-          {ready ? "ครบ 10 แล้ว! แสดง QR ให้พนักงานเพื่อรับของฟรี" : `อีก ${STAMP_GOAL - points} แต้ม รับฟรี 1`}
-        </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Link to={copy.otherTo} className="plate plate-cream h-12 px-5 text-sm" id="card-other">
-            {copy.otherLabel}
+      {/* ── Left Column: VIP Card Switcher + Admin Greeting + Holographic Card ── */}
+      <div className="grid gap-4">
+        {/* Instant 1-tap switcher between Kratom & Cannabis cards */}
+        <div className="vip-switch" role="tablist" aria-label="เลือกประเภทบัตรสะสมแต้ม">
+          <Link to="/card" className={`vip-switch-btn ${kind === "kratom" ? "is-on" : ""}`} id="switch-kratom">
+            🍃 บัตรกระท่อม 1L
+            <span className="vip-switch-count">{my.card.balances.kratom}/{STAMP_GOAL}</span>
+          </Link>
+          <Link to="/cannabis-card" className={`vip-switch-btn ${kind === "cannabis" ? "is-on" : ""}`} id="switch-cannabis">
+            🌿 บัตรสายดอก
+            <span className="vip-switch-count">{my.card.balances.cannabis}/{STAMP_GOAL}</span>
           </Link>
         </div>
-      </div>
 
-      <div className="grid gap-4">
-        <div className={`vip-stage ${copy.skin}`}>
+        {/* New VIP Holographic Tiered Card */}
+        <div className={`vip-stage vip-card-v2 ${copy.skin} ${ready ? "is-ready" : ""}`}>
           <div className="vip-scrim" />
+          <div className="vip-shine" aria-hidden="true" />
           <div className="relative z-10 flex h-full flex-col justify-between gap-4">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
+            {/* Card Header: Admin Girl + Title + Tier Badge */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3">
                 <JaguarMascot
-                  className="h-16 w-14 shrink-0"
+                  variant="admin"
+                  className="h-18 w-14 shrink-0"
                   celebrate={Boolean(flash) || ready}
-                  tapLine={ready ? "ครบ 10 แถมฟรี 1! 🎉" : `สะสมแล้ว ${points}/10`}
+                  tapLine={ready ? "รับฟรีได้เลยค่ะ! 🎉" : `อีก ${STAMP_GOAL - points} แต้มค่ะ 💚`}
                 />
                 <div>
-                  <p className="text-xs font-bold text-em-hi">{copy.kicker}</p>
-                  <p className="font-display text-xl font-extrabold">บัตรสะสมแต้ม</p>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`vip-tier-pill ${tier.cls}`}>
+                      <Crown size={11} /> {tier.name}
+                    </span>
+                    <span className="text-[11px] font-bold text-em-hi">{copy.kicker}</span>
+                  </div>
+                  <h1 className="mt-0.5 font-display text-2xl font-extrabold leading-tight">{copy.title}</h1>
                 </div>
               </div>
-              <p className="font-display text-lg font-extrabold text-gold" id="card-points">
-                {points} / {STAMP_GOAL}
+              <div className="text-right">
+                <p className="font-display text-2xl font-extrabold leading-none text-gold" id="card-points">
+                  {points}
+                  <span className="text-sm font-semibold text-ink/60">/{STAMP_GOAL}</span>
+                </p>
+                <p className="mt-0.5 text-[10px] font-bold text-em-hi">{pct}%</p>
+              </div>
+            </div>
+
+            {/* Animated Progress Bar */}
+            <div>
+              <div className="vip-meter">
+                <div className="vip-meter-fill" style={{ width: `${pct}%` }} />
+              </div>
+              <p className="mt-1.5 text-xs font-medium text-ink/90" id="coupon-status">
+                {tier.hint}
               </p>
             </div>
-            <div className="grid grid-cols-5 gap-2 rounded-2xl bg-bg/55 p-2.5 backdrop-blur-sm">
+
+            {/* 10-Stamp Grid */}
+            <div className="grid grid-cols-5 gap-2 rounded-2xl border border-emerald-400/25 bg-black/45 p-2.5">
               {Array.from({ length: STAMP_GOAL }, (_, i) => {
                 const n = i + 1;
                 const src = coinSrc(n, points);
+                const stamped = n <= points;
                 return (
-                  <img
-                    key={src + n}
-                    src={src}
-                    alt={n === STAMP_GOAL ? "ช่องแถมฟรี" : n <= points ? `แต้มที่ ${n} ปั๊มแล้ว` : `ช่องที่ ${n} ว่าง`}
-                    className="aspect-square w-full object-contain"
-                  />
+                  <div key={src + n} className={`vip-slot ${stamped ? "is-stamped" : ""} ${n === STAMP_GOAL ? "is-free" : ""}`}>
+                    <img
+                      src={src}
+                      alt={n === STAMP_GOAL ? "ช่องแถมฟรี" : stamped ? `แต้มที่ ${n} ปั๊มแล้ว` : `ช่องที่ ${n} ว่าง`}
+                      decoding="async"
+                      className="aspect-square w-full object-contain"
+                    />
+                  </div>
                 );
               })}
             </div>
-            <p className="text-xs text-ink/80">JAGUAR SPK · {my.card.memberCode} · SAMUT PRAKAN</p>
+
+            {/* Card Footer: Member Code + Copy + Refresh */}
+            <div className="flex items-center justify-between gap-2 pt-1 text-xs">
+              <button
+                type="button"
+                onClick={() => void copyCode()}
+                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-black/45 px-3 py-1 font-mono font-bold text-ink/95 transition active:scale-95"
+                id="member-code"
+              >
+                {copied ? <Check size={13} className="text-em-hi" /> : <Copy size={13} className="text-gold" />}
+                <span>{copied ? "คัดลอกแล้ว!" : my.card.memberCode}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleRefresh()}
+                className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-ink/80 transition active:scale-95"
+                id="card-refresh"
+              >
+                <RefreshCw size={12} className={syncing ? "animate-spin text-em-hi" : ""} /> อัปเดต
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Right Column: Primary QR Action + Quick Order + Free Ticket + History ── */}
+      <div className="grid gap-4">
+        {/* Main Action Buttons */}
+        <div className="panel grid gap-3 p-4">
+          <button
+            type="button"
+            className="bounce-qr plate plate-em h-14 w-full text-base"
+            onClick={() => setNight(true)}
+            id="open-qr"
+          >
+            <QrCode size={20} className="mr-2" /> {ready ? "แสดง QR รับของฟรีทันที!" : "แสดง QR ให้พนักงานสแกนปั๊มแต้ม"}
+          </button>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <Link to="/" hash="menu" className="btn btn-gold !min-h-11 !text-sm" id="card-order-more">
+              <ShoppingBag size={16} /> สั่งเพิ่มสะสมแต้ม
+            </Link>
+            <Link to={copy.otherTo} className="btn btn-ghost !min-h-11 !text-sm" id="card-other">
+              <Sparkles size={15} className="text-gold" /> {copy.otherLabel}
+            </Link>
+          </div>
+
+          {/* Reward Ticket */}
+          <div className={`relative overflow-hidden rounded-2xl border p-3 transition ${ready ? "border-amber-400/70 bg-amber-500/10" : "border-white/10 bg-black/25"}`}>
+            <div className="flex items-center gap-3">
+              <div className={`grid size-11 shrink-0 place-items-center rounded-xl ${ready ? "bg-amber-400 text-black" : "bg-white/5 text-gold"}`}>
+                <Gift size={20} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-sm font-bold text-ink">
+                  {ready ? "คูปองแถมฟรี 1 พร้อมใช้แล้ว!" : `คูปองแถมฟรี 1 ${copy.unit}`}
+                </p>
+                <p className="text-xs text-muted">
+                  {ready ? "กดปุ่มด้านบนเพื่อแสดง QR ให้พนักงานแลกฟรี" : `สะสมอีก ${STAMP_GOAL - points} แต้มเพื่อปลดล็อก`}
+                </p>
+              </div>
+              <span className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold ${ready ? "bg-amber-400 text-black" : "bg-white/10 text-muted"}`}>
+                {ready ? "READY" : `${points}/${STAMP_GOAL}`}
+              </span>
+            </div>
           </div>
         </div>
 
+        {/* Stamp History */}
         <div className="panel p-4">
           <p className="flex items-center gap-2 font-display font-semibold">
-            <History size={16} className="text-gold" /> ประวัติแต้ม
+            <History size={16} className="text-gold" /> ประวัติแต้มล่าสุด
           </p>
           {history.length === 0 ? (
-            <p className="mt-2 text-sm text-muted">ยังไม่มีรายการ — สั่งครบ ฿100 แล้วให้พนักงานสแกน QR</p>
+            <p className="mt-2 text-sm text-muted">ยังไม่มีรายการ — สั่งครบ ฿100 แล้วให้พนักงานสแกน QR ได้เลยค่ะ</p>
           ) : (
             <ul className="mt-2 divide-y divide-line text-sm" id="card-history">
               {history.map((e) => (

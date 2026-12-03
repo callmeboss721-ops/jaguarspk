@@ -329,18 +329,28 @@ function ClubSection() {
   const points = my.card?.balances ?? { kratom: 0, cannabis: 0 };
   return (
     <section className="section wall wall-club" aria-labelledby="club-title">
-      <p className="eyebrow">Jaguar Club</p>
-      <div className="mt-2 flex items-end justify-between gap-3">
-        <h2 id="club-title" className="h-section">
-          บัตรสะสมแต้ม
-        </h2>
-        <p className="pb-1 text-xs text-muted" id="club-member">
-          {my.card ? `สมาชิก ${my.card.memberCode}` : my.signedOut ? "ยังไม่เป็นสมาชิก" : "····"}
-        </p>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="eyebrow">Jaguar Club</p>
+          <div className="mt-2 flex items-end justify-between gap-3">
+            <h2 id="club-title" className="h-section">
+              บัตรสะสมแต้ม
+            </h2>
+            <p className="pb-1 text-xs text-muted" id="club-member">
+              {my.card ? `สมาชิก ${my.card.memberCode}` : my.signedOut ? "ยังไม่เป็นสมาชิก" : "····"}
+            </p>
+          </div>
+          <p className="lede mt-2">
+            ทุก ฿100 = 1 แต้ม · ครบ {STAMP_GOAL} แต้มรับฟรี 1 ชิ้น · แต้มเก็บในบัญชี ใช้ได้ทุกเครื่อง พนักงานเป็นคนปั๊มให้ตอนรับของ
+          </p>
+        </div>
+        <JaguarMascot
+          variant="admin"
+          className="h-28 w-24 shrink-0 sm:h-36 sm:w-28"
+          autoWink
+          tapLine="สะสมครบ 10 แถมฟรี 1 ค่ะ! 💚"
+        />
       </div>
-      <p className="lede mt-2">
-        ทุก ฿100 = 1 แต้ม · ครบ {STAMP_GOAL} แต้มรับฟรี 1 ชิ้น · แต้มเก็บในบัญชี ใช้ได้ทุกเครื่อง พนักงานเป็นคนปั๊มให้ตอนรับของ
-      </p>
       {my.signedOut && (
         <Link to="/login" search={{ next: "/card" }} className="btn btn-primary mt-4 w-full sm:w-auto" id="club-login">
           <LogIn size={18} /> เข้าสู่ระบบเพื่อสะสมแต้ม

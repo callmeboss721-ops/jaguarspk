@@ -1,41 +1,60 @@
 import { useEffect, useState } from "react";
 
+export type MascotVariant = "jaguar" | "admin" | "admin-vip";
+
 interface JaguarMascotProps {
+  variant?: MascotVariant;
   className?: string;
   alt?: string;
   width?: number;
   height?: number;
-  /** Periodically wink & cheers with the iced bottle so the mascot feels alive. */
+  /** Periodically swap to the secondary pose so the mascot feels alive. */
   autoWink?: boolean;
-  /** Trigger celebratory cheers pose + sparkles (e.g. on stamp earn). */
+  /** Trigger celebratory pose + sparkles (e.g. on stamp earn). */
   celebrate?: boolean;
   /** Optional speech hint shown briefly when tapped. */
   tapLine?: string;
 }
 
-const COOL_SRC = "/brand/street/mascot-jaguar-cool.webp";
-const CHEERS_SRC = "/brand/street/mascot-jaguar-cheers.webp";
+const PAIRS: Record<MascotVariant, { base: string; altPose: string; defaultAlt: string }> = {
+  jaguar: {
+    base: "/brand/street/mascot-jaguar-ref.webp",
+    altPose: "/brand/street/mascot-jaguar-cheers.webp",
+    defaultAlt: "มาสคอตเสือจากัวร์ JAGUAR SPK ใส่แว่นดำฮู้ดดี้ถือขวดน้ำกระท่อมเย็นๆ",
+  },
+  admin: {
+    base: "/brand/street/mascot-admin-girl.webp",
+    altPose: "/brand/street/mascot-admin-vip.webp",
+    defaultAlt: "แอดมินสาว JAGUAR SPK ถือขวดน้ำกระท่อมเย็นๆ",
+  },
+  "admin-vip": {
+    base: "/brand/street/mascot-admin-vip.webp",
+    altPose: "/brand/street/mascot-admin-girl.webp",
+    defaultAlt: "แอดมินสาว JAGUAR SPK ถือบัตรสะสมแต้ม VIP",
+  },
+};
 
 export function JaguarMascot({
+  variant = "jaguar",
   className = "",
-  alt = "มาสคอตเสือจากัวร์ JAGUAR SPK ถือขวดน้ำกระท่อมเย็นๆ",
+  alt,
   width,
   height,
   autoWink = false,
   celebrate = false,
   tapLine,
 }: JaguarMascotProps) {
+  const pair = PAIRS[variant];
   const [cheers, setCheers] = useState(false);
   const [popText, setPopText] = useState(false);
 
-  // Periodic natural wink/cheers cycle when enabled
   useEffect(() => {
     if (!autoWink) return;
     let hold: number | undefined;
     const id = window.setInterval(() => {
       setCheers(true);
-      hold = window.setTimeout(() => setCheers(false), 1500);
-    }, 7500);
+      hold = window.setTimeout(() => setCheers(false), 1600);
+    }, 8000);
     return () => {
       window.clearInterval(id);
       if (hold) window.clearTimeout(hold);
@@ -50,32 +69,35 @@ export function JaguarMascot({
     window.setTimeout(() => {
       setCheers(false);
       setPopText(false);
-    }, 1600);
+    }, 1700);
   };
 
   return (
     <span
       role="button"
       tabIndex={0}
-      aria-label="แตะมาสคอตเสือ JAGUAR SPK"
+      aria-label={alt ?? pair.defaultAlt}
       onClick={handleTap}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && handleTap()}
       className={`jg-mascot-wrap ${active ? "is-cheers" : ""} ${className}`}
     >
       <img
-        src={COOL_SRC}
-        alt={alt}
+        src={pair.base}
+        alt={alt ?? pair.defaultAlt}
         width={width}
         height={height}
+        decoding="async"
         className="jg-mascot-layer jg-mascot-cool"
         draggable={false}
       />
       <img
-        src={CHEERS_SRC}
+        src={pair.altPose}
         alt=""
         aria-hidden="true"
         width={width}
         height={height}
+        decoding="async"
+        loading="lazy"
         className="jg-mascot-layer jg-mascot-cheers"
         draggable={false}
       />
