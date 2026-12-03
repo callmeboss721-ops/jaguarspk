@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CannabisCardRouteImport } from './routes/cannabis-card'
 import { Route as CardRouteImport } from './routes/card'
+import { Route as LinksRouteImport } from './routes/links'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PromoRouteImport } from './routes/promo'
 import { Route as QrRouteImport } from './routes/qr'
@@ -36,6 +37,11 @@ const CannabisCardRoute = CannabisCardRouteImport.update({
 const CardRoute = CardRouteImport.update({
   id: '/card',
   path: '/card',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LinksRoute = LinksRouteImport.update({
+  id: '/links',
+  path: '/links',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -93,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/cannabis-card': typeof CannabisCardRoute
   '/card': typeof CardRoute
+  '/links': typeof LinksRoute
   '/login': typeof LoginRoute
   '/promo': typeof PromoRoute
   '/qr': typeof QrRoute
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/cannabis-card': typeof CannabisCardRoute
   '/card': typeof CardRoute
+  '/links': typeof LinksRoute
   '/login': typeof LoginRoute
   '/promo': typeof PromoRoute
   '/qr': typeof QrRoute
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/cannabis-card': typeof CannabisCardRoute
   '/card': typeof CardRoute
+  '/links': typeof LinksRoute
   '/login': typeof LoginRoute
   '/promo': typeof PromoRoute
   '/qr': typeof QrRoute
@@ -141,6 +150,7 @@ export interface FileRouteTypes {
     | '/'
     | '/cannabis-card'
     | '/card'
+    | '/links'
     | '/login'
     | '/promo'
     | '/qr'
@@ -156,6 +166,7 @@ export interface FileRouteTypes {
     | '/'
     | '/cannabis-card'
     | '/card'
+    | '/links'
     | '/login'
     | '/promo'
     | '/qr'
@@ -171,6 +182,7 @@ export interface FileRouteTypes {
     | '/'
     | '/cannabis-card'
     | '/card'
+    | '/links'
     | '/login'
     | '/promo'
     | '/qr'
@@ -187,6 +199,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CannabisCardRoute: typeof CannabisCardRoute
   CardRoute: typeof CardRoute
+  LinksRoute: typeof LinksRoute
   LoginRoute: typeof LoginRoute
   PromoRoute: typeof PromoRoute
   QrRoute: typeof QrRoute
@@ -220,6 +233,13 @@ declare module '@tanstack/react-router' {
       path: '/card'
       fullPath: '/card'
       preLoaderRoute: typeof CardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/links': {
+      id: '/links'
+      path: '/links'
+      fullPath: '/links'
+      preLoaderRoute: typeof LinksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -299,6 +319,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CannabisCardRoute: CannabisCardRoute,
   CardRoute: CardRoute,
+  LinksRoute: LinksRoute,
   LoginRoute: LoginRoute,
   PromoRoute: PromoRoute,
   QrRoute: QrRoute,
