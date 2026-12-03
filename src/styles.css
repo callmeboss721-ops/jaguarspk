@@ -3140,3 +3140,52 @@ img[src*="mascot-jaguar-cool"],
 @media (prefers-reduced-motion: reduce) {
   .jg-mascot-wrap, .vip-shine { animation: none !important; }
 }
+
+/* ── TURBO 60FPS MOBILE PERFORMANCE PASS ── */
+html, button, a {
+  touch-action: manipulation;
+}
+.section {
+  content-visibility: visible;
+}
+/* Eliminate expensive per-frame backdrop-filter framebuffer blurs during scroll */
+.topbar,
+.topbar.is-scrolled,
+.nav,
+.panel,
+.p-card,
+.p-badge,
+.btn-ghost,
+.sheet-overlay,
+.gate {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.topbar.is-scrolled {
+  background: rgb(4 16 10 / 0.94);
+}
+.nav {
+  background: linear-gradient(180deg, rgb(6 26 15 / 0.96), rgb(3 14 8 / 0.98)) !important;
+}
+/* Stop full-screen fixed pseudo-element animation & per-button infinite shine repaints */
+html::before,
+html::after {
+  animation: none !important;
+  will-change: auto !important;
+}
+.btn-primary::after,
+.btn-gold::after {
+  animation: none !important;
+}
+/* Lighter, faster shadows on scrolling product cards */
+.p-card {
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.42);
+}
+.p-card:hover {
+  box-shadow: 0 10px 22px rgb(0 0 0 / 0.55);
+}
+/* GPU-promoted marquee & mascot layers */
+.tape-track {
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
