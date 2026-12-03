@@ -79,7 +79,7 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
     const orders = await sql<{
       id: number;
       order_code: string;
-      items: { name?: string; qty?: number }[] | string;
+      items_json: string;
       total: number;
       area: string | null;
       note: string | null;
@@ -87,7 +87,7 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
       status: string;
       at: string;
     }>`
-      select id, order_code, items, total::float8 as total, area, note, staff_label, status, created_at::text as at
+      select id, order_code, items_json, total::float8 as total, area, note, staff_label, status, created_at::text as at
       from orders where status <> 'cancelled' and created_at >= ${start}::timestamptz order by created_at desc limit 40`;
     const entries = await sql<{
       id: number; kind: "income" | "expense"; amount: number; category: string; method: string; note: string | null;
@@ -97,15 +97,14 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
 
     const feed: FeedItem[] = [
       ...orders.map<FeedItem>((o) => {
-        const parsed = Array.isArray(o.items)
-          ? o.items
-          : (() => {
-              try {
-                return JSON.parse(String(o.items || "[]")) as { name?: string; qty?: number }[];
-              } catch {
-                return [];
-              }
-            })();
+        const parsed = (() => {
+          try {
+            const v = JSON.parse(String(o.items_json || "[]")) as unknown;
+            return Array.isArray(v) ? (v as { name?: string; qty?: number }[]) : [];
+          } catch {
+            return [];
+          }
+        })();
         const itemLine = parsed
           .slice(0, 3)
           .map((i) => `${i.name ?? ""}${i.qty && i.qty > 1 ? ` ×${i.qty}` : ""}`)
