@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { COMBO, FREE_SHIP, MENU, type MenuItem, type Priced } from "@/lib/catalog";
 import { getMenuOverrides, type MenuOverride } from "@/lib/ops-api";
+import { getPublicStock, type PublicStock } from "@/lib/stock-api";
 
 /**
  * Cart state (device-local). Stamp cards live on the server — see
@@ -9,13 +10,19 @@ import { getMenuOverrides, type MenuOverride } from "@/lib/ops-api";
 const KEY = "jaguar-spk-shop-v1";
 
 export type CartLine = { id: string; qty: number };
-export type LiveMenuItem = MenuItem & { inStock: boolean; isCustom?: boolean };
+export type LiveMenuItem = MenuItem & {
+  inStock: boolean;
+  isCustom?: boolean;
+  /** Remaining units when stock is tracked, otherwise undefined. */
+  stockQty?: number;
+  stockLow?: number;
+};
 
 type ShopState = { cart: CartLine[] };
 
 const EMPTY: ShopState = { cart: [] };
 
-function mergeMenu(overrides: MenuOverride[]): LiveMenuItem[] {
+function mergeMenu(overrides: MenuOverride[], stock: PublicStock): LiveMenuItem[] {
   const byId = new Map(overrides.map((o) => [o.id, o]));
   const base: LiveMenuItem[] = MENU.map((item) => {
     const ov = byId.get(item.id);
@@ -26,7 +33,11 @@ function mergeMenu(overrides: MenuOverride[]): LiveMenuItem[] {
   for (const extra of byId.values()) {
     base.push({ ...extra, isCustom: true });
   }
-  return base;
+  return base.map((m) => {
+    const st = stock[m.id];
+    if (!st) return m;
+    return { ...m, stockQty: st.qty, stockLow: st.low, inStock: m.inStock && st.qty > 0 };
+  });
 }
 
 function sanitize(raw: unknown): ShopState {
@@ -69,9 +80,14 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [pulseTick, setPulseTick] = useState(0);
   const [overrides, setOverrides] = useState<MenuOverride[]>([]);
 
+  const [stock, setStock] = useState<PublicStock>({});
+
   const refreshMenu = useCallback(() => {
     getMenuOverrides()
       .then(setOverrides)
+      .catch(() => {});
+    getPublicStock()
+      .then(setStock)
       .catch(() => {});
   }, []);
 
@@ -91,7 +107,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(KEY, JSON.stringify(state));
   }, [ready, state]);
 
-  const menu = useMemo(() => mergeMenu(overrides), [overrides]);
+  const menu = useMemo(() => mergeMenu(overrides, stock), [overrides, stock]);
 
   const findLiveProduct = useCallback(
     (id: string): (Priced & { image?: string }) | undefined => {

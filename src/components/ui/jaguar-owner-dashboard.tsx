@@ -47,11 +47,12 @@ import {
   type StaffDashboardData,
 } from "@/lib/ops-api";
 import { StaffMenuPanel } from "@/components/staff-panels";
+import { StaffStockPanel } from "@/components/stock-panel";
 import { JaguarPosCounter } from "@/components/ui/jaguar-pos-counter";
 import { JaguarShiftClose } from "@/components/ui/jaguar-shift-close";
 import { JaguarShiftMissions } from "@/components/ui/jaguar-shift-missions";
 
-export type OwnerView = "stamp" | "pos" | "dash" | "orders" | "shift" | "menu" | "settings";
+export type OwnerView = "stamp" | "pos" | "dash" | "orders" | "shift" | "menu" | "stock" | "settings";
 type Theme = "dark" | "light";
 
 export interface JaguarOwnerDashboardProps {
@@ -82,6 +83,7 @@ const NAV_ITEMS: { id: OwnerView; label: string; short: string; hint: string; im
   { id: "dash", label: "แดชบอร์ดเจ้าของ", short: "แดชบอร์ด", hint: "ยอดขาย & ลูกค้าประจำ", img: "/brand/staff/staff-nav-dash.webp" },
   { id: "shift", label: "สรุปปิดกะ", short: "ปิดกะ", hint: "นับเก๊ะ & ส่งยอด", img: "/brand/staff/staff-nav-shift.webp" },
   { id: "menu", label: "จัดการเมนู/ราคา", short: "เมนู/ราคา", hint: "แก้ราคา / ของหมด", img: "/brand/staff/staff-nav-menu.webp" },
+  { id: "stock", label: "สต๊อก & รับของ", short: "สต๊อก", hint: "รับเข้า / นับ / บอท Telegram", img: "/brand/staff/staff-nav-orders.webp" },
   { id: "settings", label: "ตั้งค่าหน้าจอ", short: "ตั้งค่า", hint: "สีธีม & ชื่อพนักงาน", img: "/brand/staff/staff-nav-settings.webp" },
 ];
 
@@ -922,6 +924,10 @@ export function JaguarOwnerDashboard({
 
                 {activeView === "menu" && (
                   <StaffMenuPanel token={token} onError={onError} setToast={setToast} />
+                )}
+
+                {activeView === "stock" && (
+                  <StaffStockPanel token={token} staffName={staffName} onError={onError} setToast={setToast} />
                 )}
 
                 {activeView === "settings" && (

@@ -409,7 +409,15 @@ function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
         <img src={item.image} alt={item.name} className="p-img" loading="lazy" width={768} height={768} />
       </div>
       <div className="p-body">
-        <p className="p-kind">{item.cat === "bottle" ? "Herbal · 1L" : "Flower"}</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="p-kind">{item.cat === "bottle" ? "Herbal · 1L" : "Flower"}</p>
+          {item.stockQty !== undefined && item.inStock && (
+            <span className={`p-stock ${item.stockQty <= (item.stockLow ?? 5) ? "is-low" : ""}`}>
+              <i aria-hidden />
+              {item.stockQty <= (item.stockLow ?? 5) ? `เหลือ ${item.stockQty} ชิ้น` : "พร้อมส่ง"}
+            </span>
+          )}
+        </div>
         <h3 className="p-name">{item.name}</h3>
         <p className="p-note">{item.note}</p>
         <div className="p-foot relative">

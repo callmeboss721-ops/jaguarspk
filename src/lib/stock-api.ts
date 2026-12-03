@@ -1,0 +1,90 @@
+import { createServerFn } from "@tanstack/react-start";
+import { getSql } from "@/lib/db";
+import type { StockMove, StockRow } from "@/lib/stock.server";
+
+export type PublicStock = Record<string, { qty: number; low: number }>;
+export type StockOverview = {
+  items: StockRow[];
+  moves: StockMove[];
+  value: number;
+  telegram: { configured: boolean; linked: number };
+};
+
+/** Public: quantities for tracked items so cards can show "เหลือ N". */
+export const getPublicStock = createServerFn({ method: "GET" }).handler(async (): Promise<PublicStock> => {
+  const sql = await getSql();
+  const rows = await sql<{ item_id: string; qty: number; low_threshold: number }>`select item_id, qty, low_threshold from stock_levels`;
+  return Object.fromEntries(rows.map((r) => [r.item_id, { qty: r.qty, low: r.low_threshold }]));
+});
+
+export const staffStockOverview = createServerFn({ method: "POST" })
+  .validator((i: { token: string }) => ({ token: String(i?.token ?? "") }))
+  .handler(async ({ data }): Promise<StockOverview> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const { listStock, recentMoves } = await import("@/lib/stock.server");
+    const { telegramConfigured } = await import("@/lib/telegram.server");
+    const sql = await getSql();
+    const [items, moves, linked] = await Promise.all([
+      listStock(sql),
+      recentMoves(30),
+      sql<{ n: number }>`select count(*)::int as n from telegram_chats`,
+    ]);
+    return {
+      items,
+      moves,
+      value: items.reduce((s, r) => s + (r.tracked ? r.qty * r.cost : 0), 0),
+      telegram: { configured: telegramConfigured(), linked: linked[0]?.n ?? 0 },
+    };
+  });
+
+export const staffMoveStock = createServerFn({ method: "POST" })
+  .validator(
+    (i: {
+      token: string;
+      itemId: string;
+      kind: "receive" | "adjust" | "waste";
+      amount: number;
+      cost?: number;
+      low?: number;
+      note?: string;
+      staffLabel?: string;
+    }) => {
+      const kind = i?.kind;
+      if (kind !== "receive" && kind !== "adjust" && kind !== "waste") throw new Error("ประเภทไม่ถูกต้อง");
+      const amount = Math.floor(Number(i?.amount));
+      if (!Number.isFinite(amount) || Math.abs(amount) > 100000) throw new Error("จำนวนไม่ถูกต้อง");
+      if (kind === "receive" && amount < 1) throw new Error("จำนวนรับเข้าต้องมากกว่า 0");
+      if (kind === "adjust" && amount < 0) throw new Error("จำนวนนับใหม่ต้องไม่ติดลบ");
+      if (kind === "waste" && amount < 1) throw new Error("จำนวนตัดเสียต้องมากกว่า 0");
+      const opt = (v: unknown) => (v == null || v === "" ? undefined : Math.max(0, Math.floor(Number(v))));
+      return {
+        token: String(i?.token ?? ""),
+        itemId: String(i?.itemId ?? "").trim().slice(0, 32),
+        kind,
+        amount,
+        cost: opt(i?.cost),
+        low: opt(i?.low),
+        note: String(i?.note ?? "").trim().slice(0, 100) || null,
+        staff: String(i?.staffLabel ?? "").trim().slice(0, 40) || null,
+      };
+    },
+  )
+  .handler(async ({ data }) => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const { moveStock, findStockName } = await import("@/lib/stock.server");
+    const sql = await getSql();
+    if (!(await findStockName(sql, data.itemId))) throw new Error("ไม่พบสินค้า");
+    const r = await moveStock(sql, {
+      itemId: data.itemId,
+      kind: data.kind,
+      amount: data.kind === "waste" ? -data.amount : data.amount,
+      mode: data.kind === "adjust" ? "set" : "delta",
+      staff: data.staff,
+      note: data.note,
+      cost: data.cost,
+      low: data.low,
+    });
+    return r;
+  });

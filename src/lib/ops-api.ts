@@ -134,6 +134,26 @@ function validateOrderInput(input: { items: OrderLine[]; area?: string; note?: s
   return { items, total, area, note };
 }
 
+/** Stock deduction + Telegram alerts after an order lands. Never fails the order. */
+async function afterOrderCreated(
+  sql: Sql,
+  items: OrderLine[],
+  code: string,
+  total: number,
+  area: string | null,
+  notify: boolean,
+) {
+  try {
+    const { deductForOrder } = await import("@/lib/stock.server");
+    const { notifyNewOrder, notifyLowStock } = await import("@/lib/telegram.server");
+    const low = await deductForOrder(sql, items, code);
+    if (notify) await notifyNewOrder({ code, total, items, area });
+    await notifyLowStock(low);
+  } catch (e) {
+    console.error("afterOrderCreated", e);
+  }
+}
+
 async function insertOrder(
   sql: Sql,
   userId: string | null,
@@ -148,7 +168,10 @@ async function insertOrder(
       on conflict (order_code) do nothing
       returning id, order_code, items_json, total, status, area, note, staff_label,
                 created_at::text as created_at, updated_at::text as updated_at`;
-    if (rows[0]) return toOrderView(rows[0]);
+    if (rows[0]) {
+      await afterOrderCreated(sql, data.items, rows[0].order_code, data.total, data.area, true);
+      return toOrderView(rows[0]);
+    }
   }
   throw new Error("สร้างรหัสออเดอร์ไม่สำเร็จ ลองใหม่อีกครั้ง");
 }
@@ -232,6 +255,7 @@ export const staffUpdateOrderStatus = createServerFn({ method: "POST" })
     assertStaff(data.token);
     if (!data.orderCode) throw new Error("รหัสออเดอร์ไม่ถูกต้อง");
     const sql = await getSql();
+    const prev = (await sql<{ status: string; items_json: string }>`select status, items_json from orders where order_code = ${data.orderCode}`)[0];
     const rows = await sql<OrderRow>`
       update orders
       set status = ${data.status},
@@ -241,6 +265,15 @@ export const staffUpdateOrderStatus = createServerFn({ method: "POST" })
       returning id, order_code, items_json, total, status, area, note, staff_label,
                 created_at::text as created_at, updated_at::text as updated_at`;
     if (!rows[0]) throw new Error(`ไม่พบออเดอร์ ${data.orderCode}`);
+    if (prev && prev.status !== "cancelled" && data.status === "cancelled") {
+      try {
+        const { deductForOrder } = await import("@/lib/stock.server");
+        const lines = (typeof prev.items_json === "string" ? JSON.parse(prev.items_json) : prev.items_json) as OrderLine[];
+        await deductForOrder(sql, lines, data.orderCode, data.staffLabel, true);
+      } catch (e) {
+        console.error("restore stock", e);
+      }
+    }
     return toOrderView(rows[0]);
   });
 
@@ -296,6 +329,7 @@ export const staffCreatePosSale = createServerFn({ method: "POST" })
         returning id, order_code, items_json, total, status, area, note, staff_label,
                   created_at::text as created_at, updated_at::text as updated_at`;
       if (rows[0]) {
+        await afterOrderCreated(sql, data.items, rows[0].order_code, data.total, data.area, false);
         return {
           ...toOrderView(rows[0]),
           paymentMethod: data.paymentMethod,

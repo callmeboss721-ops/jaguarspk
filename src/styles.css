@@ -2743,3 +2743,106 @@ html::after {
 /* Logo-style member passes: art already carries the gold frame */
 .pass-kratom,
 .pass-flower { background-size: auto, 100% 100%; background-position: center; border-radius: 1.1rem; }
+
+/* ── Stock: storefront chip + staff stock cards (emerald · gold) ── */
+.p-stock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--color-em-hi);
+  background: rgb(24 212 106 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(63 214 138 / 0.35);
+}
+.p-stock i {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+.p-stock.is-low {
+  color: #ffb547;
+  background: rgb(255 181 71 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(255 181 71 / 0.45);
+}
+.p-stock.is-low i { animation: stk-pulse 1.2s ease-in-out infinite; }
+@keyframes stk-pulse { 50% { opacity: 0.25; } }
+
+.stk-stat {
+  border-radius: 1rem;
+  padding: 0.7rem 0.9rem;
+  background: linear-gradient(180deg, #0f2a1c, #06110b);
+  box-shadow: inset 0 0 0 1px rgb(216 183 94 / 0.35);
+  color: var(--color-ink);
+}
+.stk-stat span { display: block; font-size: 0.68rem; color: var(--color-muted); }
+.stk-stat b { font-family: var(--font-display); font-size: 1.5rem; color: var(--color-gold); }
+.stk-stat b small { font-size: 0.8rem; color: var(--color-muted); }
+.stk-stat.is-warn { box-shadow: inset 0 0 0 1px #ffb547; }
+.stk-stat.is-warn b { color: #ffb547; }
+
+.stk-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.2rem;
+  padding: 0.85rem;
+  border: 2px solid transparent;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgb(24 212 106 / 0.2), transparent 60%) padding-box,
+    linear-gradient(180deg, #0f2a1c, #06110b) padding-box,
+    linear-gradient(135deg, #f6e08a, #b98a2c 50%, #f6e08a) border-box;
+  color: var(--color-ink);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.35);
+}
+.stk-card.is-low { background:
+    radial-gradient(120% 80% at 50% 0%, rgb(255 181 71 / 0.22), transparent 60%) padding-box,
+    linear-gradient(180deg, #2a1d0a, #110a04) padding-box,
+    linear-gradient(135deg, #ffd27a, #b9722c 50%, #ffd27a) border-box; }
+.stk-card.is-out { filter: saturate(0.5); background:
+    radial-gradient(120% 80% at 50% 0%, rgb(255 80 80 / 0.2), transparent 60%) padding-box,
+    linear-gradient(180deg, #2a0f0f, #110505) padding-box,
+    linear-gradient(135deg, #ff9a9a, #8a2c2c 50%, #ff9a9a) border-box; }
+.stk-card.is-off { opacity: 0.8; }
+.stk-top { display: flex; align-items: center; gap: 0.7rem; }
+.stk-img { width: 4rem; height: 4rem; object-fit: cover; border-radius: 0.9rem; box-shadow: 0 0 0 1.5px rgb(216 183 94 / 0.6); }
+.stk-name { font-family: var(--font-display); font-weight: 600; line-height: 1.2; }
+.stk-sub { font-size: 0.7rem; color: var(--color-muted); }
+.stk-sub code { color: var(--color-gold); }
+.stk-qty { text-align: right; }
+.stk-qty b { display: block; font-family: var(--font-display); font-size: 2rem; line-height: 1; color: var(--color-em-hi); }
+.stk-qty span { font-size: 0.64rem; color: var(--color-muted); }
+.is-low .stk-qty b { color: #ffb547; }
+.is-out .stk-qty b { color: #ff7a7a; }
+.is-off .stk-qty b { color: var(--color-muted); }
+.stk-meter { height: 6px; margin: 0.7rem 0; border-radius: 999px; background: rgb(255 255 255 / 0.08); overflow: hidden; }
+.stk-meter i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #18d46a, #d8b75e); transition: width 500ms var(--ease-out-quint); }
+.is-low .stk-meter i { background: linear-gradient(90deg, #ff9d2e, #ffd27a); }
+.is-out .stk-meter i { background: #ff7a7a; }
+.stk-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+.stk-actions button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem;
+  min-height: 2.5rem; border-radius: 0.75rem; font-size: 0.75rem; font-weight: 600;
+  color: var(--color-ink); background: rgb(255 255 255 / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(216 183 94 / 0.3);
+}
+.stk-actions button.is-on { background: var(--color-em); color: #fff; }
+.stk-form { display: grid; gap: 0.5rem; margin-top: 0.6rem; grid-template-columns: 1fr 1fr; }
+.stk-form label { display: grid; gap: 0.2rem; font-size: 0.68rem; color: var(--color-muted); }
+.stk-form label:first-child { grid-column: 1 / -1; }
+.stk-form input {
+  min-height: 2.6rem; border-radius: 0.7rem; padding: 0 0.7rem; font-size: 1rem;
+  color: var(--color-ink); background: rgb(0 0 0 / 0.4); box-shadow: inset 0 0 0 1px rgb(216 183 94 / 0.35);
+}
+.stk-save {
+  grid-column: 1 / -1; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  min-height: 2.8rem; border-radius: 999px; font-weight: 700; color: #fff;
+  background: var(--logo-emerald, linear-gradient(180deg, #18d46a, #00803c));
+}
+.stk-save:disabled { opacity: 0.5; }
+.stk-delta { min-width: 2.6rem; text-align: center; border-radius: 0.5rem; padding: 0.1rem 0.3rem; font-weight: 700; font-size: 0.8rem; }
+.stk-delta.is-plus { color: #0a7a3c; background: rgb(24 212 106 / 0.15); }
+.stk-delta.is-minus { color: #c2410c; background: rgb(255 140 60 / 0.15); }
