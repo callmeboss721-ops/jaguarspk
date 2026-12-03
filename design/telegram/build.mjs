@@ -180,9 +180,49 @@ for (const [k, c] of tiles) items[`icon-${k}`] = { w: 512, h: 512, transparent: 
 const btns = [["btn-stock", "p", "stock", "สต๊อก"], ["btn-orders", "d", "order", "ออเดอร์ค้าง"], ["btn-today", "g", "money", "ยอดวันนี้"], ["btn-low", "w", "low", "ใกล้หมด"], ["btn-done", "p", "done", "ส่งแล้ว"], ["btn-slip", "d", "slip", "สแกนสลิป"]];
 for (const [n, c, k, t] of btns) items[n] = { w: 640, h: 128, transparent: true, html: `<div class="btn ${c}">${svg(k)}${t}</div>` };
 
+
+// ---------- extra Telegram assets: welcome / cover / guide / stickers ----------
+const mas = (sz, ring = 6) => `<img src="src/mascot.png" style="width:${sz}px;height:${sz}px;object-fit:cover;border-radius:50%;box-shadow:0 0 0 ${ring}px var(--gold),0 14px 36px rgba(0,0,0,.6)">`;
+const step = (n, t, d) => `<div style="display:flex;gap:22px;align-items:center;padding:18px 24px;border-radius:24px;background:linear-gradient(180deg,#0f2a1c,#06110b);box-shadow:inset 0 0 0 2px rgba(255,196,0,.4)"><div class="disp" style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:36px;font-weight:700;color:#050816;background:linear-gradient(135deg,var(--gold2),var(--gold3))">${n}</div><div><div class="disp" style="font-size:34px;font-weight:600">${t}</div><div class="sub" style="font-size:22px">${d}</div></div></div>`;
+const bg = (w, h) => `style="width:${w}px;height:${h}px"`;
+
+items["welcome-1280x720"] = { w: 1280, h: 720, html: `<div class="card"><div class="pad" style="display:flex;align-items:center;justify-content:space-between">
+ <div style="width:660px"><img src="src/logo.png" style="height:130px"><h1 style="font-size:78px;margin-top:30px">ยินดีต้อนรับ<br><span style="color:var(--gold)">ทีม JAGUAR SPK</span></h1>
+ <p class="sub" style="font-size:30px;margin-top:20px">ศูนย์ควบคุมร้าน · สต๊อก · ยอดขาย · ลงรายจ่าย</p>
+ <div style="margin-top:34px"><span class="pill" style="font-size:30px">พิมพ์ /login ตามด้วย PIN</span></div></div>
+ ${mas(400, 8)}</div></div>` };
+
+items["welcome-square-1080"] = { w: 1080, h: 1080, html: `<div class="card" style="width:1080px;height:1080px"><div class="pad" style="inset:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:26px">
+ ${mas(380, 8)}<img src="src/logo.png" style="height:120px"><h1 style="font-size:70px">ศูนย์ควบคุมร้าน</h1><p class="sub" style="font-size:30px">สต๊อก · ยอดขาย · ลงรายจ่าย</p><span class="pill" style="font-size:30px">เฉพาะพนักงาน</span></div></div>` };
+
+items["welcome-story-1080x1920"] = { w: 1080, h: 1920, html: `<div class="card" style="width:1080px;height:1920px"><div class="pad" style="inset:90px 72px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center">
+ <img src="src/logo.png" style="height:150px"><div>${mas(560, 10)}</div>
+ <div><h1 style="font-size:92px">JAGUAR SPK<br><span style="color:var(--gold)">OPS BOT</span></h1><p class="sub" style="font-size:36px;margin-top:20px">ส่งสลิป · กดหมวด · จบ</p></div>
+ <span class="pill" style="font-size:36px;padding:16px 36px">พิมพ์ /login PIN เพื่อเริ่ม</span></div></div>` };
+
+items["group-avatar-640"] = { w: 640, h: 640, transparent: true, html: `<div style="width:640px;height:640px;display:grid;place-items:center"><img src="src/mascot.png" style="width:600px;height:600px;object-fit:cover;border-radius:50%;box-shadow:0 0 0 14px var(--gold)"></div>` };
+
+items["cover-1640x624"] = { w: 1640, h: 624, html: `<div class="card" style="width:1640px;height:624px"><div class="pad" style="inset:48px 80px;display:flex;align-items:center;justify-content:space-between">
+ <div><img src="src/logo.png" style="height:150px"><h1 style="font-size:72px;margin-top:20px">ศูนย์ควบคุมร้าน <span style="color:var(--gold)">24 ชม.</span></h1><p class="sub" style="font-size:30px;margin-top:10px">ซอยบุญศิริ 6 · สมุทรปราการ</p></div>${mas(430, 8)}</div></div>` };
+
+items["card-login-pin"] = { w: 1280, h: 720, html: `<div class="card"><div class="pad"><div class="head"><div><h1>เชื่อมต่อบอทกับพนักงาน</h1><p class="sub">ทำครั้งเดียวต่อเครื่อง</p></div><span class="pill">${svg("vip").replace("<svg", '<svg style="width:28px;height:28px"')} STAFF ONLY</span></div>
+ <div style="display:grid;gap:18px;margin-top:34px">${step(1, "เปิดแชทส่วนตัวกับบอท", "ห้ามพิมพ์ PIN ในกลุ่ม")}${step(2, "พิมพ์ /login แล้วตามด้วย PIN", "เช่น /login 1234")}${step(3, "ได้รับเมนูปุ่มลัดทันที", "สต๊อก · ยอดวันนี้ · ลงรายจ่าย")}</div></div></div>` };
+
+items["card-guide-expense"] = { w: 1280, h: 720, html: `<div class="card"><div class="pad"><div class="head"><div><h1>ลงรายจ่ายใน 3 ขั้นตอน</h1><p class="sub">ส่งลงกลุ่มหรือแชทส่วนตัวก็ได้</p></div><span class="pill">${svg("expense").replace("<svg", '<svg style="width:28px;height:28px"')} EXPENSE</span></div>
+ <div style="display:grid;gap:18px;margin-top:34px">${step(1, "ส่งรูปสลิป / ใบเสร็จ", "ใส่ยอดในแคปชั่นได้ เช่น 350 ค่าขวด")}${step(2, "กดหมวดที่บอทแนะนำ ⭐", "ของ · ค่าส่ง · ค่าแรง · เช่า · น้ำไฟ · การตลาด")}${step(3, "รับการ์ดยืนยัน", "รูปเดิมบันทึกซ้ำไม่ได้")}</div></div></div>` };
+
+items["card-slip-saved"] = { w: 1280, h: 720, html: `<div class="card"><div class="pad"><div class="head"><div><h1>บันทึกแล้ว</h1><p class="sub">ค่าของ/สต๊อก · โดย Boss</p></div><span class="pill live">EXPENSE</span></div>
+ <div class="row" style="margin-top:34px;align-items:center;justify-content:space-between"><div><div class="disp" style="font-size:150px;font-weight:700;color:#ffb27a;line-height:1">฿350</div><p class="sub" style="font-size:28px;margin-top:10px">ค่าขวด · 3 ธ.ค. 2569</p></div>
+ <div style="display:grid;gap:14px;width:380px"><div class="kpi in"><span>${svg("income")}รายรับวันนี้</span><b style="font-size:56px">฿8,450</b></div><div class="kpi out"><span>${svg("expense")}รายจ่ายวันนี้</span><b style="font-size:56px">฿2,450</b></div></div></div></div></div>` };
+
+const stk = (label, color, ico) => `<div style="width:512px;height:512px;position:relative">${`<img src="src/mascot.png" style="position:absolute;left:56px;top:20px;width:400px;height:400px;object-fit:cover;border-radius:50%;box-shadow:0 0 0 10px #fff,0 0 0 18px var(--gold),0 14px 30px rgba(0,0,0,.5)">`}<div class="disp" style="position:absolute;left:36px;right:36px;bottom:26px;height:92px;border-radius:46px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:50px;font-weight:700;color:#fff;background:${color};box-shadow:0 0 0 6px #fff,0 10px 24px rgba(0,0,0,.5)">${ico}${label}</div></div>`;
+for (const [k, l, c] of [["ok", "รับทราบ", "linear-gradient(180deg,#1fbf6b,#00803c)"], ["done", "ส่งแล้ว!", "linear-gradient(180deg,#1fbf6b,#00803c)"], ["low", "ของใกล้หมด", "linear-gradient(180deg,#ff9d2e,#c25b00)"], ["thanks", "ขอบคุณครับ", "linear-gradient(180deg,#e0a800,#8a6a10)"], ["wait", "รอแป๊บ", "linear-gradient(180deg,#3b82f6,#1d4ed8)"]]) items[`sticker-${k}`] = { w: 512, h: 512, transparent: true, html: stk(l, c, "") };
+
+const only = process.env.ONLY ? process.env.ONLY.split(",") : null;
 const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
 const ctx = await browser.newContext({ deviceScaleFactor: 1 });
 for (const [name, it] of Object.entries(items)) {
+  if (only && !only.some((o) => name.startsWith(o))) continue;
   const file = path.join(here, `.${name}.html`);
   fs.writeFileSync(file, `<!doctype html><meta charset=utf-8><style>${css}body{background:${it.transparent ? "transparent" : "#000"};width:${it.w}px;height:${it.h}px;overflow:hidden}</style>${it.html}`);
   const p = await ctx.newPage();
