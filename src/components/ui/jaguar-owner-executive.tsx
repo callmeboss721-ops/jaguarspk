@@ -17,6 +17,9 @@ import type { OwnerView } from "@/components/ui/jaguar-owner-dashboard";
 import { useShop } from "@/lib/loyalty";
 import { JaguarMascot } from "@/components/jaguar-mascot";
 import { BrandDisplay, BrandEyebrow, BrandPrice } from "@/components/ui/brand-typography";
+import { TransactionHistoryList } from "@/components/ui/transaction-history";
+import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
+import type { FeedItem } from "@/lib/ledger-api";
 
 const E_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -96,6 +99,7 @@ export function JaguarOwnerExecutive({
                 <div id="dash-revenue-today">
                   <BrandPrice amount={todayRev} size="xl" />
                 </div>
+                {todayRev > 0 && <ThaiCashBreakdownStrip amount={todayRev} maxChips={4} size="xs" className="mt-1" />}
               </div>
               <div className="border-l border-white/15 pl-4">
                 <p className="text-[11px] font-semibold text-amber-200/75">สะสม 7 วัน</p>
@@ -343,29 +347,76 @@ export function JaguarOwnerExecutive({
 
         <section className="fy-card p-4">
           <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-            <ClipboardList size={14} /> ประวัติปั๊มแต้มล่าสุด
+            <ClipboardList size={14} /> ประวัติปั๊มแต้ม &amp; แลกฟรีล่าสุด
           </p>
           {!dash?.recentEvents.length ? (
             <p className="mt-3 text-sm text-[var(--fy-fg-m)]">ยังไม่มีรายการปั๊มแต้ม</p>
           ) : (
-            <ul className="mt-2.5 divide-y divide-[var(--fy-border)] text-sm">
-              {dash.recentEvents.map((ev) => (
-                <li key={ev.id} className="flex items-center justify-between gap-2 py-2">
-                  <span className="truncate">
-                    <b className="font-mono text-xs text-amber-200">{ev.memberCode}</b>{" "}
-                    <span className="font-bold text-[var(--fy-600)]">
-                      {ev.delta > 0 ? `+${ev.delta}` : ev.delta}
-                    </span>{" "}
-                    ({ev.kind === "kratom" ? "กระท่อม" : "กัญชา"})
-                    {ev.staffLabel ? <span className="text-[var(--fy-fg-m)]"> · {ev.staffLabel}</span> : null}
-                  </span>
-                  <span className="shrink-0 font-mono text-xs text-[var(--fy-fg-m)]">{fmtTime(ev.createdAt)}</span>
-                </li>
-              ))}
+            <ul className="mt-2.5 grid gap-2 text-sm">
+              {dash.recentEvents.map((ev) => {
+                const isRedeem = ev.action === "redeem" || ev.delta <= -10;
+                return (
+                  <li
+                    key={ev.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <b className="font-mono text-xs text-amber-200">{ev.memberCode}</b>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                            isRedeem
+                              ? "bg-amber-400/20 text-amber-300"
+                              : ev.delta > 0
+                                ? "bg-emerald-500/20 text-emerald-300"
+                                : "bg-rose-500/20 text-rose-300"
+                          }`}
+                        >
+                          {isRedeem ? "🎁 แลกฟรี" : ev.delta > 0 ? `+${ev.delta} แต้ม` : `${ev.delta} แต้ม`}
+                        </span>
+                        <span className="text-[11px] text-[var(--fy-fg-m)]">
+                          {ev.kind === "kratom" ? "🌿 น้ำกระท่อม" : "🌸 กัญชา"} · ยอดคงเหลือ {ev.pointsAfter}/10
+                        </span>
+                      </div>
+                      {ev.staffLabel && (
+                        <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">พนักงานผู้ทำรายการ: {ev.staffLabel}</p>
+                      )}
+                    </div>
+                    <span className="shrink-0 font-mono text-xs text-[var(--fy-fg-m)]">{fmtTime(ev.createdAt)}</span>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>
       </div>
+
+      {/* ── 5. Detailed Live Order Transaction History with Thai Banknote Icons ── */}
+      <TransactionHistoryList
+        title="ประวัติบิลขาย & ธุรกรรมล่าสุด (Live Transaction History)"
+        emptyText="ยังไม่มีรายการบิลขายในระบบ"
+        items={orders
+          .filter((o) => o.status !== "cancelled")
+          .slice(0, 25)
+          .map<FeedItem>((o) => ({
+            key: `exec-o-${o.id}`,
+            id: null,
+            kind: "income",
+            src: "order",
+            amount: o.total,
+            label: `บิล ${o.orderCode}`,
+            sub: [
+              o.area ?? "เดลิเวอรี่",
+              o.items.map((i) => `${i.name}${i.qty > 1 ? ` ×${i.qty}` : ""}`).join(", "),
+              o.note ?? null,
+              o.staffLabel ? `โดย ${o.staffLabel}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+            at: o.createdAt,
+            counted: true,
+          }))}
+      />
     </div>
   );
 }

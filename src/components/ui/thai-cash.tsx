@@ -1,0 +1,539 @@
+import { useMemo } from "react";
+import { Minus, Plus, RotateCcw } from "lucide-react";
+import { playSfx } from "@/lib/sfx";
+
+export type ThaiDenom = 1000 | 500 | 100 | 50 | 20 | 10 | 5 | 1;
+
+export type DenomMeta = {
+  value: ThaiDenom;
+  kind: "note" | "coin";
+  label: string;
+  short: string;
+  bgFrom: string;
+  bgTo: string;
+  border: string;
+  text: string;
+  accent: string;
+};
+
+export const THAI_DENOMS: DenomMeta[] = [
+  {
+    value: 1000,
+    kind: "note",
+    label: "แบงค์ 1,000",
+    short: "฿1,000",
+    bgFrom: "#4a3b34",
+    bgTo: "#2d231f",
+    border: "#c8a98e",
+    text: "#f8ede3",
+    accent: "#e2c4a8",
+  },
+  {
+    value: 500,
+    kind: "note",
+    label: "แบงค์ 500",
+    short: "฿500",
+    bgFrom: "#582b73",
+    bgTo: "#341647",
+    border: "#c794eb",
+    text: "#f6ebff",
+    accent: "#dfaef7",
+  },
+  {
+    value: 100,
+    kind: "note",
+    label: "แบงค์ 100",
+    short: "฿100",
+    bgFrom: "#8c1d2b",
+    bgTo: "#520e17",
+    border: "#f58492",
+    text: "#ffeef0",
+    accent: "#ffa6b0",
+  },
+  {
+    value: 50,
+    kind: "note",
+    label: "แบงค์ 50",
+    short: "฿50",
+    bgFrom: "#154c8a",
+    bgTo: "#0b2c54",
+    border: "#7ab8ff",
+    text: "#ebf4ff",
+    accent: "#9ecbff",
+  },
+  {
+    value: 20,
+    kind: "note",
+    label: "แบงค์ 20",
+    short: "฿20",
+    bgFrom: "#156e43",
+    bgTo: "#0a3f25",
+    border: "#6ee7a8",
+    text: "#ebfff4",
+    accent: "#8bf2bc",
+  },
+  {
+    value: 10,
+    kind: "coin",
+    label: "เหรียญ 10",
+    short: "฿10",
+    bgFrom: "#cbd5e1",
+    bgTo: "#94a3b8",
+    border: "#f59e0b",
+    text: "#1e293b",
+    accent: "#d97706",
+  },
+  {
+    value: 5,
+    kind: "coin",
+    label: "เหรียญ 5",
+    short: "฿5",
+    bgFrom: "#e2e8f0",
+    bgTo: "#94a3b8",
+    border: "#b91c1c",
+    text: "#0f172a",
+    accent: "#cbd5e1",
+  },
+  {
+    value: 1,
+    kind: "coin",
+    label: "เหรียญ 1",
+    short: "฿1",
+    bgFrom: "#f1f5f9",
+    bgTo: "#cbd5e1",
+    border: "#94a3b8",
+    text: "#0f172a",
+    accent: "#e2e8f0",
+  },
+];
+
+const DENOM_MAP: Record<ThaiDenom, DenomMeta> = Object.fromEntries(
+  THAI_DENOMS.map((d) => [d.value, d]),
+) as Record<ThaiDenom, DenomMeta>;
+
+export type DenomCounts = Partial<Record<ThaiDenom, number>>;
+
+export function sumDenomCounts(counts: DenomCounts): number {
+  let total = 0;
+  for (const d of THAI_DENOMS) {
+    total += (counts[d.value] ?? 0) * d.value;
+  }
+  return total;
+}
+
+/** Greedy Thai Baht breakdown into standard notes & coins (1000..1) */
+export function breakdownThaiBaht(amount: number): { denom: ThaiDenom; count: number; meta: DenomMeta }[] {
+  let rem = Math.max(0, Math.round(Number(amount) || 0));
+  const res: { denom: ThaiDenom; count: number; meta: DenomMeta }[] = [];
+  for (const meta of THAI_DENOMS) {
+    if (rem >= meta.value) {
+      const count = Math.floor(rem / meta.value);
+      rem -= count * meta.value;
+      res.push({ denom: meta.value, count, meta });
+    }
+  }
+  return res;
+}
+
+/**
+ * Crisp Vector Thai Banknote / Coin Icon (฿1000, ฿500, ฿100, ฿50, ฿20, ฿10, ฿5, ฿1)
+ */
+export function ThaiMoneyIcon({
+  denom,
+  size = "md",
+  className = "",
+}: {
+  denom: ThaiDenom;
+  size?: "xs" | "sm" | "md" | "lg";
+  className?: string;
+}) {
+  const m = DENOM_MAP[denom];
+  if (m.kind === "coin") {
+    const dim = size === "xs" ? 20 : size === "sm" ? 24 : size === "lg" ? 40 : 30;
+    return (
+      <svg
+        width={dim}
+        height={dim}
+        viewBox="0 0 36 36"
+        className={`shrink-0 select-none drop-shadow-[0_2px_4px_rgb(0_0_0/0.45)] ${className}`}
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id={`coin-rim-${denom}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={m.bgFrom} />
+            <stop offset="100%" stopColor={m.bgTo} />
+          </linearGradient>
+          <radialGradient id={`coin-core-${denom}`} cx="45%" cy="40%" r="55%">
+            <stop offset="0%" stopColor={denom === 10 ? "#fde68a" : "#f8fafc"} />
+            <stop offset="100%" stopColor={denom === 10 ? "#d97706" : "#94a3b8"} />
+          </radialGradient>
+        </defs>
+        {/* Outer rim (decagon hint for ฿5, bi-metallic silver ring for ฿10) */}
+        <circle
+          cx="18"
+          cy="18"
+          r="16.5"
+          fill={`url(#coin-rim-${denom})`}
+          stroke={denom === 5 ? "#dc2626" : "#e2e8f0"}
+          strokeWidth={denom === 5 ? "1.6" : "1.2"}
+        />
+        <circle
+          cx="18"
+          cy="18"
+          r={denom === 10 ? "10.8" : "13"}
+          fill={`url(#coin-core-${denom})`}
+          stroke={denom === 10 ? "#b45309" : "#64748b"}
+          strokeWidth="1"
+        />
+        <text
+          x="18"
+          y="22.5"
+          textAnchor="middle"
+          fontFamily="JetBrains Mono, ui-monospace, monospace"
+          fontWeight="900"
+          fontSize={denom === 10 ? "12" : "13"}
+          fill={denom === 10 ? "#451a03" : "#0f172a"}
+        >
+          {denom}
+        </text>
+      </svg>
+    );
+  }
+
+  // Banknote SVG (20 / 50 / 100 / 500 / 1000)
+  const w = size === "xs" ? 36 : size === "sm" ? 44 : size === "lg" ? 68 : 54;
+  const h = Math.round(w * 0.54);
+  return (
+    <svg
+      width={w}
+      height={h}
+      viewBox="0 0 68 36"
+      className={`shrink-0 select-none drop-shadow-[0_3px_5px_rgb(0_0_0/0.5)] ${className}`}
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={`note-bg-${denom}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={m.bgFrom} />
+          <stop offset="100%" stopColor={m.bgTo} />
+        </linearGradient>
+        <linearGradient id={`note-holo-${denom}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#fde68a" stopOpacity="0.85" />
+          <stop offset="50%" stopColor={m.accent} stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#fef08a" stopOpacity="0.85" />
+        </linearGradient>
+      </defs>
+      {/* Note body */}
+      <rect x="1" y="1" width="66" height="34" rx="5" fill={`url(#note-bg-${denom})`} stroke={m.border} strokeWidth="1.4" />
+      {/* Inner guilloche border */}
+      <rect
+        x="4"
+        y="4"
+        width="60"
+        height="28"
+        rx="3"
+        fill="none"
+        stroke={m.accent}
+        strokeOpacity="0.35"
+        strokeDasharray="2 1.5"
+        strokeWidth="0.9"
+      />
+      {/* Metallic security thread */}
+      <rect x="15" y="1.8" width="3.2" height="32.4" fill={`url(#note-holo-${denom})`} />
+      {/* Thai Garuda / Royal seal medallion hint */}
+      <circle cx="10" cy="11" r="3.4" fill={m.accent} fillOpacity="0.45" />
+      <text
+        x="10"
+        y="27"
+        textAnchor="middle"
+        fontFamily="Kanit, sans-serif"
+        fontWeight="800"
+        fontSize="8.5"
+        fill={m.accent}
+      >
+        ฿
+      </text>
+      {/* Denomination numeral */}
+      <text
+        x="42"
+        y="24"
+        textAnchor="middle"
+        fontFamily="JetBrains Mono, ui-monospace, monospace"
+        fontWeight="900"
+        fontSize={denom === 1000 ? "14" : "15.5"}
+        fill={m.text}
+      >
+        {denom}
+      </text>
+    </svg>
+  );
+}
+
+/**
+ * Compact inline strip of Thai Banknote & Coin icons representing an exact Baht amount
+ * (e.g. ฿670 -> [฿500] [฿100] [฿50] [฿20])
+ */
+export function ThaiCashBreakdownStrip({
+  amount,
+  maxChips = 5,
+  size = "xs",
+  className = "",
+}: {
+  amount: number;
+  maxChips?: number;
+  size?: "xs" | "sm";
+  className?: string;
+}) {
+  const parts = useMemo(() => breakdownThaiBaht(amount), [amount]);
+  if (parts.length === 0) return null;
+  const shown = parts.slice(0, maxChips);
+  const rest = parts.length - shown.length;
+
+  return (
+    <div className={`flex flex-wrap items-center gap-1 ${className}`} aria-label={`แยกธนบัตรรวม ฿${amount}`}>
+      {shown.map(({ denom, count }) => (
+        <span
+          key={denom}
+          className="inline-flex items-center gap-0.5 rounded-md border border-white/10 bg-black/35 px-1 py-0.5 text-[10px] font-extrabold text-ink/90"
+        >
+          <ThaiMoneyIcon denom={denom} size={size} />
+          {count > 1 && <span className="px-0.5 font-mono text-[10px] text-amber-300">×{count}</span>}
+        </span>
+      ))}
+      {rest > 0 && <span className="text-[10px] font-bold text-muted">+{rest} ชนิด</span>}
+    </div>
+  );
+}
+
+/**
+ * Interactive Fast Cash Counter (แบงค์ 1000 / 500 / 100 / 50 / 20 + เหรียญ 10 / 5 / 1)
+ * Supports:
+ *  - Mode "tally": counts exact pieces of each note/coin (ideal for Shift Close drawer count)
+ *  - Mode "additive": tap notes/coins to quickly add to received cash or count pieces (ideal for POS)
+ */
+export function FastCashCounter({
+  counts,
+  onChange,
+  targetAmount,
+  title = "นับแบงค์ & เหรียญไว",
+  compact = false,
+}: {
+  counts: DenomCounts;
+  onChange: (next: DenomCounts, totalBaht: number) => void;
+  targetAmount?: number;
+  title?: string;
+  compact?: boolean;
+}) {
+  const total = useMemo(() => sumDenomCounts(counts), [counts]);
+  const notes = THAI_DENOMS.filter((d) => d.kind === "note");
+  const coins = THAI_DENOMS.filter((d) => d.kind === "coin");
+
+  const bump = (denom: ThaiDenom, delta: number) => {
+    const cur = counts[denom] ?? 0;
+    const nextQty = Math.max(0, Math.min(999, cur + delta));
+    const next: DenomCounts = { ...counts, [denom]: nextQty };
+    if (nextQty === 0) delete next[denom];
+    playSfx("tap");
+    onChange(next, sumDenomCounts(next));
+  };
+
+  const setExactQty = (denom: ThaiDenom, raw: string) => {
+    const clean = raw.replace(/[^\d]/g, "");
+    const nextQty = clean === "" ? 0 : Math.min(999, Number(clean));
+    const next: DenomCounts = { ...counts, [denom]: nextQty };
+    if (nextQty === 0) delete next[denom];
+    onChange(next, sumDenomCounts(next));
+  };
+
+  const fillExactTarget = () => {
+    if (!targetAmount || targetAmount <= 0) return;
+    const parts = breakdownThaiBaht(targetAmount);
+    const next: DenomCounts = {};
+    for (const p of parts) next[p.denom] = p.count;
+    playSfx("tap");
+    onChange(next, targetAmount);
+  };
+
+  const reset = () => {
+    playSfx("tap");
+    onChange({}, 0);
+  };
+
+  return (
+    <div
+      className="rounded-2xl border border-emerald-400/25 bg-gradient-to-b from-[#0b1811] to-[#07100b] p-3 shadow-inner"
+      id="fast-cash-counter"
+    >
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-extrabold text-emerald-300">{title}</span>
+          {total > 0 && (
+            <span className="rounded-full bg-amber-400/15 px-2 py-0.5 font-mono text-xs font-black text-amber-300" id="fast-cash-sum">
+              รวม ฿{total.toLocaleString("th-TH")}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5">
+          {typeof targetAmount === "number" && targetAmount > 0 && (
+            <button
+              type="button"
+              onClick={fillExactTarget}
+              className="rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-2 py-1 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-500/25 active:scale-95"
+              id="fast-cash-exact"
+            >
+              จัดพอดี ฿{targetAmount.toLocaleString("th-TH")}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={reset}
+            className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-bold text-[var(--fy-fg-m)] transition hover:text-white active:scale-95"
+            id="fast-cash-reset"
+          >
+            <RotateCcw size={11} /> ล้างนับใหม่
+          </button>
+        </div>
+      </div>
+
+      {/* Banknotes Grid (20 / 50 / 100 / 500 / 1000) */}
+      <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">
+        ธนบัตรไทย (แตะเพื่อบวกทีละใบ · หรือพิมพ์จำนวนใบ)
+      </p>
+      <div className={`grid gap-1.5 ${compact ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"}`}>
+        {notes.map((n) => {
+          const qty = counts[n.value] ?? 0;
+          const subTotal = qty * n.value;
+          return (
+            <div
+              key={n.value}
+              className={`flex items-center justify-between gap-2 rounded-xl border px-2 py-1.5 transition ${
+                qty > 0
+                  ? "border-amber-400/55 bg-amber-400/10"
+                  : "border-[var(--fy-border)] bg-[var(--fy-card)]/80"
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => bump(n.value, 1)}
+                className="flex min-w-0 flex-1 items-center gap-2 text-left transition active:scale-95"
+                id={`cash-note-${n.value}`}
+              >
+                <ThaiMoneyIcon denom={n.value} size="sm" />
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-extrabold text-[var(--fy-fg)]">{n.label}</p>
+                  <p className="font-mono text-[11px] font-bold text-amber-300">
+                    {qty > 0 ? `= ฿${subTotal.toLocaleString("th-TH")}` : `ใบละ ฿${n.value}`}
+                  </p>
+                </div>
+              </button>
+
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => bump(n.value, -1)}
+                  disabled={qty === 0}
+                  aria-label={`ลด ${n.label}`}
+                  className="grid size-7 place-items-center rounded-lg border border-[var(--fy-border)] bg-black/40 text-white disabled:opacity-30"
+                >
+                  <Minus size={12} />
+                </button>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  aria-label={`จำนวน ${n.label}`}
+                  value={qty === 0 ? "" : String(qty)}
+                  placeholder="0"
+                  onChange={(e) => setExactQty(n.value, e.target.value)}
+                  className="h-7 w-10 rounded-lg border border-[var(--fy-border)] bg-black/50 text-center font-mono text-xs font-extrabold text-white"
+                  id={`cash-qty-${n.value}`}
+                />
+                <button
+                  type="button"
+                  onClick={() => bump(n.value, 1)}
+                  aria-label={`เพิ่ม ${n.label}`}
+                  className="grid size-7 place-items-center rounded-lg border border-emerald-400/40 bg-emerald-500/20 text-emerald-200 active:scale-95"
+                >
+                  <Plus size={12} />
+                </button>
+                {!compact && (
+                  <button
+                    type="button"
+                    onClick={() => bump(n.value, 5)}
+                    className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-1.5 py-1 font-mono text-[10px] font-extrabold text-amber-200 active:scale-95"
+                    title="บวกทีละ 5 ใบ"
+                  >
+                    +5
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Coins Grid (10 / 5 / 1) */}
+      <p className="mb-1.5 mt-2.5 text-[10px] font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">
+        เหรียญกษาปณ์ (฿10 · ฿5 · ฿1)
+      </p>
+      <div className="grid grid-cols-3 gap-1.5">
+        {coins.map((c) => {
+          const qty = counts[c.value] ?? 0;
+          return (
+            <div
+              key={c.value}
+              className={`flex flex-col gap-1.5 rounded-xl border p-2 transition ${
+                qty > 0
+                  ? "border-amber-400/55 bg-amber-400/10"
+                  : "border-[var(--fy-border)] bg-[var(--fy-card)]/80"
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => bump(c.value, 1)}
+                className="flex items-center gap-1.5 text-left active:scale-95"
+                id={`cash-coin-${c.value}`}
+              >
+                <ThaiMoneyIcon denom={c.value} size="sm" />
+                <div className="min-w-0">
+                  <p className="truncate text-[11px] font-extrabold">{c.short}</p>
+                  <p className="font-mono text-[10px] text-amber-300">
+                    {qty > 0 ? `฿${qty * c.value}` : "แตะ +1"}
+                  </p>
+                </div>
+              </button>
+              <div className="flex items-center justify-between gap-1">
+                <button
+                  type="button"
+                  onClick={() => bump(c.value, -1)}
+                  disabled={qty === 0}
+                  aria-label={`ลด ${c.label}`}
+                  className="grid size-6 place-items-center rounded-md border border-[var(--fy-border)] bg-black/40 disabled:opacity-30"
+                >
+                  <Minus size={11} />
+                </button>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  aria-label={`จำนวน ${c.label}`}
+                  value={qty === 0 ? "" : String(qty)}
+                  placeholder="0"
+                  onChange={(e) => setExactQty(c.value, e.target.value)}
+                  className="h-6 w-9 rounded-md border border-[var(--fy-border)] bg-black/50 text-center font-mono text-[11px] font-extrabold text-white"
+                  id={`cash-qty-${c.value}`}
+                />
+                <button
+                  type="button"
+                  onClick={() => bump(c.value, 1)}
+                  aria-label={`เพิ่ม ${c.label}`}
+                  className="grid size-6 place-items-center rounded-md border border-emerald-400/40 bg-emerald-500/20 text-emerald-200 active:scale-95"
+                >
+                  <Plus size={11} />
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

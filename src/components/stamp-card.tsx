@@ -292,26 +292,68 @@ export function StampCard({ kind }: { kind: StampKind }) {
           </div>
         </div>
 
-        {/* Stamp History */}
+        {/* Stamp History (Detailed Timeline) */}
         <div className="panel p-4">
-          <p className="flex items-center gap-2 font-display font-semibold">
-            <History size={16} className="text-gold" /> ประวัติแต้มล่าสุด
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="flex items-center gap-2 font-display font-semibold">
+              <History size={16} className="text-gold" /> ประวัติแต้ม &amp; การแลกฟรีล่าสุด
+            </p>
+            <span className="rounded-full bg-white/5 px-2.5 py-0.5 font-mono text-[10px] font-bold text-em-hi">
+              {history.length} รายการ
+            </span>
+          </div>
           {history.length === 0 ? (
-            <p className="mt-2 text-sm text-muted">ยังไม่มีรายการ — สั่งครบ ฿100 แล้วให้พนักงานสแกน QR ได้เลยค่ะ</p>
+            <p className="mt-2.5 text-sm text-muted">ยังไม่มีรายการ — สั่งครบ ฿100 แล้วให้พนักงานสแกน QR ได้เลยค่ะ</p>
           ) : (
-            <ul className="mt-2 divide-y divide-line text-sm" id="card-history">
-              {history.map((e) => (
-                <li key={e.id} className="flex items-center justify-between gap-3 py-2">
-                  <span>
-                    {ACTION_LABEL[e.action]}
-                    <span className="block text-xs text-muted">{when(e.createdAt)}{e.staffLabel ? ` · ${e.staffLabel}` : ""}</span>
-                  </span>
-                  <span className={`price ${e.delta > 0 ? "text-em-hi" : "text-gold"}`}>
-                    {e.delta > 0 ? `+${e.delta}` : e.delta}
-                  </span>
-                </li>
-              ))}
+            <ul className="mt-3 grid gap-2 text-sm" id="card-history">
+              {history.map((e) => {
+                const isRedeem = e.action === "redeem";
+                const isPlus = e.delta > 0;
+                return (
+                  <li
+                    key={e.id}
+                    className={`relative overflow-hidden rounded-2xl border p-3 ${
+                      isRedeem
+                        ? "border-amber-400/45 bg-amber-500/10"
+                        : isPlus
+                          ? "border-emerald-400/25 bg-black/35"
+                          : "border-rose-400/25 bg-rose-500/5"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                              isRedeem
+                                ? "bg-amber-400 text-black"
+                                : isPlus
+                                  ? "bg-emerald-500/20 text-em-hi"
+                                  : "bg-rose-500/20 text-rose-300"
+                            }`}
+                          >
+                            {isRedeem ? "🎁 แลกของฟรี" : ACTION_LABEL[e.action]}
+                          </span>
+                          <span className="font-mono text-[11px] font-bold text-ink/75">
+                            สะสม {e.pointsAfter}/{STAMP_GOAL}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-muted">
+                          {when(e.createdAt)}
+                          {e.staffLabel ? ` · พนักงาน: ${e.staffLabel}` : ""}
+                        </p>
+                      </div>
+                      <span
+                        className={`price shrink-0 text-lg font-extrabold ${
+                          isRedeem ? "text-gold" : isPlus ? "text-em-hi" : "text-rose-300"
+                        }`}
+                      >
+                        {isPlus ? `+${e.delta}` : e.delta} แต้ม
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

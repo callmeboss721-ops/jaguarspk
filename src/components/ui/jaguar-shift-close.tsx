@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Bike, CheckCircle2, ClipboardCopy, History, Loader2, Printer, RefreshCw, ShieldCheck } from "lucide-react";
+import { Bike, Calculator, CheckCircle2, ClipboardCopy, History, Loader2, Printer, RefreshCw, ShieldCheck } from "lucide-react";
 import {
   staffCloseShift,
   staffShiftSummary,
   type ShiftCloseRecord,
   type ShiftSummary,
 } from "@/lib/ops-api";
+import {
+  FastCashCounter,
+  THAI_DENOMS,
+  ThaiCashBreakdownStrip,
+  type DenomCounts,
+} from "@/components/ui/thai-cash";
 
 function fmtDateTime(iso: string) {
   try {
@@ -35,6 +41,8 @@ export function JaguarShiftClose({
   const [summary, setSummary] = useState<ShiftSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [cashCounted, setCashCounted] = useState("");
+  const [denomCounts, setDenomCounts] = useState<DenomCounts>({});
+  const [showFastCounter, setShowFastCounter] = useState(true);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [lastClosed, setLastClosed] = useState<ShiftCloseRecord | null>(null);
@@ -59,16 +67,25 @@ export function JaguarShiftClose({
   const countedNum = cashCounted === "" ? (summary?.cashExpected ?? 0) : Math.max(0, Math.floor(Number(cashCounted) || 0));
   const diff = countedNum - (summary?.cashExpected ?? 0);
 
+  const denomNoteSummary = THAI_DENOMS.filter((d) => (denomCounts[d.value] ?? 0) > 0)
+    .map((d) => `฿${d.value}×${denomCounts[d.value]}`)
+    .join(" ");
+
   const submitClose = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
     setBusy(true);
     try {
+      const fullNote = [note.trim(), denomNoteSummary ? `[นับแบงค์: ${denomNoteSummary}]` : ""]
+        .filter(Boolean)
+        .join(" ")
+        .slice(0, 200);
       const rec = await staffCloseShift({
-        data: { token, cashCounted: countedNum, staffLabel: staffName, note: note.trim() || undefined },
+        data: { token, cashCounted: countedNum, staffLabel: staffName, note: fullNote || undefined },
       });
       setLastClosed(rec);
       setNote("");
+      setDenomCounts({});
       setToast({ msg: `บันทึกปิดกะ #${rec.id} เรียบร้อยแล้ว` });
       onClosed?.();
       const fresh = await staffShiftSummary({ data: { token } });
@@ -253,9 +270,35 @@ export function JaguarShiftClose({
       {/* Cash Drawer Count Form + Top Items */}
       <div className="grid gap-3 xl:grid-cols-12">
         <form onSubmit={submitClose} className="fy-card grid gap-3 p-4 xl:col-span-7" id="shift-close-form">
-          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">
-            <ShieldCheck size={14} /> ตรวจนับเงินสดจริง &amp; บันทึกปิดกะ
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">
+              <ShieldCheck size={14} /> ตรวจนับเงินสดจริง &amp; บันทึกปิดกะ
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowFastCounter((v) => !v)}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-extrabold transition ${
+                showFastCounter
+                  ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-200"
+                  : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)]"
+              }`}
+              id="shift-toggle-fast-counter"
+            >
+              <Calculator size={12} /> {showFastCounter ? "ซ่อนแผงนับแบงค์ไว" : "เปิดแผงนับแบงค์ไว"}
+            </button>
+          </div>
+
+          {showFastCounter && (
+            <FastCashCounter
+              counts={denomCounts}
+              targetAmount={summary?.cashExpected ?? 0}
+              title="เครื่องคิดเลขคัดแบงค์ & เหรียญในเก๊ะ"
+              onChange={(next, sumBaht) => {
+                setDenomCounts(next);
+                setCashCounted(String(sumBaht));
+              }}
+            />
+          )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
@@ -265,10 +308,14 @@ export function JaguarShiftClose({
                 min={0}
                 max={1000000}
                 value={cashCounted}
-                onChange={(e) => setCashCounted(e.target.value)}
+                onChange={(e) => {
+                  setCashCounted(e.target.value);
+                  setDenomCounts({});
+                }}
                 className="min-h-11 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-lg font-extrabold text-[var(--fy-fg)]"
                 id="shift-cash-input"
               />
+              {countedNum > 0 && <ThaiCashBreakdownStrip amount={countedNum} maxChips={5} size="xs" className="mt-1" />}
             </label>
             <div className="flex flex-col justify-center rounded-xl bg-[var(--fy-muted)] px-3.5 py-2.5">
               <span className="text-[11px] text-[var(--fy-fg-m)]">ส่วนต่างเงินสด (นับจริง − ระบบ)</span>
@@ -280,6 +327,9 @@ export function JaguarShiftClose({
               >
                 {diff === 0 ? "ตรงเป๊ะ ฿0" : diff > 0 ? `เกิน +฿${diff}` : `ขาด -฿${Math.abs(diff)}`}
               </span>
+              {diff !== 0 && (
+                <ThaiCashBreakdownStrip amount={Math.abs(diff)} maxChips={3} size="xs" className="mt-1.5" />
+              )}
             </div>
           </div>
 
@@ -331,30 +381,36 @@ export function JaguarShiftClose({
       {/* Past Shift Closes History */}
       <section className="fy-card p-4" id="shift-history">
         <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">
-          <History size={14} /> ประวัติการปิดกะล่าสุด
+          <History size={14} /> ประวัติการปิดกะล่าสุด (ละเอียดรายกะ)
         </p>
         {!summary?.recentCloses.length ? (
           <p className="mt-3 text-xs text-[var(--fy-fg-m)]">ยังไม่มีประวัติการปิดกะ</p>
         ) : (
-          <div className="mt-2.5 grid gap-2">
+          <div className="mt-2.5 grid gap-2.5">
             {summary.recentCloses.map((c) => (
               <div
                 key={c.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--fy-muted)] px-3.5 py-2.5 text-xs"
+                className="flex flex-wrap items-start justify-between gap-2.5 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3.5 py-3 text-xs"
               >
-                <div>
-                  <p className="font-bold">
-                    กะ #{c.id} · {fmtDateTime(c.createdAt)}{" "}
-                    {c.staffLabel ? <span className="text-[var(--fy-fg-m)]">({c.staffLabel})</span> : null}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-black text-emerald-300">
+                      กะ #{c.id}
+                    </span>
+                    <span className="font-bold">{fmtDateTime(c.createdAt)}</span>
+                    {c.staffLabel ? <span className="text-[var(--fy-fg-m)]">· พนักงาน: {c.staffLabel}</span> : null}
+                  </div>
+                  <p className="mt-1 text-[var(--fy-fg-m)]">
+                    เงินสดระบบ ฿{c.cashExpected.toLocaleString("th-TH")} · นับจริง{" "}
+                    <b className="text-white">฿{c.cashCounted.toLocaleString("th-TH")}</b> · โอน ฿
+                    {c.qrTotal.toLocaleString("th-TH")} · ส่งดึก ฿{c.deliveryTotal.toLocaleString("th-TH")} · {c.orderCount} บิล
                   </p>
-                  <p className="mt-0.5 text-[var(--fy-fg-m)]">
-                    สด ฿{c.cashExpected} (นับ ฿{c.cashCounted}) · โอน ฿{c.qrTotal} · ส่ง ฿{c.deliveryTotal}
-                    {c.note ? ` · ${c.note}` : ""}
-                  </p>
+                  {c.note && <p className="mt-0.5 text-[11px] text-amber-200/90">📝 {c.note}</p>}
+                  {c.cashCounted > 0 && <ThaiCashBreakdownStrip amount={c.cashCounted} maxChips={5} size="xs" className="mt-1.5" />}
                 </div>
                 <div className="flex items-center gap-2">
                   <span
-                    className={`rounded-full px-2 py-0.5 font-bold ${
+                    className={`rounded-full px-2.5 py-0.5 font-bold ${
                       c.cashDiff === 0
                         ? "bg-[var(--fy-soft)] text-[var(--fy-600)]"
                         : c.cashDiff > 0
@@ -364,7 +420,9 @@ export function JaguarShiftClose({
                   >
                     {c.cashDiff === 0 ? "ตรงเป๊ะ" : c.cashDiff > 0 ? `+฿${c.cashDiff}` : `-฿${Math.abs(c.cashDiff)}`}
                   </span>
-                  <span className="price text-base font-extrabold">฿{c.grandTotal}</span>
+                  <span className="price text-base font-extrabold text-amber-300">
+                    ฿{c.grandTotal.toLocaleString("th-TH")}
+                  </span>
                   <button
                     type="button"
                     onClick={() => printReport(c)}

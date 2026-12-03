@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDownCircle, ArrowUpCircle, Camera, CheckCircle2, Loader2, ScanLine, Trash2, TrendingUp } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, Camera, CheckCircle2, Loader2, ScanLine, TrendingUp } from "lucide-react";
 import {
   EXPENSE_CATS,
   staffAddEntry,
@@ -11,6 +11,8 @@ import {
   type Range,
 } from "@/lib/ledger-api";
 import { ocrSlip, type SlipInfo } from "@/lib/slip-ocr";
+import { TransactionHistoryList } from "@/components/ui/transaction-history";
+import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 
 type Toast = { msg: string; error?: boolean } | null;
 const baht = (n: number) => `฿${Math.round(n).toLocaleString("th-TH")}`;
@@ -248,27 +250,27 @@ export function StaffLedgerPanel({
         <p className="mt-1 text-[11px] text-muted"><span className="text-em-hi">■</span> รับ <span className="text-[#ff9d6b]">■</span> จ่าย</p>
       </section>
 
-      <section className="led-card">
-        <h3>รายการล่าสุด (สด)</h3>
-        {s && s.feed.length === 0 && <p className="text-sm text-muted">ยังไม่มีรายการในช่วงนี้</p>}
-        <ul className="led-feed">
-          {s?.feed.map((f) => (
-            <li key={f.key} className={f.kind}>
-              <span className="dot" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{f.label}{!f.counted && <em className="ml-1 text-[10px] font-normal text-muted">(ยืนยันออเดอร์)</em>}</p>
-                <p className="truncate text-[11px] text-muted">{f.sub} · {tm(f.at)}</p>
-              </div>
-              <b className={f.kind === "income" ? "text-em-hi" : "text-[#ff9d6b]"}>{f.kind === "income" ? "+" : "−"}{baht(f.amount)}</b>
-              {f.id != null && (
-                <button type="button" aria-label="ลบรายการ" className="led-del" onClick={async () => { if (!confirm("ลบรายการนี้?")) return; try { await staffDeleteEntry({ data: { token, id: f.id as number } }); await load(true); } catch (e) { onError(e); } }}>
-                  <Trash2 size={14} />
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
+      {s && s.incomeByMethod.cash > 0 && (
+        <div className="rounded-2xl border border-emerald-400/20 bg-black/35 px-3.5 py-2.5">
+          <p className="mb-1.5 text-[11px] font-bold text-emerald-300">
+            สัดส่วนธนบัตรเงินสดรับรวม ({baht(s.incomeByMethod.cash)})
+          </p>
+          <ThaiCashBreakdownStrip amount={s.incomeByMethod.cash} maxChips={6} size="sm" />
+        </div>
+      )}
+
+      <TransactionHistoryList
+        items={s?.feed ?? []}
+        onDelete={async (id) => {
+          if (!confirm("ลบรายการนี้?")) return;
+          try {
+            await staffDeleteEntry({ data: { token, id } });
+            await load(true);
+          } catch (e) {
+            onError(e);
+          }
+        }}
+      />
     </div>
   );
 }

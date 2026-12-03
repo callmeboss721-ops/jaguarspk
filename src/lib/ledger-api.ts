@@ -71,8 +71,18 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
         coalesce((select sum(amount) from ledger_entries l where l.kind='expense' and (l.created_at at time zone 'Asia/Bangkok')::date = d.d),0)::float8 as expense
       from d order by d.d`;
 
-    const orders = await sql<{ id: number; order_code: string; total: number; area: string | null; status: string; at: string }>`
-      select id, order_code, total::float8 as total, area, status, created_at::text as at
+    const orders = await sql<{
+      id: number;
+      order_code: string;
+      items: { name?: string; qty?: number }[] | string;
+      total: number;
+      area: string | null;
+      note: string | null;
+      staff_label: string | null;
+      status: string;
+      at: string;
+    }>`
+      select id, order_code, items, total::float8 as total, area, note, staff_label, status, created_at::text as at
       from orders where status <> 'cancelled' and created_at >= ${start}::timestamptz order by created_at desc limit 40`;
     const entries = await sql<{
       id: number; kind: "income" | "expense"; amount: number; category: string; method: string; note: string | null;
@@ -81,17 +91,47 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
        from ledger_entries where created_at >= ${start}::timestamptz order by created_at desc limit 40`;
 
     const feed: FeedItem[] = [
-      ...orders.map<FeedItem>((o) => ({
-        key: `o${o.id}`, id: null, kind: "income", src: "order", amount: o.total,
-        label: `ออเดอร์ ${o.order_code}`, sub: o.area ?? "ออนไลน์", at: o.at, counted: true,
-      })),
+      ...orders.map<FeedItem>((o) => {
+        const parsed = Array.isArray(o.items)
+          ? o.items
+          : (() => {
+              try {
+                return JSON.parse(String(o.items || "[]")) as { name?: string; qty?: number }[];
+              } catch {
+                return [];
+              }
+            })();
+        const itemLine = parsed
+          .slice(0, 3)
+          .map((i) => `${i.name ?? ""}${i.qty && i.qty > 1 ? ` ×${i.qty}` : ""}`)
+          .filter(Boolean)
+          .join(", ");
+        const extra = parsed.length > 3 ? ` +${parsed.length - 3}` : "";
+        const subParts = [
+          o.area ?? "เดลิเวอรี่",
+          itemLine ? `${itemLine}${extra}` : null,
+          o.note ?? null,
+          o.staff_label ? `โดย ${o.staff_label}` : null,
+        ].filter(Boolean);
+        return {
+          key: `o${o.id}`,
+          id: null,
+          kind: "income",
+          src: "order",
+          amount: o.total,
+          label: `บิล ${o.order_code}`,
+          sub: subParts.join(" · "),
+          at: o.at,
+          counted: true,
+        };
+      }),
       ...entries.map<FeedItem>((e) => ({
         key: `l${e.id}`, id: e.id, kind: e.kind, src: e.source, amount: e.amount,
         label: e.kind === "expense" ? e.category : e.source === "slip" ? `สลิป${e.slip_bank ? ` ${e.slip_bank}` : ""}` : e.category,
         sub: [e.note, e.order_code ? `ยืนยัน ${e.order_code}` : null].filter(Boolean).join(" · ") || (e.method === "cash" ? "เงินสด" : "โอน"),
         at: e.at, counted: e.counts,
       })),
-    ].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 40);
+    ].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 50);
 
     const [sl] = await sql<{ n: number }>`
       select count(*)::int as n from ledger_entries where source='slip'

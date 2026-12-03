@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
-import { CheckCircle2, Loader2, Minus, Plus, Printer, ReceiptText, Stamp, Trash2 } from "lucide-react";
+import { CheckCircle2, Loader2, Minus, Plus, Printer, ReceiptText, RotateCcw, Stamp, Trash2 } from "lucide-react";
 import { COMBO, LINE_ID } from "@/lib/catalog";
 import { useShop } from "@/lib/loyalty";
 import { staffCreatePosSale, type OrderLine, type OrderView, type PosPaymentMethod } from "@/lib/ops-api";
 import { playSfx } from "@/lib/sfx";
+import { THAI_DENOMS, ThaiCashBreakdownStrip, ThaiMoneyIcon } from "@/components/ui/thai-cash";
 
 type PosCat = "all" | "bottle" | "flower" | "smoke" | "combo";
 
@@ -508,43 +509,108 @@ export function JaguarPosCounter({
           </button>
         </div>
 
-        {/* Cash received & change calculator */}
+        {/* Cash received & change calculator with Thai Banknote & Coin quick-tap */}
         {payMethod === "cash" && total > 0 && (
-          <div className="grid gap-2 rounded-xl bg-[var(--fy-muted)] p-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-[var(--fy-fg-m)]">รับเงินสด</span>
-              <input
-                type="number"
-                min={0}
-                value={cashInput}
-                placeholder={String(total)}
-                onChange={(e) => setCashInput(e.target.value)}
-                className="w-24 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-1 text-right font-mono text-sm font-bold"
-                id="pos-cash-input"
-              />
+          <div className="grid gap-2.5 rounded-2xl border border-emerald-400/25 bg-[#0a150e] p-3" id="pos-cash-box">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-emerald-300">รับเงินสด (แตะบวกแบงค์/เหรียญ)</span>
+              <div className="flex items-center gap-1">
+                {cashInput !== "" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx("tap");
+                      setCashInput("");
+                    }}
+                    className="grid size-7 place-items-center rounded-lg border border-white/15 bg-white/5 text-white/70 hover:text-white"
+                    title="ล้างยอดรับเงินสด"
+                    id="pos-cash-reset"
+                  >
+                    <RotateCcw size={12} />
+                  </button>
+                )}
+                <input
+                  type="number"
+                  min={0}
+                  value={cashInput}
+                  placeholder={String(total)}
+                  onChange={(e) => setCashInput(e.target.value)}
+                  className="w-24 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-1 text-right font-mono text-sm font-extrabold text-white"
+                  id="pos-cash-input"
+                />
+              </div>
             </div>
-            <div className="grid grid-cols-4 gap-1">
-              {[
-                { label: "พอดี", val: total },
-                { label: "฿100", val: 100 },
-                { label: "฿500", val: 500 },
-                { label: "฿1,000", val: 1000 },
-              ].map((b) => (
+
+            {/* Quick Exact + Additive Banknotes (20 / 50 / 100 / 500 / 1000) */}
+            <div className="grid grid-cols-3 gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  playSfx("tap");
+                  setCashInput(String(total));
+                }}
+                className="flex min-h-9 items-center justify-center rounded-xl border border-emerald-400/45 bg-emerald-500/20 px-2 text-xs font-extrabold text-emerald-200 active:scale-95"
+                id="pos-cash-exact"
+              >
+                พอดี ฿{total}
+              </button>
+              {THAI_DENOMS.filter((d) => d.kind === "note").map((n) => (
                 <button
-                  key={b.label}
+                  key={n.value}
                   type="button"
-                  onClick={() => setCashInput(String(b.val))}
-                  className="min-h-8 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] text-[11px] font-bold hover:bg-[var(--fy-soft)]"
+                  onClick={() => {
+                    playSfx("tap");
+                    const base = cashInput === "" ? 0 : Math.max(0, Math.floor(Number(cashInput) || 0));
+                    setCashInput(String(base + n.value));
+                  }}
+                  id={`pos-tap-note-${n.value}`}
+                  className="flex min-h-9 items-center justify-between gap-1 rounded-xl border border-white/10 bg-black/45 px-1.5 py-1 text-[11px] font-extrabold text-white transition hover:border-amber-400/50 active:scale-95"
                 >
-                  {b.label}
+                  <ThaiMoneyIcon denom={n.value} size="xs" />
+                  <span className="font-mono">+{n.value}</span>
                 </button>
               ))}
             </div>
-            <div className="flex items-baseline justify-between border-t border-[var(--fy-border)] pt-2 text-xs">
-              <span className="text-[var(--fy-fg-m)]">เงินทอน</span>
-              <span className="price text-base font-extrabold text-[var(--fy-600)]" id="pos-change">
-                ฿{changeDue}
-              </span>
+
+            {/* Additive Coins (10 / 5 / 1) */}
+            <div className="grid grid-cols-3 gap-1.5">
+              {THAI_DENOMS.filter((d) => d.kind === "coin").map((c) => (
+                <button
+                  key={c.value}
+                  type="button"
+                  onClick={() => {
+                    playSfx("tap");
+                    const base = cashInput === "" ? 0 : Math.max(0, Math.floor(Number(cashInput) || 0));
+                    setCashInput(String(base + c.value));
+                  }}
+                  id={`pos-tap-coin-${c.value}`}
+                  className="flex min-h-8 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-black/35 px-2 py-1 text-[11px] font-extrabold text-white/90 transition hover:border-amber-400/50 active:scale-95"
+                >
+                  <ThaiMoneyIcon denom={c.value} size="xs" />
+                  <span className="font-mono">+{c.value}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Change Due + Exact Banknotes/Coins to hand back */}
+            <div className="grid gap-1.5 border-t border-[var(--fy-border)] pt-2 text-xs">
+              <div className="flex items-baseline justify-between">
+                <span className="text-[var(--fy-fg-m)]">เงินทอนลูกค้า</span>
+                <span
+                  className={`price text-lg font-extrabold ${
+                    cashNum < total ? "text-rose-400" : "text-[var(--fy-600)]"
+                  }`}
+                  id="pos-change"
+                >
+                  {cashNum < total ? `ขาดอีก ฿${total - cashNum}` : `฿${changeDue}`}
+                </span>
+              </div>
+              {changeDue > 0 && (
+                <div>
+                  <p className="mb-1 text-[10px] font-semibold text-amber-200/80">หยิบทอนตามแบงค์/เหรียญ:</p>
+                  <ThaiCashBreakdownStrip amount={changeDue} maxChips={6} size="xs" />
+                </div>
+              )}
             </div>
           </div>
         )}
