@@ -241,12 +241,13 @@ function Console({
         </button>
       )}
 
-      <form className="flex gap-2" onSubmit={onSubmit}>
-        <label className="field flex-1">
+      <form className="flex min-w-0 gap-2" onSubmit={onSubmit}>
+        <label className="field min-w-0 flex-1">
           <span className="sr-only">รหัสสมาชิก</span>
-          <Search size={16} className="text-muted" />
+          <Search size={16} className="shrink-0 text-muted" />
           <input
             id="staff-code"
+            className="min-w-0"
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
             placeholder="หรือพิมพ์รหัส JG-XXXXXX"
@@ -254,7 +255,7 @@ function Console({
             autoComplete="off"
           />
         </label>
-        <button type="submit" className="btn btn-ghost px-5" disabled={busy !== null} id="staff-lookup">
+        <button type="submit" className="btn btn-ghost shrink-0 px-4" disabled={busy !== null} id="staff-lookup">
           {busy === "lookup" ? <Loader2 size={18} className="animate-spin" /> : "ค้นหา"}
         </button>
       </form>
