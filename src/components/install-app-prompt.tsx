@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Download, Share, Smartphone, Sparkles, WifiOff, X } from "lucide-react";
+import { Check, Copy, Download, ExternalLink, Share, Smartphone, Sparkles, WifiOff, X } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -17,23 +17,39 @@ function isStandaloneMode() {
   );
 }
 
-function isIosSafari() {
-  if (typeof navigator === "undefined") return false;
+function detectEnv() {
+  if (typeof navigator === "undefined") {
+    return { ios: false, android: false, inAppName: null as string | null, isLine: false };
+  }
   const ua = navigator.userAgent;
-  return /iPad|iPhone|iPod/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+  const ios = /iPad|iPhone|iPod/.test(ua);
+  const android = /Android/i.test(ua);
+  const isLine = /\bLine\//i.test(ua);
+  const inAppName = isLine
+    ? "LINE"
+    : /FBAN|FBAV|FB_IAB/i.test(ua)
+      ? "Facebook"
+      : /Instagram/i.test(ua)
+        ? "Instagram"
+        : /BytedanceWebview|musical_ly|TikTok/i.test(ua)
+          ? "TikTok"
+          : /MicroMessenger/i.test(ua)
+            ? "WeChat"
+            : null;
+  return { ios, android, inAppName, isLine };
 }
 
 /** Shared hook so both header button & popup stay in sync. */
 export function usePwaInstall() {
   const [standalone, setStandalone] = useState(false);
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
-  const [ios, setIos] = useState(false);
+  const [env, setEnv] = useState(() => ({ ios: false, android: false, inAppName: null as string | null, isLine: false }));
   const [online, setOnline] = useState(true);
 
   useEffect(() => {
     const inApp = isStandaloneMode();
     setStandalone(inApp);
-    setIos(isIosSafari());
+    setEnv(detectEnv());
     setOnline(navigator.onLine);
     if (inApp) document.documentElement.setAttribute("data-pwa", "standalone");
 
@@ -73,7 +89,7 @@ export function usePwaInstall() {
     return false;
   };
 
-  return { standalone, deferred, ios, online, triggerNativeInstall };
+  return { standalone, deferred, ...env, online, triggerNativeInstall };
 }
 
 export function InstallAppPrompt({
@@ -83,9 +99,10 @@ export function InstallAppPrompt({
   forceOpen?: boolean;
   onCloseForce?: () => void;
 }) {
-  const { standalone, deferred, ios, online, triggerNativeInstall } = usePwaInstall();
+  const { standalone, deferred, ios, android, inAppName, isLine, online, triggerNativeInstall } = usePwaInstall();
   const [open, setOpen] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   // Auto-popup immediately in browser (unless already installed or recently dismissed)
   useEffect(() => {
@@ -113,7 +130,40 @@ export function InstallAppPrompt({
     }
   };
 
+  const openExternalBrowser = () => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    // LINE official external browser escape
+    if (isLine) {
+      url.searchParams.set("openExternalBrowser", "1");
+      window.location.href = url.toString();
+      return;
+    }
+    // Android Chrome intent escape (breaks out of FB / IG / TikTok WebView)
+    if (android) {
+      const bare = `${url.host}${url.pathname}${url.search}${url.hash}`;
+      window.location.href = `intent://${bare}#Intent;scheme=https;package=com.android.chrome;end`;
+      return;
+    }
+    // iOS in-app browsers cannot be programmatically escaped -> show clear 2-step guide
+    setShowGuide(true);
+  };
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* ignore */
+    }
+  };
+
   const handleInstall = async () => {
+    if (inAppName) {
+      openExternalBrowser();
+      return;
+    }
     if (deferred) {
       const ok = await triggerNativeInstall();
       if (ok) dismiss();
@@ -124,7 +174,6 @@ export function InstallAppPrompt({
 
   return (
     <>
-      {/* Offline status pill (especially useful in installed standalone app) */}
       {!online && (
         <div
           role="status"
@@ -134,7 +183,6 @@ export function InstallAppPrompt({
         </div>
       )}
 
-      {/* Immediate Install-to-Home-Screen Popup Banner */}
       {visible && (
         <div
           role="dialog"
@@ -151,13 +199,19 @@ export function InstallAppPrompt({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-extrabold text-amber-300">
-                  <Sparkles size={10} /> APP VERSION
+                  <Sparkles size={10} /> {inAppName ? `เปิดใน ${inAppName}` : "APP VERSION"}
                 </span>
-                <span className="text-[10px] font-semibold text-emerald-300">เปิดไว · ลื่นกว่า</span>
+                <span className="text-[10px] font-semibold text-emerald-300">
+                  {inAppName ? "เปิดนอกแอปเพื่อติดตั้ง" : "เปิดไว · ลื่นกว่า"}
+                </span>
               </div>
-              <p className="mt-0.5 font-display text-sm font-extrabold text-ink">ติดตั้ง JAGUAR SPK ลงหน้าจอ</p>
+              <p className="mt-0.5 font-display text-sm font-extrabold text-ink">
+                {inAppName ? `เปิดใน ${ios ? "Safari" : "Chrome"} เพื่อติดตั้งลงหน้าจอ` : "ติดตั้ง JAGUAR SPK ลงหน้าจอ"}
+              </p>
               <p className="text-[11px] leading-snug text-muted">
-                เปิดเต็มจอเหมือนแอปจริง เข้าบัตรสะสมแต้ม &amp; สั่งดึกได้ใน 1 แตะ
+                {inAppName
+                  ? `เบราว์เซอร์ใน ${inAppName} ไม่รองรับปุ่มติดตั้งโดยตรง กดเปิดนอกแอปแล้วติดตั้งได้ทันที`
+                  : "เปิดเต็มจอเหมือนแอปจริง เข้าบัตรสะสมแต้ม & สั่งดึกได้ใน 1 แตะ"}
               </p>
             </div>
             <button
@@ -179,19 +233,51 @@ export function InstallAppPrompt({
                 className="btn btn-primary !min-h-10 flex-1 !text-xs"
                 id="pwa-install-cta"
               >
-                <Download size={15} /> {ios ? "วิธีเพิ่มลงหน้าจอ iPhone" : "ติดตั้งลงหน้าจอทันที"}
+                {inAppName ? (
+                  <>
+                    <ExternalLink size={15} /> {isLine || android ? `เปิดใน ${ios ? "Safari" : "Chrome"} เลย` : "ดูวิธีเปิดใน Safari"}
+                  </>
+                ) : (
+                  <>
+                    <Download size={15} /> {ios ? "วิธีเพิ่มลงหน้าจอ iPhone" : "ติดตั้งลงหน้าจอทันที"}
+                  </>
+                )}
               </button>
-              <button
-                type="button"
-                onClick={dismiss}
-                className="btn btn-ghost !min-h-10 !px-3 !text-xs"
-              >
-                ไว้ทีหลัง
-              </button>
+              {inAppName ? (
+                <button
+                  type="button"
+                  onClick={() => void copyLink()}
+                  className="btn btn-ghost !min-h-10 !px-3 !text-xs"
+                  id="pwa-copy-link"
+                >
+                  {copied ? <Check size={14} className="text-em-hi" /> : <Copy size={14} />}
+                  {copied ? "คัดลอกแล้ว" : "คัดลอกลิงก์"}
+                </button>
+              ) : (
+                <button type="button" onClick={dismiss} className="btn btn-ghost !min-h-10 !px-3 !text-xs">
+                  ไว้ทีหลัง
+                </button>
+              )}
             </div>
           ) : (
-            <div className="mt-3 rounded-xl border border-emerald-400/30 bg-black/35 p-2.5 text-xs text-emerald-50">
-              {ios ? (
+            <div className="mt-3 space-y-2 rounded-xl border border-emerald-400/30 bg-black/35 p-2.5 text-xs text-emerald-50">
+              {inAppName ? (
+                <>
+                  <ol className="space-y-1">
+                    <li>1. แตะปุ่ม <b>⋯</b> หรือ <b>⋮</b> มุมขวาบน/ล่างของแอป {inAppName}</li>
+                    <li>2. เลือก <b>&ldquo;เปิดในเบราว์เซอร์&rdquo;</b> ({ios ? "Safari" : "Chrome"})</li>
+                    <li>3. เมื่อเปิดใน {ios ? "Safari" : "Chrome"} แล้ว กด <b>ติดตั้งลงหน้าจอ</b> ได้เลย</li>
+                  </ol>
+                  <button
+                    type="button"
+                    onClick={() => void copyLink()}
+                    className="btn btn-gold !min-h-9 w-full !text-xs"
+                  >
+                    {copied ? <Check size={14} /> : <Copy size={14} />}
+                    {copied ? "คัดลอกลิงก์แล้ว เอาไปวางใน Safari/Chrome ได้เลย" : "คัดลอกลิงก์ไปเปิดใน Safari / Chrome"}
+                  </button>
+                </>
+              ) : ios ? (
                 <ol className="space-y-1">
                   <li className="flex items-center gap-1.5">
                     <Share size={13} className="shrink-0 text-amber-300" />

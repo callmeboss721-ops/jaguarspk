@@ -136,7 +136,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
               height={226}
               className="h-12 w-auto object-contain drop-shadow-[0_3px_0_rgb(0_0_0/0.6)]"
             />
-            <span className="nav-live-pill" aria-label="เปิดบริการ 24 ชั่วโมง">
+            <span className="nav-live-pill hidden sm:inline-flex" aria-label="เปิดบริการ 24 ชั่วโมง">
               <i aria-hidden="true" />
               <span>{standalone ? "APP" : "24H"}</span>
             </span>
