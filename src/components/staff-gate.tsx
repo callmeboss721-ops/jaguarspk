@@ -1,17 +1,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { Delete, Loader2, ShieldCheck } from "lucide-react";
-import { staffLogin } from "@/lib/loyalty-api";
+import { playSfx } from "@/lib/sfx";
 
-/** Customer-facing pages reached by scanning the counter QR — never staff-locked. */
 // Only /staff is PIN-locked; every customer page is public.
-
 export const STAFF_TOKEN_KEY = "jg-staff-token";
 export const STAFF_EVENT = "jg-staff-change";
-export type StaffSession = { token: string; expiresAt: number };
+export type StaffSession = { token: string; expiresAt: number; role?: "staff" | "owner" };
 
 function msgOf(e: unknown) {
-  return e instanceof Error ? e.message : "เกิดข้อผิดพลาด ลองใหม่";
+  return e instanceof Error ? e.message : "รหัส PIN ไม่ถูกต้อง";
 }
 
 export function readStaffSession(): StaffSession | null {
@@ -21,6 +19,16 @@ export function readStaffSession(): StaffSession | null {
   } catch {
     return null;
   }
+}
+
+export async function logoutStaffSession() {
+  try {
+    sessionStorage.removeItem(STAFF_TOKEN_KEY);
+  } catch {
+    /* ignore */
+  }
+  await fetch("/api/staff-pin", { method: "DELETE", credentials: "include" }).catch(() => null);
+  window.dispatchEvent(new Event(STAFF_EVENT));
 }
 
 export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null; onUnlock: (s: StaffSession) => void }) {
@@ -33,8 +41,29 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
     setBusy(true);
     setError(null);
     try {
-      onUnlock(await staffLogin({ data: { pin: value } }));
+      const res = await fetch("/api/staff-pin", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ pin: value }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        role?: "staff" | "owner";
+        expiresAt?: number;
+        token?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok || !data.token || !data.expiresAt) {
+        playSfx("error");
+        setError(data.error ?? "รหัส PIN ไม่ถูกต้อง");
+        setPin("");
+        return;
+      }
+      playSfx(data.role === "owner" ? "vipFanfare" : "stamp");
+      onUnlock({ token: data.token, expiresAt: data.expiresAt, role: data.role });
     } catch (e) {
+      playSfx("error");
       setError(msgOf(e));
       setPin("");
     } finally {
@@ -54,8 +83,8 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
 
   return (
     <div className="gate-card mx-auto mt-8 w-full max-w-sm" style={{ animation: "none" }} id="staff-pin">
-      <p className="font-display text-lg font-bold">ใส่ PIN พนักงาน</p>
-      <p className="mt-1 text-sm text-muted">เครื่องนี้จะปลดล็อก 12 ชม. (หนึ่งกะ)</p>
+      <p className="font-display text-lg font-bold">ใส่รหัส PIN ร้าน / เจ้าของ</p>
+      <p className="mt-1 text-sm text-muted">ปลดล็อกด้วยรหัสพนักงาน หรือ รหัสเจ้าของร้าน (12 ชม.)</p>
       <div className="pin-dots mt-5" aria-label={`ใส่แล้ว ${pin.length} หลัก`}>
         {Array.from({ length: Math.max(4, pin.length) }, (_, i) => (
           <i key={i} className={i < pin.length ? "on" : ""} />
@@ -98,34 +127,74 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
   );
 }
 
-
-/** Whole-site lock: nothing renders until a staff PIN session exists. */
-export function StaffGate({ children, getMode }: { children: ReactNode; getMode: () => Promise<{ previewPin: string | null; configured: boolean }> }) {
+export function StaffGate({
+  children,
+  getMode,
+}: {
+  children: ReactNode;
+  getMode: () => Promise<{ previewPin: string | null; configured: boolean }>;
+}) {
   const [state, setState] = useState<"loading" | "locked" | "open">("loading");
   const [mode, setMode] = useState<{ previewPin: string | null; configured: boolean } | null>(null);
-
-  useEffect(() => {
-    const check = () => setState(readStaffSession() ? "open" : "locked");
-    check();
-    window.addEventListener(STAFF_EVENT, check);
-    window.addEventListener("focus", check);
-    const id = window.setInterval(check, 15000);
-    getMode().then(setMode).catch(() => setMode({ configured: false, previewPin: null }));
-    return () => {
-      window.removeEventListener(STAFF_EVENT, check);
-      window.removeEventListener("focus", check);
-      window.clearInterval(id);
-    };
-  }, [getMode]);
-
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isStaffPath = ["/staff"].some((p) => pathname === p || pathname.startsWith(`${p}/`));
+
+  useEffect(() => {
+    const syncCookieAndStorage = async () => {
+      const local = readStaffSession();
+      if (local) {
+        setState("open");
+      }
+      // Verify server-side HttpOnly cookie via /api/staff-pin
+      try {
+        const res = await fetch("/api/staff-pin", { credentials: "include" });
+        const data = (await res.json()) as {
+          configured: boolean;
+          previewPin: string | null;
+          authenticated?: boolean;
+          token?: string | null;
+          expiresAt?: number | null;
+          role?: "staff" | "owner" | null;
+        };
+        setMode({ configured: Boolean(data.configured), previewPin: data.previewPin ?? null });
+        if (data.authenticated && data.token && data.expiresAt) {
+          sessionStorage.setItem(
+            STAFF_TOKEN_KEY,
+            JSON.stringify({ token: data.token, expiresAt: data.expiresAt, role: data.role ?? undefined }),
+          );
+          setState("open");
+        } else if (!local) {
+          setState("locked");
+        }
+      } catch {
+        getMode()
+          .then((m) => setMode(m))
+          .catch(() => setMode({ configured: false, previewPin: null }));
+        if (!local) setState("locked");
+      }
+    };
+
+    void syncCookieAndStorage();
+    const checkLocal = () => setState(readStaffSession() ? "open" : "locked");
+    window.addEventListener(STAFF_EVENT, checkLocal);
+    window.addEventListener("focus", checkLocal);
+    return () => {
+      window.removeEventListener(STAFF_EVENT, checkLocal);
+      window.removeEventListener("focus", checkLocal);
+    };
+  }, [getMode, isStaffPath]);
+
   if (state === "open" || !isStaffPath) return <>{children}</>;
   return (
     <div className="wrap flex min-h-screen max-w-lg flex-col items-center justify-center py-10" id="staff-gate">
-      <img src="/brand/logo-hd-2026/logo-hero.webp" alt="JAGUAR SPK" className="h-24 w-auto" onError={(e) => ((e.currentTarget.style.display = "none"))} />
+      <img
+        src="/brand/logo-hd-2026/logo-hero.webp"
+        alt="JAGUAR SPK"
+        className="h-24 w-auto"
+        onError={(e) => (e.currentTarget.style.display = "none")}
+      />
       <p className="kicker mt-4 flex items-center gap-1.5">
-        <ShieldCheck size={14} /> เฉพาะพนักงาน · Staff only
+        <ShieldCheck size={14} /> เฉพาะพนักงาน &amp; เจ้าของ · Staff &amp; Owner
       </p>
       <h1 className="mt-1 font-display text-2xl font-extrabold italic">JAGUAR SPK ระบบภายในร้าน</h1>
       {state === "loading" || !mode ? (
@@ -133,7 +202,7 @@ export function StaffGate({ children, getMode }: { children: ReactNode; getMode:
           <Loader2 className="animate-spin" />
         </div>
       ) : !mode.configured ? (
-        <p className="mt-6 text-sm text-muted">ยังไม่ได้ตั้งรหัส PIN พนักงาน (STAFF_PIN)</p>
+        <p className="mt-6 text-sm text-muted">ยังไม่ได้ตั้งรหัส PIN ในระบบ</p>
       ) : (
         <PinScreen
           previewPin={mode.previewPin}

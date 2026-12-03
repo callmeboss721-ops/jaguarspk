@@ -231,7 +231,7 @@ export function JaguarOwnerDashboard({
       if (!silent) setLoading(true);
       try {
         const [d, o] = await Promise.all([
-          staffDashboard({ data: { token } }),
+          isOwner ? staffDashboard({ data: { token } }) : Promise.resolve(null),
           staffListOrders({ data: { token } }),
         ]);
         const incoming = o.filter((x) => x.status === "received");
@@ -243,7 +243,7 @@ export function JaguarOwnerDashboard({
           }
         }
         seenOrderIds.current = new Set(incoming.map((x) => x.orderCode));
-        setDash(d);
+        if (d) setDash(d);
         setOrders(o);
       } catch (e) {
         if (!silent) onError(e);
@@ -251,7 +251,7 @@ export function JaguarOwnerDashboard({
         if (!silent) setLoading(false);
       }
     },
-    [token, onError, soundOn, setToast],
+    [isOwner, token, onError, soundOn, setToast],
   );
 
   useEffect(() => {
@@ -418,7 +418,7 @@ export function JaguarOwnerDashboard({
                   />
                 )}
 
-                {activeView === "dash" && (
+                {activeView === "dash" && isOwner && (
                   <JaguarOwnerExecutive
                     dash={dash}
                     orders={orders}
@@ -557,16 +557,23 @@ export function JaguarOwnerDashboard({
                   </div>
                 )}
 
-                {activeView === "menu" && (
+                {activeView === "menu" && isOwner && (
                   <StaffMenuPanel token={token} onError={onError} setToast={setToast} />
                 )}
 
-                {activeView === "stock" && (
+                {activeView === "stock" && isOwner && (
                   <StaffStockPanel token={token} staffName={staffName} onError={onError} setToast={setToast} />
                 )}
 
-                {activeView === "ledger" && (
+                {activeView === "ledger" && isOwner && (
                   <StaffLedgerPanel token={token} staffName={staffName} onError={onError} setToast={setToast} />
+                )}
+
+                {!isOwner && OWNER_ONLY.includes(activeView) && (
+                  <div className="fy-card p-6 text-center" role="alert" id="owner-only-denied">
+                    <p className="font-display text-lg font-extrabold text-amber-300">เฉพาะเจ้าของร้าน (Owner) เท่านั้น</p>
+                    <p className="mt-1 text-xs text-[var(--fy-fg-m)]">กรุณาล็อกเครื่องแล้วเข้าระบบด้วยรหัส PIN เจ้าของร้าน</p>
+                  </div>
                 )}
 
                 {activeView === "settings" && (

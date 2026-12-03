@@ -39,8 +39,8 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
     range: (["today", "7d", "30d"].includes(i?.range) ? i.range : "today") as Range,
   }))
   .handler(async ({ data }): Promise<LedgerSummary> => {
-    const { assertStaff } = await import("@/lib/staff.server");
-    assertStaff(data.token);
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
     const sql = await getSql();
     const days = rangeDays(data.range);
     // Bangkok-day window start
@@ -119,8 +119,8 @@ export type OrderMatch = { code: string; total: number; area: string | null; at:
 export const staffMatchOrders = createServerFn({ method: "POST" })
   .validator((i: { token: string; amount: number }) => ({ token: String(i?.token ?? ""), amount: Number(i?.amount) }))
   .handler(async ({ data }): Promise<OrderMatch[]> => {
-    const { assertStaff } = await import("@/lib/staff.server");
-    assertStaff(data.token);
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
     if (!Number.isFinite(data.amount) || data.amount <= 0 || data.amount !== Math.round(data.amount)) return [];
     const sql = await getSql();
     const rows = await sql<{ code: string; total: number; area: string | null; at: string }>`
@@ -166,8 +166,8 @@ export const staffAddEntry = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data }) => {
-    const { assertStaff } = await import("@/lib/staff.server");
-    assertStaff(data.token);
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
     const sql = await getSql();
     const isSlip = !!(data.slipRef || data.slipBank || data.slipAt);
     // A slip that confirms an existing order must not add income a second time.
@@ -191,8 +191,8 @@ export const staffAddEntry = createServerFn({ method: "POST" })
 export const staffDeleteEntry = createServerFn({ method: "POST" })
   .validator((i: { token: string; id: number }) => ({ token: String(i?.token ?? ""), id: Math.floor(Number(i?.id)) }))
   .handler(async ({ data }) => {
-    const { assertStaff } = await import("@/lib/staff.server");
-    assertStaff(data.token);
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
     const sql = await getSql();
     await sql`delete from ledger_entries where id = ${data.id}`;
     await (await import("@/lib/telegram.server")).refreshLiveBoards();

@@ -20,8 +20,8 @@ export const getPublicStock = createServerFn({ method: "GET" }).handler(async ()
 export const staffStockOverview = createServerFn({ method: "POST" })
   .validator((i: { token: string }) => ({ token: String(i?.token ?? "") }))
   .handler(async ({ data }): Promise<StockOverview> => {
-    const { assertStaff } = await import("@/lib/staff.server");
-    assertStaff(data.token);
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
     const { listStock, recentMoves } = await import("@/lib/stock.server");
     const { telegramConfigured } = await import("@/lib/telegram.server");
     const sql = await getSql();
@@ -71,8 +71,8 @@ export const staffMoveStock = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }) => {
-    const { assertStaff } = await import("@/lib/staff.server");
-    assertStaff(data.token);
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
     const { moveStock, findStockName } = await import("@/lib/stock.server");
     const sql = await getSql();
     if (!(await findStockName(sql, data.itemId))) throw new Error("ไม่พบสินค้า");

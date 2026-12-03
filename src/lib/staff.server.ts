@@ -1,29 +1,34 @@
 /**
- * Staff authorization for stamping (server-only).
+ * Server-only Staff & Owner PIN Authorization.
  *
- * Staff do not need an account: a shop device unlocks with the shop PIN and
- * receives a short-lived HMAC-signed token (kept in that tab's sessionStorage).
- * Every staff server function re-verifies the token. Changing STAFF_PIN
- * invalidates every token issued with the old PIN.
- *
- * Config:  STAFF_PIN — 4–12 digits, set in the hosting environment.
- * Preview: when STAFF_PIN is unset AND the app runs on the local preview DB
- *          (PGLite, never on Vercel) a fixed preview PIN is used so the flow
- *          can be tried. It is never active on a real deployment.
+ * Security model:
+ *  - Compares entered PIN against OWNER_PIN and STAFF_PIN (server-only env vars,
+ *    never exposed to the client) using constant-time SHA-256 + timingSafeEqual.
+ *  - No per-user accounts or Better Auth sessions are used for staff/owner login.
+ *  - Issues an HMAC-SHA256 signed token `role.expiresAt.sig` stored in a Secure,
+ *    HttpOnly, SameSite=Lax cookie (`jg_staff_auth`), AND returned for preview-iframe
+ *    fallback compatibility.
+ *  - Failed attempts are IP rate-limited (5 failures / 15 min) with a generic
+ *    error message so attackers cannot enumerate PINs or remaining attempts.
+ *  - Every staff server action verifies via `assertStaff()` and every owner-only
+ *    server action verifies via `assertOwner()` on the server.
  */
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { getRequestIP } from "@tanstack/react-start/server";
+import { getCookie, getRequestIP, setCookie } from "@tanstack/react-start/server";
 import { dbSource, getSql } from "@/lib/db";
 
 export const PREVIEW_PIN = "2468";
-const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // one shift
+export const STAFF_COOKIE_NAME = "jg_staff_auth";
+const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12-hour shift
 const MAX_FAILURES = 5;
 const LOCK_MINUTES = 15;
+
+export type StaffRole = "staff" | "owner";
 
 export class StaffError extends Error {
   constructor(
     message: string,
-    public code: "not_configured" | "bad_pin" | "locked" | "expired",
+    public code: "not_configured" | "bad_pin" | "locked" | "expired" | "forbidden",
   ) {
     super(message);
   }
@@ -39,10 +44,19 @@ export function staffPin(): string | null {
   return isPreview() ? PREVIEW_PIN : null;
 }
 
+export function ownerPin(): string | null {
+  const pin = process.env.OWNER_PIN?.trim();
+  return pin && /^\d{4,12}$/.test(pin) ? pin : null;
+}
+
 export function staffMode() {
-  const configured = staffPin() !== null;
-  const usingPreviewPin = configured && !process.env.STAFF_PIN && isPreview();
+  const configured = staffPin() !== null || ownerPin() !== null;
+  const usingPreviewPin = configured && !process.env.STAFF_PIN && !process.env.OWNER_PIN && isPreview();
   return { configured, previewPin: usingPreviewPin ? PREVIEW_PIN : null };
+}
+
+function pinFor(role: string) {
+  return role === "owner" ? ownerPin() : role === "staff" ? staffPin() : null;
 }
 
 function key(pin: string) {
@@ -60,6 +74,14 @@ function safeEqual(a: string, b: string) {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
+/** Constant-time PIN comparison via fixed-length SHA-256 digests + timingSafeEqual. */
+function constantTimePinMatch(input: string, target: string | null): boolean {
+  const a = createHash("sha256").update(input).digest();
+  const b = createHash("sha256").update(target ?? "__unset_pin_sentinel__").digest();
+  const eq = timingSafeEqual(a, b);
+  return target !== null && eq;
+}
+
 function clientIp() {
   try {
     return getRequestIP({ xForwardedFor: true }) ?? "unknown";
@@ -68,53 +90,106 @@ function clientIp() {
   }
 }
 
-/** Owner PIN (OWNER_PIN env, 4–12 digits) — unlocks everything staff can, role "owner". */
-export function ownerPin(): string | null {
-  const pin = process.env.OWNER_PIN?.trim();
-  return pin && /^\d{4,12}$/.test(pin) ? pin : null;
+export function writeStaffAuthCookie(token: string, expiresAt: number) {
+  try {
+    const maxAge = Math.max(1, Math.floor((expiresAt - Date.now()) / 1000));
+    setCookie(STAFF_COOKIE_NAME, token, {
+      path: "/",
+      httpOnly: true,
+      secure: Boolean(process.env.VERCEL || process.env.NODE_ENV === "production"),
+      sameSite: "lax",
+      maxAge,
+    });
+  } catch {
+    /* non-HTTP context (e.g. Telegram webhook) */
+  }
 }
 
-function pinFor(role: string) {
-  return role === "owner" ? ownerPin() : role === "staff" ? staffPin() : null;
+export function clearStaffAuthCookie() {
+  try {
+    setCookie(STAFF_COOKIE_NAME, "", {
+      path: "/",
+      httpOnly: true,
+      secure: Boolean(process.env.VERCEL || process.env.NODE_ENV === "production"),
+      sameSite: "lax",
+      maxAge: 0,
+    });
+  } catch {
+    /* ignore */
+  }
 }
 
-function hashEq(a: string, b: string) {
-  return safeEqual(createHash("sha256").update(a).digest("hex"), createHash("sha256").update(b).digest("hex"));
+export function readStaffCookieToken(): string | undefined {
+  try {
+    return getCookie(STAFF_COOKIE_NAME) ?? undefined;
+  } catch {
+    return undefined;
+  }
 }
 
-export async function loginStaff(pinInput: string) {
+export async function loginStaff(pinInput: string): Promise<{ token: string; expiresAt: number; role: StaffRole }> {
   const sPin = staffPin();
   const oPin = ownerPin();
-  if (!sPin && !oPin) throw new StaffError("ยังไม่ได้ตั้งรหัส PIN พนักงาน (STAFF_PIN)", "not_configured");
+  if (!sPin && !oPin) throw new StaffError("ยังไม่ได้ตั้งรหัส PIN ในระบบ", "not_configured");
+
   const sql = await getSql();
   const ip = clientIp();
   const [{ n }] = await sql<{ n: number }>`
     select count(*)::int as n from staff_pin_failures
     where ip = ${ip} and created_at > now() - make_interval(mins => ${LOCK_MINUTES})`;
   if (n >= MAX_FAILURES) {
-    throw new StaffError(`ใส่ PIN ผิดหลายครั้ง ล็อก ${LOCK_MINUTES} นาที`, "locked");
+    throw new StaffError("ใส่รหัสผิดเกินกำหนด กรุณารอสักครู่แล้วลองใหม่", "locked");
   }
-  const role = oPin && hashEq(pinInput, oPin) ? "owner" : sPin && hashEq(pinInput, sPin) ? "staff" : null;
+
+  // Evaluate BOTH constant-time comparisons every time so timing never leaks which PIN is set
+  const matchOwner = constantTimePinMatch(pinInput, oPin);
+  const matchStaff = constantTimePinMatch(pinInput, sPin);
+  const role: StaffRole | null = matchOwner ? "owner" : matchStaff ? "staff" : null;
+
   if (!role) {
     await sql`insert into staff_pin_failures (ip) values (${ip})`;
-    const left = MAX_FAILURES - n - 1;
-    throw new StaffError(left > 0 ? `PIN ไม่ถูกต้อง (เหลือ ${left} ครั้ง)` : `PIN ผิดครบ ${MAX_FAILURES} ครั้ง ล็อก ${LOCK_MINUTES} นาที`, "bad_pin");
+    // Generic error message (never reveals remaining attempts or whether owner vs staff failed)
+    throw new StaffError("รหัส PIN ไม่ถูกต้อง", "bad_pin");
   }
+
   await sql`delete from staff_pin_failures where ip = ${ip}`;
   const exp = Date.now() + TOKEN_TTL_MS;
   const payload = `${role}.${exp}`;
-  return { token: `${payload}.${sign(pinFor(role)!, payload)}`, expiresAt: exp, role };
+  const token = `${payload}.${sign(pinFor(role)!, payload)}`;
+  writeStaffAuthCookie(token, exp);
+  return { token, expiresAt: exp, role };
 }
 
-export function assertStaff(token: string | undefined) {
-  if (!staffPin() && !ownerPin()) throw new StaffError("ยังไม่ได้ตั้งรหัส PIN พนักงาน (STAFF_PIN)", "not_configured");
-  const parts = (token ?? "").split(".");
-  const pin = parts.length === 3 ? pinFor(parts[0]) : null;
-  if (!pin) throw new StaffError("กรุณาใส่ PIN ใหม่", "expired");
+export function verifyStaffToken(explicitToken?: string): { role: StaffRole; expiresAt: number; token: string } | null {
+  if (!staffPin() && !ownerPin()) return null;
+  const raw = readStaffCookieToken() || explicitToken;
+  if (!raw) return null;
+  const parts = raw.split(".");
+  if (parts.length !== 3) return null;
+  const role = parts[0] === "owner" || parts[0] === "staff" ? parts[0] : null;
+  const pin = role ? pinFor(role) : null;
+  if (!role || !pin) return null;
   const exp = Number(parts[1]);
-  const payload = `${parts[0]}.${parts[1]}`;
+  const payload = `${role}.${parts[1]}`;
   if (!Number.isFinite(exp) || exp < Date.now() || !safeEqual(parts[2], sign(pin, payload))) {
-    throw new StaffError("หมดเวลาใช้งาน กรุณาใส่ PIN ใหม่", "expired");
+    return null;
   }
-  return parts[0] as "staff" | "owner";
+  return { role, expiresAt: exp, token: raw };
+}
+
+/** Require a valid `staff` OR `owner` session (from signed HttpOnly cookie or explicit token). */
+export function assertStaff(token?: string): StaffRole {
+  if (!staffPin() && !ownerPin()) throw new StaffError("ยังไม่ได้ตั้งรหัส PIN ในระบบ", "not_configured");
+  const verified = verifyStaffToken(token);
+  if (!verified) throw new StaffError("กรุณาใส่ PIN ใหม่", "expired");
+  return verified.role;
+}
+
+/** Require a verified `owner` session on the server — rejects `staff` role with 403-equivalent error. */
+export function assertOwner(token?: string): "owner" {
+  const role = assertStaff(token);
+  if (role !== "owner") {
+    throw new StaffError("เฉพาะเจ้าของร้าน (Owner) เท่านั้น", "forbidden");
+  }
+  return "owner";
 }

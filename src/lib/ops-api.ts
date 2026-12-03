@@ -355,8 +355,8 @@ export const staffCreatePosSale = createServerFn({ method: "POST" })
 export const staffDashboard = createServerFn({ method: "POST" })
   .validator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
   .handler(async ({ data }): Promise<StaffDashboardData> => {
-    const { assertStaff } = await import("@/lib/staff.server");
-    assertStaff(data.token);
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
     const sql = await getSql();
 
     // "Today" = last 24h in Asia/Bangkok midnight boundary
@@ -591,8 +591,8 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }): Promise<MenuOverride> => {
-    const { assertStaff } = await import("@/lib/staff.server");
-    assertStaff(data.token);
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
     const sql = await getSql();
     const rows = await sql<{
       id: string;
@@ -637,8 +637,8 @@ export const staffResetMenuItem = createServerFn({ method: "POST" })
     id: String(input?.id ?? "").trim().slice(0, 32),
   }))
   .handler(async ({ data }) => {
-    const { assertStaff } = await import("@/lib/staff.server");
-    assertStaff(data.token);
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
     const sql = await getSql();
     await sql`delete from menu_items_custom where id = ${data.id}`;
     return { ok: true };

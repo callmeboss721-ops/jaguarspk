@@ -13,7 +13,7 @@ import {
   type StampAction,
   type StampKind,
 } from "@/lib/loyalty-api";
-import { PinScreen, STAFF_EVENT } from "@/components/staff-gate";
+import { PinScreen, STAFF_EVENT, logoutStaffSession } from "@/components/staff-gate";
 import { JaguarOwnerDashboard, type OwnerView } from "@/components/ui/jaguar-owner-dashboard";
 
 export const Route = createFileRoute("/staff")({
@@ -57,11 +57,33 @@ function StaffPage() {
   const [toast, setToast] = useState<Toast>(null);
 
   useEffect(() => {
-    setSession(readSession());
-    setReady(true);
-    getStaffMode()
-      .then(setMode)
-      .catch(() => setMode({ configured: false, previewPin: null }));
+    const local = readSession();
+    if (local) setSession(local);
+    fetch("/api/staff-pin", { credentials: "include" })
+      .then((r) => r.json())
+      .then(
+        (d: {
+          configured?: boolean;
+          previewPin?: string | null;
+          authenticated?: boolean;
+          token?: string | null;
+          expiresAt?: number | null;
+        }) => {
+          setMode({ configured: Boolean(d.configured), previewPin: d.previewPin ?? null });
+          if (d.authenticated && d.token && d.expiresAt) {
+            const s = { token: d.token, expiresAt: d.expiresAt };
+            sessionStorage.setItem(TOKEN_KEY, JSON.stringify(s));
+            setSession(s);
+          }
+          setReady(true);
+        },
+      )
+      .catch(() => {
+        getStaffMode()
+          .then(setMode)
+          .catch(() => setMode({ configured: false, previewPin: null }))
+          .finally(() => setReady(true));
+      });
   }, []);
 
   useEffect(() => {
@@ -71,9 +93,8 @@ function StaffPage() {
   }, [toast]);
 
   const logout = useCallback(() => {
-    sessionStorage.removeItem(TOKEN_KEY);
     setSession(null);
-    window.dispatchEvent(new Event(STAFF_EVENT));
+    void logoutStaffSession();
   }, []);
 
   return (

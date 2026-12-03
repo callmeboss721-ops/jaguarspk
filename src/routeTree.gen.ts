@@ -19,6 +19,7 @@ import { Route as QrRouteImport } from './routes/qr'
 import { Route as StaffRouteImport } from './routes/staff'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as ApiMemberRouteImport } from './routes/api/member'
+import { Route as ApiStaffPinRouteImport } from './routes/api/staff-pin'
 import { Route as ApiTelegramRouteImport } from './routes/api/telegram'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCronDailyRouteImport } from './routes/api/cron/daily'
@@ -74,6 +75,11 @@ const ApiMemberRoute = ApiMemberRouteImport.update({
   path: '/api/member',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiStaffPinRoute = ApiStaffPinRouteImport.update({
+  id: '/api/staff-pin',
+  path: '/api/staff-pin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTelegramRoute = ApiTelegramRouteImport.update({
   id: '/api/telegram',
   path: '/api/telegram',
@@ -106,6 +112,7 @@ export interface FileRoutesByFullPath {
   '/staff': typeof StaffRoute
   '/track': typeof TrackRoute
   '/api/member': typeof ApiMemberRoute
+  '/api/staff-pin': typeof ApiStaffPinRoute
   '/api/telegram': typeof ApiTelegramRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/daily': typeof ApiCronDailyRoute
@@ -122,6 +129,7 @@ export interface FileRoutesByTo {
   '/staff': typeof StaffRoute
   '/track': typeof TrackRoute
   '/api/member': typeof ApiMemberRoute
+  '/api/staff-pin': typeof ApiStaffPinRoute
   '/api/telegram': typeof ApiTelegramRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/daily': typeof ApiCronDailyRoute
@@ -139,6 +147,7 @@ export interface FileRoutesById {
   '/staff': typeof StaffRoute
   '/track': typeof TrackRoute
   '/api/member': typeof ApiMemberRoute
+  '/api/staff-pin': typeof ApiStaffPinRoute
   '/api/telegram': typeof ApiTelegramRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/daily': typeof ApiCronDailyRoute
@@ -157,6 +166,7 @@ export interface FileRouteTypes {
     | '/staff'
     | '/track'
     | '/api/member'
+    | '/api/staff-pin'
     | '/api/telegram'
     | '/api/auth/$'
     | '/api/cron/daily'
@@ -173,6 +183,7 @@ export interface FileRouteTypes {
     | '/staff'
     | '/track'
     | '/api/member'
+    | '/api/staff-pin'
     | '/api/telegram'
     | '/api/auth/$'
     | '/api/cron/daily'
@@ -189,6 +200,7 @@ export interface FileRouteTypes {
     | '/staff'
     | '/track'
     | '/api/member'
+    | '/api/staff-pin'
     | '/api/telegram'
     | '/api/auth/$'
     | '/api/cron/daily'
@@ -206,6 +218,7 @@ export interface RootRouteChildren {
   StaffRoute: typeof StaffRoute
   TrackRoute: typeof TrackRoute
   ApiMemberRoute: typeof ApiMemberRoute
+  ApiStaffPinRoute: typeof ApiStaffPinRoute
   ApiTelegramRoute: typeof ApiTelegramRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCronDailyRoute: typeof ApiCronDailyRoute
@@ -284,6 +297,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMemberRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/staff-pin': {
+      id: '/api/staff-pin'
+      path: '/api/staff-pin'
+      fullPath: '/api/staff-pin'
+      preLoaderRoute: typeof ApiStaffPinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/telegram': {
       id: '/api/telegram'
       path: '/api/telegram'
@@ -326,6 +346,7 @@ const rootRouteChildren: RootRouteChildren = {
   StaffRoute: StaffRoute,
   TrackRoute: TrackRoute,
   ApiMemberRoute: ApiMemberRoute,
+  ApiStaffPinRoute: ApiStaffPinRoute,
   ApiTelegramRoute: ApiTelegramRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCronDailyRoute: ApiCronDailyRoute,
