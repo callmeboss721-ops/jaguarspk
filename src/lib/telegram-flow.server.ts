@@ -12,6 +12,7 @@ import {
   handleCallback,
   handleTelegramMessage,
   isLinked,
+  sendAnimationTg,
   sendPhotoTg,
   sendTelegram,
   tgCall,
@@ -137,6 +138,12 @@ async function cardCommand(cmd: string, chat: string | number, replyTo?: number)
   }
   if (cmd === "today") {
     const snap = await ledgerSnapshot(sql);
+    try {
+      const { gif, width, height } = await cards.summaryGif(snap, null);
+      if (await sendAnimationTg(chat, gif, `💰 รายรับ <b>${baht(snap.income)}</b> · รายจ่าย <b>${baht(snap.expense)}</b>\nคงเหลือ <b>${baht(snap.income - snap.expense)}</b>`, { width, height }, MAIN_KB)) return true;
+    } catch (e) {
+      console.error("today gif failed", e);
+    }
     await sendCard(chat, () => cards.summaryCard(snap), `💰 รายรับ <b>${baht(snap.income)}</b> · รายจ่าย <b>${baht(snap.expense)}</b>\nคงเหลือ <b>${baht(snap.income - snap.expense)}</b>`, MAIN_KB, replyTo);
     return true;
   }
@@ -215,12 +222,16 @@ async function handleDraftCallback(cq: NonNullable<TgUpdate["callback_query"]>, 
     await edit(`✅ บันทึก${d.kind === "income" ? "รายรับ" : "รายจ่าย"} <b>${baht(Number(d.amount))}</b> · ${esc(r.category)}`);
     const totals = await todayTotals(sql);
     const cards = await import("@/lib/bot-cards.server");
-    await sendCard(
-      dest,
-      () => cards.entryCard({ kind: d.kind, amount: Number(d.amount), category: r.category, note: d.note, by }, totals),
-      `📒 วันนี้ รายรับ <b>${baht(totals.income)}</b> · รายจ่าย <b>${baht(totals.expense)}</b>`,
-      d.kind === "expense" && val === "stock" ? [[{ text: "📦 รับของเข้าสต๊อกด้วย", callback_data: "c:recv" }]] : undefined,
-    );
+    const cap = `📒 วันนี้ รายรับ <b>${baht(totals.income)}</b> · รายจ่าย <b>${baht(totals.expense)}</b> · คงเหลือ <b>${baht(totals.income - totals.expense)}</b>`;
+    const kb: Kb | undefined = d.kind === "expense" && val === "stock" ? [[{ text: "📦 รับของเข้าสต๊อกด้วย", callback_data: "c:recv" }]] : undefined;
+    try {
+      const snap = await ledgerSnapshot(sql);
+      const { gif, width, height } = await cards.summaryGif(snap, { kind: d.kind, amount: Number(d.amount), category: r.category, note: d.note, by });
+      if (await sendAnimationTg(dest, gif, cap, { width, height }, kb)) return;
+    } catch (err) {
+      console.error("summary gif failed", err);
+    }
+    await sendCard(dest, () => cards.entryCard({ kind: d.kind, amount: Number(d.amount), category: r.category, note: d.note, by }, totals), cap, kb);
   }
 }
 

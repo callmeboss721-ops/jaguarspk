@@ -45,8 +45,30 @@ export async function ledgerSnapshot(sql: Sql): Promise<SummaryData> {
       (coalesce((select sum(total) from orders o where o.status <> 'cancelled' and (o.created_at at time zone 'Asia/Bangkok')::date = d.d),0)
        + coalesce((select sum(amount) from ledger_entries l where l.kind='income' and l.counts and (l.created_at at time zone 'Asia/Bangkok')::date = d.d),0))::float8 as income
     from d order by d.d`;
+  const [cashRow] = await sql<{ cash: number }>`
+    select (coalesce((select sum(total) from orders where status <> 'cancelled' and area ilike '%เงินสด%' and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date),0)
+          + coalesce((select sum(amount) from ledger_entries where kind='income' and counts and method='cash' and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date),0))::float8 as cash`;
+  const todays = await sql<{ items_json: string }>`
+    select items_json from orders where status <> 'cancelled' and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`;
+  const agg = new Map<string, { name: string; qty: number; amount: number }>();
+  for (const o of todays) {
+    try {
+      for (const it of JSON.parse(o.items_json) as { name?: string; qty?: number; price?: number }[]) {
+        const name = String(it.name ?? "?");
+        const cur = agg.get(name) ?? { name, qty: 0, amount: 0 };
+        cur.qty += Number(it.qty) || 0;
+        cur.amount += (Number(it.qty) || 0) * (Number(it.price) || 0);
+        agg.set(name, cur);
+      }
+    } catch {
+      /* skip malformed */
+    }
+  }
+  const income = ord.total + li.income;
   return {
-    income: ord.total + li.income,
+    cash: Math.min(income, cashRow.cash),
+    top: [...agg.values()].sort((a, b) => b.amount - a.amount).slice(0, 4),
+    income,
     expense: li.expense,
     orders: ord.n,
     pending: pend.n,

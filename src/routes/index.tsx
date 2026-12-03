@@ -27,6 +27,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "ทั้งหมด" },
   { id: "bottle", label: "น้ำสมุนไพร" },
   { id: "flower", label: "กัญชา" },
+  { id: "smoke", label: "บุหรี่" },
 ];
 
 function useBangkokClock() {
@@ -55,6 +56,7 @@ function Home() {
     all: shop.menu.length,
     bottle: shop.menu.filter((m) => m.cat === "bottle").length,
     flower: shop.menu.filter((m) => m.cat === "flower").length,
+    smoke: shop.menu.filter((m) => m.cat === "smoke").length,
   };
   const comboQty = shop.qty(COMBO.id);
 
@@ -410,7 +412,7 @@ function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
       </div>
       <div className="p-body">
         <div className="flex items-center justify-between gap-2">
-          <p className="p-kind">{item.cat === "bottle" ? "Herbal · 1L" : "Flower"}</p>
+          <p className="p-kind">{item.cat === "bottle" ? "Herbal · 1L" : item.cat === "smoke" ? "Cigarette" : "Flower"}</p>
           {item.stockQty !== undefined && item.inStock && (
             <span className={`p-stock ${item.stockQty <= (item.stockLow ?? 5) ? "is-low" : ""}`}>
               <i aria-hidden />

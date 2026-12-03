@@ -461,6 +461,7 @@ export function StaffMenuPanel({
               >
                 <option value="bottle">น้ำสมุนไพร 1L</option>
                 <option value="flower">ดอกกัญชา</option>
+                <option value="smoke">บุหรี่</option>
               </select>
             </label>
           </div>

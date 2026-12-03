@@ -522,7 +522,7 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
       const image = String(input?.image ?? "").trim().slice(0, 140);
       const note = String(input?.note ?? "").trim().slice(0, 120);
       if (!id || !name) throw new Error("กรุณากรอกรหัสและชื่อสินค้า");
-      if (cat !== "bottle" && cat !== "flower") throw new Error("หมวดหมู่ไม่ถูกต้อง");
+      if (cat !== "bottle" && cat !== "flower" && cat !== "smoke") throw new Error("หมวดหมู่ไม่ถูกต้อง");
       if (!(price >= 1 && price <= 9999)) throw new Error("ราคาต้องอยู่ระหว่าง 1–9,999 บาท");
       if (!image.startsWith("/brand/")) throw new Error("รูปสินค้าไม่ถูกต้อง");
       return {

@@ -5,7 +5,7 @@ export const MAPS_URL =
 export const FREE_SHIP = 150;
 export const STAMP_GOAL = 10;
 
-export type MenuCat = "bottle" | "flower";
+export type MenuCat = "bottle" | "flower" | "smoke";
 
 export type MenuItem = {
   id: string;
@@ -49,7 +49,7 @@ export const MENU: MenuItem[] = [
     id: "king",
     name: "คิง (King) 1G",
     tag: "ท็อปเชลฟ์",
-    price: 40,
+    price: 50,
     cat: "flower",
     image: "/brand/menu-v2/cannabis-king.webp",
     note: "ดอกแน่นเกรดท็อป หอมสนเข้ม",
@@ -64,10 +64,19 @@ export const MENU: MenuItem[] = [
     note: "แพ็กคุ้ม 3 กรัม ราคาเดียว",
   },
   {
+    id: "superboof1",
+    name: "ซุปเปอร์บูฟ 1G",
+    tag: "G ละ 40",
+    price: 40,
+    cat: "flower",
+    image: "/brand/menu-v2/cannabis-superboof.webp",
+    note: "ซื้อทีละกรัม · ซื้อ 3G ราคาโปร 100฿",
+  },
+  {
     id: "mochi",
     name: "โมชิ (Moshi) 1G",
     tag: "แน่นหอมนุ่ม",
-    price: 25,
+    price: 30,
     cat: "flower",
     image: "/brand/menu-v2/cannabis-mochi.webp",
     note: "กลิ่นหวานผลไม้ ควันนุ่ม",
@@ -76,19 +85,55 @@ export const MENU: MenuItem[] = [
     id: "miami",
     name: "ไมอามี่ 1G",
     tag: "สดชื่นสายเขียว",
-    price: 20,
+    price: 25,
     cat: "flower",
     image: "/brand/menu-v2/cannabis-miami.webp",
     note: "กลิ่นซิตรัสสดชื่น",
   },
   {
     id: "trim",
-    name: "ทริม (Trim) 1G",
-    tag: "สายประหยัด",
+    name: "ซุปเปอร์บูฟ ทริม 1G",
+    tag: "ทริม G ละ 15",
     price: 15,
     cat: "flower",
     image: "/brand/menu-v2/cannabis-trim.webp",
     note: "เศษใบคัดพิเศษ สายประหยัด",
+  },
+  {
+    id: "vess-red",
+    name: "บุหรี่ VESS แดง",
+    tag: "ซองละ 35",
+    price: 35,
+    cat: "smoke",
+    image: "/brand/menu-v2/smoke-vess-red.webp",
+    note: "บุหรี่ซอง",
+  },
+  {
+    id: "vess-green",
+    name: "บุหรี่ VESS เขียว",
+    tag: "ซองละ 35",
+    price: 35,
+    cat: "smoke",
+    image: "/brand/menu-v2/smoke-vess-green.webp",
+    note: "บุหรี่ซอง",
+  },
+  {
+    id: "kruengthip",
+    name: "บุหรี่กรองทิพย์",
+    tag: "ซองละ 35",
+    price: 35,
+    cat: "smoke",
+    image: "/brand/menu-v2/smoke-kruengthip.webp",
+    note: "บุหรี่ซอง",
+  },
+  {
+    id: "texas-blue",
+    name: "บุหรี่ TEXAS ฟ้า",
+    tag: "ซองละ 40",
+    price: 40,
+    cat: "smoke",
+    image: "/brand/menu-v2/smoke-texas.webp",
+    note: "บุหรี่ซอง",
   },
 ];
 

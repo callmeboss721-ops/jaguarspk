@@ -4,7 +4,7 @@ import { COMBO, LINE_ID } from "@/lib/catalog";
 import { useShop } from "@/lib/loyalty";
 import { staffCreatePosSale, type OrderLine, type OrderView, type PosPaymentMethod } from "@/lib/ops-api";
 
-type PosCat = "all" | "bottle" | "flower" | "combo";
+type PosCat = "all" | "bottle" | "flower" | "smoke" | "combo";
 
 type PosProduct = {
   id: string;
@@ -22,12 +22,14 @@ const CAT_TABS: { id: PosCat; label: string; icon: string }[] = [
   { id: "all", label: "ทั้งหมด", icon: "/brand/pos/pos-counter-badge.webp" },
   { id: "bottle", label: "น้ำสมุนไพร 1L", icon: "/brand/pos/pos-cat-bottle.webp" },
   { id: "flower", label: "ดอกกัญชา", icon: "/brand/pos/pos-cat-flower.webp" },
+  { id: "smoke", label: "บุหรี่", icon: "/brand/pos/pos-counter-badge.webp" },
   { id: "combo", label: "ชุดคอมโบ/โปร", icon: "/brand/pos/pos-cat-combo.webp" },
 ];
 
 const SECTION_META: Record<Exclude<PosCat, "all">, { title: string; icon: string; badge: string }> = {
   bottle: { title: "หมวดน้ำสมุนไพร 1 ลิตร", icon: "/brand/pos/pos-cat-bottle.webp", badge: "HERBAL 1L" },
   flower: { title: "หมวดดอกกัญชาคัดเกรด", icon: "/brand/pos/pos-cat-flower.webp", badge: "FLOWER 20+" },
+  smoke: { title: "หมวดบุหรี่ซอง", icon: "/brand/pos/pos-counter-badge.webp", badge: "TOBACCO 20+" },
   combo: { title: "หมวดชุดคอมโบ & โปรเคาน์เตอร์", icon: "/brand/pos/pos-cat-combo.webp", badge: "COMBO DEAL" },
 };
 
@@ -148,7 +150,7 @@ export function JaguarPosCounter({
   }, [catalog, cat, search]);
 
   const grouped = useMemo(() => {
-    const order: Exclude<PosCat, "all">[] = cat === "all" ? ["bottle", "flower", "combo"] : [cat];
+    const order: Exclude<PosCat, "all">[] = cat === "all" ? ["bottle", "flower", "smoke", "combo"] : [cat];
     return order
       .map((section) => ({
         key: section,

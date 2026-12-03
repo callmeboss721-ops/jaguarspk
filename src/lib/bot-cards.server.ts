@@ -170,6 +170,8 @@ export type SummaryData = {
   slips: number;
   days: { date: string; income: number }[];
   topCats: { cat: string; amount: number }[];
+  cash: number;
+  top: { name: string; qty: number; amount: number }[];
 };
 
 export async function summaryCard(d: SummaryData, title = "สรุปยอดวันนี้"): Promise<Buffer> {
@@ -263,4 +265,102 @@ export async function entryCard(e: { kind: "income" | "expense"; amount: number;
     W,
     H,
   );
+}
+
+/* ---------------- Animated summary banner (GIF) ---------------- */
+const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+
+export type BannerEntry = { kind: "income" | "expense"; amount: number; category: string; note: string | null; by: string };
+
+function bannerTree(d: SummaryData, e: BannerEntry | null, p: number): N {
+  const W = 800,
+    H = 450;
+  const k = ease(p);
+  const inc = Math.round(d.income * k),
+    exp = Math.round(d.expense * k),
+    net = inc - exp;
+  const other = Math.max(0, d.income - d.cash);
+  const mx = Math.max(1, d.cash, other);
+  const days = d.days;
+  const dmax = Math.max(1, ...days.map((x) => x.income));
+  const isExp = e?.kind === "expense";
+  const rowIn = (i: number) => Math.min(1, Math.max(0, p * 1.6 - i * 0.22));
+  const kpi = (label: string, v: number, color: string) =>
+    h("div", { flex: 1, flexDirection: "column", padding: "8px 14px", borderRadius: 16, border: "2px solid rgba(255,196,0,.45)", background: "rgba(255,255,255,.05)", marginRight: 10 }, h("div", { fontSize: 14, color: MUTED }, label), h("div", { fontSize: 34, fontWeight: 700, color, lineHeight: 1.1 }, bahtF(v)));
+  const shineX = -260 + p * 1200;
+  return h(
+    "div",
+    { width: W, height: H, padding: 10, boxSizing: "border-box", background: "#050816", fontFamily: "Kanit", color: "#fff", position: "relative" },
+    h(
+      "div",
+      { flex: 1, boxSizing: "border-box", flexDirection: "column", borderRadius: 24, border: `2px solid ${GOLD}`, padding: "14px 22px", background: "linear-gradient(135deg, #0a3a1f 0%, #07140c 38%, #050816 100%)", position: "relative", overflow: "hidden" },
+      h(
+        "div",
+        { alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
+        h("div", { alignItems: "center" }, img(logoUrl, 108, 48, { marginRight: 12 }), h("div", { flexDirection: "column" }, h("div", { fontSize: 26, fontWeight: 700, lineHeight: 1.05 }, "สรุปยอดวันนี้"), h("div", { fontSize: 13, color: MUTED }, nowTh()))),
+        e
+          ? h("div", { alignItems: "center", padding: "6px 16px", borderRadius: 30, border: `2px solid ${isExp ? ORANGE : EM}`, background: "rgba(0,0,0,.4)", opacity: Math.min(1, p * 3), fontSize: 17, fontWeight: 700, color: isExp ? ORANGE : EM }, `บันทึกแล้ว  ${e.category} ${isExp ? "-" : "+"}${bahtF(e.amount)}${e.note ? " · " + e.note.slice(0, 14) : ""}`)
+          : h("div", {}),
+      ),
+      h("div", { marginBottom: 8 }, kpi("รายรับ", inc, EM), kpi("รายจ่าย", exp, ORANGE), kpi("คงเหลือสุทธิ", net, net >= 0 ? GOLD : RED)),
+      h(
+        "div",
+        { flex: 1, justifyContent: "space-between" },
+        h(
+          "div",
+          { flexDirection: "column", width: 270 },
+          h("div", { fontSize: 14, color: MUTED, marginBottom: 4 }, "ขายดีวันนี้"),
+          ...(d.top.length ? d.top : [{ name: "ยังไม่มีออเดอร์", qty: 0, amount: 0 }]).slice(0, 4).map((t, i) =>
+            h("div", { justifyContent: "space-between", fontSize: 17, marginBottom: 3, opacity: rowIn(i), marginLeft: Math.round((1 - rowIn(i)) * 30) }, h("div", {}, `${t.name.slice(0, 16)}${t.qty ? " ×" + t.qty : ""}`), h("div", { color: GOLD, fontWeight: 700 }, t.amount ? bahtF(t.amount) : "")),
+          ),
+        ),
+        h(
+          "div",
+          { flexDirection: "column", width: 200 },
+          h("div", { fontSize: 14, color: MUTED, marginBottom: 4 }, "ช่องทางรับเงิน"),
+          ...[["เงินสด", d.cash, EM], ["โอน/QR", other, GOLD]].map(([l, v, c]) =>
+            h("div", { flexDirection: "column", marginBottom: 6 }, h("div", { justifyContent: "space-between", fontSize: 14 }, h("div", {}, String(l)), h("div", { fontWeight: 700 }, bahtF(Number(v) * k))), h("div", { height: 9, borderRadius: 6, background: "rgba(255,255,255,.1)" }, h("div", { height: 9, borderRadius: 6, width: Math.max(4, Math.round((Number(v) / mx) * 200 * k)), background: String(c) }))),
+          ),
+          h("div", { marginTop: 2 }, pill(`ออเดอร์ ${d.orders}`, GOLD), h("div", { width: 6 }), pill(`ค้าง ${d.pending}`, d.pending ? ORANGE : EM)),
+        ),
+        h(
+          "div",
+          { alignItems: "flex-end", width: 250 },
+          ...days.map((x, i) =>
+            h("div", { flexDirection: "column", alignItems: "center", justifyContent: "flex-end", width: 32, marginRight: 4, height: 120 }, h("div", { width: 26, height: Math.max(4, Math.round((x.income / dmax) * 90 * k)), borderRadius: 6, background: i === days.length - 1 ? `linear-gradient(${GOLD}, #b88a1a)` : `linear-gradient(${EM}, #078a4d)` }), h("div", { fontSize: 11, color: MUTED, marginTop: 3 }, ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"][new Date(x.date + "T12:00:00").getDay()])),
+          ),
+        ),
+      ),
+      h("div", { position: "absolute", top: -40, left: shineX, width: 90, height: 600, background: "linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.13), rgba(255,255,255,0))", transform: "rotate(18deg)" }),
+    ),
+  );
+}
+
+/** Animated count-up summary banner as a GIF (Telegram plays it inline as an animation). */
+export async function summaryGif(d: SummaryData, entry: BannerEntry | null): Promise<{ gif: Buffer; width: number; height: number }> {
+  const [{ default: satori }, { Resvg }, gifMod] = await Promise.all([import("satori"), import("@resvg/resvg-js"), import("gifenc")]);
+  let gm: any = gifMod;
+  for (let k = 0; k < 3 && !gm.GIFEncoder && gm.default; k++) gm = gm.default;
+  const { GIFEncoder, quantize, applyPalette } = gm as typeof import("gifenc");
+  const fonts = [
+    { name: "Kanit", data: decode(regUrl), weight: 400 as const, style: "normal" as const },
+    { name: "Kanit", data: decode(boldUrl), weight: 700 as const, style: "normal" as const },
+  ];
+  const W = 800,
+    H = 450,
+    FRAMES = 10;
+  const ps = Array.from({ length: FRAMES }, (_, i) => (i + 1) / FRAMES);
+  const frames = await Promise.all(
+    ps.map(async (p) => {
+      const svg = await satori(bannerTree(d, entry, p) as any, { width: W, height: H, fonts });
+      return new Uint8Array(new Resvg(svg, { fitTo: { mode: "width", value: W } }).render().pixels);
+    }),
+  );
+  const gif = GIFEncoder();
+  frames.forEach((px, i) => {
+    const palette = quantize(px, 128);
+    gif.writeFrame(applyPalette(px, palette), W, H, { palette, delay: i === FRAMES - 1 ? 3500 : 90 });
+  });
+  gif.finish();
+  return { gif: Buffer.from(gif.bytes()), width: W, height: H };
 }

@@ -62,6 +62,28 @@ export async function sendPhotoTg(chatId: string | number, png: Buffer, caption:
   }
 }
 
+/** Upload an animation (GIF). Never throws. */
+export async function sendAnimationTg(chatId: string | number, gif: Buffer, caption: string, dims: { width: number; height: number }, kb?: Kb) {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (!token) return false;
+  try {
+    const f = new FormData();
+    f.set("chat_id", String(chatId));
+    f.set("caption", caption.slice(0, 1000));
+    f.set("parse_mode", "HTML");
+    f.set("width", String(dims.width));
+    f.set("height", String(dims.height));
+    if (kb) f.set("reply_markup", JSON.stringify({ inline_keyboard: kb }));
+    f.set("animation", new Blob([new Uint8Array(gif)], { type: "image/gif" }), "summary.gif");
+    const r = await fetch(`${API}/bot${token}/sendAnimation`, { method: "POST", body: f });
+    if (!r.ok) console.error("sendAnimation http", r.status, await r.text());
+    return r.ok;
+  } catch (e) {
+    console.error("sendAnimation failed", e);
+    return false;
+  }
+}
+
 /** Push an alert to every linked staff chat. Never throws. */
 export async function notifyStaff(text: string, kb?: Kb) {
   if (!telegramConfigured()) return;
