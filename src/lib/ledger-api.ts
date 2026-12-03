@@ -178,6 +178,7 @@ export const staffAddEntry = createServerFn({ method: "POST" })
         values (${data.kind}, ${data.amount}, ${data.category}, ${isSlip ? "transfer" : data.method}, ${data.note},
                 ${isSlip ? "slip" : "manual"}, ${data.slipRef}, ${data.slipBank}, ${data.slipAt}, ${data.orderCode}, ${counts}, ${data.staff})
         returning id::int as id`;
+      await (await import("@/lib/telegram.server")).refreshLiveBoards();
       return { id: r[0].id };
     } catch (e) {
       if (data.slipRef && /ledger_slip_ref_uidx|unique|duplicate/i.test(String(e instanceof Error ? e.message : e))) {
@@ -194,5 +195,6 @@ export const staffDeleteEntry = createServerFn({ method: "POST" })
     assertStaff(data.token);
     const sql = await getSql();
     await sql`delete from ledger_entries where id = ${data.id}`;
+    await (await import("@/lib/telegram.server")).refreshLiveBoards();
     return { ok: true };
   });

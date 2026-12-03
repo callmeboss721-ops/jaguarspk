@@ -149,6 +149,7 @@ async function afterOrderCreated(
     const low = await deductForOrder(sql, items, code);
     if (notify) await notifyNewOrder({ code, total, items, area });
     await notifyLowStock(low);
+    await (await import("@/lib/telegram.server")).refreshLiveBoards();
   } catch (e) {
     console.error("afterOrderCreated", e);
   }
@@ -274,6 +275,7 @@ export const staffUpdateOrderStatus = createServerFn({ method: "POST" })
         console.error("restore stock", e);
       }
     }
+    await (await import("@/lib/telegram.server")).refreshLiveBoards();
     return toOrderView(rows[0]);
   });
 

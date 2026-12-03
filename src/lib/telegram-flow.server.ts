@@ -12,9 +12,12 @@ import {
   handleCallback,
   handleTelegramMessage,
   isLinked,
+  refreshLiveBoards,
   sendAnimationTg,
   sendPhotoTg,
   sendTelegram,
+  startLiveBoard,
+  stopLiveBoard,
   tgCall,
   type Kb,
 } from "@/lib/telegram.server";
@@ -104,8 +107,16 @@ async function recvPicker(): Promise<{ text: string; kb: Kb }> {
   return { text: "📦 <b>รับของเข้าสต๊อก</b>\nเลือกสินค้าที่ได้รับ 👇", kb };
 }
 
-/** Send a rendered card, falling back to plain text. */
-async function sendCard(chat: string | number, render: () => Promise<Buffer>, caption: string, kb?: Kb, replyTo?: number) {
+/** Send an animated card (count-up GIF) → static PNG → plain text, whichever works first. */
+async function sendCard(chat: string | number, render: () => Promise<Buffer>, caption: string, kb?: Kb, replyTo?: number, renderGif?: () => Promise<{ gif: Buffer; width: number; height: number }>) {
+  if (renderGif) {
+    try {
+      const g = await renderGif();
+      if (await sendAnimationTg(chat, g.gif, caption, g, kb)) return;
+    } catch (e) {
+      console.error("card gif failed", e);
+    }
+  }
   try {
     const png = await render();
     if (await sendPhotoTg(chat, png, caption, kb, replyTo)) return;
@@ -121,7 +132,8 @@ async function cardCommand(cmd: string, chat: string | number, replyTo?: number)
   if (cmd === "stock" || cmd === "menu") {
     const rows = await listStock(sql);
     const low = rows.filter((r) => r.tracked && r.qty <= r.low);
-    await sendCard(chat, () => cards.stockCard(rows, cmd === "menu" ? "JAGUAR SPK · เมนูร้าน" : "สต๊อกสินค้า"), `📦 <b>สต๊อกสินค้า</b> ${low.length ? `· ⚠️ ใกล้หมด ${low.length}` : "· ✅ ปกติ"}`, MAIN_KB, replyTo);
+    const title = cmd === "menu" ? "JAGUAR SPK · เมนูร้าน" : "สต๊อกสินค้า";
+    await sendCard(chat, () => cards.stockCard(rows, title), `📦 <b>สต๊อกสินค้า</b> ${low.length ? `· ⚠️ ใกล้หมด ${low.length}` : "· ✅ ปกติ"}`, MAIN_KB, replyTo, () => cards.stockGif(rows, title));
     return true;
   }
   if (cmd === "low") {
@@ -133,6 +145,7 @@ async function cardCommand(cmd: string, chat: string | number, replyTo?: number)
       `⚠️ <b>ใกล้หมด ${rows.length} รายการ</b> — กดเติมได้เลย`,
       [...rows.slice(0, 8).map((r) => [{ text: `➕ ${r.name} +10`, callback_data: `s:add:${r.id}:10` }]), ...MAIN_KB.slice(-1)],
       replyTo,
+      () => cards.stockGif(rows, "สินค้าใกล้หมด"),
     );
     return true;
   }
@@ -153,6 +166,15 @@ async function cardCommand(cmd: string, chat: string | number, replyTo?: number)
 async function runCommand(chat: string | number, userId: string, name: string, text: string, replyTo?: number) {
   const cmd = text.trim().split(/\s+/)[0].toLowerCase().replace(/@.*$/, "").replace(/^\//, "");
   if (["stock", "low", "today", "menu"].includes(cmd) && (await cardCommand(cmd, chat, replyTo))) return;
+  if (cmd === "live") {
+    const ok = await startLiveBoard(chat);
+    await sendTelegram(chat, ok ? "📡 <b>เปิด LIVE แล้ว</b> — ปักหมุดการ์ดสรุปยอดไว้ด้านบน ตัวเลขจะอัปเดตเองทุกครั้งที่มีรายรับ/รายจ่าย/ออเดอร์/สต๊อกเปลี่ยน\nปิดด้วย /unlive" : "ส่งการ์ด LIVE ไม่สำเร็จ ลองใหม่อีกครั้ง");
+    return;
+  }
+  if (cmd === "unlive") {
+    await sendTelegram(chat, (await stopLiveBoard(chat)) ? "⏹ ปิด LIVE แล้ว" : "ยังไม่ได้เปิด LIVE ในแชทนี้ — เปิดด้วย /live");
+    return;
+  }
   if (cmd === "start") {
     await cardCommand("menu", chat, replyTo);
     await sendTelegram(chat, HELP);
@@ -168,6 +190,7 @@ async function runCommand(chat: string | number, userId: string, name: string, t
   }
   const reply = await handleTelegramMessage(userId, name, text);
   await sendTelegram(chat, reply, MAIN_KB);
+  if (["add", "sell", "set", "done"].includes(cmd)) await refreshLiveBoards();
 }
 
 async function saveDraft(sql: Sql, d: Draft, catKey: string, by: string) {
@@ -224,14 +247,9 @@ async function handleDraftCallback(cq: NonNullable<TgUpdate["callback_query"]>, 
     const cards = await import("@/lib/bot-cards.server");
     const cap = `📒 วันนี้ รายรับ <b>${baht(totals.income)}</b> · รายจ่าย <b>${baht(totals.expense)}</b> · คงเหลือ <b>${baht(totals.income - totals.expense)}</b>`;
     const kb: Kb | undefined = d.kind === "expense" && val === "stock" ? [[{ text: "📦 รับของเข้าสต๊อกด้วย", callback_data: "c:recv" }]] : undefined;
-    try {
-      const snap = await ledgerSnapshot(sql);
-      const { gif, width, height } = await cards.summaryGif(snap, { kind: d.kind, amount: Number(d.amount), category: r.category, note: d.note, by });
-      if (await sendAnimationTg(dest, gif, cap, { width, height }, kb)) return;
-    } catch (err) {
-      console.error("summary gif failed", err);
-    }
-    await sendCard(dest, () => cards.entryCard({ kind: d.kind, amount: Number(d.amount), category: r.category, note: d.note, by }, totals), cap, kb);
+    const entry = { kind: d.kind, amount: Number(d.amount), category: r.category, note: d.note, by };
+    await sendCard(dest, () => cards.entryCard(entry, totals), cap, kb, undefined, async () => cards.summaryGif(await ledgerSnapshot(sql), entry));
+    await refreshLiveBoards();
   }
 }
 
@@ -247,6 +265,7 @@ async function handleRecvCallback(cq: NonNullable<TgUpdate["callback_query"]>, d
   const q = Math.min(10000, Math.max(1, Math.floor(Number(n))));
   const r = await moveStock(sql, { itemId: id, kind: "receive", amount: q, staff: `tg:${cq.from.first_name ?? "staff"}`.slice(0, 40), ref: "telegram" });
   await sendTelegram(dest, `✅ รับเข้า ${esc(row.name)} +${q} → คงเหลือ <b>${r.qty}</b>`, [[{ text: "➕ รับสินค้าอื่นต่อ", callback_data: "c:recv" }, { text: "📦 ดูสต๊อก", callback_data: "c:stock" }]]);
+  await refreshLiveBoards();
 }
 
 export async function handleUpdate(update: TgUpdate) {
@@ -282,6 +301,7 @@ export async function handleUpdate(update: TgUpdate) {
     if (kind === "c" && (await cardCommand(cq.data.split(":")[1], dest))) return;
     const res = await handleCallback(uid, cq.from.first_name ?? "staff", cq.data);
     if (res) await sendTelegram(dest, res.text, res.kb);
+    if (/^[os]:/.test(cq.data)) await refreshLiveBoards();
     return;
   }
 

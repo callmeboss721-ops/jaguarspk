@@ -1,6 +1,6 @@
 /**
  * Telegram card renderer (server-only). Builds JAGUAR SPK emerald-gold PNG cards from LIVE data:
- *  stockCard · summaryCard · orderCard · expenseCard.
+ *  stockCard · summaryCard · orderCard · entryCard (PNG) and stockGif · orderGif · entryGif · summaryGif (animated count-up).
  * Assets (Kanit font, logo, 8 product thumbs) are inlined at build time, so nothing is read from disk at runtime.
  */
 import boldUrl from "@/assets/bot/Kanit-Bold.ttf?inline";
@@ -31,7 +31,15 @@ const h = (type: string, style: Record<string, any>, ...children: any[]): N => (
 });
 const img = (src: string, w: number, hgt: number, style: Record<string, any> = {}): N => ({ type: "img", props: { src, width: w, height: hgt, style } });
 
-function frame(w: number, hgt: number, children: any[]): N {
+/* Animation helpers: every card is a pure function of progress p (0→1). p = 1 is the static PNG. */
+const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+const appear = (p: number, i: number, step = 0.12) => Math.min(1, Math.max(0, (p - i * step) * 2.2));
+const ANIM = { on: false };
+
+function frame(w: number, hgt: number, children: any[], p = 1): N {
+  const shine = ANIM.on
+    ? [h("div", { position: "absolute", top: -60, left: -320 + p * (w + 520), width: 130, height: hgt + 200, background: "linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.12), rgba(255,255,255,0))", transform: "rotate(16deg)" })]
+    : [];
   return h(
     "div",
     {
@@ -53,13 +61,18 @@ function frame(w: number, hgt: number, children: any[]): N {
         border: `3px solid ${GOLD}`,
         padding: "30px 40px",
         background: "linear-gradient(135deg, #0a3a1f 0%, #07140c 38%, #050816 100%)",
+        position: "relative",
+        overflow: "hidden",
       },
       ...children,
+      ...shine,
     ),
   );
 }
 
-function header(title: string, sub: string, badge?: string): N {
+function header(title: string, sub: string, badge?: string, p = 1): N {
+  const live = badge === "LIVE" || badge === "NEW";
+  const pulse = ANIM.on ? 0.35 + 0.65 * Math.abs(Math.sin(p * Math.PI * 3)) : 1;
   return h(
     "div",
     { alignItems: "center", justifyContent: "space-between", marginBottom: 20 },
@@ -67,10 +80,15 @@ function header(title: string, sub: string, badge?: string): N {
       "div",
       { alignItems: "center" },
       img(logoUrl, 217, 96, { marginRight: 22, objectFit: "contain" }),
-      h("div", { flexDirection: "column" }, h("div", { fontSize: 46, fontWeight: 700, lineHeight: 1.1 }, title), h("div", { fontSize: 22, color: MUTED }, sub)),
+      h("div", { flexDirection: "column", opacity: ANIM.on ? Math.min(1, p * 4) : 1, marginLeft: ANIM.on ? Math.round((1 - Math.min(1, p * 4)) * -24) : 0 }, h("div", { fontSize: 46, fontWeight: 700, lineHeight: 1.1 }, title), h("div", { fontSize: 22, color: MUTED }, `${sub}${ANIM.on ? "  ·  อัปเดตล่าสุด" : ""}`)),
     ),
     badge
-      ? h("div", { padding: "8px 22px", borderRadius: 40, border: `2px solid ${GOLD}`, color: GOLD, fontSize: 24, fontWeight: 700, background: "rgba(255,196,0,.1)" }, badge)
+      ? h(
+          "div",
+          { alignItems: "center", padding: "8px 22px", borderRadius: 40, border: `2px solid ${GOLD}`, color: GOLD, fontSize: 24, fontWeight: 700, background: "rgba(255,196,0,.1)" },
+          live ? h("div", { width: 14, height: 14, borderRadius: 7, background: EM, marginRight: 10, opacity: pulse }) : h("div", {}),
+          badge,
+        )
       : h("div", {}),
   );
 }
@@ -88,17 +106,55 @@ function stat(label: string, value: string, color: string): N {
   );
 }
 
+const FONTS = () => [
+  { name: "Kanit", data: decode(regUrl), weight: 400 as const, style: "normal" as const },
+  { name: "Kanit", data: decode(boldUrl), weight: 700 as const, style: "normal" as const },
+];
+
 async function toPng(tree: N, w: number, hgt: number): Promise<Buffer> {
   const [{ default: satori }, { Resvg }] = await Promise.all([import("satori"), import("@resvg/resvg-js")]);
-  const svg = await satori(tree as any, {
-    width: w,
-    height: hgt,
-    fonts: [
-      { name: "Kanit", data: decode(regUrl), weight: 400, style: "normal" },
-      { name: "Kanit", data: decode(boldUrl), weight: 700, style: "normal" },
-    ],
-  });
+  const svg = await satori(tree as any, { width: w, height: hgt, fonts: FONTS() });
   return Buffer.from(new Resvg(svg, { fitTo: { mode: "width", value: w } }).render().asPng());
+}
+
+export type Gif = { gif: Buffer; width: number; height: number };
+
+/** Render build(p) for p in (0,1] into an animated GIF (count-up text, slide-ins, shine). Last frame holds. */
+async function toGif(build: (p: number) => { tree: N; w: number; h: number }, outW = 800, frames = 10, hold = 4000): Promise<Gif> {
+  const [{ default: satori }, { Resvg }, gifMod] = await Promise.all([import("satori"), import("@resvg/resvg-js"), import("gifenc")]);
+  let gm: any = gifMod;
+  for (let k = 0; k < 3 && !gm.GIFEncoder && gm.default; k++) gm = gm.default;
+  const { GIFEncoder, quantize, applyPalette } = gm as typeof import("gifenc");
+  const fonts = FONTS();
+  ANIM.on = true;
+  let W = 0,
+    H = 0;
+  let trees: N[];
+  try {
+    trees = Array.from({ length: frames }, (_, i) => {
+      const r = build((i + 1) / frames);
+      W = r.w;
+      H = r.h;
+      return r.tree;
+    });
+  } finally {
+    ANIM.on = false;
+  }
+  const oh = Math.round((H * outW) / W);
+  const pix = await Promise.all(
+    trees.map(async (t) => {
+      const svg = await satori(t as any, { width: W, height: H, fonts });
+      const r = new Resvg(svg, { fitTo: { mode: "width", value: outW } }).render();
+      return { px: new Uint8Array(r.pixels), w: r.width, h: r.height };
+    }),
+  );
+  const enc = GIFEncoder();
+  pix.forEach(({ px, w, h: hh }, i) => {
+    const palette = quantize(px, 128);
+    enc.writeFrame(applyPalette(px, palette), w, hh, { palette, delay: i === frames - 1 ? hold : 80 });
+  });
+  enc.finish();
+  return { gif: Buffer.from(enc.bytes()), width: outW, height: pix[0]?.h ?? oh };
 }
 
 const thumbOf = (r: Pick<StockRow, "image">) => THUMB[(r.image.split("/").pop() ?? "").replace(/\.\w+$/, "")];
@@ -112,17 +168,19 @@ export function stockTag(r: StockRow): { text: string; color: string } {
   return { text: "พร้อมส่ง", color: EM };
 }
 
-/** Product board: logo + 8 product images + live stock tags. */
-export async function stockCard(rows: StockRow[], title = "สต๊อกสินค้า"): Promise<Buffer> {
-  const items = rows.slice(0, 12);
+/* ---- Stock board: logo + product images + live stock tags ---- */
+function stockTree(rows: StockRow[], title: string, p: number) {
+  const items = rows.slice(0, 16);
   const cols = 4;
   const nRows = Math.max(1, Math.ceil(items.length / cols));
   const W = 1280;
   const cellH = 250;
   const H = 36 + 116 + 20 + nRows * (cellH + 14) + 60;
-  const cells = items.map((r) => {
+  const k = ease(p);
+  const cells = items.map((r, i) => {
     const tag = stockTag(r);
     const t = thumbOf(r);
+    const a = ANIM.on ? appear(p, i, 0.05) : 1;
     return h(
       "div",
       {
@@ -138,6 +196,8 @@ export async function stockCard(rows: StockRow[], title = "สต๊อกสิ
         marginBottom: 14,
         border: `2px solid ${tag.color === EM ? "rgba(255,196,0,.4)" : tag.color}`,
         background: "rgba(255,255,255,.04)",
+        opacity: a,
+        marginTop: Math.round((1 - a) * 24),
       },
       t ? img(t, 120, 120) : h("div", { width: 120, height: 120, borderRadius: 20, background: "rgba(255,255,255,.08)" }),
       h("div", { fontSize: 22, fontWeight: 700, textAlign: "center", lineHeight: 1.1 }, r.name.slice(0, 18)),
@@ -145,22 +205,20 @@ export async function stockCard(rows: StockRow[], title = "สต๊อกสิ
         "div",
         { alignItems: "center" },
         pill(tag.text, tag.color),
-        r.tracked ? h("div", { fontSize: 30, fontWeight: 700, marginLeft: 12, color: tag.color }, String(r.qty)) : h("div", {}),
+        r.tracked ? h("div", { fontSize: 30, fontWeight: 700, marginLeft: 12, color: tag.color }, String(Math.round(r.qty * k))) : h("div", {}),
       ),
     );
   });
   const grid: N[] = [];
   for (let i = 0; i < cells.length; i += cols) grid.push(h("div", {}, ...cells.slice(i, i + cols)));
   const low = rows.filter((r) => r.tracked && r.qty <= r.low).length;
-  return toPng(
-    frame(W, H, [
-      header(title, nowTh(), low ? `ใกล้หมด ${low}` : "สต๊อกปกติ"),
-      h("div", { flexDirection: "column" }, ...grid),
-    ]),
-    W,
-    H,
-  );
+  return { tree: frame(W, H, [header(title, nowTh(), low ? `ใกล้หมด ${low}` : "LIVE", p), h("div", { flexDirection: "column" }, ...grid)], p), w: W, h: H };
 }
+export async function stockCard(rows: StockRow[], title = "สต๊อกสินค้า"): Promise<Buffer> {
+  const t = stockTree(rows, title, 1);
+  return toPng(t.tree, t.w, t.h);
+}
+export const stockGif = (rows: StockRow[], title = "สต๊อกสินค้า") => toGif((p) => stockTree(rows, title, p), 800);
 
 export type SummaryData = {
   income: number;
@@ -218,57 +276,82 @@ export async function summaryCard(d: SummaryData, title = "สรุปยอด
   );
 }
 
-export async function orderCard(o: { code: string; total: number; area: string | null; items: { name: string; qty: number; image?: string }[] }): Promise<Buffer> {
+/* ---- New order ---- */
+type OrderIn = { code: string; total: number; area: string | null; items: { name: string; qty: number; image?: string }[] };
+function orderTree(o: OrderIn, p: number) {
   const W = 1280;
   const shown = o.items.slice(0, 5);
   const H = Math.max(520, 36 + 116 + 20 + shown.length * 84 + 150);
-  const rows = shown.map((i) => {
+  const k = ease(p);
+  const rows = shown.map((i, n) => {
     const t = i.image ? THUMB[(i.image.split("/").pop() ?? "").replace(/\.\w+$/, "")] : undefined;
+    const a = ANIM.on ? appear(p, n, 0.1) : 1;
     return h(
       "div",
-      { alignItems: "center", justifyContent: "space-between", padding: "6px 22px", borderRadius: 20, marginBottom: 10, background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,196,0,.3)" },
+      { alignItems: "center", justifyContent: "space-between", padding: "6px 22px", borderRadius: 20, marginBottom: 10, background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,196,0,.3)", opacity: a, marginLeft: Math.round((1 - a) * 60) },
       h("div", { alignItems: "center" }, t ? img(t, 64, 64, { marginRight: 16 }) : h("div", { width: 64, height: 64, marginRight: 16 }), h("div", { fontSize: 30, fontWeight: 700 }, i.name.slice(0, 26))),
       h("div", { fontSize: 38, fontWeight: 700, color: GOLD }, `×${i.qty}`),
     );
   });
-  return toPng(
-    frame(W, H, [
-      header(`ออเดอร์ใหม่ ${o.code}`, nowTh(), "NEW"),
-      h("div", { flexDirection: "column" }, ...rows),
-      h(
-        "div",
-        { justifyContent: "space-between", alignItems: "center", marginTop: 8 },
-        h("div", { fontSize: 26, color: MUTED }, o.area ? `จัดส่ง: ${o.area.slice(0, 40)}` : "รับหน้าร้าน"),
-        h("div", { fontSize: 64, fontWeight: 700, color: GOLD }, bahtF(o.total)),
-      ),
-    ]),
-    W,
-    H,
-  );
+  return {
+    tree: frame(
+      W,
+      H,
+      [
+        header(`ออเดอร์ใหม่ ${o.code}`, nowTh(), "NEW", p),
+        h("div", { flexDirection: "column" }, ...rows),
+        h(
+          "div",
+          { justifyContent: "space-between", alignItems: "center", marginTop: 8 },
+          h("div", { fontSize: 26, color: MUTED }, o.area ? `จัดส่ง: ${o.area.slice(0, 40)}` : "รับหน้าร้าน"),
+          h("div", { fontSize: 64, fontWeight: 700, color: GOLD }, bahtF(o.total * k)),
+        ),
+      ],
+      p,
+    ),
+    w: W,
+    h: H,
+  };
 }
+export async function orderCard(o: OrderIn): Promise<Buffer> {
+  const t = orderTree(o, 1);
+  return toPng(t.tree, t.w, t.h);
+}
+export const orderGif = (o: OrderIn) => toGif((p) => orderTree(o, p), 800);
 
-/** Confirmation after logging an income/expense entry from chat. */
-export async function entryCard(e: { kind: "income" | "expense"; amount: number; category: string; note: string | null; by: string }, today: { income: number; expense: number }): Promise<Buffer> {
+/* ---- Entry confirmation (income / expense logged from chat) ---- */
+type EntryIn = { kind: "income" | "expense"; amount: number; category: string; note: string | null; by: string };
+function entryTree(e: EntryIn, today: { income: number; expense: number }, p: number) {
   const W = 1280,
     H = 520;
   const isExp = e.kind === "expense";
-  return toPng(
-    frame(W, H, [
-      header(isExp ? "บันทึกรายจ่ายแล้ว" : "บันทึกรายรับแล้ว", nowTh(), isExp ? "EXPENSE" : "INCOME"),
-      h(
-        "div",
-        { flex: 1, alignItems: "center", justifyContent: "space-between" },
-        h("div", { flexDirection: "column" }, h("div", { fontSize: 30, color: MUTED }, e.category), h("div", { fontSize: 100, fontWeight: 700, color: isExp ? ORANGE : EM, lineHeight: 1.1 }, bahtF(e.amount)), h("div", { fontSize: 24, color: MUTED }, `${e.note ? e.note.slice(0, 40) + " · " : ""}โดย ${e.by}`)),
-        h("div", { flexDirection: "column", width: 360 }, stat("รายรับวันนี้", bahtF(today.income), EM), h("div", { height: 12 }), stat("รายจ่ายวันนี้", bahtF(today.expense), ORANGE)),
-      ),
-    ]),
-    W,
-    H,
-  );
+  const k = ease(p);
+  return {
+    tree: frame(
+      W,
+      H,
+      [
+        header(isExp ? "บันทึกรายจ่ายแล้ว" : "บันทึกรายรับแล้ว", nowTh(), isExp ? "EXPENSE" : "INCOME", p),
+        h(
+          "div",
+          { flex: 1, alignItems: "center", justifyContent: "space-between" },
+          h("div", { flexDirection: "column" }, h("div", { fontSize: 30, color: MUTED }, e.category), h("div", { fontSize: 100, fontWeight: 700, color: isExp ? ORANGE : EM, lineHeight: 1.1 }, bahtF(e.amount * k)), h("div", { fontSize: 24, color: MUTED }, `${e.note ? e.note.slice(0, 40) + " · " : ""}โดย ${e.by}`)),
+          h("div", { flexDirection: "column", width: 360 }, stat("รายรับวันนี้", bahtF(today.income * k), EM), h("div", { height: 12 }), stat("รายจ่ายวันนี้", bahtF(today.expense * k), ORANGE)),
+        ),
+      ],
+      p,
+    ),
+    w: W,
+    h: H,
+  };
 }
+export async function entryCard(e: EntryIn, today: { income: number; expense: number }): Promise<Buffer> {
+  const t = entryTree(e, today, 1);
+  return toPng(t.tree, t.w, t.h);
+}
+export const entryGif = (e: EntryIn, today: { income: number; expense: number }) => toGif((p) => entryTree(e, today, p), 800);
 
 /* ---------------- Animated summary banner (GIF) ---------------- */
-const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 
 export type BannerEntry = { kind: "income" | "expense"; amount: number; category: string; note: string | null; by: string };
 
@@ -337,30 +420,4 @@ function bannerTree(d: SummaryData, e: BannerEntry | null, p: number): N {
 }
 
 /** Animated count-up summary banner as a GIF (Telegram plays it inline as an animation). */
-export async function summaryGif(d: SummaryData, entry: BannerEntry | null): Promise<{ gif: Buffer; width: number; height: number }> {
-  const [{ default: satori }, { Resvg }, gifMod] = await Promise.all([import("satori"), import("@resvg/resvg-js"), import("gifenc")]);
-  let gm: any = gifMod;
-  for (let k = 0; k < 3 && !gm.GIFEncoder && gm.default; k++) gm = gm.default;
-  const { GIFEncoder, quantize, applyPalette } = gm as typeof import("gifenc");
-  const fonts = [
-    { name: "Kanit", data: decode(regUrl), weight: 400 as const, style: "normal" as const },
-    { name: "Kanit", data: decode(boldUrl), weight: 700 as const, style: "normal" as const },
-  ];
-  const W = 800,
-    H = 450,
-    FRAMES = 10;
-  const ps = Array.from({ length: FRAMES }, (_, i) => (i + 1) / FRAMES);
-  const frames = await Promise.all(
-    ps.map(async (p) => {
-      const svg = await satori(bannerTree(d, entry, p) as any, { width: W, height: H, fonts });
-      return new Uint8Array(new Resvg(svg, { fitTo: { mode: "width", value: W } }).render().pixels);
-    }),
-  );
-  const gif = GIFEncoder();
-  frames.forEach((px, i) => {
-    const palette = quantize(px, 128);
-    gif.writeFrame(applyPalette(px, palette), W, H, { palette, delay: i === FRAMES - 1 ? 3500 : 90 });
-  });
-  gif.finish();
-  return { gif: Buffer.from(gif.bytes()), width: W, height: H };
-}
+export const summaryGif = (d: SummaryData, entry: BannerEntry | null): Promise<Gif> => toGif((p) => ({ tree: bannerTree(d, entry, p), w: 800, h: 450 }), 800, 10, 3500);

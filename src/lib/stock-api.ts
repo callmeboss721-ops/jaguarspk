@@ -86,5 +86,6 @@ export const staffMoveStock = createServerFn({ method: "POST" })
       cost: data.cost,
       low: data.low,
     });
+    await (await import("@/lib/telegram.server")).refreshLiveBoards();
     return r;
   });

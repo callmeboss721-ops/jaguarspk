@@ -74,10 +74,14 @@ export async function sendAnimationTg(chatId: string | number, gif: Buffer, capt
     f.set("width", String(dims.width));
     f.set("height", String(dims.height));
     if (kb) f.set("reply_markup", JSON.stringify({ inline_keyboard: kb }));
-    f.set("animation", new Blob([new Uint8Array(gif)], { type: "image/gif" }), "summary.gif");
+    f.set("animation", new Blob([new Uint8Array(gif)], { type: "image/gif" }), "card.gif");
     const r = await fetch(`${API}/bot${token}/sendAnimation`, { method: "POST", body: f });
-    if (!r.ok) console.error("sendAnimation http", r.status, await r.text());
-    return r.ok;
+    if (!r.ok) {
+      console.error("sendAnimation http", r.status, await r.text());
+      return false;
+    }
+    const j = (await r.json().catch(() => null)) as { result?: { message_id?: number } } | null;
+    return j?.result?.message_id ?? true;
   } catch (e) {
     console.error("sendAnimation failed", e);
     return false;
@@ -97,20 +101,101 @@ export async function notifyStaff(text: string, kb?: Kb) {
 }
 
 /** Card to every linked staff chat; falls back to plain text if rendering/upload fails. */
-export async function notifyStaffCard(render: () => Promise<Buffer>, caption: string, kb?: Kb) {
+export async function notifyStaffCard(render: () => Promise<Buffer>, caption: string, kb?: Kb, renderGif?: () => Promise<Gif>) {
   if (!telegramConfigured()) return;
   try {
     const sql = await getSql();
     const rows = await sql<{ chat_id: string }>`select chat_id from telegram_chats where notify`;
+    if (!rows.length) return;
+    let anim: Gif | null = null;
     let png: Buffer | null = null;
-    try {
-      png = await render();
-    } catch (e) {
-      console.error("card render failed", e);
+    if (renderGif) {
+      try {
+        anim = await renderGif();
+      } catch (e) {
+        console.error("gif render failed", e);
+      }
     }
-    await Promise.all(rows.map(async (r) => ((png && (await sendPhotoTg(r.chat_id, png, caption, kb))) || (await sendTelegram(r.chat_id, caption, kb)))));
+    if (!anim) {
+      try {
+        png = await render();
+      } catch (e) {
+        console.error("card render failed", e);
+      }
+    }
+    await Promise.all(
+      rows.map(
+        async (r) =>
+          (anim && (await sendAnimationTg(r.chat_id, anim.gif, caption, anim, kb))) || (png && (await sendPhotoTg(r.chat_id, png, caption, kb))) || (await sendTelegram(r.chat_id, caption, kb)),
+      ),
+    );
   } catch {
     /* best-effort */
+  }
+}
+
+/* ---------------- Live board: one pinned animated card per chat, edited in place on every change ---------------- */
+type Gif = { gif: Buffer; width: number; height: number };
+
+async function liveCaption(sql: Sql) {
+  const { ledgerSnapshot } = await import("@/lib/ledger.server");
+  const snap = await ledgerSnapshot(sql);
+  const t = new Date().toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" });
+  const caption = `📡 <b>LIVE · สรุปยอดวันนี้</b> (อัปเดต ${t} น.)\n💰 รายรับ <b>${baht(snap.income)}</b> · 💸 รายจ่าย <b>${baht(snap.expense)}</b>\n🏦 คงเหลือ <b>${baht(snap.income - snap.expense)}</b> · 🛵 ออเดอร์ ${snap.orders} · ค้าง ${snap.pending}`;
+  return { snap, caption };
+}
+
+/** Send + pin a live board in this chat. Returns false when Telegram rejected it. */
+export async function startLiveBoard(chatId: string | number) {
+  const sql = await getSql();
+  const { summaryGif } = await import("@/lib/bot-cards.server");
+  const { snap, caption } = await liveCaption(sql);
+  const g = await summaryGif(snap, null);
+  const id = await sendAnimationTg(chatId, g.gif, caption, g, MAIN_KB);
+  if (typeof id !== "number") return false;
+  await tgCall("pinChatMessage", { chat_id: chatId, message_id: id, disable_notification: true });
+  await sql`insert into telegram_live (chat_id, kind, message_id) values (${String(chatId)}, 'today', ${id})
+    on conflict (chat_id, kind) do update set message_id = excluded.message_id, updated_at = now()`;
+  return true;
+}
+
+export async function stopLiveBoard(chatId: string | number) {
+  const sql = await getSql();
+  const rows = await sql<{ message_id: string }>`delete from telegram_live where chat_id = ${String(chatId)} returning message_id`;
+  for (const r of rows) await tgCall("unpinChatMessage", { chat_id: chatId, message_id: Number(r.message_id) });
+  return rows.length > 0;
+}
+
+/** Re-render the animated summary and swap it into every pinned live board. Never throws. */
+export async function refreshLiveBoards() {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (!token) return;
+  try {
+    const sql = await getSql();
+    const boards = await sql<{ chat_id: string; message_id: string }>`select chat_id, message_id from telegram_live`;
+    if (!boards.length) return;
+    const { summaryGif } = await import("@/lib/bot-cards.server");
+    const { snap, caption } = await liveCaption(sql);
+    const g = await summaryGif(snap, null);
+    await Promise.all(
+      boards.map(async (b) => {
+        const f = new FormData();
+        f.set("chat_id", b.chat_id);
+        f.set("message_id", String(b.message_id));
+        f.set("media", JSON.stringify({ type: "animation", media: "attach://anim", caption, parse_mode: "HTML", width: g.width, height: g.height }));
+        f.set("reply_markup", JSON.stringify({ inline_keyboard: MAIN_KB }));
+        f.set("anim", new Blob([new Uint8Array(g.gif)], { type: "image/gif" }), "live.gif");
+        const r = await fetch(`${API}/bot${token}/editMessageMedia`, { method: "POST", body: f }).catch(() => null);
+        if (!r) return;
+        if (r.ok) return void (await sql`update telegram_live set updated_at = now() where chat_id = ${b.chat_id}`);
+        const txt = await r.text();
+        // Message deleted / chat gone → forget the board.
+        if (/message to edit not found|chat not found|bot was kicked|MESSAGE_ID_INVALID/i.test(txt)) await sql`delete from telegram_live where chat_id = ${b.chat_id}`;
+        else if (!/not modified/i.test(txt)) console.error("live board edit", r.status, txt);
+      }),
+    );
+  } catch (e) {
+    console.error("live board refresh failed", e);
   }
 }
 
@@ -154,6 +239,11 @@ export async function notifyNewOrder(o: { code: string; total: number; items: { 
         { text: "✅ ส่งแล้ว", callback_data: `o:done:${o.code}` },
       ],
     ],
+    async () => {
+      const { orderGif } = await import("@/lib/bot-cards.server");
+      const rows = await listStock();
+      return orderGif({ ...o, items: o.items.map((i) => ({ ...i, image: rows.find((r) => r.name === i.name)?.image })) });
+    },
   );
 }
 
@@ -171,6 +261,11 @@ export async function notifyLowStock(low: { id: string; qty: number }[]) {
     },
     `⚠️ <b>สต๊อกแจ้งเตือน</b>\n${text}`,
     chunk(low.map((l) => ({ text: `➕ ${rows.find((r) => r.id === l.id)?.name ?? l.id} +10`, callback_data: `s:add:${l.id}:10` }))),
+    async () => {
+      const { stockGif } = await import("@/lib/bot-cards.server");
+      const ids = new Set(low.map((l) => l.id));
+      return stockGif(rows.filter((r) => ids.has(r.id)), "สต๊อกแจ้งเตือน");
+    },
   );
 }
 
@@ -187,6 +282,7 @@ export const HELP = `🐆 <b>JAGUAR SPK Ops Bot</b>
 
 <b>อื่นๆ</b>
 /today — สรุปยอด · /orders — ออเดอร์ค้าง
+/live — ปักหมุดการ์ดสรุปยอด LIVE (อัปเดตเองทุกครั้งที่ยอดเปลี่ยน) · /unlive
 /done &lt;SPK-XXXX&gt; · /log · /menu · /logout`;
 
 export async function isLinked(sql: Sql, chatId: string) {
@@ -302,6 +398,11 @@ export async function sendDailySummary() {
     },
     text,
     MAIN_KB,
+    async () => {
+      const { summaryGif } = await import("@/lib/bot-cards.server");
+      const { ledgerSnapshot } = await import("@/lib/ledger.server");
+      return summaryGif(await ledgerSnapshot(sql), null);
+    },
   );
 }
 
