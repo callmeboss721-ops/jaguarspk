@@ -52,6 +52,7 @@ import { StaffLedgerPanel } from "@/components/ledger-panel";
 import { JaguarPosCounter } from "@/components/ui/jaguar-pos-counter";
 import { JaguarShiftClose } from "@/components/ui/jaguar-shift-close";
 import { JaguarShiftMissions } from "@/components/ui/jaguar-shift-missions";
+import { StaffLayout } from "@/components/staff-layout";
 
 export type OwnerView = "stamp" | "pos" | "dash" | "orders" | "shift" | "menu" | "stock" | "ledger" | "settings";
 type Theme = "dark" | "light";
@@ -344,212 +345,32 @@ export function JaguarOwnerDashboard({
         style={{ "--fy-a": accent } as CSSProperties}
         id="owner-dashboard"
       >
-        <div className="grid lg:grid-cols-[232px_minmax(0,1fr)]">
-          {/* ── Desktop Sidebar ── */}
-          <aside className="hidden flex-col border-r border-[var(--fy-border)] bg-[var(--fy-muted)] p-4 lg:flex">
-            <div className="flex items-center gap-2.5 px-2 pb-4">
-              <img src="/brand/logo-hd-2026/logo-nav.webp" alt="JAGUAR SPK" className="h-9 w-auto object-contain" />
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide ${
-                  isOwner
-                    ? "bg-amber-400/20 text-amber-300 ring-1 ring-amber-400/40"
-                    : "bg-[var(--fy-soft)] text-[var(--fy-fg)]"
-                }`}
-              >
-                {isOwner ? "OWNER · เจ้าของ" : "STAFF · พนักงาน"}
-              </span>
-            </div>
-
-            <p className="px-2 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">เมนูจัดการ</p>
-            <nav className="grid gap-1.5" role="tablist" aria-label="เมนูพนักงาน">
-              {visibleNav.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeView === item.id}
-                  className="fy-nav-btn !py-2"
-                  onClick={() => onViewChange(item.id)}
-                >
-                  <img
-                    src={item.img}
-                    alt=""
-                    className="size-7 shrink-0 object-contain drop-shadow-[0_3px_4px_rgb(0_0_0/0.45)]"
-                  />
-                  <span className="min-w-0 flex-1 text-left leading-tight">
-                    <span className="block truncate text-[13px] font-bold">{item.label}</span>
-                    <span className={`block truncate text-[10px] ${activeView === item.id ? "text-white/75" : "text-[var(--fy-fg-m)]"}`}>
-                      {item.hint}
-                    </span>
-                  </span>
-                  {item.id === "orders" && activeOrders.length > 0 && (
-                    <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-400">
-                      {activeOrders.length}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </nav>
-
-            <div className="fy-swirl mt-auto p-3.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wider opacity-80">Shift Live</p>
-              <p className="mt-1 font-mono text-2xl font-extrabold tracking-tight">{hms(shiftSec)}</p>
-              <p className="mt-0.5 truncate text-xs opacity-75">{staffName || "พนักงานกะดึก"}</p>
-              <div className="mt-3 flex gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setShiftRunning((r) => !r)}
-                  className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-full bg-white/15 px-2.5 text-xs font-bold text-white hover:bg-white/25"
-                >
-                  {shiftRunning ? <Pause size={13} /> : <Play size={13} />}
-                  {shiftRunning ? "พักกะ" : "ต่อกะ"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onViewChange("shift")}
-                  className="inline-flex min-h-9 items-center justify-center rounded-full bg-white px-3 text-xs font-extrabold text-[#0b2616] hover:bg-white/90"
-                >
-                  ปิดกะ
-                </button>
-              </div>
-            </div>
-          </aside>
-
-          {/* ── Main Content Column ── */}
-          <div className="min-w-0 p-3.5 sm:p-5">
-            {/* Top Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--fy-border)] pb-3.5">
-              <div className="relative min-w-0 flex-1 sm:max-w-xs">
-                <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]" />
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="ค้นหารหัสออเดอร์ / สินค้า..."
-                  className="min-h-11 w-full rounded-full border border-[var(--fy-border)] bg-[var(--fy-card)] pl-9 pr-3.5 text-sm text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:outline-none focus:ring-2 focus:ring-[var(--fy-700)]"
-                  id="owner-search"
-                />
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  className="fy-ghost-btn !px-3"
-                  onClick={() => void loadData()}
-                  disabled={loading}
-                  aria-label="รีเฟรชข้อมูล"
-                  id="owner-refresh"
-                >
-                  <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
-                </button>
-
-                <button
-                  type="button"
-                  className="fy-ghost-btn !px-3"
-                  onClick={() => {
-                    const next = !soundOn;
-                    setSoundOn(next);
-                    if (next) playOrderChime();
-                    setToast({ msg: next ? "เปิดเสียงแจ้งเตือนออเดอร์ใหม่" : "ปิดเสียงแจ้งเตือน" });
-                  }}
-                  aria-label={soundOn ? "ปิดเสียงแจ้งเตือน" : "เปิดเสียงแจ้งเตือน"}
-                  id="owner-sound-toggle"
-                >
-                  {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
-                </button>
-
-                <button
-                  type="button"
-                  className="fy-ghost-btn !px-3"
-                  onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
-                  aria-label="สลับโหมดสี"
-                  id="owner-theme-toggle"
-                >
-                  {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
-                </button>
-
-                <div className="relative">
-                  <button
-                    type="button"
-                    className="fy-ghost-btn relative !px-3"
-                    onClick={() => setNotifOpen((o) => !o)}
-                    aria-label="แจ้งเตือนออเดอร์"
-                    id="owner-notif"
-                  >
-                    <Bell size={15} />
-                    {activeOrders.length > 0 && (
-                      <span className="absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-amber-500 text-[10px] font-extrabold text-black">
-                        {activeOrders.length}
-                      </span>
-                    )}
-                  </button>
-                  {notifOpen && (
-                    <div className="fy-card absolute right-0 top-12 z-40 w-64 p-3 text-left">
-                      <p className="text-xs font-bold text-[var(--fy-fg-m)]">ออเดอร์ที่รอจัดการ ({activeOrders.length})</p>
-                      {activeOrders.length === 0 ? (
-                        <p className="mt-2 text-xs text-[var(--fy-fg-m)]">ไม่มีออเดอร์ค้างอยู่</p>
-                      ) : (
-                        <ul className="mt-2 grid gap-1.5">
-                          {activeOrders.slice(0, 5).map((o) => (
-                            <li key={o.orderCode}>
-                              <button
-                                type="button"
-                                className="flex w-full items-center justify-between rounded-lg bg-[var(--fy-muted)] px-2.5 py-2 text-xs hover:bg-[var(--fy-soft)]"
-                                onClick={() => {
-                                  setNotifOpen(false);
-                                  onViewChange("orders");
-                                }}
-                              >
-                                <span className="font-mono font-bold">{o.orderCode}</span>
-                                <span>฿{o.total} · {STATUS_LABEL[o.status]}</span>
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <button type="button" className="fy-ghost-btn !px-3 text-xs" onClick={onLogout} id="staff-logout">
-                  <LogOut size={15} /> <span className="hidden sm:inline">ล็อกเครื่อง</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Mobile / Tablet Visual 3D PNG Nav Grid (unique #staff-tab-* IDs) */}
-            <div className="mt-3 grid grid-cols-4 gap-1.5 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-1.5 sm:grid-cols-7 lg:hidden" role="tablist">
-              {visibleNav.map((item) => {
-                const on = activeView === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={on}
-                    onClick={() => onViewChange(item.id)}
-                    id={`staff-tab-${item.id}`}
-                    className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-bold transition ${
-                      on ? "bg-gradient-to-b from-[var(--fy-700)] to-[var(--fy-950)] text-white shadow" : "text-[var(--fy-fg-m)]"
-                    }`}
-                  >
-                    <img
-                      src={item.img}
-                      alt=""
-                      className="size-7 object-contain drop-shadow-[0_2px_3px_rgb(0_0_0/0.45)]"
-                    />
-                    <span className="truncate">{item.short}</span>
-                    {item.id === "orders" && activeOrders.length > 0 && (
-                      <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-amber-500 text-[9px] font-extrabold text-black">
-                        {activeOrders.length}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Anti-Forget & Gamified Shift Missions Strip */}
+        <StaffLayout
+          isOwner={isOwner}
+          activeView={activeView}
+          onViewChange={onViewChange}
+          staffName={staffName}
+          shiftTime={hms(shiftSec)}
+          shiftRunning={shiftRunning}
+          onToggleShift={() => setShiftRunning((r) => !r)}
+          search={search}
+          onSearchChange={setSearch}
+          loading={loading}
+          onRefresh={() => void loadData()}
+          soundOn={soundOn}
+          onToggleSound={() => {
+            const next = !soundOn;
+            setSoundOn(next);
+            if (next) playOrderChime();
+            setToast({ msg: next ? "เปิดเสียงแจ้งเตือนออเดอร์ใหม่" : "ปิดเสียงแจ้งเตือน" });
+          }}
+          theme={theme}
+          onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+          activeOrders={activeOrders}
+          todayRevenue={dash?.todayRevenue}
+          todayStamps={dash?.todayStamps}
+          onLogout={onLogout}
+          topStrip={
             <JaguarShiftMissions
               todayStamps={dash?.todayStamps ?? 0}
               todayDelivered={dash?.todayDelivered ?? 0}
@@ -561,16 +382,16 @@ export function JaguarOwnerDashboard({
                 setToast({ msg: "ครบภารกิจกะนี้ 5/5 แล้ว! เยี่ยมมาก" });
               }}
             />
-
+          }
+        >
             {/* ── View Switcher ── */}
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeView}
-                initial={{ opacity: 0, y: 8 }}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.18, ease: E_OUT }}
-                className="mt-4"
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16, ease: E_OUT }}
               >
                 {activeView === "stamp" && <div>{stampConsole}</div>}
 
@@ -1004,8 +825,7 @@ export function JaguarOwnerDashboard({
                 )}
               </motion.div>
             </AnimatePresence>
-          </div>
-        </div>
+        </StaffLayout>
       </div>
     </MotionConfig>
   );
