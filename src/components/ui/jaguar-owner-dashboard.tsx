@@ -562,7 +562,13 @@ export function JaguarOwnerDashboard({
                 )}
 
                 {activeView === "stock" && isOwner && (
-                  <StaffStockPanel token={token} staffName={staffName} onError={onError} setToast={setToast} />
+                  <StaffStockPanel
+                    token={token}
+                    staffName={staffName}
+                    search={search}
+                    onError={onError}
+                    setToast={setToast}
+                  />
                 )}
 
                 {activeView === "ledger" && isOwner && (

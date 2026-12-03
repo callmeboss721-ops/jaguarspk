@@ -1,48 +1,201 @@
-import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, ArrowDownToLine, ClipboardCheck, Loader2, PackagePlus, RefreshCw, Send, Trash2 } from "lucide-react";
-import { staffMoveStock, staffStockOverview, type StockOverview } from "@/lib/stock-api";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  ArrowDownToLine,
+  ArrowUpRight,
+  Boxes,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  History,
+  Loader2,
+  Minus,
+  Package,
+  PackagePlus,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Send,
+  ShoppingBag,
+  Trash2,
+} from "lucide-react";
+import {
+  staffBatchAuditStock,
+  staffMoveStock,
+  staffStockOverview,
+  type StockOverview,
+} from "@/lib/stock-api";
+import type { MoveKind, StockRow } from "@/lib/stock.server";
+import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
+import { playSfx } from "@/lib/sfx";
 
 type Toast = { msg: string; error?: boolean } | null;
 type Mode = "receive" | "adjust" | "waste";
+type StockCatFilter = "all" | "bottle" | "flower" | "smoke" | "low" | "out" | "untracked";
+type MoveFilter = "all" | MoveKind;
 
-const MODE_META: Record<Mode, { label: string; icon: typeof PackagePlus; hint: string; ok: string }> = {
-  receive: { label: "รับเข้า", icon: ArrowDownToLine, hint: "จำนวนที่รับเพิ่ม", ok: "รับของเข้าแล้ว" },
-  adjust: { label: "นับใหม่", icon: ClipboardCheck, hint: "จำนวนที่นับได้จริง", ok: "ปรับสต๊อกแล้ว" },
-  waste: { label: "ตัดเสีย", icon: Trash2, hint: "จำนวนที่เสีย/หาย", ok: "ตัดของเสียแล้ว" },
+const MODE_META: Record<
+  Mode,
+  { label: string; icon: typeof PackagePlus; hint: string; ok: string; presets: number[]; btnCls: string }
+> = {
+  receive: {
+    label: "รับของเข้า",
+    icon: ArrowDownToLine,
+    hint: "จำนวนที่รับเพิ่ม (ชิ้น/ขวด/กรัม)",
+    ok: "รับของเข้าสต๊อกแล้ว",
+    presets: [1, 5, 10, 12, 24, 50],
+    btnCls: "border-emerald-400/50 bg-emerald-500/20 text-emerald-200",
+  },
+  adjust: {
+    label: "นับจริง/แก้ยอด",
+    icon: ClipboardCheck,
+    hint: "จำนวนที่เช็กนับได้จริงตอนนี้",
+    ok: "อัปเดตยอดเช็กสต๊อกแล้ว",
+    presets: [0, 5, 10, 20, 30, 50],
+    btnCls: "border-amber-400/50 bg-amber-400/20 text-amber-200",
+  },
+  waste: {
+    label: "ตัดเสีย/แตก",
+    icon: Trash2,
+    hint: "จำนวนที่ชำรุด/เสีย/สูญหาย",
+    ok: "บันทึกตัดของเสียแล้ว",
+    presets: [1, 2, 3, 5, 10],
+    btnCls: "border-rose-400/50 bg-rose-500/20 text-rose-200",
+  },
 };
-const KIND_TH: Record<string, string> = { receive: "รับเข้า", sale: "ขาย", adjust: "นับใหม่", waste: "ตัดเสีย", restore: "คืนสต๊อก" };
 
-function fmt(iso: string) {
+const MOVE_META: Record<
+  MoveKind,
+  { label: string; badgeCls: string; stripeCls: string; icon: typeof Package }
+> = {
+  receive: {
+    label: "รับของเข้า",
+    badgeCls: "border-emerald-400/45 bg-emerald-500/15 text-emerald-200",
+    stripeCls: "bg-emerald-400",
+    icon: ArrowDownToLine,
+  },
+  sale: {
+    label: "ตัดขายบิล",
+    badgeCls: "border-cyan-400/45 bg-cyan-500/15 text-cyan-200",
+    stripeCls: "bg-cyan-400",
+    icon: ShoppingBag,
+  },
+  adjust: {
+    label: "เช็กนับสต๊อก",
+    badgeCls: "border-amber-400/45 bg-amber-500/15 text-amber-200",
+    stripeCls: "bg-amber-400",
+    icon: ClipboardCheck,
+  },
+  waste: {
+    label: "ตัดของเสีย",
+    badgeCls: "border-rose-400/45 bg-rose-500/15 text-rose-200",
+    stripeCls: "bg-rose-400",
+    icon: Trash2,
+  },
+  restore: {
+    label: "คืนสต๊อก (ยกเลิกบิล)",
+    badgeCls: "border-indigo-400/45 bg-indigo-500/15 text-indigo-200",
+    stripeCls: "bg-indigo-400",
+    icon: RotateCcw,
+  },
+};
+
+const CAT_LABELS: Record<string, string> = {
+  bottle: "🌿 น้ำสมุนไพร 1L",
+  flower: "🌸 ดอกกัญชา",
+  smoke: "🚬 บุหรี่ซอง",
+};
+
+function cutImg(src: string) {
+  if (src.startsWith("/brand/menu-v2/") && src.endsWith(".webp") && !src.endsWith("-cut.webp")) {
+    return src.replace(".webp", "-cut.webp");
+  }
+  return src;
+}
+
+function fmtDayKey(iso: string) {
   try {
-    return new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short", timeZone: "Asia/Bangkok" }).format(new Date(iso));
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date(iso));
   } catch {
-    return iso.slice(5, 16);
+    return iso.slice(0, 10);
+  }
+}
+
+function fmtDayLabel(iso: string) {
+  try {
+    const d = new Date(iso);
+    const nowKey = fmtDayKey(new Date().toISOString());
+    const itemKey = fmtDayKey(iso);
+    const full = new Intl.DateTimeFormat("th-TH", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      timeZone: "Asia/Bangkok",
+    }).format(d);
+    return nowKey === itemKey ? `วันนี้ · ${full}` : full;
+  } catch {
+    return iso.slice(0, 10);
+  }
+}
+
+function fmtClock(iso: string) {
+  try {
+    return new Intl.DateTimeFormat("th-TH", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      timeZone: "Asia/Bangkok",
+    }).format(new Date(iso));
+  } catch {
+    return iso.slice(11, 19);
   }
 }
 
 export function StaffStockPanel({
   token,
   staffName,
+  search = "",
   onError,
   setToast,
 }: {
   token: string;
   staffName: string;
+  search?: string;
   onError: (e: unknown) => void;
   setToast: (t: Toast) => void;
 }) {
   const [data, setData] = useState<StockOverview | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Filter & Search
+  const [catFilter, setCatFilter] = useState<StockCatFilter>("all");
+  const [localSearch, setLocalSearch] = useState("");
+
+  // Single-card Quick Action Drawer
   const [open, setOpen] = useState<{ id: string; mode: Mode } | null>(null);
   const [amount, setAmount] = useState("");
   const [cost, setCost] = useState("");
   const [low, setLow] = useState("");
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // Batch Physical Check Mode (โหมดเช็กสต๊อกด่วนทั้งร้าน)
+  const [checkMode, setCheckMode] = useState(false);
+  const [draftCounts, setDraftCounts] = useState<Record<string, number>>({});
+  const [checkNote, setCheckNote] = useState("");
+  const [batchBusy, setBatchBusy] = useState(false);
+
+  // Stock Movement History Filter
+  const [moveFilter, setMoveFilter] = useState<MoveFilter>("all");
+  const [moveSearch, setMoveSearch] = useState("");
+  const [showMoveNotes, setShowMoveNotes] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setData(await staffStockOverview({ data: { token } }));
+      const res = await staffStockOverview({ data: { token } });
+      setData(res);
     } catch (e) {
       onError(e);
     } finally {
@@ -54,12 +207,91 @@ export function StaffStockPanel({
     void load();
   }, [load]);
 
-  const nameOf = (id: string) => data?.items.find((i) => i.id === id)?.name ?? id;
-  const tracked = data?.items.filter((i) => i.tracked) ?? [];
-  const lowItems = tracked.filter((i) => i.qty <= i.low);
+  const items = data?.items ?? [];
+  const itemById = useMemo(() => new Map<string, StockRow>(items.map((i) => [i.id, i])), [items]);
 
-  const submit = async () => {
-    if (!open) return;
+  const tracked = useMemo(() => items.filter((i) => i.tracked), [items]);
+  const lowItems = useMemo(() => tracked.filter((i) => i.qty > 0 && i.qty <= i.low), [tracked]);
+  const outItems = useMemo(() => tracked.filter((i) => i.qty <= 0), [tracked]);
+  const alertItems = useMemo(() => tracked.filter((i) => i.qty <= i.low), [tracked]);
+
+  const retailValue = useMemo(
+    () => tracked.reduce((s, r) => s + Math.max(0, r.qty) * r.price, 0),
+    [tracked],
+  );
+  const costValue = data?.value ?? 0;
+  const estProfit = Math.max(0, retailValue - costValue);
+
+  const combinedQuery = `${search} ${localSearch}`.trim().toLowerCase();
+
+  const filteredItems = useMemo(() => {
+    return items.filter((it) => {
+      if (catFilter === "bottle" && it.cat !== "bottle") return false;
+      if (catFilter === "flower" && it.cat !== "flower") return false;
+      if (catFilter === "smoke" && it.cat !== "smoke") return false;
+      if (catFilter === "low" && (!it.tracked || it.qty <= 0 || it.qty > it.low)) return false;
+      if (catFilter === "out" && (!it.tracked || it.qty > 0)) return false;
+      if (catFilter === "untracked" && it.tracked) return false;
+      if (!combinedQuery) return true;
+      return `${it.name} ${it.id} ${it.cat}`.toLowerCase().includes(combinedQuery);
+    });
+  }, [items, catFilter, combinedQuery]);
+
+  // Enter / Exit Batch Physical Check Mode
+  const startCheckMode = () => {
+    const init: Record<string, number> = {};
+    for (const it of items) {
+      if (it.tracked) init[it.id] = it.qty;
+    }
+    setDraftCounts(init);
+    setCheckNote("");
+    setCheckMode(true);
+    playSfx("tap");
+  };
+
+  const setDraftQty = (id: string, val: number) => {
+    const clean = Math.max(0, Math.min(99999, Math.floor(val)));
+    setDraftCounts((prev) => ({ ...prev, [id]: clean }));
+  };
+
+  const changedDraftEntries = useMemo(() => {
+    const list: { item: StockRow; before: number; after: number; diff: number }[] = [];
+    for (const it of items) {
+      if (!(it.id in draftCounts)) continue;
+      const after = draftCounts[it.id];
+      const before = it.tracked ? it.qty : 0;
+      if (!it.tracked || after !== before) {
+        list.push({ item: it, before, after, diff: after - before });
+      }
+    }
+    return list;
+  }, [items, draftCounts]);
+
+  const submitBatchCheck = async () => {
+    if (changedDraftEntries.length === 0 || batchBusy) return;
+    setBatchBusy(true);
+    try {
+      const res = await staffBatchAuditStock({
+        data: {
+          token,
+          counts: changedDraftEntries.map((c) => ({ itemId: c.item.id, qty: c.after })),
+          note: checkNote.trim() || "เช็กสต๊อกด่วนประจำวัน",
+          staffLabel: staffName || undefined,
+        },
+      });
+      playSfx("cashier");
+      setToast({ msg: `บันทึกเช็กสต๊อกรวดเดียว ${res.updated} รายการเรียบร้อย!` });
+      setCheckMode(false);
+      await load();
+    } catch (e) {
+      onError(e);
+    } finally {
+      setBatchBusy(false);
+    }
+  };
+
+  const submitSingle = async () => {
+    if (!open || busy) return;
     setBusy(true);
     try {
       await staffMoveStock({
@@ -70,14 +302,17 @@ export function StaffStockPanel({
           amount: Number(amount),
           cost: cost === "" ? undefined : Number(cost),
           low: low === "" ? undefined : Number(low),
+          note: note.trim() || undefined,
           staffLabel: staffName || undefined,
         },
       });
+      playSfx("stamp");
       setToast({ msg: MODE_META[open.mode].ok });
       setOpen(null);
       setAmount("");
       setCost("");
       setLow("");
+      setNote("");
       await load();
     } catch (e) {
       onError(e);
@@ -86,128 +321,782 @@ export function StaffStockPanel({
     }
   };
 
+  // Filtered & Day-grouped Stock Movements
+  const filteredMoves = useMemo(() => {
+    const q = moveSearch.trim().toLowerCase();
+    return (data?.moves ?? []).filter((m) => {
+      if (moveFilter !== "all" && m.kind !== moveFilter) return false;
+      if (!q) return true;
+      const name = itemById.get(m.itemId)?.name ?? m.itemId;
+      return `${name} ${m.itemId} ${m.ref ?? ""} ${m.note ?? ""} ${m.staff ?? ""}`.toLowerCase().includes(q);
+    });
+  }, [data?.moves, moveFilter, moveSearch, itemById]);
+
+  const groupedMoves = useMemo(() => {
+    const map = new Map<
+      string,
+      { dayKey: string; dayLabel: string; plusQty: number; minusQty: number; rows: NonNullable<StockOverview["moves"]> }
+    >();
+    for (const m of filteredMoves) {
+      const k = fmtDayKey(m.at);
+      let g = map.get(k);
+      if (!g) {
+        g = { dayKey: k, dayLabel: fmtDayLabel(m.at), plusQty: 0, minusQty: 0, rows: [] };
+        map.set(k, g);
+      }
+      if (m.delta > 0) g.plusQty += m.delta;
+      if (m.delta < 0) g.minusQty += Math.abs(m.delta);
+      g.rows.push(m);
+    }
+    return Array.from(map.values());
+  }, [filteredMoves]);
+
+  const CAT_TABS: { id: StockCatFilter; label: string; count: number }[] = [
+    { id: "all", label: "ทั้งหมด", count: items.length },
+    { id: "bottle", label: "น้ำสมุนไพร 1L", count: items.filter((i) => i.cat === "bottle").length },
+    { id: "flower", label: "ดอกกัญชา", count: items.filter((i) => i.cat === "flower").length },
+    { id: "smoke", label: "บุหรี่", count: items.filter((i) => i.cat === "smoke").length },
+    { id: "low", label: "⚠️ ใกล้หมด", count: lowItems.length },
+    { id: "out", label: "🚨 หมดเกลี้ยง", count: outItems.length },
+    { id: "untracked", label: "ยังไม่ผูกสต๊อก", count: items.length - tracked.length },
+  ];
+
   return (
     <div className="grid gap-4" id="staff-stock-panel">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="stk-stat"><span>ติดตามอยู่</span><b>{tracked.length}<small>/{data?.items.length ?? 0}</small></b></div>
-        <div className={`stk-stat ${lowItems.length ? "is-warn" : ""}`}><span>ใกล้หมด</span><b>{lowItems.length}</b></div>
-        <div className="stk-stat"><span>มูลค่าต้นทุน</span><b>฿{(data?.value ?? 0).toLocaleString("th-TH")}</b></div>
-        <div className="stk-stat"><span>Telegram</span><b className="!text-base">{data?.telegram.configured ? `${data.telegram.linked} แชทเชื่อมแล้ว` : "ยังไม่ตั้งค่า"}</b></div>
+      {/* ── 1. Executive Inventory KPI Cards with Thai Banknote Strip ── */}
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <div className="fy-card border-emerald-400/35 p-3.5">
+          <div className="flex items-center justify-between text-emerald-300">
+            <span className="text-xs font-bold">สินค้าที่เช็กสต๊อกอยู่</span>
+            <Boxes size={16} />
+          </div>
+          <p className="mt-1.5 font-display text-2xl font-extrabold text-white sm:text-3xl">
+            {tracked.length}
+            <span className="text-sm font-semibold text-[var(--fy-fg-m)]">/{items.length} รายการ</span>
+          </p>
+          <p className="mt-1 text-[11px] text-[var(--fy-fg-m)]">
+            พร้อมขาย {tracked.filter((i) => i.qty > i.low).length} · ใกล้หมด {lowItems.length} · หมด {outItems.length}
+          </p>
+        </div>
+
+        <div
+          className={`fy-card p-3.5 ${
+            alertItems.length > 0 ? "border-amber-400/55 bg-amber-500/10" : ""
+          }`}
+        >
+          <div className="flex items-center justify-between text-amber-300">
+            <span className="text-xs font-bold">ต้องเติมด่วน (ใกล้หมด/หมด)</span>
+            <AlertTriangle size={16} />
+          </div>
+          <p className="mt-1.5 font-display text-2xl font-extrabold text-amber-300 sm:text-3xl">
+            {alertItems.length} <span className="text-sm font-semibold text-[var(--fy-fg-m)]">รายการ</span>
+          </p>
+          <p className="mt-1 truncate text-[11px] text-amber-100/80">
+            {alertItems.length > 0 ? alertItems.map((i) => `${i.name} (${i.qty})`).join(", ") : "สต๊อกเพียงพอทุกรายการ ✓"}
+          </p>
+        </div>
+
+        <div className="fy-card p-3.5">
+          <div className="flex items-center justify-between text-cyan-300">
+            <span className="text-xs font-bold">มูลค่าต้นทุนรวมในร้าน</span>
+            <Package size={16} />
+          </div>
+          <p className="mt-1.5 font-mono text-2xl font-black text-white">
+            ฿{costValue.toLocaleString("th-TH")}
+          </p>
+          {costValue > 0 ? (
+            <ThaiCashBreakdownStrip amount={costValue} maxChips={3} size="xs" className="mt-1.5" />
+          ) : (
+            <p className="mt-1 text-[11px] text-[var(--fy-fg-m)]">ระบุต้นทุนตอนกด “รับของเข้า”</p>
+          )}
+        </div>
+
+        <div className="fy-card border-amber-400/30 p-3.5">
+          <div className="flex items-center justify-between text-amber-300">
+            <span className="text-xs font-bold">มูลค่าขายหน้าร้านรวม</span>
+            <ArrowUpRight size={16} />
+          </div>
+          <p className="mt-1.5 font-mono text-2xl font-black text-amber-300">
+            ฿{retailValue.toLocaleString("th-TH")}
+          </p>
+          {estProfit > 0 ? (
+            <p className="mt-1 text-[11px] font-bold text-emerald-300">
+              กำไรขั้นต้นคาดการณ์ +฿{estProfit.toLocaleString("th-TH")}
+            </p>
+          ) : retailValue > 0 ? (
+            <ThaiCashBreakdownStrip amount={retailValue} maxChips={3} size="xs" className="mt-1.5" />
+          ) : (
+            <p className="mt-1 text-[11px] text-[var(--fy-fg-m)]">คำนวณจากยอดคงเหลือ × ราคาขาย</p>
+          )}
+        </div>
       </div>
 
-      <div className="flex items-center justify-between">
-        <h3 className="font-display text-lg">สต๊อกสินค้า</h3>
-        <button type="button" className="fy-btn-ghost inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs" onClick={() => void load()} aria-label="รีเฟรช">
-          {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} รีเฟรช
-        </button>
-      </div>
+      {/* ── 2. Command Toolbar: Quick Physical Check Mode + Search + Category Tabs ── */}
+      <div className="fy-card grid gap-3 p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="flex items-center gap-2 font-display text-base font-extrabold">
+              <ClipboardCheck size={18} className="text-emerald-400" />
+              เช็กสต๊อก &amp; จัดการคลังสินค้า (Stock Check)
+            </h3>
+            <p className="text-[11px] text-[var(--fy-fg-m)]">
+              รับของเข้า · นับของจริงหน้าร้านรวดเดียว · ตัดของเสีย · ดูประวัติความเคลื่อนไหวละเอียด
+            </p>
+          </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {(data?.items ?? []).map((it) => {
-          const pct = it.tracked ? Math.min(100, Math.round((it.qty / Math.max(it.low * 4, 20)) * 100)) : 0;
-          const state = !it.tracked ? "off" : it.qty <= 0 ? "out" : it.qty <= it.low ? "low" : "ok";
-          const isOpen = open?.id === it.id;
-          return (
-            <article key={it.id} className={`stk-card is-${state}`}>
-              <div className="stk-top">
-                <img src={it.image} alt="" width={64} height={64} className="stk-img" loading="lazy" />
-                <div className="min-w-0 flex-1">
-                  <p className="stk-name">{it.name}</p>
-                  <p className="stk-sub">
-                    <code>{it.id}</code> · ฿{it.price}
-                    {it.cost > 0 && <> · ทุน ฿{it.cost}</>}
-                  </p>
-                </div>
-                <div className="stk-qty">
-                  <b>{it.tracked ? it.qty : "—"}</b>
-                  <span>{state === "off" ? "ไม่ติดตาม" : state === "out" ? "หมด" : state === "low" ? "ใกล้หมด" : "คงเหลือ"}</span>
-                </div>
-              </div>
-              <div className="stk-meter" aria-hidden><i style={{ width: `${pct}%` }} /></div>
-              <div className="stk-actions">
-                {(Object.keys(MODE_META) as Mode[]).map((m) => {
-                  const Icon = MODE_META[m].icon;
-                  return (
-                    <button
-                      key={m}
-                      type="button"
-                      className={isOpen && open?.mode === m ? "is-on" : ""}
-                      onClick={() => {
-                        setOpen(isOpen && open?.mode === m ? null : { id: it.id, mode: m });
-                        setAmount("");
-                        setCost(it.cost ? String(it.cost) : "");
-                        setLow(it.tracked ? String(it.low) : "");
-                      }}
-                    >
-                      <Icon size={14} /> {MODE_META[m].label}
-                    </button>
-                  );
-                })}
-              </div>
-              {isOpen && open && (
-                <form
-                  className="stk-form"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void submit();
-                  }}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {!checkMode ? (
+              <button
+                type="button"
+                onClick={startCheckMode}
+                id="stock-start-batch-check"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-amber-400/60 bg-gradient-to-r from-amber-400 to-amber-500 px-3.5 py-1.5 text-xs font-black text-[#052e16] shadow transition active:scale-95"
+              >
+                <ClipboardCheck size={15} /> โหมดเช็กสต๊อกด่วนทั้งร้าน
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setCheckMode(false)}
+                id="stock-cancel-batch-check"
+                className="fy-ghost-btn !min-h-10 !px-3 !text-xs"
+              >
+                ยกเลิกโหมดนับด่วน
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="fy-ghost-btn !min-h-10 !px-3 !text-xs"
+              onClick={() => void load()}
+              disabled={loading}
+              aria-label="รีเฟรชสต๊อก"
+              id="stock-refresh-btn"
+            >
+              {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} รีเฟรช
+            </button>
+          </div>
+        </div>
+
+        {/* Search + Filter Chips */}
+        <div className="grid gap-2 sm:grid-cols-[240px_1fr] sm:items-center">
+          <div className="relative">
+            <Search
+              size={14}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]"
+            />
+            <input
+              type="search"
+              value={localSearch}
+              onChange={(e) => setLocalSearch(e.target.value)}
+              placeholder="ค้นหาชื่อสินค้า / รหัส..."
+              className="min-h-9 w-full rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-8 pr-3 text-xs text-[var(--fy-fg)] focus:border-emerald-400/60 focus:outline-none"
+              id="stock-search-input"
+            />
+          </div>
+
+          <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+            {CAT_TABS.map((t) => {
+              const on = catFilter === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setCatFilter(t.id)}
+                  id={`stock-filter-${t.id}`}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${
+                    on
+                      ? "border-emerald-400/70 bg-emerald-500/25 text-white"
+                      : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+                  }`}
                 >
-                  <label>
-                    {MODE_META[open.mode].hint}
-                    <input inputMode="numeric" autoFocus value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} placeholder="0" required />
-                  </label>
-                  {open.mode !== "waste" && (
-                    <>
-                      <label>
-                        ต้นทุน/หน่วย ฿
-                        <input inputMode="numeric" value={cost} onChange={(e) => setCost(e.target.value.replace(/\D/g, ""))} placeholder="0" />
-                      </label>
-                      <label>
-                        เตือนเมื่อเหลือ ≤
-                        <input inputMode="numeric" value={low} onChange={(e) => setLow(e.target.value.replace(/\D/g, ""))} placeholder="5" />
-                      </label>
-                    </>
-                  )}
-                  <button type="submit" disabled={busy || amount === ""} className="stk-save">
-                    {busy ? <Loader2 size={15} className="animate-spin" /> : null} บันทึก
-                  </button>
-                </form>
-              )}
-            </article>
-          );
-        })}
+                  <span>{t.label}</span>
+                  <span className="rounded-full bg-black/40 px-1.5 font-mono text-[10px] text-amber-300">{t.count}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Sticky Batch Physical Check Summary Bar when checkMode is active */}
+        {checkMode && (
+          <div
+            className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-400/50 bg-amber-400/10 p-3"
+            id="stock-batch-bar"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-extrabold text-amber-200">
+                📋 โหมดเช็กสต๊อกหน้าร้าน: กด − / + หรือพิมพ์ยอดที่นับได้จริงในแต่ละการ์ดด้านล่าง
+              </p>
+              <p className="mt-0.5 text-[11px] text-amber-100/80">
+                แก้ไขแล้ว <b className="font-mono text-amber-300">{changedDraftEntries.length}</b> รายการ
+                {changedDraftEntries.length > 0 &&
+                  ` (${changedDraftEntries
+                    .slice(0, 3)
+                    .map((c) => `${c.item.name}: ${c.before}→${c.after}`)
+                    .join(", ")}${changedDraftEntries.length > 3 ? " ..." : ""})`}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={checkNote}
+                onChange={(e) => setCheckNote(e.target.value)}
+                placeholder="หมายเหตุ (เช่น เช็กกะดึก)"
+                maxLength={80}
+                className="min-h-9 rounded-xl border border-amber-400/35 bg-black/45 px-2.5 text-xs text-white placeholder:text-white/45"
+                id="stock-batch-note"
+              />
+              <button
+                type="button"
+                disabled={changedDraftEntries.length === 0 || batchBusy}
+                onClick={() => void submitBatchCheck()}
+                id="stock-batch-save"
+                className="fy-pill-btn !min-h-9 !px-4 !text-xs disabled:opacity-40"
+              >
+                {batchBusy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+                ยืนยันบันทึก {changedDraftEntries.length} รายการ
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
-      {lowItems.length > 0 && (
-        <p className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-500">
-          <AlertTriangle size={16} /> ใกล้หมด: {lowItems.map((i) => `${i.name} (${i.qty})`).join(", ")}
-        </p>
+      {/* ── 3. Product Stock Cards Grid ── */}
+      {filteredItems.length === 0 ? (
+        <div className="fy-card py-10 text-center text-xs text-[var(--fy-fg-m)]">
+          ไม่พบสินค้าในหมวดหรือคำค้นหานี้
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {filteredItems.map((it) => {
+            const pct = it.tracked ? Math.min(100, Math.max(4, Math.round((it.qty / Math.max(it.low * 4, 20)) * 100))) : 0;
+            const state = !it.tracked ? "off" : it.qty <= 0 ? "out" : it.qty <= it.low ? "low" : "ok";
+            const isOpen = open?.id === it.id;
+
+            const draftVal = it.id in draftCounts ? draftCounts[it.id] : it.tracked ? it.qty : 0;
+            const draftDiff = draftVal - (it.tracked ? it.qty : 0);
+            const itemCostTotal = it.tracked && it.qty > 0 && it.cost > 0 ? it.qty * it.cost : 0;
+            const itemRetailTotal = it.tracked && it.qty > 0 ? it.qty * it.price : 0;
+
+            return (
+              <article
+                key={it.id}
+                id={`stock-card-${it.id}`}
+                className={`relative flex flex-col justify-between gap-3 rounded-2xl border p-3.5 transition ${
+                  state === "out"
+                    ? "border-rose-500/55 bg-gradient-to-b from-[#241014] to-[#140a0c]"
+                    : state === "low"
+                      ? "border-amber-400/55 bg-gradient-to-b from-[#231b0b] to-[#141008]"
+                      : state === "ok"
+                        ? "border-emerald-400/25 bg-[var(--fy-card)]"
+                        : "border-[var(--fy-border)] bg-[var(--fy-card)]/75"
+                }`}
+              >
+                {/* Top Info Row */}
+                <div className="flex items-start gap-3">
+                  <div className="grid size-16 shrink-0 place-items-center rounded-xl border border-white/10 bg-black/35 p-1">
+                    <img
+                      src={cutImg(it.image)}
+                      alt={it.name}
+                      className="size-14 object-contain drop-shadow-[0_4px_6px_rgb(0_0_0/0.55)]"
+                      loading="lazy"
+                    />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-bold text-[var(--fy-fg-m)]">
+                        {CAT_LABELS[it.cat] ?? it.cat}
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                          state === "out"
+                            ? "bg-rose-500/25 text-rose-200"
+                            : state === "low"
+                              ? "bg-amber-400/25 text-amber-200"
+                              : state === "ok"
+                                ? "bg-emerald-500/20 text-emerald-200"
+                                : "bg-white/10 text-white/60"
+                        }`}
+                      >
+                        {state === "out"
+                          ? "🚨 ของหมด"
+                          : state === "low"
+                            ? `⚠️ ใกล้หมด (≤${it.low})`
+                            : state === "ok"
+                              ? "✓ พร้อมขาย"
+                              : "ยังไม่ผูกสต๊อก"}
+                      </span>
+                    </div>
+
+                    <p className="mt-1 truncate font-display text-sm font-extrabold text-[var(--fy-fg)]">{it.name}</p>
+                    <p className="font-mono text-[11px] text-[var(--fy-fg-m)]">
+                      ขาย ฿{it.price}
+                      {it.cost > 0 ? ` · ทุน ฿${it.cost}` : ""}
+                      {it.cost > 0 && it.price > it.cost ? (
+                        <span className="text-emerald-300"> (+฿{it.price - it.cost})</span>
+                      ) : null}
+                    </p>
+                  </div>
+
+                  {/* Current Qty Badge */}
+                  <div className="shrink-0 text-right">
+                    <p
+                      className={`font-mono text-2xl font-black leading-none ${
+                        state === "out"
+                          ? "text-rose-400"
+                          : state === "low"
+                            ? "text-amber-300"
+                            : state === "ok"
+                              ? "text-emerald-300"
+                              : "text-white/40"
+                      }`}
+                      id={`stock-qty-${it.id}`}
+                    >
+                      {it.tracked ? it.qty : "—"}
+                    </p>
+                    <span className="text-[10px] font-semibold text-[var(--fy-fg-m)]">คงเหลือ</span>
+                  </div>
+                </div>
+
+                {/* Stock Meter Bar + Stock Value Banknote Strip */}
+                <div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-black/45">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        state === "out"
+                          ? "bg-rose-500"
+                          : state === "low"
+                            ? "bg-amber-400"
+                            : state === "ok"
+                              ? "bg-gradient-to-r from-emerald-500 to-emerald-300"
+                              : "bg-white/15"
+                      }`}
+                      style={{ width: `${it.tracked ? pct : 0}%` }}
+                    />
+                  </div>
+                  {it.tracked && it.qty > 0 && (
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-[10px] text-[var(--fy-fg-m)]">
+                      <span>
+                        มูลค่าขาย <b className="font-mono text-amber-300">฿{itemRetailTotal.toLocaleString("th-TH")}</b>
+                        {itemCostTotal > 0 ? ` (ทุน ฿${itemCostTotal.toLocaleString("th-TH")})` : ""}
+                      </span>
+                      <ThaiCashBreakdownStrip amount={itemRetailTotal} maxChips={2} size="xs" />
+                    </div>
+                  )}
+                </div>
+
+                {/* Either Batch Physical Count Stepper OR Single-Card Action Buttons */}
+                {checkMode ? (
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-400/35 bg-black/45 px-2.5 py-2">
+                    <div className="text-xs">
+                      <span className="font-bold text-amber-200">นับได้จริง:</span>
+                      {(draftDiff !== 0 || (!it.tracked && it.id in draftCounts)) && (
+                        <span
+                          className={`ml-1.5 font-mono text-[11px] font-extrabold ${
+                            draftDiff > 0 ? "text-emerald-300" : draftDiff < 0 ? "text-rose-300" : "text-amber-300"
+                          }`}
+                        >
+                          ({draftDiff > 0 ? `+${draftDiff}` : draftDiff})
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setDraftQty(it.id, draftVal - 1)}
+                        className="grid size-8 place-items-center rounded-lg border border-white/15 bg-white/5 text-white active:scale-95"
+                        aria-label={`ลดยอดนับ ${it.name}`}
+                      >
+                        <Minus size={13} />
+                      </button>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={it.id in draftCounts ? String(draftCounts[it.id]) : ""}
+                        placeholder={it.tracked ? String(it.qty) : "ยังไม่นับ"}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/\D/g, "");
+                          if (raw === "") {
+                            setDraftCounts((prev) => {
+                              const copy = { ...prev };
+                              delete copy[it.id];
+                              return copy;
+                            });
+                          } else {
+                            setDraftQty(it.id, Number(raw));
+                          }
+                        }}
+                        className="h-8 w-16 rounded-lg border border-amber-400/45 bg-black/60 text-center font-mono text-sm font-black text-amber-200"
+                        id={`stock-draft-${it.id}`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setDraftQty(it.id, draftVal + 1)}
+                        className="grid size-8 place-items-center rounded-lg border border-emerald-400/40 bg-emerald-500/20 text-emerald-200 active:scale-95"
+                        aria-label={`เพิ่มยอดนับ ${it.name}`}
+                      >
+                        <Plus size={13} />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(Object.keys(MODE_META) as Mode[]).map((m) => {
+                      const Icon = MODE_META[m].icon;
+                      const active = isOpen && open?.mode === m;
+                      return (
+                        <button
+                          key={m}
+                          type="button"
+                          id={`stock-act-${it.id}-${m}`}
+                          onClick={() => {
+                            playSfx("tap");
+                            setOpen(active ? null : { id: it.id, mode: m });
+                            setAmount(m === "adjust" && it.tracked ? String(it.qty) : "");
+                            setCost(it.cost ? String(it.cost) : "");
+                            setLow(it.tracked ? String(it.low) : "5");
+                            setNote("");
+                          }}
+                          className={`flex min-h-9 items-center justify-center gap-1 rounded-xl border px-2 text-[11px] font-extrabold transition active:scale-95 ${
+                            active
+                              ? MODE_META[m].btnCls
+                              : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg)] hover:border-emerald-400/40"
+                          }`}
+                        >
+                          <Icon size={13} />
+                          <span className="truncate">{MODE_META[m].label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Expanded Quick Drawer Form for Single Item */}
+                {!checkMode && isOpen && open && (
+                  <form
+                    className="grid gap-2.5 rounded-2xl border border-emerald-400/35 bg-black/55 p-3"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void submitSingle();
+                    }}
+                  >
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-emerald-200">{MODE_META[open.mode].hint}</span>
+                      {open.mode === "receive" && Number(amount) > 0 && Number(cost || it.cost) > 0 && (
+                        <span className="font-mono text-[11px] font-bold text-amber-300">
+                          รวมทุน ฿{(Number(amount) * Number(cost || it.cost)).toLocaleString("th-TH")}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Preset Quick Chips */}
+                    <div className="flex flex-wrap gap-1">
+                      {MODE_META[open.mode].presets.map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => {
+                            playSfx("tap");
+                            if (open.mode === "adjust") {
+                              setAmount(String(p));
+                            } else {
+                              setAmount(String((Number(amount) || 0) + p));
+                            }
+                          }}
+                          className="rounded-lg border border-amber-400/35 bg-amber-400/10 px-2 py-1 font-mono text-[11px] font-extrabold text-amber-200 active:scale-95"
+                        >
+                          {open.mode === "adjust" ? `=${p}` : `+${p}`}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="grid gap-1 text-[11px] text-[var(--fy-fg-m)]">
+                        จำนวน
+                        <input
+                          inputMode="numeric"
+                          autoFocus
+                          value={amount}
+                          onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
+                          placeholder="0"
+                          required
+                          className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 font-mono text-sm font-extrabold text-white"
+                          id={`stock-input-amt-${it.id}`}
+                        />
+                      </label>
+                      <label className="grid gap-1 text-[11px] text-[var(--fy-fg-m)]">
+                        หมายเหตุ (ถ้ามี)
+                        <input
+                          type="text"
+                          value={note}
+                          maxLength={80}
+                          onChange={(e) => setNote(e.target.value)}
+                          placeholder={open.mode === "receive" ? "เช่น ล็อตใหม่" : "เช่น เช็กตู้แช่"}
+                          className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-xs text-white"
+                        />
+                      </label>
+                    </div>
+
+                    {open.mode !== "waste" && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <label className="grid gap-1 text-[11px] text-[var(--fy-fg-m)]">
+                          ต้นทุน/ชิ้น (฿)
+                          <input
+                            inputMode="numeric"
+                            value={cost}
+                            onChange={(e) => setCost(e.target.value.replace(/\D/g, ""))}
+                            placeholder="0"
+                            className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 font-mono text-xs font-bold text-white"
+                          />
+                        </label>
+                        <label className="grid gap-1 text-[11px] text-[var(--fy-fg-m)]">
+                          แจ้งเตือนเมื่อเหลือ ≤
+                          <input
+                            inputMode="numeric"
+                            value={low}
+                            onChange={(e) => setLow(e.target.value.replace(/\D/g, ""))}
+                            placeholder="5"
+                            className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 font-mono text-xs font-bold text-white"
+                          />
+                        </label>
+                      </div>
+                    )}
+
+                    {/* Show Thai Banknotes for Receive Batch Cost */}
+                    {open.mode === "receive" && Number(amount) > 0 && Number(cost || it.cost) > 0 && (
+                      <ThaiCashBreakdownStrip
+                        amount={Number(amount) * Number(cost || it.cost)}
+                        maxChips={4}
+                        size="xs"
+                      />
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={busy || amount === ""}
+                      className="fy-pill-btn w-full !min-h-10 !text-xs disabled:opacity-45"
+                      id={`stock-submit-${it.id}`}
+                    >
+                      {busy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+                      ยืนยัน{MODE_META[open.mode].label}
+                    </button>
+                  </form>
+                )}
+              </article>
+            );
+          })}
+        </div>
       )}
 
-      <section className="fy-card p-4">
-        <h3 className="mb-2 font-display text-base">ความเคลื่อนไหวล่าสุด</h3>
-        {data && data.moves.length === 0 && <p className="text-sm text-[var(--fy-fg-m)]">ยังไม่มีรายการ — กด “รับเข้า” เพื่อเริ่มติดตามสต๊อก</p>}
-        <ul className="divide-y divide-[var(--fy-border)]">
-          {data?.moves.map((m) => (
-            <li key={m.id} className="flex items-center gap-3 py-2 text-sm">
-              <span className={`stk-delta ${m.delta >= 0 ? "is-plus" : "is-minus"}`}>{m.delta >= 0 ? "+" : ""}{m.delta}</span>
-              <span className="min-w-0 flex-1 truncate">{nameOf(m.itemId)} <em className="not-italic text-[var(--fy-fg-m)]">· {KIND_TH[m.kind]}{m.ref ? ` · ${m.ref}` : ""}</em></span>
-              <span className="text-xs text-[var(--fy-fg-m)]">→ {m.qtyAfter} · {fmt(m.at)}</span>
-            </li>
-          ))}
-        </ul>
+      {/* ── 4. Detailed Stock Movement & Check History Timeline ── */}
+      <section
+        className="rounded-3xl border border-emerald-400/25 bg-gradient-to-b from-[#0d1912] to-[#08100b] p-4 shadow-[0_14px_32px_rgb(0_0_0/0.55)]"
+        id="stock-history-section"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="flex items-center gap-2 font-display text-base font-extrabold text-white">
+              <History size={17} className="text-amber-300" />
+              ประวัติเช็กสต๊อก &amp; ความเคลื่อนไหวสินค้า (Stock Transaction History)
+            </h3>
+            <p className="text-[11px] text-[var(--fy-fg-m)]">
+              บันทึกครบทุกครั้งที่รับของเข้า · ตัดขายอัตโนมัติ · เช็กนับจริง · ตัดเสีย พร้อมมูลค่าธนบัตรไทย
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowMoveNotes((v) => !v)}
+            className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+              showMoveNotes
+                ? "border-amber-400/50 bg-amber-400/15 text-amber-200"
+                : "border-white/15 bg-white/5 text-white/60"
+            }`}
+          >
+            💵 {showMoveNotes ? "ซ่อนรูปแบงค์มูลค่า" : "แสดงรูปแบงค์มูลค่า"}
+          </button>
+        </div>
+
+        {/* Search + Filter Chips */}
+        <div className="mt-3 grid gap-2">
+          <div className="relative">
+            <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/45" />
+            <input
+              type="search"
+              value={moveSearch}
+              onChange={(e) => setMoveSearch(e.target.value)}
+              placeholder="ค้นหาชื่อสินค้า, รหัสบิล SPK-XXXX, พนักงาน, หมายเหตุ..."
+              className="min-h-10 w-full rounded-xl border border-white/10 bg-black/40 pl-9 pr-3 text-xs text-white placeholder:text-white/40 focus:border-emerald-400/60 focus:outline-none"
+              id="stock-move-search"
+            />
+          </div>
+
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
+            {(
+              [
+                { id: "all", label: "ทั้งหมด" },
+                { id: "receive", label: "รับของเข้า" },
+                { id: "sale", label: "ตัดขายบิล" },
+                { id: "adjust", label: "เช็กนับสต๊อก" },
+                { id: "waste", label: "ตัดเสีย" },
+                { id: "restore", label: "คืนสต๊อก" },
+              ] as { id: MoveFilter; label: string }[]
+            ).map((f) => {
+              const on = moveFilter === f.id;
+              const cnt =
+                f.id === "all"
+                  ? (data?.moves.length ?? 0)
+                  : (data?.moves.filter((m) => m.kind === f.id).length ?? 0);
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setMoveFilter(f.id)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${
+                    on
+                      ? "border-emerald-400/70 bg-emerald-500/25 text-emerald-100"
+                      : "border-white/10 bg-white/5 text-white/70 hover:text-white"
+                  }`}
+                >
+                  <span>{f.label}</span>
+                  <span className="rounded-full bg-black/45 px-1.5 font-mono text-[10px] text-amber-300">{cnt}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Grouped Movement Cards */}
+        {groupedMoves.length === 0 ? (
+          <div className="mt-4 rounded-2xl border border-dashed border-white/10 py-10 text-center text-xs text-white/50">
+            ยังไม่มีประวัติความเคลื่อนไหวสต๊อกในหมวดนี้ — กด “รับของเข้า” หรือ “โหมดเช็กสต๊อกด่วนทั้งร้าน” เพื่อเริ่มต้น
+          </div>
+        ) : (
+          <div className="mt-4 grid gap-4">
+            {groupedMoves.map((group) => (
+              <div key={group.dayKey} className="grid gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/45 px-3 py-1.5 text-xs">
+                  <span className="font-display font-bold text-amber-200">{group.dayLabel}</span>
+                  <div className="flex items-center gap-3 font-mono text-[11px] font-bold">
+                    {group.plusQty > 0 && <span className="text-emerald-300">+{group.plusQty} ชิ้น</span>}
+                    {group.minusQty > 0 && <span className="text-rose-300">−{group.minusQty} ชิ้น</span>}
+                    <span className="text-white/60">{group.rows.length} รายการ</span>
+                  </div>
+                </div>
+
+                <ul className="grid gap-2">
+                  {group.rows.map((m) => {
+                    const meta = MOVE_META[m.kind] ?? MOVE_META.adjust;
+                    const Icon = meta.icon;
+                    const prod = itemById.get(m.itemId);
+                    const unitVal =
+                      m.kind === "receive" || m.kind === "waste"
+                        ? prod?.cost || prod?.price || 0
+                        : prod?.price || 0;
+                    const estBaht = Math.abs(m.delta) * unitVal;
+                    const beforeQty = m.qtyAfter - m.delta;
+
+                    return (
+                      <li
+                        key={m.id}
+                        className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#102017]/85 p-3 transition hover:border-emerald-400/40"
+                      >
+                        <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${meta.stripeCls}`} />
+                        <div className="flex items-start justify-between gap-2.5 pl-1.5">
+                          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                            {prod?.image ? (
+                              <img
+                                src={cutImg(prod.image)}
+                                alt=""
+                                className="size-10 shrink-0 rounded-xl border border-white/10 bg-black/40 p-0.5 object-contain"
+                              />
+                            ) : (
+                              <div className={`grid size-9 shrink-0 place-items-center rounded-xl border ${meta.badgeCls}`}>
+                                <Icon size={16} />
+                              </div>
+                            )}
+
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="truncate font-display text-sm font-extrabold text-white">
+                                  {prod?.name ?? m.itemId}
+                                </span>
+                                <span className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${meta.badgeCls}`}>
+                                  {meta.label}
+                                </span>
+                                {m.ref && (
+                                  <span className="rounded-full bg-black/45 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                                    #{m.ref}
+                                  </span>
+                                )}
+                              </div>
+
+                              <p className="mt-0.5 text-xs text-white/75">
+                                ยอดเดิม <b className="font-mono">{beforeQty}</b> → คงเหลือใหม่{" "}
+                                <b className="font-mono text-emerald-300">{m.qtyAfter}</b>
+                                {m.note ? ` · 📝 ${m.note}` : ""}
+                                {m.staff ? ` · โดย ${m.staff}` : ""}
+                              </p>
+
+                              <p className="mt-1 inline-flex items-center gap-1 font-mono text-[10px] text-white/50">
+                                <Clock size={10} /> {fmtClock(m.at)} น.
+                                {estBaht > 0 ? ` · มูลค่าราว ฿${estBaht.toLocaleString("th-TH")}` : ""}
+                              </p>
+
+                              {showMoveNotes && estBaht >= 1 && (
+                                <ThaiCashBreakdownStrip amount={estBaht} maxChips={4} size="xs" className="mt-1.5" />
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="shrink-0 text-right">
+                            <span
+                              className={`font-mono text-lg font-black ${
+                                m.delta > 0 ? "text-emerald-300" : m.delta < 0 ? "text-rose-300" : "text-amber-200"
+                              }`}
+                            >
+                              {m.delta > 0 ? `+${m.delta}` : m.delta}
+                            </span>
+                            <span className="block text-[10px] text-white/50">ชิ้น</span>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
+      {/* ── 5. Telegram Stock Bot Quick Commands Reference ── */}
       <section className="fy-card p-4">
-        <h3 className="mb-1 flex items-center gap-2 font-display text-base"><Send size={16} /> บอท Telegram</h3>
-        <p className="mb-2 text-sm text-[var(--fy-fg-m)]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 font-display text-sm font-extrabold">
+            <Send size={15} className="text-sky-400" /> คำสั่งเช็กสต๊อกผ่านบอท Telegram
+          </h3>
+          <span className="rounded-full bg-white/5 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+            {data?.telegram.configured ? `เชื่อมแล้ว ${data.telegram.linked} แชท` : "ยังไม่ตั้งค่า Token"}
+          </span>
+        </div>
+        <p className="mt-1 text-xs text-[var(--fy-fg-m)]">
           {data?.telegram.configured
-            ? "เปิดแชทกับบอท แล้วพิมพ์ /login ตามด้วย PIN พนักงาน เพื่อรับแจ้งเตือนออเดอร์/สต๊อกใกล้หมด และสั่งงานได้"
-            : "ตั้งค่า TELEGRAM_BOT_TOKEN และ TELEGRAM_WEBHOOK_SECRET ใน environment แล้วตั้ง webhook ไปที่ /api/telegram"}
+            ? "พิมพ์คำสั่งในแชทบอทเพื่อเช็กยอดคงเหลือหรือตัดสต๊อกจากมือถือได้ทันที:"
+            : "ตั้งค่า TELEGRAM_BOT_TOKEN และ TELEGRAM_WEBHOOK_SECRET เพื่อแจ้งเตือนเมื่อของใกล้หมดอัตโนมัติ"}
         </p>
-        <div className="grid gap-1 text-xs sm:grid-cols-2">
-          {["/stock ดูสต๊อก", "/low ใกล้หมด", "/add red 24 รับของเข้า", "/sell red 2 ตัดขาย", "/set red 10 นับใหม่", "/today ยอดวันนี้", "/orders ออเดอร์ค้าง", "/done SPK-XXXX ปิดออเดอร์"].map((c) => (
-            <code key={c} className="rounded-md bg-[var(--fy-muted)] px-2 py-1">{c}</code>
+        <div className="mt-2.5 grid gap-1.5 text-xs sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            "/stock ดูสต๊อกทั้งหมด",
+            "/low เช็กรายการใกล้หมด",
+            "/add red 24 รับของเข้า",
+            "/set red 10 อัปเดตยอดนับจริง",
+          ].map((c) => (
+            <code key={c} className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 py-1.5 font-mono text-[11px]">
+              {c}
+            </code>
           ))}
         </div>
       </section>
