@@ -21,12 +21,13 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-type Filter = "all" | MenuCat;
+type Filter = "all" | "hot" | MenuCat;
 
 const TAPE = ["OPEN 24H", "ส่งฟรีครบ ฿150", "10 แถม 1", "MIDNIGHT DELIVERY", "บุญศิริ ซอย 6", "20+ ONLY"];
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "ทั้งหมด" },
+  { id: "hot", label: "🔥 ขายดี" },
   { id: "bottle", label: "น้ำสมุนไพร" },
   { id: "flower", label: "กัญชา" },
   { id: "smoke", label: "บุหรี่" },
@@ -53,9 +54,16 @@ function Home() {
   const shop = useShop();
   const clock = useBangkokClock();
   const [filter, setFilter] = useState<Filter>("all");
-  const visible = shop.menu.filter((item) => filter === "all" || item.cat === filter);
-  const counts = {
+  const hotItems = shop.menu
+    .filter((m) => Boolean(m.hotRank && m.hotRank <= 4 && m.inStock))
+    .sort((a, b) => (a.hotRank ?? 99) - (b.hotRank ?? 99));
+  const visible =
+    filter === "hot"
+      ? hotItems
+      : shop.menu.filter((item) => filter === "all" || item.cat === filter);
+  const counts: Record<Filter, number> = {
     all: shop.menu.length,
+    hot: hotItems.length,
     bottle: shop.menu.filter((m) => m.cat === "bottle").length,
     flower: shop.menu.filter((m) => m.cat === "flower").length,
     smoke: shop.menu.filter((m) => m.cat === "smoke").length,

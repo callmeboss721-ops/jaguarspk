@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Drawer } from "vaul";
-import { ArrowRight, Loader2, Minus, PackageCheck, Plus, Trash2, Truck, X } from "lucide-react";
+import { ArrowRight, Loader2, Minus, PackageCheck, Plus, RotateCcw, Trash2, Truck, X } from "lucide-react";
 import { COMBO, FREE_SHIP, LINE_ID, lineMessage, lineOrderUrl } from "@/lib/catalog";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
-import { shipCopy, useShop } from "@/lib/loyalty";
+import { shipCopy, useShop, type CartLine } from "@/lib/loyalty";
 import { createGuestOrder, createMemberOrder, type OrderView } from "@/lib/ops-api";
 import { LAST_ORDER_KEY } from "@/routes/track";
+
+const LAST_CART_KEY = "jg-last-cart";
 
 export function CartSheet() {
   const shop = useShop();
@@ -14,6 +16,16 @@ export function CartSheet() {
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState<OrderView | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [lastCart, setLastCart] = useState<CartLine[]>([]);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LAST_CART_KEY) ?? "[]");
+      if (Array.isArray(saved)) setLastCart(saved);
+    } catch {
+      /* ignore */
+    }
+  }, [shop.cartOpen]);
 
   const lines = shop.cart.flatMap((line) => {
     const product = shop.findLiveProduct(line.id);
@@ -23,6 +35,12 @@ export function CartSheet() {
   const baseMsg = lineMessage(lines, shop.total);
   const orderUrl = lineOrderUrl(created ? `${baseMsg}\nรหัสติดตาม: ${created.orderCode}` : baseMsg);
   const freeShip = shop.total >= FREE_SHIP;
+
+  const reorderLast = () => {
+    for (const line of lastCart) {
+      for (let i = 0; i < Math.min(line.qty, 10); i++) shop.add(line.id);
+    }
+  };
 
   const createTrackedOrder = async () => {
     if (lines.length === 0 || creating) return;
@@ -38,6 +56,8 @@ export function CartSheet() {
         : await createGuestOrder({ data: payload });
       setCreated(o);
       localStorage.setItem(LAST_ORDER_KEY, o.orderCode);
+      localStorage.setItem(LAST_CART_KEY, JSON.stringify(shop.cart));
+      setLastCart(shop.cart);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "สร้างรหัสออเดอร์ไม่สำเร็จ");
     } finally {
@@ -93,14 +113,26 @@ export function CartSheet() {
                 />
                 <p className="mt-3 font-display text-lg">ยังไม่มีสินค้า</p>
                 <p className="lede mt-1 text-sm">เลือกเมนูที่ชอบ แล้วเราจะรีบไปส่งคืนนี้</p>
-                <button
-                  type="button"
-                  className="btn btn-gold mt-5"
-                  onClick={() => shop.add(COMBO.id)}
-                  id="cart-add-combo"
-                >
-                  ใส่ชุดคอมโบ ฿{COMBO.price}
-                </button>
+                <div className="mt-5 flex flex-col items-center gap-2.5">
+                  {lastCart.length > 0 && (
+                    <button
+                      type="button"
+                      className="btn btn-primary w-full max-w-xs"
+                      onClick={reorderLast}
+                      id="cart-reorder-last"
+                    >
+                      <RotateCcw size={16} /> สั่งซ้ำรายการล่าสุด ({lastCart.reduce((s, l) => s + l.qty, 0)} ชิ้น)
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-gold w-full max-w-xs"
+                    onClick={() => shop.add(COMBO.id)}
+                    id="cart-add-combo"
+                  >
+                    ใส่ชุดคอมโบ ฿{COMBO.price}
+                  </button>
+                </div>
               </div>
             ) : (
               <ul>
