@@ -68,9 +68,24 @@ function clientIp() {
   }
 }
 
+/** Owner PIN (OWNER_PIN env, 4–12 digits) — unlocks everything staff can, role "owner". */
+export function ownerPin(): string | null {
+  const pin = process.env.OWNER_PIN?.trim();
+  return pin && /^\d{4,12}$/.test(pin) ? pin : null;
+}
+
+function pinFor(role: string) {
+  return role === "owner" ? ownerPin() : role === "staff" ? staffPin() : null;
+}
+
+function hashEq(a: string, b: string) {
+  return safeEqual(createHash("sha256").update(a).digest("hex"), createHash("sha256").update(b).digest("hex"));
+}
+
 export async function loginStaff(pinInput: string) {
-  const pin = staffPin();
-  if (!pin) throw new StaffError("ยังไม่ได้ตั้งรหัส PIN พนักงาน (STAFF_PIN)", "not_configured");
+  const sPin = staffPin();
+  const oPin = ownerPin();
+  if (!sPin && !oPin) throw new StaffError("ยังไม่ได้ตั้งรหัส PIN พนักงาน (STAFF_PIN)", "not_configured");
   const sql = await getSql();
   const ip = clientIp();
   const [{ n }] = await sql<{ n: number }>`
@@ -79,25 +94,27 @@ export async function loginStaff(pinInput: string) {
   if (n >= MAX_FAILURES) {
     throw new StaffError(`ใส่ PIN ผิดหลายครั้ง ล็อก ${LOCK_MINUTES} นาที`, "locked");
   }
-  if (!safeEqual(createHash("sha256").update(pinInput).digest("hex"), createHash("sha256").update(pin).digest("hex"))) {
+  const role = oPin && hashEq(pinInput, oPin) ? "owner" : sPin && hashEq(pinInput, sPin) ? "staff" : null;
+  if (!role) {
     await sql`insert into staff_pin_failures (ip) values (${ip})`;
     const left = MAX_FAILURES - n - 1;
     throw new StaffError(left > 0 ? `PIN ไม่ถูกต้อง (เหลือ ${left} ครั้ง)` : `PIN ผิดครบ ${MAX_FAILURES} ครั้ง ล็อก ${LOCK_MINUTES} นาที`, "bad_pin");
   }
   await sql`delete from staff_pin_failures where ip = ${ip}`;
   const exp = Date.now() + TOKEN_TTL_MS;
-  const payload = `staff.${exp}`;
-  return { token: `${payload}.${sign(pin, payload)}`, expiresAt: exp };
+  const payload = `${role}.${exp}`;
+  return { token: `${payload}.${sign(pinFor(role)!, payload)}`, expiresAt: exp, role };
 }
 
 export function assertStaff(token: string | undefined) {
-  const pin = staffPin();
-  if (!pin) throw new StaffError("ยังไม่ได้ตั้งรหัส PIN พนักงาน (STAFF_PIN)", "not_configured");
+  if (!staffPin() && !ownerPin()) throw new StaffError("ยังไม่ได้ตั้งรหัส PIN พนักงาน (STAFF_PIN)", "not_configured");
   const parts = (token ?? "").split(".");
-  if (parts.length !== 3 || parts[0] !== "staff") throw new StaffError("กรุณาใส่ PIN ใหม่", "expired");
+  const pin = parts.length === 3 ? pinFor(parts[0]) : null;
+  if (!pin) throw new StaffError("กรุณาใส่ PIN ใหม่", "expired");
   const exp = Number(parts[1]);
-  const payload = `staff.${parts[1]}`;
+  const payload = `${parts[0]}.${parts[1]}`;
   if (!Number.isFinite(exp) || exp < Date.now() || !safeEqual(parts[2], sign(pin, payload))) {
     throw new StaffError("หมดเวลาใช้งาน กรุณาใส่ PIN ใหม่", "expired");
   }
+  return parts[0] as "staff" | "owner";
 }

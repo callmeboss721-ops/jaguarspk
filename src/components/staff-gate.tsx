@@ -4,7 +4,7 @@ import { Delete, Loader2, ShieldCheck } from "lucide-react";
 import { staffLogin } from "@/lib/loyalty-api";
 
 /** Customer-facing pages reached by scanning the counter QR — never staff-locked. */
-const CUSTOMER_PATHS = ["/card", "/cannabis-card", "/login", "/qr"];
+// Only /staff is PIN-locked; every customer page is public.
 
 export const STAFF_TOKEN_KEY = "jg-staff-token";
 export const STAFF_EVENT = "jg-staff-change";
@@ -119,7 +119,8 @@ export function StaffGate({ children, getMode }: { children: ReactNode; getMode:
   }, [getMode]);
 
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  if (state === "open" || CUSTOMER_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return <>{children}</>;
+  const isStaffPath = ["/staff"].some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  if (state === "open" || !isStaffPath) return <>{children}</>;
   return (
     <div className="wrap flex min-h-screen max-w-lg flex-col items-center justify-center py-10" id="staff-gate">
       <img src="/brand/logo-hd-2026/logo-hero.webp" alt="JAGUAR SPK" className="h-24 w-auto" onError={(e) => ((e.currentTarget.style.display = "none"))} />
