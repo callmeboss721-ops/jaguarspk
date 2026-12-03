@@ -1,7 +1,7 @@
 export const LINE_ID = "@880beqva";
 export const LINE_URL = "https://line.me/R/ti/p/@880beqva";
 export const MAPS_URL =
-  "https://www.google.com/maps/search/?api=1&query=13.6078933,100.6027725&query_place_id=ChIJDxvJJHuh4jARidTbyNYu1S0";
+  "https://www.google.com/maps/search/?api=1&query=13.6100137,100.6007439&query_place_id=ChIJDxvJJHuh4jARidTbyNYu1S0";
 export const FREE_SHIP = 150;
 export const STAMP_GOAL = 10;
 

@@ -5,6 +5,7 @@ import { COMBO, FREE_SHIP, LINE_ID, LINE_URL, MAPS_URL, STAMP_GOAL, type MenuCat
 import { useShop, type LiveMenuItem } from "@/lib/loyalty";
 import { useMyCard } from "@/lib/use-my-card";
 import { JaguarMascot } from "@/components/jaguar-mascot";
+import { StoreLocator } from "@/components/store-locator";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -289,6 +290,9 @@ function Home() {
 
         {/* ── Loyalty ── */}
         <ClubSection />
+
+        {/* ── Store Locator & Map ── */}
+        <StoreLocator />
 
         {/* ── Footer ── */}
         <footer className="section pb-6">
