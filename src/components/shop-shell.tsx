@@ -160,6 +160,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
 
       <main>{children}</main>
 
+      {!path.startsWith("/staff") && (
       <div className="dock">
         {shop.count > 0 && !shop.cartOpen && (
           <button
@@ -205,6 +206,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
           </a>
         </nav>
       </div>
+      )}
 
       <CartSheet />
       <AgeGate />
