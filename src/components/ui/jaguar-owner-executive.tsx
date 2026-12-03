@@ -74,9 +74,9 @@ export function JaguarOwnerExecutive({
           className="pointer-events-none absolute -right-12 -top-12 size-48 rounded-full bg-amber-400/10 blur-2xl"
         />
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 w-full flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <BrandEyebrow tone="gold" icon={<Crown size={12} />}>
+              <BrandEyebrow tone="gold" icon={<Crown size={12} />} className="whitespace-nowrap">
                 Owner Executive Suite
               </BrandEyebrow>
               {lowStockItems.length > 0 && (
@@ -112,22 +112,23 @@ export function JaguarOwnerExecutive({
             </div>
 
             {/* 4 One-Tap Owner Command Shortcuts */}
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="mt-4 grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
               {[
-                { id: "pos" as OwnerView, label: "ขายหน้าร้าน POS", img: "/brand/pos/pos-counter-badge.webp" },
-                { id: "ledger" as OwnerView, label: "บัญชี รายรับ-จ่าย", img: "/brand/staff/staff-nav-dash.webp" },
-                { id: "stock" as OwnerView, label: "สต๊อก & รับของ", img: "/brand/staff/staff-nav-orders.webp" },
-                { id: "menu" as OwnerView, label: "แก้ราคา / ของหมด", img: "/brand/staff/staff-nav-menu.webp" },
+                { id: "pos" as OwnerView, label: "ขาย POS", full: "ขายหน้าร้าน POS", img: "/brand/pos/pos-counter-badge.webp" },
+                { id: "ledger" as OwnerView, label: "บัญชีร้าน", full: "บัญชี รายรับ-จ่าย", img: "/brand/staff/staff-nav-dash.webp" },
+                { id: "stock" as OwnerView, label: "เช็กสต๊อก", full: "สต๊อก & รับของ", img: "/brand/staff/staff-nav-orders.webp" },
+                { id: "menu" as OwnerView, label: "แก้ราคา", full: "แก้ราคา / ของหมด", img: "/brand/staff/staff-nav-menu.webp" },
               ].map((q) => (
                 <button
                   key={q.id}
                   type="button"
                   onClick={() => onViewChange(q.id)}
-                  className="flex items-center gap-2 rounded-2xl border border-amber-400/30 bg-black/40 px-3 py-2 text-left text-xs font-extrabold text-amber-100 transition hover:border-amber-400/70 active:scale-95"
+                  className="flex min-w-0 items-center gap-2 rounded-2xl border border-amber-400/30 bg-black/45 px-3 py-2.5 text-left text-xs font-extrabold text-amber-100 transition hover:border-amber-400/70 active:scale-95"
                   id={`owner-quick-${q.id}`}
                 >
                   <img src={q.img} alt="" className="size-6 shrink-0 object-contain" />
-                  <span className="truncate">{q.label}</span>
+                  <span className="truncate sm:hidden">{q.label}</span>
+                  <span className="hidden truncate sm:inline">{q.full}</span>
                 </button>
               ))}
             </div>
