@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDownCircle, ArrowUpCircle, Camera, CheckCircle2, Loader2, ScanLine, TrendingUp } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, Camera, CheckCircle2, Download, Loader2, ScanLine, TrendingUp, X } from "lucide-react";
 import {
   EXPENSE_CATS,
   staffAddEntry,
@@ -22,6 +22,23 @@ const RANGES: { id: Range; label: string }[] = [
   { id: "30d", label: "30 วัน" },
 ];
 const POLL_MS = 4000;
+
+function downloadLedgerCsv(filename: string, headers: string[], rows: (string | number)[][]) {
+  const esc = (v: string | number) => {
+    const str = String(v ?? "");
+    return /[",\n\r]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+  };
+  const csv = "\uFEFF" + [headers.map(esc).join(","), ...rows.map((r) => r.map(esc).join(","))].join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
 
 function tm(iso: string) {
   try {
@@ -63,6 +80,12 @@ export function StaffLedgerPanel({
   const [matches, setMatches] = useState<OrderMatch[]>([]);
   const [linkOrder, setLinkOrder] = useState<string>("");
   const [preview, setPreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
 
   const load = useCallback(
     async (quiet = false) => {
@@ -157,6 +180,35 @@ export function StaffLedgerPanel({
     }
   };
 
+  const clearSlip = () => {
+    setSlip(null);
+    setMatches([]);
+    setLinkOrder("");
+    setSlipAmt("");
+    setSlipRef("");
+    setPreview(null);
+  };
+
+  const exportLedgerCsv = () => {
+    const feed = s?.feed ?? [];
+    if (feed.length === 0) return;
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
+    downloadLedgerCsv(
+      `jaguarspk-ledger-${range}-${day}.csv`,
+      ["วันเวลา", "ประเภท", "รายการ/หมวดหมู่", "จำนวนเงิน (บาท)", "แหล่งที่มา", "รายละเอียด", "รหัสอ้างอิง"],
+      feed.map((row) => [
+        row.at,
+        row.kind === "income" ? "รายรับ" : "รายจ่าย",
+        row.label,
+        row.amount,
+        row.src,
+        row.sub,
+        row.key,
+      ]),
+    );
+    setToast({ msg: `ส่งออกบัญชี ${feed.length} รายการเรียบร้อย` });
+  };
+
   const maxBar = Math.max(1, ...(s?.days.map((d) => Math.max(d.income, d.expense)) ?? [1]));
 
   return (
@@ -169,7 +221,18 @@ export function StaffLedgerPanel({
             </button>
           ))}
         </div>
-        <span className={`led-live ${live ? "" : "is-off"}`}><i />{live ? "สด · อัปเดตอัตโนมัติ" : "ขาดการเชื่อมต่อ"}</span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={exportLedgerCsv}
+            disabled={!s?.feed?.length}
+            id="ledger-export-csv"
+            className="led-chip inline-flex items-center gap-1 disabled:opacity-40"
+          >
+            <Download size={13} /> ส่งออก CSV
+          </button>
+          <span className={`led-live ${live ? "" : "is-off"}`}><i />{live ? "สด · อัปเดตอัตโนมัติ" : "ขาดการเชื่อมต่อ"}</span>
+        </div>
       </div>
 
       <div key={flash} className="led-kpis">
@@ -203,9 +266,14 @@ export function StaffLedgerPanel({
                     ))}
                   </div>
                 )}
-                <button type="button" className="led-save" disabled={busy || !(Number(slipAmt) > 0)} onClick={() => void confirmSlip()}>
-                  {busy ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />} {linkOrder ? `ยืนยันจ่าย ${linkOrder}` : "บันทึกเป็นรายรับ"}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button type="button" className="led-chip inline-flex items-center gap-1" onClick={clearSlip}>
+                    <X size={14} /> ล้าง
+                  </button>
+                  <button type="button" className="led-save flex-1" disabled={busy || !(Number(slipAmt) > 0)} onClick={() => void confirmSlip()}>
+                    {busy ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />} {linkOrder ? `ยืนยันจ่าย ${linkOrder}` : "บันทึกเป็นรายรับ"}
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -221,6 +289,18 @@ export function StaffLedgerPanel({
               ))}
             </div>
             <label>จำนวนเงิน ฿<input inputMode="decimal" value={exAmt} onChange={(e) => setExAmt(e.target.value.replace(/[^\d.]/g, ""))} placeholder="0" required /></label>
+            <div className="flex flex-wrap gap-1">
+              {[50, 100, 300, 500, 1000].map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => setExAmt(String((Number(exAmt) || 0) + v))}
+                  className="rounded-lg border border-amber-400/35 bg-amber-400/10 px-2 py-1 font-mono text-[11px] font-bold text-amber-200 active:scale-95"
+                >
+                  +{v}
+                </button>
+              ))}
+            </div>
             <label>รายละเอียด<input value={exNote} onChange={(e) => setExNote(e.target.value)} placeholder="เช่น ซื้อขวด 100 ใบ" maxLength={120} /></label>
             <button type="submit" className="led-save is-out" disabled={busy || !(Number(exAmt) > 0)}>{busy ? <Loader2 size={15} className="animate-spin" /> : null} บันทึกรายจ่าย</button>
           </form>

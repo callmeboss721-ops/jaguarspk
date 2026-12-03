@@ -258,7 +258,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
       )}
 
       <CartSheet />
-      <AgeGate />
+      {!path.startsWith("/staff") && <AgeGate />}
       <FloatingMascot />
       <InstallAppPrompt forceOpen={forceInstallOpen} onCloseForce={() => setForceInstallOpen(false)} />
     </div>

@@ -5,8 +5,11 @@ import {
   ArrowUpRight,
   Boxes,
   CheckCircle2,
+  ArrowUpDown,
   ClipboardCheck,
   Clock,
+  Copy,
+  Download,
   History,
   Loader2,
   Minus,
@@ -33,7 +36,25 @@ import { playSfx } from "@/lib/sfx";
 type Toast = { msg: string; error?: boolean } | null;
 type Mode = "receive" | "adjust" | "waste";
 type StockCatFilter = "all" | "bottle" | "flower" | "smoke" | "low" | "out" | "untracked";
+type StockSort = "urgency" | "qty_asc" | "value_desc" | "name";
 type MoveFilter = "all" | MoveKind;
+
+function downloadCsv(filename: string, headers: string[], rows: (string | number)[][]) {
+  const esc = (v: string | number) => {
+    const str = String(v ?? "");
+    return /[",\n\r]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+  };
+  const csv = "\uFEFF" + [headers.map(esc).join(","), ...rows.map((r) => r.map(esc).join(","))].join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
 
 const MODE_META: Record<
   Mode,
@@ -173,6 +194,7 @@ export function StaffStockPanel({
 
   // Filter & Search
   const [catFilter, setCatFilter] = useState<StockCatFilter>("all");
+  const [sortBy, setSortBy] = useState<StockSort>("urgency");
   const [localSearch, setLocalSearch] = useState("");
 
   // Single-card Quick Action Drawer
@@ -228,7 +250,7 @@ export function StaffStockPanel({
   const combinedQuery = `${search} ${localSearch}`.trim().toLowerCase();
 
   const filteredItems = useMemo(() => {
-    return items.filter((it) => {
+    const list = items.filter((it) => {
       if (catFilter === "bottle" && it.cat !== "bottle") return false;
       if (catFilter === "flower" && it.cat !== "flower") return false;
       if (catFilter === "smoke" && it.cat !== "smoke") return false;
@@ -238,7 +260,22 @@ export function StaffStockPanel({
       if (!combinedQuery) return true;
       return `${it.name} ${it.id} ${it.cat}`.toLowerCase().includes(combinedQuery);
     });
-  }, [items, catFilter, combinedQuery]);
+    const urgencyRank = (it: StockRow) => (!it.tracked ? 3 : it.qty <= 0 ? 0 : it.qty <= it.low ? 1 : 2);
+    return [...list].sort((a, b) => {
+      if (sortBy === "urgency") {
+        const diff = urgencyRank(a) - urgencyRank(b);
+        return diff !== 0 ? diff : a.qty - b.qty;
+      }
+      if (sortBy === "qty_asc") {
+        if (a.tracked !== b.tracked) return a.tracked ? -1 : 1;
+        return a.qty - b.qty;
+      }
+      if (sortBy === "value_desc") {
+        return (b.tracked ? b.qty * b.price : 0) - (a.tracked ? a.qty * a.price : 0);
+      }
+      return a.name.localeCompare(b.name, "th");
+    });
+  }, [items, catFilter, combinedQuery, sortBy]);
 
   // Enter / Exit Batch Physical Check Mode
   const startCheckMode = () => {
@@ -353,6 +390,53 @@ export function StaffStockPanel({
     }
     return Array.from(map.values());
   }, [filteredMoves]);
+
+  const exportStockCsv = () => {
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
+    downloadCsv(
+      `jaguarspk-stock-${day}.csv`,
+      ["รหัสสินค้า", "ชื่อสินค้า", "หมวดหมู่", "สถานะติดตาม", "คงเหลือ", "จุดเตือนใกล้หมด", "ทุนต่อหน่วย", "ราคาขาย", "มูลค่าทุนรวม", "มูลค่าขายรวม", "สถานะ"],
+      filteredItems.map((it) => {
+        const st = !it.tracked ? "ยังไม่ผูกสต๊อก" : it.qty <= 0 ? "ของหมด" : it.qty <= it.low ? "ใกล้หมด" : "พร้อมขาย";
+        return [
+          it.id,
+          it.name,
+          it.cat,
+          it.tracked ? "ติดตาม" : "ไม่จำกัด",
+          it.tracked ? it.qty : 0,
+          it.low,
+          it.cost,
+          it.price,
+          it.tracked ? Math.max(0, it.qty) * it.cost : 0,
+          it.tracked ? Math.max(0, it.qty) * it.price : 0,
+          st,
+        ];
+      }),
+    );
+    playSfx("tap");
+    setToast({ msg: `ส่งออกไฟล์สต๊อก ${filteredItems.length} รายการเรียบร้อย` });
+  };
+
+  const exportMovesCsv = () => {
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
+    downloadCsv(
+      `jaguarspk-stock-moves-${day}.csv`,
+      ["วันเวลา", "รหัสสินค้า", "ชื่อสินค้า", "ประเภท", "เปลี่ยนแปลง", "คงเหลือหลังทำรายการ", "เลขอ้างอิง", "พนักงาน", "หมายเหตุ"],
+      filteredMoves.map((m) => [
+        m.at,
+        m.itemId,
+        itemById.get(m.itemId)?.name ?? m.itemId,
+        MOVE_META[m.kind]?.label ?? m.kind,
+        m.delta,
+        m.qtyAfter,
+        m.ref ?? "",
+        m.staff ?? "",
+        m.note ?? "",
+      ]),
+    );
+    playSfx("tap");
+    setToast({ msg: `ส่งออกประวัติเคลื่อนไหว ${filteredMoves.length} รายการเรียบร้อย` });
+  };
 
   const CAT_TABS: { id: StockCatFilter; label: string; count: number }[] = [
     { id: "all", label: "ทั้งหมด", count: items.length },
@@ -471,6 +555,16 @@ export function StaffStockPanel({
             <button
               type="button"
               className="fy-ghost-btn !min-h-10 !px-3 !text-xs"
+              onClick={exportStockCsv}
+              disabled={filteredItems.length === 0}
+              id="stock-export-csv"
+            >
+              <Download size={14} /> ส่งออก CSV
+            </button>
+
+            <button
+              type="button"
+              className="fy-ghost-btn !min-h-10 !px-3 !text-xs"
               onClick={() => void load()}
               disabled={loading}
               aria-label="รีเฟรชสต๊อก"
@@ -481,8 +575,8 @@ export function StaffStockPanel({
           </div>
         </div>
 
-        {/* Search + Filter Chips */}
-        <div className="grid gap-2 sm:grid-cols-[240px_1fr] sm:items-center">
+        {/* Search + Sort + Filter Chips */}
+        <div className="grid gap-2 sm:grid-cols-[220px_170px_1fr] sm:items-center">
           <div className="relative">
             <Search
               size={14}
@@ -496,6 +590,25 @@ export function StaffStockPanel({
               className="min-h-9 w-full rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-8 pr-3 text-xs text-[var(--fy-fg)] focus:border-emerald-400/60 focus:outline-none"
               id="stock-search-input"
             />
+          </div>
+
+          <div className="relative">
+            <ArrowUpDown
+              size={13}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-amber-300"
+            />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as StockSort)}
+              aria-label="เรียงลำดับสินค้า"
+              id="stock-sort-select"
+              className="min-h-9 w-full appearance-none rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-8 pr-4 text-xs font-bold text-[var(--fy-fg)] focus:border-emerald-400/60 focus:outline-none"
+            >
+              <option value="urgency">เรียง: หมด/ใกล้หมดก่อน</option>
+              <option value="qty_asc">เรียง: คงเหลือน้อย→มาก</option>
+              <option value="value_desc">เรียง: มูลค่ามาก→น้อย</option>
+              <option value="name">เรียง: ชื่อสินค้า ก–ฮ</option>
+            </select>
           </div>
 
           <div className="flex gap-1.5 overflow-x-auto pb-0.5">
@@ -524,7 +637,7 @@ export function StaffStockPanel({
         {/* Sticky Batch Physical Check Summary Bar when checkMode is active */}
         {checkMode && (
           <div
-            className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-400/50 bg-amber-400/10 p-3"
+            className="sticky top-16 z-30 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-400/50 bg-[#141108]/95 p-3 shadow-[0_12px_28px_rgb(0_0_0/0.65)] backdrop-blur-md"
             id="stock-batch-bar"
           >
             <div className="min-w-0 flex-1">
@@ -633,12 +746,15 @@ export function StaffStockPanel({
                       </span>
                     </div>
 
-                    <p className="mt-1 truncate font-display text-sm font-extrabold text-[var(--fy-fg)]">{it.name}</p>
+                    <p className="mt-1 line-clamp-2 font-display text-sm font-extrabold leading-snug text-[var(--fy-fg)]">{it.name}</p>
                     <p className="font-mono text-[11px] text-[var(--fy-fg-m)]">
                       ขาย ฿{it.price}
                       {it.cost > 0 ? ` · ทุน ฿${it.cost}` : ""}
                       {it.cost > 0 && it.price > it.cost ? (
-                        <span className="text-emerald-300"> (+฿{it.price - it.cost})</span>
+                        <span className="text-emerald-300">
+                          {" "}
+                          (+฿{it.price - it.cost} · {Math.round(((it.price - it.cost) / it.price) * 100)}%)
+                        </span>
                       ) : null}
                     </p>
                   </div>
@@ -877,15 +993,25 @@ export function StaffStockPanel({
                       />
                     )}
 
-                    <button
-                      type="submit"
-                      disabled={busy || amount === ""}
-                      className="fy-pill-btn w-full !min-h-10 !text-xs disabled:opacity-45"
-                      id={`stock-submit-${it.id}`}
-                    >
-                      {busy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
-                      ยืนยัน{MODE_META[open.mode].label}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setOpen(null)}
+                        className="fy-ghost-btn !min-h-10 shrink-0 !px-3.5 !text-xs"
+                        id={`stock-cancel-${it.id}`}
+                      >
+                        ปิด
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={busy || amount === ""}
+                        className="fy-pill-btn w-full !min-h-10 !text-xs disabled:opacity-45"
+                        id={`stock-submit-${it.id}`}
+                      >
+                        {busy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+                        ยืนยัน{MODE_META[open.mode].label}
+                      </button>
+                    </div>
                   </form>
                 )}
               </article>
@@ -910,9 +1036,20 @@ export function StaffStockPanel({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowMoveNotes((v) => !v)}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={exportMovesCsv}
+              disabled={filteredMoves.length === 0}
+              id="stock-export-moves-csv"
+              className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-bold text-emerald-200 transition hover:border-emerald-400/50 disabled:opacity-40"
+            >
+              <Download size={12} /> ส่งออกประวัติ CSV
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowMoveNotes((v) => !v)}
             className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
               showMoveNotes
                 ? "border-amber-400/50 bg-amber-400/15 text-amber-200"
@@ -920,7 +1057,8 @@ export function StaffStockPanel({
             }`}
           >
             💵 {showMoveNotes ? "ซ่อนรูปแบงค์มูลค่า" : "แสดงรูปแบงค์มูลค่า"}
-          </button>
+            </button>
+          </div>
         </div>
 
         {/* Search + Filter Chips */}
@@ -1093,14 +1231,26 @@ export function StaffStockPanel({
         </p>
         <div className="mt-2.5 grid gap-1.5 text-xs sm:grid-cols-2 lg:grid-cols-4">
           {[
-            "/stock ดูสต๊อกทั้งหมด",
-            "/low เช็กรายการใกล้หมด",
-            "/add red 24 รับของเข้า",
-            "/set red 10 อัปเดตยอดนับจริง",
+            { cmd: "/stock", desc: "ดูสต๊อกทั้งหมด" },
+            { cmd: "/low", desc: "เช็กรายการใกล้หมด" },
+            { cmd: "/add red 24", desc: "รับของเข้า" },
+            { cmd: "/set red 10", desc: "อัปเดตยอดนับจริง" },
           ].map((c) => (
-            <code key={c} className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 py-1.5 font-mono text-[11px]">
-              {c}
-            </code>
+            <button
+              key={c.cmd}
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(c.cmd);
+                playSfx("tap");
+                setToast({ msg: `คัดลอกคำสั่ง ${c.cmd} แล้ว` });
+              }}
+              className="flex items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 py-2 text-left font-mono text-[11px] transition hover:border-emerald-400/50 active:scale-95"
+            >
+              <span className="truncate">
+                <b className="text-emerald-300">{c.cmd}</b> <span className="text-[var(--fy-fg-m)]">{c.desc}</span>
+              </span>
+              <Copy size={12} className="shrink-0 text-[var(--fy-fg-m)]" />
+            </button>
           ))}
         </div>
       </section>
