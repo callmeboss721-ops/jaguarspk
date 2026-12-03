@@ -97,7 +97,7 @@ export function StaffLayout({
   const [moreOpen, setMoreOpen] = useState(false);
 
   const opsItems = STAFF_NAV_ITEMS.filter((i) => i.group === "ops");
-  const ownerItems = isOwner ? STAFF_NAV_ITEMS.filter((i) => i.group === "owner") : [];
+  const ownerItems = STAFF_NAV_ITEMS.filter((i) => i.group === "owner");
   const systemItems = STAFF_NAV_ITEMS.filter((i) => i.group === "system");
   const currentItem = STAFF_NAV_ITEMS.find((i) => i.id === activeView) ?? STAFF_NAV_ITEMS[0];
   const isMoreActive = ownerItems.some((i) => i.id === activeView) || activeView === "settings";
@@ -110,6 +110,7 @@ export function StaffLayout({
         type="button"
         role="tab"
         aria-selected={active}
+        aria-current={active ? "page" : undefined}
         className={`fy-nav-btn !py-2 ${active ? "ring-1 ring-emerald-400/50" : ""}`}
         onClick={() => onViewChange(item.id)}
       >
@@ -154,20 +155,18 @@ export function StaffLayout({
 
         <nav className="flex-1 space-y-4 overflow-y-auto pr-0.5" role="tablist" aria-label="เมนูพนักงานและเจ้าของร้าน">
           <div>
-            <p className="px-2 pb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-[var(--fy-fg-m)]">
+            <p className="px-2 pb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-emerald-400/90">
               หน้าร้าน · Operations
             </p>
             <div className="grid gap-1">{opsItems.map(renderSidebarBtn)}</div>
           </div>
 
-          {ownerItems.length > 0 && (
-            <div>
-              <p className="flex items-center gap-1 px-2 pb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-amber-400/90">
-                <Crown size={11} /> เจ้าของร้าน · Owner Suite
-              </p>
-              <div className="grid gap-1">{ownerItems.map(renderSidebarBtn)}</div>
-            </div>
-          )}
+          <div>
+            <p className="flex items-center gap-1 px-2 pb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-amber-400/90">
+              <Crown size={11} /> {isOwner ? "เจ้าของร้าน · Owner Suite" : "ข้อมูลร้าน · ดูอย่างเดียว"}
+            </p>
+            <div className="grid gap-1">{ownerItems.map(renderSidebarBtn)}</div>
+          </div>
 
           <div>
             <p className="px-2 pb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-[var(--fy-fg-m)]">
@@ -330,7 +329,7 @@ export function StaffLayout({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-              {isOwner && typeof todayRevenue === "number" && (
+              {typeof todayRevenue === "number" && (
                 <button
                   type="button"
                   onClick={() => onViewChange("dash")}
@@ -369,10 +368,9 @@ export function StaffLayout({
         <div className="mt-4">{children}</div>
       </div>
 
-      {/* ── Mobile / Tablet Fixed Bottom Dock Nav (< lg) ── */}
+      {/* ── NameThatUI Mobile Bottom Navigation (< lg) with safe-area-inset-bottom & aria-current="page" ── */}
       <nav
-        className="fixed inset-x-2 bottom-2 z-40 grid grid-cols-5 gap-1 rounded-2xl border border-emerald-400/35 bg-[#051a0f]/95 p-1.5 shadow-[0_12px_32px_rgb(0_0_0/0.75)] backdrop-blur-md lg:hidden"
-        role="tablist"
+        className="fixed inset-x-2 bottom-2 z-40 grid grid-cols-5 gap-1 rounded-2xl border border-emerald-400/35 bg-[#051a0f]/95 p-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] shadow-[0_12px_32px_rgb(0_0_0/0.75)] backdrop-blur-md lg:hidden"
         aria-label="แถบนำทางพนักงาน"
       >
         {opsItems.map((item) => {
@@ -381,21 +379,20 @@ export function StaffLayout({
             <button
               key={item.id}
               type="button"
-              role="tab"
-              aria-selected={on}
+              aria-current={on ? "page" : undefined}
               id={`staff-tab-${item.id}`}
               onClick={() => {
                 setMoreOpen(false);
                 onViewChange(item.id);
               }}
-              className={`relative flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-bold transition ${
+              className={`relative flex min-h-13 flex-col items-center justify-center gap-0.5 overflow-visible rounded-xl px-1 py-1 text-[10px] font-bold transition ${
                 on ? "bg-gradient-to-b from-emerald-500 to-emerald-800 text-white shadow" : "text-emerald-100/70"
               }`}
             >
               <img src={item.img} alt="" className="size-6 object-contain" />
               <span className="truncate">{item.short}</span>
               {item.id === "orders" && activeOrders.length > 0 && (
-                <span className="absolute right-1.5 top-1 grid size-4 place-items-center rounded-full bg-amber-400 text-[9px] font-extrabold text-black">
+                <span className="absolute right-1 top-0.5 grid min-w-4 place-items-center rounded-full bg-amber-400 px-1 text-[9px] font-extrabold text-black">
                   {activeOrders.length}
                 </span>
               )}
@@ -403,26 +400,28 @@ export function StaffLayout({
           );
         })}
 
-        {/* 5th Slot: Owner Suite Drawer or Staff Settings */}
+        {/* 5th Slot: Store Data / Owner Suite Drawer (Available to BOTH Staff & Owner!) */}
         <button
           type="button"
           id="staff-tab-more"
-          onClick={() => (isOwner ? setMoreOpen((o) => !o) : onViewChange("settings"))}
-          className={`relative flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-bold transition ${
+          aria-expanded={moreOpen}
+          aria-current={isMoreActive ? "page" : undefined}
+          onClick={() => setMoreOpen((o) => !o)}
+          className={`relative flex min-h-13 flex-col items-center justify-center gap-0.5 overflow-visible rounded-xl px-1 py-1 text-[10px] font-bold transition ${
             isMoreActive || moreOpen
               ? "bg-gradient-to-b from-amber-400 to-amber-600 text-[#052e16] shadow"
               : "text-amber-200/85"
           }`}
         >
-          {isOwner ? <Grid2x2 size={20} /> : <img src="/brand/staff/staff-nav-settings.webp" alt="" className="size-6 object-contain" />}
-          <span className="truncate">{isOwner ? "เจ้าของ" : "ตั้งค่า"}</span>
+          <Grid2x2 size={20} />
+          <span className="truncate">{isOwner ? "เจ้าของ" : "ข้อมูลร้าน"}</span>
         </button>
       </nav>
 
-      {/* ── Owner Suite Slide-Up Drawer (Mobile < lg) ── */}
-      {isOwner && moreOpen && (
+      {/* ── Store Overview / Owner Suite Slide-Up Drawer (Mobile < lg) ── */}
+      {moreOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end bg-black/65 p-3 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-50 flex items-end bg-black/65 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-xs lg:hidden"
           onClick={() => setMoreOpen(false)}
         >
           <div
@@ -430,9 +429,14 @@ export function StaffLayout({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between">
-              <p className="flex items-center gap-1.5 font-display text-sm font-extrabold text-amber-300">
-                <Crown size={15} /> เมนูเจ้าของร้าน · Owner Suite
-              </p>
+              <div>
+                <p className="flex items-center gap-1.5 font-display text-sm font-extrabold text-amber-300">
+                  <Crown size={15} /> {isOwner ? "เมนูเจ้าของร้าน · Owner Suite" : "เมนูข้อมูลร้าน · พนักงานดูได้ครบ"}
+                </p>
+                {!isOwner && (
+                  <p className="text-[10px] text-white/60">ดูยอดขาย สต๊อก เมนู และบัญชีได้ทั้งหมด (แก้ไขได้เฉพาะเจ้าของ)</p>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
@@ -450,6 +454,7 @@ export function StaffLayout({
                     key={item.id}
                     type="button"
                     id={`staff-tab-${item.id}`}
+                    aria-current={on ? "page" : undefined}
                     onClick={() => {
                       onViewChange(item.id);
                       setMoreOpen(false);

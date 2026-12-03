@@ -8,6 +8,7 @@ import { shipCopy, useShop, type CartLine } from "@/lib/loyalty";
 import { createGuestOrder, createMemberOrder, type OrderView } from "@/lib/ops-api";
 import { LAST_ORDER_KEY } from "@/routes/track";
 import { playSfx } from "@/lib/sfx";
+import { Steps } from "@/components/ui/step-indicator";
 
 const LAST_CART_KEY = "jg-last-cart";
 
@@ -95,7 +96,22 @@ export function CartSheet() {
             </button>
           </div>
 
-          <div className="mx-5 mt-1 rounded-2xl bg-bg/60 p-3.5 ring-1 ring-line">
+          {lines.length > 0 && (
+            <div className="mx-5 mt-1 rounded-2xl border border-emerald-400/20 bg-black/35 px-3 py-2.5">
+              <Steps
+                id="cart-checkout-steps"
+                orientation="horizontal"
+                activeStep={created ? 2 : 1}
+                items={[
+                  { id: "pick", label: "เลือกเมนู" },
+                  { id: "code", label: "ออกรหัส SPK" },
+                  { id: "line", label: "ส่งเข้า LINE" },
+                ]}
+              />
+            </div>
+          )}
+
+          <div className="mx-5 mt-2 rounded-2xl bg-bg/60 p-3.5 ring-1 ring-line">
             <div className="flex items-center gap-2 text-sm">
               <Truck size={16} className={freeShip ? "text-em-hi" : "text-gold"} />
               <span className="font-medium">{shipCopy(shop.total)}</span>

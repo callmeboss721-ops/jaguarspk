@@ -2,27 +2,32 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowDownToLine,
+  ArrowUpDown,
   ArrowUpRight,
   Boxes,
   CheckCircle2,
-  ArrowUpDown,
   ClipboardCheck,
   Clock,
   Copy,
   Download,
   History,
+  LayoutGrid,
   Loader2,
+  Lock,
   Minus,
   Package,
   PackagePlus,
+  Pencil,
   Plus,
   RefreshCw,
   RotateCcw,
   Search,
   Send,
   ShoppingBag,
+  Table2,
   Trash2,
 } from "lucide-react";
+import type { ColumnDef } from "@tanstack/react-table";
 import {
   staffBatchAuditStock,
   staffMoveStock,
@@ -31,12 +36,14 @@ import {
 } from "@/lib/stock-api";
 import type { MoveKind, StockRow } from "@/lib/stock.server";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
+import { JaguarDataTable } from "@/components/ui/jaguar-data-table";
 import { playSfx } from "@/lib/sfx";
 
 type Toast = { msg: string; error?: boolean } | null;
 type Mode = "receive" | "adjust" | "waste";
 type StockCatFilter = "all" | "bottle" | "flower" | "smoke" | "low" | "out" | "untracked";
 type StockSort = "urgency" | "qty_asc" | "value_desc" | "name";
+type StockViewMode = "cards" | "table";
 type MoveFilter = "all" | MoveKind;
 
 function downloadCsv(filename: string, headers: string[], rows: (string | number)[][]) {
@@ -131,6 +138,27 @@ const CAT_LABELS: Record<string, string> = {
   smoke: "🚬 บุหรี่ซอง",
 };
 
+const CAT_THEME: Record<
+  string,
+  { pillCls: string; nameCls: string; cardCls: string }
+> = {
+  bottle: {
+    pillCls: "border-emerald-400/45 bg-emerald-500/15 text-emerald-200",
+    nameCls: "text-emerald-100",
+    cardCls: "border-emerald-400/30 bg-gradient-to-b from-[#0a2015] to-[#08130d]",
+  },
+  flower: {
+    pillCls: "border-fuchsia-400/45 bg-fuchsia-500/15 text-fuchsia-200",
+    nameCls: "text-fuchsia-100",
+    cardCls: "border-fuchsia-400/30 bg-gradient-to-b from-[#1d1026] to-[#100916]",
+  },
+  smoke: {
+    pillCls: "border-sky-400/45 bg-sky-500/15 text-sky-200",
+    nameCls: "text-sky-100",
+    cardCls: "border-sky-400/30 bg-gradient-to-b from-[#0c1d2b] to-[#081119]",
+  },
+};
+
 function cutImg(src: string) {
   if (src.startsWith("/brand/menu-v2/") && src.endsWith(".webp") && !src.endsWith("-cut.webp")) {
     return src.replace(".webp", "-cut.webp");
@@ -180,21 +208,24 @@ export function StaffStockPanel({
   token,
   staffName,
   search = "",
+  canEdit = true,
   onError,
   setToast,
 }: {
   token: string;
   staffName: string;
   search?: string;
+  canEdit?: boolean;
   onError: (e: unknown) => void;
   setToast: (t: Toast) => void;
 }) {
   const [data, setData] = useState<StockOverview | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Filter & Search
+  // Filter, Sort & View Mode (Cards vs TanStack Data Table)
   const [catFilter, setCatFilter] = useState<StockCatFilter>("all");
   const [sortBy, setSortBy] = useState<StockSort>("urgency");
+  const [viewMode, setViewMode] = useState<StockViewMode>("cards");
   const [localSearch, setLocalSearch] = useState("");
 
   // Single-card Quick Action Drawer
@@ -518,39 +549,74 @@ export function StaffStockPanel({
         </div>
       </div>
 
-      {/* ── 2. Command Toolbar: Quick Physical Check Mode + Search + Category Tabs ── */}
+      {/* ── 2. Command Toolbar: Quick Physical Check Mode + View Toggle + Search + Category Tabs ── */}
       <div className="fy-card grid gap-3 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="flex items-center gap-2 font-display text-base font-extrabold">
-              <ClipboardCheck size={18} className="text-emerald-400" />
-              เช็กสต๊อก &amp; จัดการคลังสินค้า (Stock Check)
-            </h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="flex items-center gap-2 font-display text-base font-extrabold">
+                <ClipboardCheck size={18} className="text-emerald-400" />
+                เช็กสต๊อก &amp; จัดการคลังสินค้า (Stock Check)
+              </h3>
+              {!canEdit && (
+                <span
+                  className="inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-400/10 px-2.5 py-0.5 text-[10px] font-bold text-amber-200"
+                  id="stock-readonly-badge"
+                >
+                  <Lock size={10} /> โหมดพนักงาน: ดูยอดคงเหลือได้ (ปรับสต๊อกเฉพาะเจ้าของ)
+                </span>
+              )}
+            </div>
             <p className="text-[11px] text-[var(--fy-fg-m)]">
-              รับของเข้า · นับของจริงหน้าร้านรวดเดียว · ตัดของเสีย · ดูประวัติความเคลื่อนไหวละเอียด
+              🌿 เขียว = น้ำสมุนไพร 1L · 🌸 ม่วง = ดอกกัญชา · 🚬 ฟ้า = บุหรี่ — แยกสีหมวดหมู่จำง่ายไม่ลายตา
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            {!checkMode ? (
+            {/* Cards vs TanStack Data Table View Switcher */}
+            <div className="inline-flex rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] p-0.5">
               <button
                 type="button"
-                onClick={startCheckMode}
-                id="stock-start-batch-check"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-amber-400/60 bg-gradient-to-r from-amber-400 to-amber-500 px-3.5 py-1.5 text-xs font-black text-[#052e16] shadow transition active:scale-95"
+                onClick={() => setViewMode("cards")}
+                id="stock-view-cards"
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                  viewMode === "cards" ? "bg-emerald-500/30 text-emerald-100" : "text-[var(--fy-fg-m)] hover:text-white"
+                }`}
               >
-                <ClipboardCheck size={15} /> โหมดเช็กสต๊อกด่วนทั้งร้าน
+                <LayoutGrid size={12} /> การ์ดแยกสี
               </button>
-            ) : (
               <button
                 type="button"
-                onClick={() => setCheckMode(false)}
-                id="stock-cancel-batch-check"
-                className="fy-ghost-btn !min-h-10 !px-3 !text-xs"
+                onClick={() => setViewMode("table")}
+                id="stock-view-table"
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                  viewMode === "table" ? "bg-amber-400/25 text-amber-200" : "text-[var(--fy-fg-m)] hover:text-white"
+                }`}
               >
-                ยกเลิกโหมดนับด่วน
+                <Table2 size={12} /> ตาราง Data Table
               </button>
-            )}
+            </div>
+
+            {canEdit &&
+              (!checkMode ? (
+                <button
+                  type="button"
+                  onClick={startCheckMode}
+                  id="stock-start-batch-check"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-amber-400/60 bg-gradient-to-r from-amber-400 to-amber-500 px-3.5 py-1.5 text-xs font-black text-[#052e16] shadow transition active:scale-95"
+                >
+                  <ClipboardCheck size={15} /> โหมดเช็กสต๊อกด่วนทั้งร้าน
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setCheckMode(false)}
+                  id="stock-cancel-batch-check"
+                  className="fy-ghost-btn !min-h-10 !px-3 !text-xs"
+                >
+                  ยกเลิกโหมดนับด่วน
+                </button>
+              ))}
 
             <button
               type="button"
@@ -635,7 +701,7 @@ export function StaffStockPanel({
         </div>
 
         {/* Sticky Batch Physical Check Summary Bar when checkMode is active */}
-        {checkMode && (
+        {canEdit && checkMode && (
           <div
             className="sticky top-16 z-30 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-400/50 bg-[#141108]/95 p-3 shadow-[0_12px_28px_rgb(0_0_0/0.65)] backdrop-blur-md"
             id="stock-batch-bar"
@@ -678,17 +744,163 @@ export function StaffStockPanel({
         )}
       </div>
 
-      {/* ── 3. Product Stock Cards Grid ── */}
-      {filteredItems.length === 0 ? (
+      {/* ── 3A. NameThatUI Sortable Data Table View (`<table>` + `aria-sort` + Indeterminate Select) ── */}
+      {viewMode === "table" ? (
+        <JaguarDataTable<StockRow>
+          id="stock-data-table"
+          data={filteredItems}
+          getRowId={(r) => r.id}
+          selectable
+          emptyText="ไม่พบสินค้าในหมวดหรือคำค้นหานี้"
+          renderBulkBar={(selected, clear) => (
+            <button
+              type="button"
+              onClick={() => {
+                const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
+                downloadCsv(
+                  `jaguarspk-stock-selected-${day}.csv`,
+                  ["รหัสสินค้า", "ชื่อสินค้า", "หมวด", "คงเหลือ", "ทุน/ชิ้น", "ราคาขาย", "มูลค่าขายรวม"],
+                  selected.map((it) => [
+                    it.id,
+                    it.name,
+                    it.cat,
+                    it.tracked ? it.qty : 0,
+                    it.cost,
+                    it.price,
+                    it.tracked ? Math.max(0, it.qty) * it.price : 0,
+                  ]),
+                );
+                clear();
+                setToast({ msg: `ส่งออกสินค้าที่เลือก ${selected.length} รายการแล้ว` });
+              }}
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-black text-[#042111]"
+            >
+              <Download size={12} /> ส่งออกที่เลือก ({selected.length})
+            </button>
+          )}
+          columns={
+            [
+              {
+                id: "name",
+                accessorKey: "name",
+                header: "สินค้า",
+                cell: ({ row }) => {
+                  const it = row.original;
+                  const ct = CAT_THEME[it.cat] ?? CAT_THEME.bottle;
+                  return (
+                    <div className="flex items-center gap-2.5">
+                      <img src={cutImg(it.image)} alt="" className="size-9 shrink-0 rounded-lg bg-black/40 p-0.5 object-contain" />
+                      <div>
+                        <p className={`font-display text-xs font-extrabold ${ct.nameCls}`}>{it.name}</p>
+                        <code className="text-[10px] text-white/45">{it.id}</code>
+                      </div>
+                    </div>
+                  );
+                },
+              },
+              {
+                id: "cat",
+                accessorKey: "cat",
+                header: "หมวดหมู่",
+                size: 130,
+                cell: ({ row }) => {
+                  const ct = CAT_THEME[row.original.cat] ?? CAT_THEME.bottle;
+                  return (
+                    <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${ct.pillCls}`}>
+                      {CAT_LABELS[row.original.cat] ?? row.original.cat}
+                    </span>
+                  );
+                },
+              },
+              {
+                id: "qty",
+                accessorFn: (r) => (r.tracked ? r.qty : -1),
+                header: "คงเหลือ",
+                size: 95,
+                meta: { align: "right" },
+                cell: ({ row }) => {
+                  const it = row.original;
+                  if (!it.tracked) return <span className="text-white/35">ไม่จำกัด</span>;
+                  const cls = it.qty <= 0 ? "text-rose-400" : it.qty <= it.low ? "text-amber-300" : "text-emerald-300";
+                  return <span className={`font-mono text-sm font-black ${cls}`}>{it.qty}</span>;
+                },
+              },
+              {
+                id: "cost",
+                accessorKey: "cost",
+                header: "ทุน/ชิ้น",
+                size: 85,
+                meta: { align: "right" },
+                cell: ({ row }) => (
+                  <span className="text-white/75">{row.original.cost > 0 ? `฿${row.original.cost}` : "—"}</span>
+                ),
+              },
+              {
+                id: "price",
+                accessorKey: "price",
+                header: "ราคาขาย",
+                size: 90,
+                meta: { align: "right" },
+                cell: ({ row }) => <span className="font-bold text-amber-300">฿{row.original.price}</span>,
+              },
+              {
+                id: "value",
+                accessorFn: (r) => (r.tracked ? Math.max(0, r.qty) * r.price : 0),
+                header: "มูลค่าขายรวม",
+                size: 120,
+                meta: { align: "right" },
+                cell: ({ row }) => {
+                  const v = row.original.tracked ? Math.max(0, row.original.qty) * row.original.price : 0;
+                  return <span className="font-bold text-white">{v > 0 ? `฿${v.toLocaleString("th-TH")}` : "—"}</span>;
+                },
+              },
+              {
+                id: "actions",
+                enableSorting: false,
+                header: "จัดการ",
+                size: 110,
+                meta: { align: "right" },
+                cell: ({ row }) => {
+                  const it = row.original;
+                  if (!canEdit) {
+                    return (
+                      <span className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[10px] text-white/45">
+                        <Lock size={10} /> ดูอย่างเดียว
+                      </span>
+                    );
+                  }
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setViewMode("cards");
+                        setOpen({ id: it.id, mode: "adjust" });
+                        setAmount(it.tracked ? String(it.qty) : "");
+                        setCost(it.cost ? String(it.cost) : "");
+                        setLow(it.tracked ? String(it.low) : "5");
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-400/25"
+                    >
+                      <Pencil size={11} /> แก้ไข
+                    </button>
+                  );
+                },
+              },
+            ] satisfies ColumnDef<StockRow, unknown>[]
+          }
+        />
+      ) : filteredItems.length === 0 ? (
         <div className="fy-card py-10 text-center text-xs text-[var(--fy-fg-m)]">
           ไม่พบสินค้าในหมวดหรือคำค้นหานี้
         </div>
       ) : (
+        /* ── 3B. Color-Zoned Product Stock Cards Grid ── */
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {filteredItems.map((it) => {
             const pct = it.tracked ? Math.min(100, Math.max(4, Math.round((it.qty / Math.max(it.low * 4, 20)) * 100))) : 0;
             const state = !it.tracked ? "off" : it.qty <= 0 ? "out" : it.qty <= it.low ? "low" : "ok";
             const isOpen = open?.id === it.id;
+            const catTheme = CAT_THEME[it.cat] ?? CAT_THEME.bottle;
 
             const draftVal = it.id in draftCounts ? draftCounts[it.id] : it.tracked ? it.qty : 0;
             const draftDiff = draftVal - (it.tracked ? it.qty : 0);
@@ -704,9 +916,7 @@ export function StaffStockPanel({
                     ? "border-rose-500/55 bg-gradient-to-b from-[#241014] to-[#140a0c]"
                     : state === "low"
                       ? "border-amber-400/55 bg-gradient-to-b from-[#231b0b] to-[#141008]"
-                      : state === "ok"
-                        ? "border-emerald-400/25 bg-[var(--fy-card)]"
-                        : "border-[var(--fy-border)] bg-[var(--fy-card)]/75"
+                      : catTheme.cardCls
                 }`}
               >
                 {/* Top Info Row */}
@@ -722,7 +932,7 @@ export function StaffStockPanel({
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-bold text-[var(--fy-fg-m)]">
+                      <span className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${catTheme.pillCls}`}>
                         {CAT_LABELS[it.cat] ?? it.cat}
                       </span>
                       <span
@@ -746,7 +956,9 @@ export function StaffStockPanel({
                       </span>
                     </div>
 
-                    <p className="mt-1 line-clamp-2 font-display text-sm font-extrabold leading-snug text-[var(--fy-fg)]">{it.name}</p>
+                    <p className={`mt-1 line-clamp-2 font-display text-sm font-extrabold leading-snug ${catTheme.nameCls}`}>
+                      {it.name}
+                    </p>
                     <p className="font-mono text-[11px] text-[var(--fy-fg-m)]">
                       ขาย ฿{it.price}
                       {it.cost > 0 ? ` · ทุน ฿${it.cost}` : ""}
@@ -806,8 +1018,15 @@ export function StaffStockPanel({
                   )}
                 </div>
 
-                {/* Either Batch Physical Count Stepper OR Single-Card Action Buttons */}
-                {checkMode ? (
+                {/* Action Row: Staff Read-Only Badge OR Owner Batch/Quick Controls */}
+                {!canEdit ? (
+                  <div className="flex items-center justify-between rounded-xl border border-white/10 bg-black/35 px-3 py-2 text-[11px] text-white/55">
+                    <span className="inline-flex items-center gap-1.5 font-semibold">
+                      <Lock size={12} className="text-amber-300/80" /> โหมดดูสต๊อกอย่างเดียว
+                    </span>
+                    <span>แก้ยอดเฉพาะเจ้าของร้าน</span>
+                  </div>
+                ) : checkMode ? (
                   <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-400/35 bg-black/45 px-2.5 py-2">
                     <div className="text-xs">
                       <span className="font-bold text-amber-200">นับได้จริง:</span>
@@ -893,8 +1112,8 @@ export function StaffStockPanel({
                   </div>
                 )}
 
-                {/* Expanded Quick Drawer Form for Single Item */}
-                {!checkMode && isOpen && open && (
+                {/* Expanded Quick Drawer Form for Single Item (Owner only) */}
+                {canEdit && !checkMode && isOpen && open && (
                   <form
                     className="grid gap-2.5 rounded-2xl border border-emerald-400/35 bg-black/55 p-3"
                     onSubmit={(e) => {

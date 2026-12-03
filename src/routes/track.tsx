@@ -11,6 +11,7 @@ import {
 } from "@/lib/ops-api";
 import { LINE_ID, LINE_URL } from "@/lib/catalog";
 import { JaguarMascot } from "@/components/jaguar-mascot";
+import { Steps } from "@/components/ui/step-indicator";
 
 export const Route = createFileRoute("/track")({
   head: () => ({
@@ -200,24 +201,14 @@ function TrackPage() {
               </div>
             </div>
           ) : (
-            <ol className="track-steps mt-6" id="track-steps">
-              {STEPS.map((step, i) => {
-                const Icon = step.icon;
-                const done = i < activeIdx;
-                const current = i === activeIdx;
-                return (
-                  <li key={step.id} className={`track-step ${done ? "is-done" : ""} ${current ? "is-current" : ""}`}>
-                    <span className="track-dot" aria-hidden>
-                      <Icon size={18} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="font-display text-base font-bold">{step.label}</p>
-                      <p className="text-xs text-muted">{step.sub}</p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
+            <div className="mt-6">
+              <Steps
+                id="track-steps"
+                orientation="vertical"
+                activeStep={order.status === "delivered" ? STEPS.length : activeIdx}
+                items={STEPS}
+              />
+            </div>
           )}
 
           <div className="mt-6 border-t border-line pt-4">

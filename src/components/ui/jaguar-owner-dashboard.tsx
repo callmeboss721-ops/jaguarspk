@@ -23,8 +23,10 @@ import {
   Package,
   Palette,
   Pause,
+  Pencil,
   Play,
   RefreshCw,
+  Save,
   Search,
   Settings,
   Stamp,
@@ -35,12 +37,14 @@ import {
   UtensilsCrossed,
   Volume2,
   VolumeX,
+  X,
   XCircle,
   type LucideIcon,
 } from "lucide-react";
 import {
   staffDashboard,
   staffListOrders,
+  staffUpdateOrder,
   staffUpdateOrderStatus,
   type OrderStatus,
   type OrderView,
@@ -209,18 +213,15 @@ export function JaguarOwnerDashboard({
   onViewChange,
 }: JaguarOwnerDashboardProps) {
   const isOwner = token.startsWith("owner.");
-  const OWNER_ONLY: OwnerView[] = ["dash", "menu", "stock", "ledger"];
-  const visibleNav = isOwner ? NAV_ITEMS : NAV_ITEMS.filter((i) => !OWNER_ONLY.includes(i.id));
   const [theme, setTheme] = useState<Theme>("dark");
   const [accent, setAccent] = useState("#00a651");
   const [soundOn, setSoundOn] = useState(true);
   const [search, setSearch] = useState("");
-  const [notifOpen, setNotifOpen] = useState(false);
   const [dash, setDash] = useState<StaffDashboardData | null>(null);
   const [orders, setOrders] = useState<OrderView[]>([]);
   const [loading, setLoading] = useState(false);
   const [busyCode, setBusyCode] = useState<string | null>(null);
-  const [hoverBar, setHoverBar] = useState<number | null>(null);
+  const [editingOrder, setEditingOrder] = useState<{ code: string; total: string; area: string; note: string } | null>(null);
   const [shiftRunning, setShiftRunning] = useState(true);
   const [shiftSec, setShiftSec] = useState(0);
   const [shiftClosedToday, setShiftClosedToday] = useState(false);
@@ -231,7 +232,7 @@ export function JaguarOwnerDashboard({
       if (!silent) setLoading(true);
       try {
         const [d, o] = await Promise.all([
-          isOwner ? staffDashboard({ data: { token } }) : Promise.resolve(null),
+          staffDashboard({ data: { token } }),
           staffListOrders({ data: { token } }),
         ]);
         const incoming = o.filter((x) => x.status === "received");
@@ -251,7 +252,7 @@ export function JaguarOwnerDashboard({
         if (!silent) setLoading(false);
       }
     },
-    [isOwner, token, onError, soundOn, setToast],
+    [token, onError, soundOn, setToast],
   );
 
   useEffect(() => {
@@ -418,8 +419,9 @@ export function JaguarOwnerDashboard({
                   />
                 )}
 
-                {activeView === "dash" && isOwner && (
+                {activeView === "dash" && (
                   <JaguarOwnerExecutive
+                    isOwner={isOwner}
                     dash={dash}
                     orders={orders}
                     completionPct={completionPct}
@@ -427,15 +429,47 @@ export function JaguarOwnerDashboard({
                     onViewChange={onViewChange}
                     onPickMember={onPickMember}
                     onExportCsv={exportSalesCsv}
+                    onEditOrder={
+                      isOwner
+                        ? async (payload) => {
+                            if (!payload.item.orderCode) return;
+                            try {
+                              const updated = await staffUpdateOrder({
+                                data: {
+                                  token,
+                                  orderCode: payload.item.orderCode,
+                                  total: payload.amount,
+                                  area: payload.area,
+                                  note: payload.note,
+                                  staffLabel: staffName || undefined,
+                                },
+                              });
+                              setOrders((prev) =>
+                                prev.map((x) => (x.orderCode === updated.orderCode ? updated : x)),
+                              );
+                              setToast({ msg: `แก้ไขบิล ${updated.orderCode} แล้ว` });
+                              void loadData(true);
+                            } catch (e) {
+                              onError(e);
+                            }
+                          }
+                        : undefined
+                    }
                   />
                 )}
 
                 {activeView === "orders" && (
                   <div className="grid gap-3" id="staff-orders-panel">
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm text-[var(--fy-fg-m)]">
-                        บอร์ดออเดอร์ ({filteredOrders.length} รายการ)
-                      </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-extrabold text-white">
+                          บอร์ดออเดอร์แยกสีสถานะ ({filteredOrders.length} รายการ)
+                        </p>
+                        <p className="text-[11px] text-[var(--fy-fg-m)]">
+                          🟡 รับออเดอร์ใหม่ · 💠 กำลังจัดส่ง · 🟢 ส่งสำเร็จแล้ว
+                          {!isOwner && " · (แก้ไขยอดบิลสงวนสิทธิ์เฉพาะเจ้าของร้าน)"}
+                        </p>
+                      </div>
                       <button
                         type="button"
                         className="fy-ghost-btn !min-h-10 !px-3.5 !text-xs"
@@ -455,60 +489,177 @@ export function JaguarOwnerDashboard({
                       <div className="grid gap-3 xl:grid-cols-3">
                         {KANBAN_COLS.map((col) => {
                           const colOrders = filteredOrders.filter((o) => o.status === col.id);
+                          const colTone =
+                            col.id === "received"
+                              ? "border-amber-400/35 bg-[#1b1609]/90"
+                              : col.id === "delivering"
+                                ? "border-cyan-400/35 bg-[#0b1b22]/90"
+                                : "border-emerald-400/30 bg-[#0b1c13]/90";
                           return (
                             <div
                               key={col.id}
-                              className="rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-3"
+                              className={`rounded-2xl border p-3 ${colTone}`}
                             >
                               <div className="mb-2.5 flex items-center justify-between px-1">
-                                <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
+                                <span className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-white">
                                   <span className="size-2.5 rounded-full" style={{ background: col.dot }} />
                                   {col.label}
                                 </span>
-                                <span className="rounded-full bg-[var(--fy-card)] px-2 py-0.5 text-xs font-bold text-[var(--fy-fg-m)]">
+                                <span className="rounded-full bg-black/45 px-2.5 py-0.5 font-mono text-xs font-black text-amber-300">
                                   {colOrders.length}
                                 </span>
                               </div>
 
                               <div className="grid gap-2.5">
                                 {colOrders.length === 0 ? (
-                                  <p className="rounded-xl border border-dashed border-[var(--fy-border)] py-6 text-center text-xs text-[var(--fy-fg-m)]">
+                                  <p className="rounded-xl border border-dashed border-white/10 py-6 text-center text-xs text-white/45">
                                     ไม่มีออเดอร์ในช่องนี้
                                   </p>
                                 ) : (
                                   colOrders.map((o) => {
                                     const isBusy = busyCode === o.orderCode;
+                                    const isEditingThis = editingOrder?.code === o.orderCode;
                                     return (
                                       <article
                                         key={o.orderCode}
-                                        className="fy-card p-3.5"
+                                        className="fy-card border-white/12 bg-black/45 p-3.5"
                                         id={`staff-order-${o.orderCode}`}
                                       >
                                         <div className="flex items-start justify-between gap-2">
                                           <div>
-                                            <p className="font-mono text-sm font-extrabold text-[var(--fy-600)]">
+                                            <p className="font-mono text-sm font-extrabold text-amber-300">
                                               {o.orderCode}
                                             </p>
-                                            <p className="flex items-center gap-1 text-[11px] text-[var(--fy-fg-m)]">
+                                            <p className="flex items-center gap-1 text-[11px] text-white/65">
                                               <Clock size={11} /> {fmtTime(o.createdAt)} {o.area ? `· ${o.area}` : ""}
                                             </p>
                                           </div>
-                                          <span className="price text-base font-extrabold">฿{o.total}</span>
+                                          <div className="flex items-center gap-1.5">
+                                            <span className="price text-base font-extrabold text-emerald-300">
+                                              ฿{o.total}
+                                            </span>
+                                            {isOwner && (
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  setEditingOrder(
+                                                    isEditingThis
+                                                      ? null
+                                                      : {
+                                                          code: o.orderCode,
+                                                          total: String(o.total),
+                                                          area: o.area ?? "",
+                                                          note: o.note ?? "",
+                                                        },
+                                                  )
+                                                }
+                                                className="grid size-7 place-items-center rounded-lg border border-amber-400/40 bg-amber-400/15 text-amber-200 hover:bg-amber-400/25"
+                                                aria-label={`แก้ไขบิล ${o.orderCode}`}
+                                                id={`order-edit-btn-${o.orderCode}`}
+                                              >
+                                                <Pencil size={12} />
+                                              </button>
+                                            )}
+                                          </div>
                                         </div>
 
-                                        <ul className="mt-2 space-y-0.5 text-xs">
+                                        <ul className="mt-2 space-y-0.5 text-xs text-white/85">
                                           {o.items.map((it, idx) => (
                                             <li key={`${it.id}-${idx}`} className="flex justify-between gap-2">
                                               <span className="truncate">
-                                                {it.name} <span className="text-[var(--fy-fg-m)]">×{it.qty}</span>
+                                                {it.name} <span className="text-white/50">×{it.qty}</span>
                                               </span>
-                                              <span className="shrink-0 text-[var(--fy-fg-m)]">฿{it.price * it.qty}</span>
+                                              <span className="shrink-0 font-mono text-white/70">฿{it.price * it.qty}</span>
                                             </li>
                                           ))}
                                         </ul>
+                                        {o.note && <p className="mt-1.5 text-[11px] text-amber-200/85">📝 {o.note}</p>}
+
+                                        {/* Inline Order Edit Drawer (Owner Only) */}
+                                        {isOwner && isEditingThis && editingOrder && (
+                                          <form
+                                            onSubmit={async (e) => {
+                                              e.preventDefault();
+                                              setBusyCode(o.orderCode);
+                                              try {
+                                                const updated = await staffUpdateOrder({
+                                                  data: {
+                                                    token,
+                                                    orderCode: o.orderCode,
+                                                    total: Math.max(0, Number(editingOrder.total) || 0),
+                                                    area: editingOrder.area.trim() || null,
+                                                    note: editingOrder.note.trim() || null,
+                                                    staffLabel: staffName || undefined,
+                                                  },
+                                                });
+                                                setOrders((prev) =>
+                                                  prev.map((x) => (x.orderCode === updated.orderCode ? updated : x)),
+                                                );
+                                                setEditingOrder(null);
+                                                setToast({ msg: `บันทึกการแก้ไขบิล ${o.orderCode} แล้ว` });
+                                                void loadData(true);
+                                              } catch (err) {
+                                                onError(err);
+                                              } finally {
+                                                setBusyCode(null);
+                                              }
+                                            }}
+                                            className="mt-2.5 grid gap-2 rounded-xl border border-amber-400/45 bg-black/75 p-2.5 text-xs"
+                                          >
+                                            <div className="flex items-center justify-between">
+                                              <span className="font-bold text-amber-300">แก้ไขบิล {o.orderCode}</span>
+                                              <button type="button" onClick={() => setEditingOrder(null)}>
+                                                <X size={13} />
+                                              </button>
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-1.5">
+                                              <label className="grid gap-0.5 text-[10px] text-white/65">
+                                                ยอดสุทธิ (฿)
+                                                <input
+                                                  type="number"
+                                                  min={0}
+                                                  value={editingOrder.total}
+                                                  onChange={(e) =>
+                                                    setEditingOrder({ ...editingOrder, total: e.target.value })
+                                                  }
+                                                  className="min-h-8 rounded-lg border border-amber-400/40 bg-[#101c15] px-2 font-mono text-xs font-bold text-amber-200"
+                                                />
+                                              </label>
+                                              <label className="grid gap-0.5 text-[10px] text-white/65">
+                                                ช่องทาง/โซนส่ง
+                                                <input
+                                                  type="text"
+                                                  value={editingOrder.area}
+                                                  onChange={(e) =>
+                                                    setEditingOrder({ ...editingOrder, area: e.target.value })
+                                                  }
+                                                  className="min-h-8 rounded-lg border border-white/15 bg-[#101c15] px-2 text-xs text-white"
+                                                />
+                                              </label>
+                                            </div>
+                                            <label className="grid gap-0.5 text-[10px] text-white/65">
+                                              หมายเหตุ
+                                              <input
+                                                type="text"
+                                                value={editingOrder.note}
+                                                onChange={(e) =>
+                                                  setEditingOrder({ ...editingOrder, note: e.target.value })
+                                                }
+                                                className="min-h-8 rounded-lg border border-white/15 bg-[#101c15] px-2 text-xs text-white"
+                                              />
+                                            </label>
+                                            <button
+                                              type="submit"
+                                              disabled={isBusy}
+                                              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg bg-amber-400 px-3 text-xs font-black text-[#052e16]"
+                                            >
+                                              <Save size={12} /> บันทึกบิล
+                                            </button>
+                                          </form>
+                                        )}
 
                                         {(o.status === "received" || o.status === "delivering") && (
-                                          <div className="mt-3 flex items-center gap-1.5 border-t border-[var(--fy-border)] pt-2.5">
+                                          <div className="mt-3 flex items-center gap-1.5 border-t border-white/10 pt-2.5">
                                             {o.status === "received" && (
                                               <button
                                                 type="button"
@@ -557,29 +708,29 @@ export function JaguarOwnerDashboard({
                   </div>
                 )}
 
-                {activeView === "menu" && isOwner && (
-                  <StaffMenuPanel token={token} onError={onError} setToast={setToast} />
+                {activeView === "menu" && (
+                  <StaffMenuPanel token={token} canEdit={isOwner} onError={onError} setToast={setToast} />
                 )}
 
-                {activeView === "stock" && isOwner && (
+                {activeView === "stock" && (
                   <StaffStockPanel
                     token={token}
                     staffName={staffName}
                     search={search}
+                    canEdit={isOwner}
                     onError={onError}
                     setToast={setToast}
                   />
                 )}
 
-                {activeView === "ledger" && isOwner && (
-                  <StaffLedgerPanel token={token} staffName={staffName} onError={onError} setToast={setToast} />
-                )}
-
-                {!isOwner && OWNER_ONLY.includes(activeView) && (
-                  <div className="fy-card p-6 text-center" role="alert" id="owner-only-denied">
-                    <p className="font-display text-lg font-extrabold text-amber-300">เฉพาะเจ้าของร้าน (Owner) เท่านั้น</p>
-                    <p className="mt-1 text-xs text-[var(--fy-fg-m)]">กรุณาล็อกเครื่องแล้วเข้าระบบด้วยรหัส PIN เจ้าของร้าน</p>
-                  </div>
+                {activeView === "ledger" && (
+                  <StaffLedgerPanel
+                    token={token}
+                    staffName={staffName}
+                    canEdit={isOwner}
+                    onError={onError}
+                    setToast={setToast}
+                  />
                 )}
 
                 {activeView === "settings" && (

@@ -322,12 +322,56 @@ export function StaffDashboardPanel({
 
 // ── Menu / Price Editor Panel ────────────────────────────────────────────
 
+const MENU_CAT_ZONES: {
+  id: MenuCat;
+  title: string;
+  sub: string;
+  sectionCls: string;
+  headerCls: string;
+  badgeCls: string;
+  nameCls: string;
+  rowCls: string;
+}[] = [
+  {
+    id: "bottle",
+    title: "🌿 หมวดน้ำสมุนไพร 1 ลิตร (Kratom 1L)",
+    sub: "สีเขียวมรกต · เครื่องดื่มแช่เย็นพร้อมส่ง",
+    sectionCls: "border-emerald-400/35 bg-gradient-to-b from-[#082214] to-[#07140d]",
+    headerCls: "text-emerald-300",
+    badgeCls: "border-emerald-400/45 bg-emerald-500/20 text-emerald-200",
+    nameCls: "text-emerald-100",
+    rowCls: "border-emerald-400/20 bg-black/40 hover:border-emerald-400/45",
+  },
+  {
+    id: "flower",
+    title: "🌸 หมวดดอกกัญชาคัดเกรด (Cannabis Flower)",
+    sub: "สีม่วงไวโอเล็ต · ช่อดอกทริมมือเกรดพรีเมียม",
+    sectionCls: "border-fuchsia-400/35 bg-gradient-to-b from-[#1f0f29] to-[#110917]",
+    headerCls: "text-fuchsia-300",
+    badgeCls: "border-fuchsia-400/45 bg-fuchsia-500/20 text-fuchsia-200",
+    nameCls: "text-fuchsia-100",
+    rowCls: "border-fuchsia-400/20 bg-black/40 hover:border-fuchsia-400/45",
+  },
+  {
+    id: "smoke",
+    title: "🚬 หมวดบุหรี่ซอง (Cigarettes 20+)",
+    sub: "สีฟ้าสกายบลู · สินค้าซองหน้าเคาน์เตอร์",
+    sectionCls: "border-sky-400/35 bg-gradient-to-b from-[#0b1d2b] to-[#08111a]",
+    headerCls: "text-sky-300",
+    badgeCls: "border-sky-400/45 bg-sky-500/20 text-sky-200",
+    nameCls: "text-sky-100",
+    rowCls: "border-sky-400/20 bg-black/40 hover:border-sky-400/45",
+  },
+];
+
 export function StaffMenuPanel({
   token,
+  canEdit = true,
   onError,
   setToast,
 }: {
   token: string;
+  canEdit?: boolean;
   onError: (e: unknown) => void;
   setToast: (t: Toast) => void;
 }) {
@@ -346,6 +390,7 @@ export function StaffMenuPanel({
   const [inStock, setInStock] = useState(true);
 
   const openEdit = (item: LiveMenuItem) => {
+    if (!canEdit) return;
     setCreating(false);
     setEditing(item);
     setId(item.id);
@@ -359,6 +404,7 @@ export function StaffMenuPanel({
   };
 
   const openNew = () => {
+    if (!canEdit) return;
     setEditing(null);
     setCreating(true);
     setId(`item-${Date.now().toString(36).slice(-4)}`);
@@ -373,6 +419,7 @@ export function StaffMenuPanel({
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
+    if (!canEdit) return;
     setBusy(true);
     try {
       await staffSaveMenuItem({
@@ -400,6 +447,7 @@ export function StaffMenuPanel({
   };
 
   const resetItem = async (itemId: string, itemName: string) => {
+    if (!canEdit) return;
     setBusy(true);
     try {
       await staffResetMenuItem({ data: { token, id: itemId } });
@@ -414,18 +462,36 @@ export function StaffMenuPanel({
   };
 
   return (
-    <div className="mt-5 grid gap-3" id="staff-menu-panel">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted">จัดการสินค้าและราคา ({shop.menu.length} รายการ)</p>
-        <button type="button" className="btn btn-primary min-h-11 px-4 text-xs" onClick={openNew} id="staff-menu-add">
-          <Plus size={15} /> เพิ่มเมนูใหม่
-        </button>
+    <div className="grid gap-4" id="staff-menu-panel">
+      {/* Top Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-black/35 px-4 py-3">
+        <div>
+          <p className="font-display text-sm font-extrabold text-white">
+            รายการเมนู &amp; ราคาขายหน้าร้าน ({shop.menu.length} รายการ)
+          </p>
+          <p className="text-[11px] text-white/60">
+            แบ่งสีพื้นหลังและสีตัวอักษรตามหมวดหมู่ ช่วยจำตำแหน่งเมนูได้แม่นยำไม่ลายตา
+          </p>
+        </div>
+        {canEdit ? (
+          <button type="button" className="btn btn-primary min-h-10 px-4 text-xs" onClick={openNew} id="staff-menu-add">
+            <Plus size={15} /> เพิ่มเมนูใหม่
+          </button>
+        ) : (
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-400/10 px-3 py-1 text-xs font-bold text-amber-200"
+            id="staff-menu-readonly-badge"
+          >
+            🔒 โหมดพนักงาน: ดูราคา/สถานะได้ (แก้ราคาเฉพาะเจ้าของร้าน)
+          </span>
+        )}
       </div>
 
-      {(editing || creating) && (
-        <form onSubmit={save} className="panel grid gap-3 p-4" id="staff-menu-form">
+      {/* Owner Edit / Create Form */}
+      {canEdit && (editing || creating) && (
+        <form onSubmit={save} className="panel grid gap-3 border-amber-400/50 p-4" id="staff-menu-form">
           <p className="font-display text-base font-bold text-gold">
-            {creating ? "เพิ่มสินค้าใหม่" : `แก้ไข: ${editing?.name}`}
+            {creating ? "➕ เพิ่มสินค้าใหม่" : `✏️ แก้ไขรายการ: ${editing?.name}`}
           </p>
           <div className="grid grid-cols-2 gap-2.5">
             <label className="grid gap-1 text-xs text-muted">
@@ -435,7 +501,7 @@ export function StaffMenuPanel({
             <label className="grid gap-1 text-xs text-muted">
               ราคา (บาท)
               <input
-                className="field"
+                className="field font-mono font-bold text-amber-300"
                 type="number"
                 min={1}
                 max={9999}
@@ -459,9 +525,9 @@ export function StaffMenuPanel({
                 onChange={(e) => setCat(e.target.value as MenuCat)}
                 id="menu-edit-cat"
               >
-                <option value="bottle">น้ำสมุนไพร 1L</option>
-                <option value="flower">ดอกกัญชา</option>
-                <option value="smoke">บุหรี่</option>
+                <option value="bottle">🌿 น้ำสมุนไพร 1L</option>
+                <option value="flower">🌸 ดอกกัญชา</option>
+                <option value="smoke">🚬 บุหรี่</option>
               </select>
             </label>
           </div>
@@ -487,7 +553,7 @@ export function StaffMenuPanel({
               className="size-4 accent-em"
               id="menu-edit-stock"
             />
-            มีของพร้อมส่ง (เอาติ๊กออกเพื่อขึ้น "หมดชั่วคราว")
+            มีของพร้อมส่ง (เอาติ๊กออกเพื่อขึ้น “หมดชั่วคราว”)
           </label>
           <div className="flex flex-wrap gap-2 pt-1">
             <button type="submit" className="btn btn-primary min-h-11 px-5 text-sm" disabled={busy} id="menu-edit-save">
@@ -518,34 +584,68 @@ export function StaffMenuPanel({
         </form>
       )}
 
-      <div className="grid gap-2">
-        {shop.menu.map((item) => (
-          <div
-            key={item.id}
-            className="flex items-center gap-3 rounded-xl bg-surface/90 p-3 ring-1 ring-line"
-            id={`staff-menu-row-${item.id}`}
+      {/* 3 Distinct Color-Zoned Category Compartments */}
+      {MENU_CAT_ZONES.map((zone) => {
+        const items = shop.menu.filter((m) => m.cat === zone.id);
+        if (items.length === 0) return null;
+        return (
+          <section
+            key={zone.id}
+            className={`rounded-3xl border p-4 shadow-lg ${zone.sectionCls}`}
+            aria-label={zone.title}
           >
-            <img src={item.image} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-display text-sm font-bold">
-                {item.name}{" "}
-                {!item.inStock && <span className="ml-1 rounded bg-bg px-1.5 py-0.5 text-[10px] text-gold">หมด</span>}
-              </p>
-              <p className="text-xs text-muted">
-                <span className="price text-gold">฿{item.price}</span> · {item.tag}
-              </p>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className={`font-display text-base font-extrabold ${zone.headerCls}`}>{zone.title}</h3>
+                <p className="text-[11px] text-white/60">{zone.sub}</p>
+              </div>
+              <span className={`rounded-full border px-2.5 py-0.5 font-mono text-xs font-black ${zone.badgeCls}`}>
+                {items.length} รายการ
+              </span>
             </div>
-            <button
-              type="button"
-              className="btn btn-ghost min-h-11 px-3 text-xs"
-              onClick={() => openEdit(item)}
-              id={`staff-menu-edit-${item.id}`}
-            >
-              <Pencil size={14} /> แก้
-            </button>
-          </div>
-        ))}
-      </div>
+
+            <div className="grid gap-2 sm:grid-cols-2">
+              {items.map((item) => (
+                <div
+                  key={item.id}
+                  className={`flex items-center gap-3 rounded-2xl border p-3 transition ${zone.rowCls}`}
+                  id={`staff-menu-row-${item.id}`}
+                >
+                  <img src={item.image} alt="" className="size-12 shrink-0 rounded-xl bg-black/45 p-0.5 object-contain" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className={`truncate font-display text-sm font-extrabold ${zone.nameCls}`}>{item.name}</p>
+                      {!item.inStock && (
+                        <span className="rounded-full bg-rose-500/25 px-2 py-0.5 text-[10px] font-extrabold text-rose-200">
+                          หมดชั่วคราว
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs text-white/70">
+                      <span className="font-mono text-sm font-black text-amber-300">฿{item.price}</span> · {item.tag}
+                    </p>
+                  </div>
+
+                  {canEdit ? (
+                    <button
+                      type="button"
+                      className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl border border-amber-400/45 bg-amber-400/15 px-3 text-xs font-extrabold text-amber-200 transition hover:bg-amber-400/25 active:scale-95"
+                      onClick={() => openEdit(item)}
+                      id={`staff-menu-edit-${item.id}`}
+                    >
+                      <Pencil size={13} /> แก้ไข
+                    </button>
+                  ) : (
+                    <span className="shrink-0 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-[10px] font-bold text-white/45">
+                      🔒 ดูอย่างเดียว
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }

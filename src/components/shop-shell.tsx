@@ -222,15 +222,32 @@ export function ShopShell({ children }: { children: ReactNode }) {
             if ((e.target as HTMLElement).closest("a")) playSfx("tap");
           }}
         >
-          <Link to="/" hash="" className={`nav-link ${onHome && !menuOn ? "is-on" : ""}`} id="dock-home">
+          <Link
+            to="/"
+            hash=""
+            aria-current={onHome && !menuOn ? "page" : undefined}
+            className={`nav-link ${onHome && !menuOn ? "is-on" : ""}`}
+            id="dock-home"
+          >
             <img src="/brand/ui/ic-home.webp" alt="" className="nav-ic" />
             <span>หน้าแรก</span>
           </Link>
-          <Link to="/" hash="menu" className={`nav-link ${menuOn ? "is-on" : ""}`} id="dock-menu">
+          <Link
+            to="/"
+            hash="menu"
+            aria-current={menuOn ? "page" : undefined}
+            className={`nav-link ${menuOn ? "is-on" : ""}`}
+            id="dock-menu"
+          >
             <img src="/brand/ui/ic-menu.webp" alt="" className="nav-ic" />
             <span>เมนู</span>
           </Link>
-          <Link to="/card" className={`nav-link nav-center-vip ${path === "/card" ? "is-on" : ""}`} id="dock-kratom-card">
+          <Link
+            to="/card"
+            aria-current={path === "/card" ? "page" : undefined}
+            className={`nav-link nav-center-vip ${path === "/card" ? "is-on" : ""}`}
+            id="dock-kratom-card"
+          >
             <span className="nav-vip-orb">
               <img src="/brand/ui/ic-stamp-coin.webp" alt="" className="nav-ic" />
               {topStamps > 0 && (
@@ -243,6 +260,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
           </Link>
           <Link
             to="/cannabis-card"
+            aria-current={path === "/cannabis-card" ? "page" : undefined}
             className={`nav-link ${path === "/cannabis-card" ? "is-on" : ""}`}
             id="dock-cannabis-card"
           >

@@ -350,13 +350,62 @@ export const staffCreatePosSale = createServerFn({ method: "POST" })
     throw new Error("บันทึกการขายไม่สำเร็จ ลองใหม่อีกครั้ง");
   });
 
-// ── Staff Dashboard ──────────────────────────────────────────────────────
+export const staffUpdateOrder = createServerFn({ method: "POST" })
+  .validator(
+    (input: {
+      token: string;
+      orderCode: string;
+      total: number;
+      area?: string | null;
+      note?: string | null;
+      status?: OrderStatus;
+      staffLabel?: string;
+    }) => {
+      const code = parseOrderCode(String(input?.orderCode ?? ""));
+      const total = Math.floor(Number(input?.total));
+      if (!code) throw new Error("รหัสออเดอร์ไม่ถูกต้อง");
+      if (!Number.isFinite(total) || total < 0 || total > 1_000_000) throw new Error("ยอดเงินไม่ถูกต้อง");
+      const st = input?.status;
+      const validStatus =
+        st === "received" || st === "delivering" || st === "delivered" || st === "cancelled" ? st : undefined;
+      return {
+        token: String(input?.token ?? ""),
+        orderCode: code,
+        total,
+        area: input?.area == null ? null : String(input.area).trim().slice(0, 80) || null,
+        note: input?.note == null ? null : String(input.note).trim().slice(0, 160) || null,
+        status: validStatus,
+        staffLabel: String(input?.staffLabel ?? "").trim().slice(0, 40) || null,
+      };
+    },
+  )
+  .handler(async ({ data }): Promise<OrderView> => {
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
+    const sql = await getSql();
+    const rows = await sql<OrderRow>`
+      update orders set
+        total = ${data.total},
+        area = ${data.area},
+        note = ${data.note},
+        status = coalesce(${data.status ?? null}, status),
+        staff_label = coalesce(${data.staffLabel}, staff_label),
+        updated_at = now()
+      where order_code = ${data.orderCode}
+      returning id, order_code, items_json, total, status, area, note, staff_label,
+                created_at::text as created_at, updated_at::text as updated_at`;
+    if (!rows[0]) throw new Error(`ไม่พบออเดอร์ ${data.orderCode}`);
+    await (await import("@/lib/telegram.server")).refreshLiveBoards();
+    return toOrderView(rows[0]);
+  });
+
+// ── Staff & Owner Dashboard (Read-allowed for both; mutations remain Owner-only) ──
 
 export const staffDashboard = createServerFn({ method: "POST" })
   .validator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
   .handler(async ({ data }): Promise<StaffDashboardData> => {
-    const { assertOwner } = await import("@/lib/staff.server");
-    assertOwner(data.token);
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
     const sql = await getSql();
 
     // "Today" = last 24h in Asia/Bangkok midnight boundary

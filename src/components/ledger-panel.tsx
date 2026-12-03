@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDownCircle, ArrowUpCircle, Camera, CheckCircle2, Download, Loader2, ScanLine, TrendingUp, X } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, Camera, CheckCircle2, Download, Loader2, Lock, PieChart as PieIcon, ScanLine, TrendingUp, X } from "lucide-react";
 import {
   EXPENSE_CATS,
   staffAddEntry,
   staffDeleteEntry,
   staffLedgerSummary,
   staffMatchOrders,
+  staffUpdateEntry,
   type LedgerSummary,
   type OrderMatch,
   type Range,
 } from "@/lib/ledger-api";
+import { staffUpdateOrder } from "@/lib/ops-api";
 import { ocrSlip, type SlipInfo } from "@/lib/slip-ocr";
-import { TransactionHistoryList } from "@/components/ui/transaction-history";
+import { TransactionHistoryList, type TxEditPayload } from "@/components/ui/transaction-history";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
+import { JaguarDonutChart } from "@/components/ui/jaguar-donut-chart";
 
 type Toast = { msg: string; error?: boolean } | null;
 const baht = (n: number) => `฿${Math.round(n).toLocaleString("th-TH")}`;
@@ -51,11 +54,13 @@ function tm(iso: string) {
 export function StaffLedgerPanel({
   token,
   staffName,
+  canEdit = true,
   onError,
   setToast,
 }: {
   token: string;
   staffName: string;
+  canEdit?: boolean;
   onError: (e: unknown) => void;
   setToast: (t: Toast) => void;
 }) {
@@ -241,81 +246,122 @@ export function StaffLedgerPanel({
         <div className={`led-kpi is-net ${(s?.net ?? 0) < 0 ? "is-neg" : ""}`}><TrendingUp size={18} /><span>คงเหลือสุทธิ</span><b>{baht(s?.net ?? 0)}</b><small>เงินสด {baht(s?.incomeByMethod.cash ?? 0)} · โอน {baht(s?.incomeByMethod.qr ?? 0)}</small></div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="led-card">
-          <h3><ScanLine size={16} /> สแกนสลิปลูกค้าโอน (OCR)</h3>
-          <label className="led-drop">
-            {ocrBusy ? <Loader2 className="animate-spin" size={22} /> : <Camera size={22} />}
-            <span>{ocrBusy ? `กำลังอ่านสลิป ${Math.round(ocrPct * 100)}%` : "ถ่าย/เลือกรูปสลิป"}</span>
-            <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={ocrBusy} onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
-          </label>
-          {slip && (
-            <div className="led-slip">
-              {preview && <img src={preview} alt="สลิป" className="led-slip-img" />}
-              <div className="grid flex-1 gap-2">
-                <p className="text-xs text-muted">{slip.bank ?? "ไม่ทราบธนาคาร"}{slip.dateIso ? ` · ${tm(slip.dateIso)}` : ""} — ตรวจและแก้ได้ก่อนบันทึก</p>
-                <label>ยอดโอน ฿<input inputMode="decimal" value={slipAmt} onChange={(e) => setSlipAmt(e.target.value.replace(/[^\d.]/g, ""))} /></label>
-                <label>เลขอ้างอิง (กันบันทึกซ้ำ)<input value={slipRef} onChange={(e) => setSlipRef(e.target.value.toUpperCase())} /></label>
-                {matches.length > 0 && (
-                  <div className="grid gap-1">
-                    <p className="text-xs text-em-hi">พบออเดอร์ยอดตรงกัน — เลือกเพื่อยืนยันการจ่าย</p>
-                    {matches.map((m) => (
-                      <button key={m.code} type="button" className={`led-match ${linkOrder === m.code ? "is-on" : ""}`} onClick={() => setLinkOrder(linkOrder === m.code ? "" : m.code)}>
-                        {linkOrder === m.code && <CheckCircle2 size={14} />} {m.code} · {baht(m.total)} · {tm(m.at)}
-                      </button>
-                    ))}
+      {!canEdit ? (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/35 bg-amber-400/10 px-4 py-3 text-xs text-amber-200"
+          id="ledger-readonly-banner"
+        >
+          <span className="inline-flex items-center gap-1.5 font-extrabold">
+            <Lock size={14} /> โหมดพนักงาน: ดูสรุปบัญชีและรายการธุรกรรมได้ครบทุกจุด
+          </span>
+          <span className="text-amber-100/80">การเพิ่ม/แก้ไข/ลบรายการบัญชี สงวนสิทธิ์เฉพาะเจ้าของร้าน (Owner PIN)</span>
+        </div>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <section className="led-card">
+            <h3><ScanLine size={16} /> สแกนสลิปลูกค้าโอน (OCR)</h3>
+            <label className="led-drop">
+              {ocrBusy ? <Loader2 className="animate-spin" size={22} /> : <Camera size={22} />}
+              <span>{ocrBusy ? `กำลังอ่านสลิป ${Math.round(ocrPct * 100)}%` : "ถ่าย/เลือกรูปสลิป"}</span>
+              <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={ocrBusy} onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
+            </label>
+            {slip && (
+              <div className="led-slip">
+                {preview && <img src={preview} alt="สลิป" className="led-slip-img" />}
+                <div className="grid flex-1 gap-2">
+                  <p className="text-xs text-muted">{slip.bank ?? "ไม่ทราบธนาคาร"}{slip.dateIso ? ` · ${tm(slip.dateIso)}` : ""} — ตรวจและแก้ได้ก่อนบันทึก</p>
+                  <label>ยอดโอน ฿<input inputMode="decimal" value={slipAmt} onChange={(e) => setSlipAmt(e.target.value.replace(/[^\d.]/g, ""))} /></label>
+                  <label>เลขอ้างอิง (กันบันทึกซ้ำ)<input value={slipRef} onChange={(e) => setSlipRef(e.target.value.toUpperCase())} /></label>
+                  {matches.length > 0 && (
+                    <div className="grid gap-1">
+                      <p className="text-xs text-em-hi">พบออเดอร์ยอดตรงกัน — เลือกเพื่อยืนยันการจ่าย</p>
+                      {matches.map((m) => (
+                        <button key={m.code} type="button" className={`led-match ${linkOrder === m.code ? "is-on" : ""}`} onClick={() => setLinkOrder(linkOrder === m.code ? "" : m.code)}>
+                          {linkOrder === m.code && <CheckCircle2 size={14} />} {m.code} · {baht(m.total)} · {tm(m.at)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <button type="button" className="led-chip inline-flex items-center gap-1" onClick={clearSlip}>
+                      <X size={14} /> ล้าง
+                    </button>
+                    <button type="button" className="led-save flex-1" disabled={busy || !(Number(slipAmt) > 0)} onClick={() => void confirmSlip()}>
+                      {busy ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />} {linkOrder ? `ยืนยันจ่าย ${linkOrder}` : "บันทึกเป็นรายรับ"}
+                    </button>
                   </div>
-                )}
-                <div className="flex items-center gap-2">
-                  <button type="button" className="led-chip inline-flex items-center gap-1" onClick={clearSlip}>
-                    <X size={14} /> ล้าง
-                  </button>
-                  <button type="button" className="led-save flex-1" disabled={busy || !(Number(slipAmt) > 0)} onClick={() => void confirmSlip()}>
-                    {busy ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />} {linkOrder ? `ยืนยันจ่าย ${linkOrder}` : "บันทึกเป็นรายรับ"}
-                  </button>
                 </div>
               </div>
-            </div>
-          )}
-          <p className="mt-2 text-[11px] text-muted">อ่านบนเครื่องเอง ไม่ส่งรูปออกนอกร้าน · ตรวจยอดให้ตรงกับสลิปทุกครั้ง · สลิปซ้ำจะถูกกันอัตโนมัติ</p>
+            )}
+            <p className="mt-2 text-[11px] text-muted">อ่านบนเครื่องเอง ไม่ส่งรูปออกนอกร้าน · ตรวจยอดให้ตรงกับสลิปทุกครั้ง · สลิปซ้ำจะถูกกันอัตโนมัติ</p>
+          </section>
+
+          <section className="led-card">
+            <h3><ArrowUpCircle size={16} /> บันทึกรายจ่าย</h3>
+            <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); void addExpense(); }}>
+              <div className="flex flex-wrap gap-1.5">
+                {EXPENSE_CATS.map((c) => (
+                  <button key={c} type="button" className={`led-chip ${exCat === c ? "is-on" : ""}`} onClick={() => setExCat(c)}>{c}</button>
+                ))}
+              </div>
+              <label>จำนวนเงิน ฿<input inputMode="decimal" value={exAmt} onChange={(e) => setExAmt(e.target.value.replace(/[^\d.]/g, ""))} placeholder="0" required /></label>
+              <div className="flex flex-wrap gap-1">
+                {[50, 100, 300, 500, 1000].map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setExAmt(String((Number(exAmt) || 0) + v))}
+                    className="rounded-lg border border-amber-400/35 bg-amber-400/10 px-2 py-1 font-mono text-[11px] font-bold text-amber-200 active:scale-95"
+                  >
+                    +{v}
+                  </button>
+                ))}
+              </div>
+              <label>รายละเอียด<input value={exNote} onChange={(e) => setExNote(e.target.value)} placeholder="เช่น ซื้อขวด 100 ใบ" maxLength={120} /></label>
+              <button type="submit" className="led-save is-out" disabled={busy || !(Number(exAmt) > 0)}>{busy ? <Loader2 size={15} className="animate-spin" /> : null} บันทึกรายจ่าย</button>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {/* ── NameThatUI 2D Donut Charts: Income by Channel & Expense by Category ── */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="led-card">
+          <h3><PieIcon size={16} className="text-emerald-300" /> สัดส่วนรายรับแยกตามช่องทาง</h3>
+          <div className="mt-2">
+            <JaguarDonutChart
+              id="ledger-income-donut"
+              centerTitle="รายรับรวม"
+              emptyText="ยังไม่มีรายรับในช่วงเวลานี้"
+              slices={[
+                { id: "cash", label: "เงินสดหน้าร้าน", value: s?.incomeByMethod.cash ?? 0, color: "#10b981" },
+                { id: "qr", label: "โอน / QR / สลิป", value: s?.incomeByMethod.qr ?? 0, color: "#06b6d4" },
+                { id: "other", label: "เดลิเวอรี่ออนไลน์", value: s?.incomeByMethod.other ?? 0, color: "#f59e0b" },
+              ]}
+            />
+          </div>
         </section>
 
         <section className="led-card">
-          <h3><ArrowUpCircle size={16} /> บันทึกรายจ่าย</h3>
-          <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); void addExpense(); }}>
-            <div className="flex flex-wrap gap-1.5">
-              {EXPENSE_CATS.map((c) => (
-                <button key={c} type="button" className={`led-chip ${exCat === c ? "is-on" : ""}`} onClick={() => setExCat(c)}>{c}</button>
-              ))}
-            </div>
-            <label>จำนวนเงิน ฿<input inputMode="decimal" value={exAmt} onChange={(e) => setExAmt(e.target.value.replace(/[^\d.]/g, ""))} placeholder="0" required /></label>
-            <div className="flex flex-wrap gap-1">
-              {[50, 100, 300, 500, 1000].map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => setExAmt(String((Number(exAmt) || 0) + v))}
-                  className="rounded-lg border border-amber-400/35 bg-amber-400/10 px-2 py-1 font-mono text-[11px] font-bold text-amber-200 active:scale-95"
-                >
-                  +{v}
-                </button>
-              ))}
-            </div>
-            <label>รายละเอียด<input value={exNote} onChange={(e) => setExNote(e.target.value)} placeholder="เช่น ซื้อขวด 100 ใบ" maxLength={120} /></label>
-            <button type="submit" className="led-save is-out" disabled={busy || !(Number(exAmt) > 0)}>{busy ? <Loader2 size={15} className="animate-spin" /> : null} บันทึกรายจ่าย</button>
-          </form>
-          {s && s.expenseByCat.length > 0 && (
-            <ul className="mt-3 grid gap-1 text-xs">
-              {s.expenseByCat.map((c) => (
-                <li key={c.cat} className="flex justify-between"><span className="text-muted">{c.cat}</span><b>{baht(c.amount)}</b></li>
-              ))}
-            </ul>
-          )}
+          <h3><PieIcon size={16} className="text-rose-300" /> สัดส่วนรายจ่ายแยกตามหมวด</h3>
+          <div className="mt-2">
+            <JaguarDonutChart
+              id="ledger-expense-donut"
+              centerTitle="รายจ่ายรวม"
+              emptyText="ยังไม่มีรายจ่ายในช่วงเวลานี้"
+              slices={(s?.expenseByCat ?? []).map((c, idx) => ({
+                id: c.cat,
+                label: c.cat,
+                value: c.amount,
+                color: ["#f43f5e", "#fb923c", "#a855f7", "#38bdf8", "#eab308", "#94a3b8"][idx % 6],
+              }))}
+            />
+          </div>
         </section>
       </div>
 
       <section className="led-card">
-        <h3>7 วันล่าสุด</h3>
+        <h3>แนวโน้มรับ-จ่าย 7 วันล่าสุด</h3>
         <div className="led-bars">
           {s?.days.map((d) => (
             <div key={d.date} className="led-bar">
@@ -341,15 +387,51 @@ export function StaffLedgerPanel({
 
       <TransactionHistoryList
         items={s?.feed ?? []}
-        onDelete={async (id) => {
-          if (!confirm("ลบรายการนี้?")) return;
+        canEdit={canEdit}
+        onEdit={async (payload: TxEditPayload) => {
           try {
-            await staffDeleteEntry({ data: { token, id } });
+            if (payload.item.src === "order" && payload.item.orderCode) {
+              await staffUpdateOrder({
+                data: {
+                  token,
+                  orderCode: payload.item.orderCode,
+                  total: payload.amount,
+                  area: payload.area,
+                  note: payload.note,
+                  staffLabel: staffName || undefined,
+                },
+              });
+            } else if (payload.item.id != null) {
+              await staffUpdateEntry({
+                data: {
+                  token,
+                  id: payload.item.id,
+                  amount: payload.amount,
+                  category: payload.category,
+                  method: payload.method,
+                  note: payload.note,
+                },
+              });
+            }
+            setToast({ msg: `แก้ไขรายการ "${payload.item.label}" เรียบร้อยแล้ว` });
             await load(true);
           } catch (e) {
             onError(e);
           }
         }}
+        onDelete={
+          canEdit
+            ? async (id) => {
+                if (!confirm("ลบรายการนี้?")) return;
+                try {
+                  await staffDeleteEntry({ data: { token, id } });
+                  await load(true);
+                } catch (e) {
+                  onError(e);
+                }
+              }
+            : undefined
+        }
       />
     </div>
   );

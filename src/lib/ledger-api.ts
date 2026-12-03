@@ -6,12 +6,17 @@ export const EXPENSE_CATS = ["ค่าของ/สต๊อก", "ค่าส
 
 export type FeedItem = {
   key: string;
-  id: number | null; // ledger id (deletable) — null for orders
+  id: number | null; // ledger id (editable/deletable) — null for orders
+  orderCode?: string; // order_code when src === "order" (editable via staffUpdateOrder)
   kind: "income" | "expense";
   src: "order" | "manual" | "slip" | "telegram";
   amount: number;
   label: string;
   sub: string;
+  category?: string;
+  method?: string;
+  note?: string | null;
+  area?: string | null;
   at: string;
   counted: boolean;
 };
@@ -39,8 +44,8 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
     range: (["today", "7d", "30d"].includes(i?.range) ? i.range : "today") as Range,
   }))
   .handler(async ({ data }): Promise<LedgerSummary> => {
-    const { assertOwner } = await import("@/lib/staff.server");
-    assertOwner(data.token);
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
     const sql = await getSql();
     const days = rangeDays(data.range);
     // Bangkok-day window start
@@ -116,20 +121,31 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
         return {
           key: `o${o.id}`,
           id: null,
+          orderCode: o.order_code,
           kind: "income",
           src: "order",
           amount: o.total,
           label: `บิล ${o.order_code}`,
           sub: subParts.join(" · "),
+          area: o.area,
+          note: o.note,
           at: o.at,
           counted: true,
         };
       }),
       ...entries.map<FeedItem>((e) => ({
-        key: `l${e.id}`, id: e.id, kind: e.kind, src: e.source, amount: e.amount,
+        key: `l${e.id}`,
+        id: e.id,
+        kind: e.kind,
+        src: e.source,
+        amount: e.amount,
         label: e.kind === "expense" ? e.category : e.source === "slip" ? `สลิป${e.slip_bank ? ` ${e.slip_bank}` : ""}` : e.category,
         sub: [e.note, e.order_code ? `ยืนยัน ${e.order_code}` : null].filter(Boolean).join(" · ") || (e.method === "cash" ? "เงินสด" : "โอน"),
-        at: e.at, counted: e.counts,
+        category: e.category,
+        method: e.method,
+        note: e.note,
+        at: e.at,
+        counted: e.counts,
       })),
     ].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 50);
 
@@ -226,6 +242,46 @@ export const staffAddEntry = createServerFn({ method: "POST" })
       }
       throw e;
     }
+  });
+
+export const staffUpdateEntry = createServerFn({ method: "POST" })
+  .validator(
+    (i: {
+      token: string;
+      id: number;
+      amount: number;
+      category?: string;
+      method?: string;
+      note?: string | null;
+    }) => {
+      const id = Math.floor(Number(i?.id));
+      const amount = Math.round(Number(i?.amount) * 100) / 100;
+      if (!Number.isFinite(id) || id <= 0) throw new Error("รหัสรายการไม่ถูกต้อง");
+      if (!(amount > 0 && amount <= 10_000_000)) throw new Error("จำนวนเงินไม่ถูกต้อง");
+      const method = i?.method === "qr" || i?.method === "transfer" ? i.method : "cash";
+      return {
+        token: String(i?.token ?? ""),
+        id,
+        amount,
+        category: i?.category ? String(i.category).trim().slice(0, 30) : undefined,
+        method,
+        note: i?.note == null ? null : String(i.note).trim().slice(0, 120) || null,
+      };
+    },
+  )
+  .handler(async ({ data }) => {
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
+    const sql = await getSql();
+    await sql`
+      update ledger_entries set
+        amount = ${data.amount},
+        category = coalesce(${data.category ?? null}, category),
+        method = ${data.method},
+        note = ${data.note}
+      where id = ${data.id}`;
+    await (await import("@/lib/telegram.server")).refreshLiveBoards();
+    return { ok: true };
   });
 
 export const staffDeleteEntry = createServerFn({ method: "POST" })

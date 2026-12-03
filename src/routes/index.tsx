@@ -7,6 +7,7 @@ import { useMyCard } from "@/lib/use-my-card";
 import { JaguarMascot } from "@/components/jaguar-mascot";
 import { StoreLocator } from "@/components/store-locator";
 import { BrandDisplay, BrandEyebrow, BrandPrice } from "@/components/ui/brand-typography";
+import { BentoGrid, BentoTile } from "@/components/ui/bento-grid";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -162,33 +163,85 @@ function Home() {
       </div>
 
       <div className="wrap">
-        {/* ── Trust strip ── */}
-        <div className="trust mt-8">
-          <div>
-            <span className="trust-num">24 ชม.</span>
-            <span className="trust-label">เปิดทุกวัน</span>
-          </div>
-          <div>
-            <span className="trust-num">฿{FREE_SHIP}</span>
-            <span className="trust-label">ส่งฟรีบางเมือง–ปากน้ำ</span>
-          </div>
-          <div>
-            <span className="trust-num">10+1</span>
-            <span className="trust-label">สะสมครบ แถมฟรี</span>
-          </div>
-        </div>
+        {/* ── NameThatUI Bento Grid Showcase (Color-Coded Compartments) ── */}
+        <BentoGrid id="storefront-bento" className="mt-7">
+          {/* Hero Tile (2x2): Midnight Combo ฿150 Free Delivery */}
+          <BentoTile span="hero" tone="emerald" className="border-amber-400/40 justify-between">
+            <div>
+              <img src="/brand/ui/tag-combo-150.webp" alt="" className="h-5 w-auto" width={280} height={60} />
+              <h2 className="mt-2.5 font-display text-2xl font-extrabold leading-tight text-white">
+                เซตคู่หูเที่ยงคืน <span className="text-amber-300">฿{COMBO.price}</span> ส่งฟรี!
+              </h2>
+              <p className="mt-1 text-xs text-emerald-100/80">
+                น้ำสมุนไพรแช่เย็น 1 ลิตร + ดอกคัดเกรด ส่งตรงถึงบ้านในสมุทรปราการ (ครบ ฿{FREE_SHIP} ส่งฟรี)
+              </p>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  shop.add(COMBO.id);
+                  shop.setCartOpen(true);
+                }}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-amber-400 px-4 text-xs font-black text-[#052e16] shadow active:scale-95"
+                id="bento-add-combo"
+              >
+                <Plus size={15} /> กดใส่ตะกร้า ฿{COMBO.price}
+              </button>
+              <Link
+                to="/promo"
+                className="inline-flex min-h-10 items-center gap-1 rounded-full border border-white/15 bg-black/35 px-3.5 text-xs font-bold text-amber-200 hover:border-amber-400/50"
+                id="home-promo"
+              >
+                ดูโปรทั้งหมด <ArrowRight size={14} />
+              </Link>
+            </div>
+          </BentoTile>
 
-        {/* ── Promo strip ── */}
-        <Link to="/promo" className="promo-strip mt-6" id="home-promo">
-          <div className="min-w-0">
-            <img src="/brand/ui/tag-combo-150.webp" alt="" className="h-5 w-auto" width={280} height={60} />
-            <p className="mt-2 font-display text-xl font-extrabold italic leading-tight">
-              <span className="text-em-hi">โปรเด็ด</span> <span className="text-[#f0cf6d]">คืนนี้</span>
-            </p>
-            <p className="mt-0.5 text-xs text-ink/80">คอมโบ ฿{COMBO.price} · 3 ขวดส่งฟรี · ซุปเปอร์บูฟ ฿100</p>
-          </div>
-          <ArrowRight size={22} className="ml-auto shrink-0 text-gold" />
-        </Link>
+          {/* Wide Tile (2x1): VIP 10-Free-1 Loyalty Club */}
+          <BentoTile span="wide" tone="purple">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="inline-block rounded-full border border-fuchsia-400/45 bg-fuchsia-500/20 px-2.5 py-0.5 text-[10px] font-extrabold text-fuchsia-200">
+                  VIP STAMP CLUB · 10 แถม 1
+                </span>
+                <p className="mt-1.5 font-display text-base font-extrabold text-fuchsia-100">
+                  สะสมแต้มครบ {STAMP_GOAL} รับฟรีทันที 1 ชิ้น
+                </p>
+                <p className="text-xs text-white/65">เข้าสู่ระบบง่าย กรอกแค่ ชื่อเล่น / เบอร์ / หรือ PIN 1 ช่อง</p>
+              </div>
+              <Link
+                to="/card"
+                className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-2xl border border-fuchsia-400/45 bg-fuchsia-500/25 px-3.5 text-xs font-extrabold text-fuchsia-100 active:scale-95"
+              >
+                เปิดบัตร <ArrowRight size={14} />
+              </Link>
+            </div>
+          </BentoTile>
+
+          {/* Small Tile 1 (1x1): 24H Live Delivery Speed */}
+          <BentoTile span="sm" tone="gold">
+            <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-amber-300">
+              <Clock3 size={13} /> เปิด 24 ชม.
+            </span>
+            <p className="mt-2 font-display text-2xl font-extrabold text-white">~30 นาที</p>
+            <p className="mt-0.5 text-[11px] text-amber-100/75">ส่งไวจากบุญศิริ ซอย 6</p>
+          </BentoTile>
+
+          {/* Small Tile 2 (1x1): Live Order Tracker */}
+          <BentoTile span="sm" tone="sky">
+            <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-sky-300">
+              <Package size={13} /> เช็กไรเดอร์สด
+            </span>
+            <Link
+              to="/track"
+              className="mt-2 inline-flex items-center gap-1 font-display text-lg font-extrabold text-sky-100 hover:underline"
+            >
+              ติดตามบิล <ArrowRight size={15} />
+            </Link>
+            <p className="mt-0.5 text-[11px] text-sky-200/70">กรอกรหัส SPK-XXXX</p>
+          </BentoTile>
+        </BentoGrid>
 
         {/* ── Menu ── */}
         <section id="menu" className="section wall wall-menu" aria-labelledby="menu-title">

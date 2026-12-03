@@ -20,8 +20,8 @@ export const getPublicStock = createServerFn({ method: "GET" }).handler(async ()
 export const staffStockOverview = createServerFn({ method: "POST" })
   .validator((i: { token: string }) => ({ token: String(i?.token ?? "") }))
   .handler(async ({ data }): Promise<StockOverview> => {
-    const { assertOwner } = await import("@/lib/staff.server");
-    assertOwner(data.token);
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
     const { listStock, recentMoves } = await import("@/lib/stock.server");
     const { telegramConfigured } = await import("@/lib/telegram.server");
     const sql = await getSql();
