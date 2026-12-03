@@ -68,7 +68,7 @@ export function AgeGate() {
     <div className="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" onKeyDown={trap}>
       <div className="gate-card" ref={cardRef} tabIndex={-1}>
         <img
-          src="/brand/street/mascot-jaguar-cool.webp"
+          src="/brand/mascot/pose-chill.webp"
           alt="มาสคอต JAGUAR SPK"
           className="mx-auto -mt-16 h-36 w-auto object-contain drop-shadow-[0_10px_14px_rgb(0_0_0/0.7)]"
         />

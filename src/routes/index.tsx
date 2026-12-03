@@ -89,6 +89,7 @@ function Home() {
               width={560}
               height={676}
               autoWink
+              autoNightChill
               tapLine="เย็นเจี๊ยบ พร้อมส่ง! 🧊"
             />
             <span className="bubble">ดึกแค่ไหนก็ส่ง!</span>

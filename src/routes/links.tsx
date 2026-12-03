@@ -31,7 +31,7 @@ function LinksHubPage() {
     <div className="wrap mx-auto max-w-md py-6 pb-24">
       <header className="panel flex items-center justify-between gap-3 p-4">
         <div className="flex items-center gap-3">
-          <JaguarMascot variant="jaguar" className="h-18 w-16 shrink-0" autoWink tapLine="พร้อมลุย! 🧊" />
+          <JaguarMascot variant="jaguar" pose="pointing" className="h-18 w-16 shrink-0" tapLine="พร้อมลุย! 🧊" />
           <div>
             <img src="/brand/logo-hd-2026/logo-nav.webp" alt="JAGUAR SPK" className="h-9 w-auto object-contain" />
             <p className="mt-0.5 text-xs text-muted">ทางลัดหลัก 4 ช่องทาง</p>

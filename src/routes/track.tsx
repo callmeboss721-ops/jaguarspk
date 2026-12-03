@@ -10,6 +10,7 @@ import {
   type OrderView,
 } from "@/lib/ops-api";
 import { LINE_ID, LINE_URL } from "@/lib/catalog";
+import { JaguarMascot } from "@/components/jaguar-mascot";
 
 export const Route = createFileRoute("/track")({
   head: () => ({
@@ -160,9 +161,13 @@ function TrackPage() {
       </form>
 
       {error && (
-        <p className="mt-4 rounded-xl bg-bg/80 p-3 text-sm text-gold ring-1 ring-line" role="alert" id="track-error">
-          {error}
-        </p>
+        <div className="panel mt-4 flex items-center gap-3 p-3.5 text-sm text-gold" role="alert" id="track-error">
+          <JaguarMascot pose="confused" confused className="h-20 w-16 shrink-0" />
+          <div>
+            <p className="font-display font-bold text-ink">หาออเดอร์ไม่เจอครับ?</p>
+            <p className="mt-0.5 text-xs text-gold">{error}</p>
+          </div>
+        </div>
       )}
 
       {order && (

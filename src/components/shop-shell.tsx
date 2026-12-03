@@ -7,6 +7,7 @@ import { useShop } from "@/lib/loyalty";
 import { CartSheet } from "@/components/cart-sheet";
 import { AgeGate } from "@/components/age-gate";
 import { InstallAppPrompt, usePwaInstall } from "@/components/install-app-prompt";
+import { FloatingMascot } from "@/components/floating-mascot";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { signOut } from "@/lib/auth/client";
 import { hasGateSessionMarker } from "@/lib/auth/gate-session-marker";
@@ -240,6 +241,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
 
       <CartSheet />
       <AgeGate />
+      <FloatingMascot />
       <InstallAppPrompt forceOpen={forceInstallOpen} onCloseForce={() => setForceInstallOpen(false)} />
     </div>
   );

@@ -1,27 +1,37 @@
 import { useEffect, useState } from "react";
 
 export type MascotVariant = "jaguar" | "admin" | "admin-vip";
+export type JaguarPose = "idle" | "celebrate" | "confused" | "pointing" | "chill";
 
 interface JaguarMascotProps {
   variant?: MascotVariant;
+  /** Explicit starting/active pose for the 5-pose Jaguar state machine. */
+  pose?: JaguarPose;
   className?: string;
   alt?: string;
   width?: number;
   height?: number;
-  /** Periodically swap to the secondary pose so the mascot feels alive. */
+  /** Periodically cycle poses / wink so the mascot feels alive. */
   autoWink?: boolean;
-  /** Trigger celebratory pose + sparkles (e.g. on stamp earn). */
+  /** Switch to Late-Night Chill pose automatically between 22:00–05:00 Bangkok time. */
+  autoNightChill?: boolean;
+  /** Trigger celebratory jump + emerald-gold sparkles (returns to base in 1.2s). */
   celebrate?: boolean;
+  /** Trigger confused head-tilt + floating '?' (e.g. not-found / empty state). */
+  confused?: boolean;
   /** Optional speech hint shown briefly when tapped. */
   tapLine?: string;
 }
 
-const PAIRS: Record<MascotVariant, { base: string; altPose: string; defaultAlt: string }> = {
-  jaguar: {
-    base: "/brand/street/mascot-jaguar-ref.webp",
-    altPose: "/brand/street/mascot-jaguar-cheers.webp",
-    defaultAlt: "มาสคอตเสือจากัวร์ JAGUAR SPK ใส่แว่นดำฮู้ดดี้ถือขวดน้ำกระท่อมเย็นๆ",
-  },
+const JAGUAR_POSE_SRC: Record<JaguarPose, string> = {
+  idle: "/brand/mascot/pose-idle.webp",
+  celebrate: "/brand/mascot/pose-celebrate.webp",
+  confused: "/brand/mascot/pose-confused.webp",
+  pointing: "/brand/mascot/pose-pointing.webp",
+  chill: "/brand/mascot/pose-chill.webp",
+};
+
+const ADMIN_PAIRS: Record<Exclude<MascotVariant, "jaguar">, { base: string; altPose: string; defaultAlt: string }> = {
   admin: {
     base: "/brand/street/mascot-admin-girl.webp",
     altPose: "/brand/street/mascot-admin-vip.webp",
@@ -34,74 +44,141 @@ const PAIRS: Record<MascotVariant, { base: string; altPose: string; defaultAlt: 
   },
 };
 
+function isBangkokLateNight() {
+  try {
+    const h = Number(
+      new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Bangkok" }).format(new Date()),
+    );
+    return h >= 22 || h < 5;
+  } catch {
+    return false;
+  }
+}
+
 export function JaguarMascot({
   variant = "jaguar",
+  pose = "idle",
   className = "",
   alt,
   width,
   height,
   autoWink = false,
+  autoNightChill = false,
   celebrate = false,
+  confused = false,
   tapLine,
 }: JaguarMascotProps) {
-  const pair = PAIRS[variant];
-  const [cheers, setCheers] = useState(false);
+  const [nightChill, setNightChill] = useState(false);
+  const [tempPose, setTempPose] = useState<JaguarPose | null>(null);
+  const [adminCheers, setAdminCheers] = useState(false);
   const [popText, setPopText] = useState(false);
 
   useEffect(() => {
+    if (autoNightChill) setNightChill(isBangkokLateNight());
+  }, [autoNightChill]);
+
+  // Periodic natural pose cycle: Idle/Chill -> Pointing -> Celebrate (1.2s) -> Idle
+  useEffect(() => {
     if (!autoWink) return;
+    if (variant !== "jaguar") {
+      let hold: number | undefined;
+      const id = window.setInterval(() => {
+        setAdminCheers(true);
+        hold = window.setTimeout(() => setAdminCheers(false), 1400);
+      }, 8000);
+      return () => {
+        window.clearInterval(id);
+        if (hold) window.clearTimeout(hold);
+      };
+    }
+    let step = 0;
     let hold: number | undefined;
     const id = window.setInterval(() => {
-      setCheers(true);
-      hold = window.setTimeout(() => setCheers(false), 1600);
-    }, 8000);
+      step = (step + 1) % 2;
+      const next: JaguarPose = step === 0 ? "pointing" : "celebrate";
+      setTempPose(next);
+      hold = window.setTimeout(() => setTempPose(null), next === "celebrate" ? 1250 : 1800);
+    }, 6500);
     return () => {
       window.clearInterval(id);
       if (hold) window.clearTimeout(hold);
     };
-  }, [autoWink]);
+  }, [autoWink, variant]);
 
-  const active = celebrate || cheers;
+  // Admin Girl / Admin VIP 2-pose path
+  if (variant !== "jaguar") {
+    const pair = ADMIN_PAIRS[variant];
+    const active = celebrate || adminCheers;
+    const onTap = () => {
+      setAdminCheers(true);
+      if (tapLine) setPopText(true);
+      window.setTimeout(() => {
+        setAdminCheers(false);
+        setPopText(false);
+      }, 1500);
+    };
+    return (
+      <span
+        role="button"
+        tabIndex={0}
+        aria-label={alt ?? pair.defaultAlt}
+        onClick={onTap}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onTap()}
+        className={`jg-mascot-wrap ${active ? "is-cheers" : ""} ${className}`}
+      >
+        <img src={pair.base} alt={alt ?? pair.defaultAlt} width={width} height={height} decoding="async" className="jg-mascot-layer jg-mascot-cool" draggable={false} />
+        <img src={pair.altPose} alt="" aria-hidden="true" width={width} height={height} decoding="async" loading="lazy" className="jg-mascot-layer jg-mascot-cheers" draggable={false} />
+        {active && (
+          <span className="jg-mascot-sparks" aria-hidden="true"><i /><i /><i /><i /></span>
+        )}
+        {popText && tapLine && <span className="jg-mascot-pop">{tapLine}</span>}
+      </span>
+    );
+  }
 
-  const handleTap = () => {
-    setCheers(true);
+  // 5-Pose Official Jaguar State Machine
+  const basePose: JaguarPose = nightChill && pose === "idle" ? "chill" : pose;
+  const activePose: JaguarPose = celebrate
+    ? "celebrate"
+    : confused
+      ? "confused"
+      : tempPose ?? basePose;
+
+  const handleJaguarTap = () => {
+    setTempPose("celebrate");
     if (tapLine) setPopText(true);
+    // Spec #2 Celebrate: jump + emerald-gold sparkles -> return to idle in 1.2s
     window.setTimeout(() => {
-      setCheers(false);
+      setTempPose(null);
       setPopText(false);
-    }, 1700);
+    }, 1250);
   };
 
   return (
     <span
       role="button"
       tabIndex={0}
-      aria-label={alt ?? pair.defaultAlt}
-      onClick={handleTap}
-      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && handleTap()}
-      className={`jg-mascot-wrap ${active ? "is-cheers" : ""} ${className}`}
+      aria-label={alt ?? "มาสคอตเสือจากัวร์ JAGUAR SPK"}
+      onClick={handleJaguarTap}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && handleJaguarTap()}
+      data-pose={activePose}
+      className={`jg-mascot-wrap jg-pose-${activePose} ${className}`}
     >
       <img
-        src={pair.base}
-        alt={alt ?? pair.defaultAlt}
+        src={JAGUAR_POSE_SRC[activePose]}
+        alt={alt ?? "มาสคอตเสือจากัวร์ JAGUAR SPK"}
         width={width}
         height={height}
         decoding="async"
-        className="jg-mascot-layer jg-mascot-cool"
+        className="jg-mascot-layer jg-pose-img"
         draggable={false}
       />
-      <img
-        src={pair.altPose}
-        alt=""
-        aria-hidden="true"
-        width={width}
-        height={height}
-        decoding="async"
-        loading="lazy"
-        className="jg-mascot-layer jg-mascot-cheers"
-        draggable={false}
-      />
-      {active && (
+
+      {/* Spec #4 Pointing: subtle emerald finger glow */}
+      {activePose === "pointing" && <span className="jg-point-glow" aria-hidden="true" />}
+
+      {/* Spec #2 Celebrate: emerald-gold bottle sparkles */}
+      {activePose === "celebrate" && (
         <span className="jg-mascot-sparks" aria-hidden="true">
           <i />
           <i />
@@ -109,6 +186,12 @@ export function JaguarMascot({
           <i />
         </span>
       )}
+
+      {/* Spec #3 Confused: floating '?' above head */}
+      {activePose === "confused" && (
+        <span className="jg-confused-q" aria-hidden="true">?</span>
+      )}
+
       {popText && tapLine && <span className="jg-mascot-pop">{tapLine}</span>}
     </span>
   );
