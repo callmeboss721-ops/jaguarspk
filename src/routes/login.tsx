@@ -39,9 +39,9 @@ function Login() {
           autoWink
           tapLine="ยินดีต้อนรับค่ะ 💚"
         />
-        <p className="kicker mt-3">Jaguar Club</p>
-        <h1 className="mt-1 font-display text-2xl font-extrabold italic">บัตรสะสมแต้ม</h1>
-        <p className="lede mt-1 text-sm">เบอร์โทร + ชื่อเล่น + PIN 6 หลัก · ครบ 10 แถม 1</p>
+        <p className="kicker mt-3">Jaguar VIP Club</p>
+        <h1 className="jg-type-display is-emerald-gold mt-1 text-3xl">บัตรสะสมแต้ม</h1>
+        <p className="lede mt-1.5 text-sm">เข้าไวสุด! เลือกกรอกแค่ 1 อย่าง: PIN 6 หลัก · ชื่อเล่น · หรือเบอร์โทร</p>
         <div className="mt-5">
           {authEnabled ? (
             <MemberAuthForm onDone={() => window.location.assign(dest)} />

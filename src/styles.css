@@ -3648,3 +3648,138 @@ html[data-pwa="standalone"] .dock {
   0%, 100% { opacity: 0.6; }
   50% { opacity: 0.85; }
 }
+
+/* ═══ JAGUAR SPK SIGNATURE THAI TYPOGRAPHY & FONT COMPONENTS ═══ */
+:root {
+  --font-display: "Kanit", "Prompt", system-ui, sans-serif;
+  --font-sans: "Prompt", "IBM Plex Sans Thai", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+html, body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Generous line-height so Thai upper vowels & tone marks (วรรณยุกต์) never clip */
+p, .lede, .p-note {
+  line-height: 1.62;
+}
+
+/* Sharp optical Thai + Latin street display headings */
+.h-section {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  background: linear-gradient(180deg, #ffffff 15%, #bbf7d0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 8px rgb(0 0 0 / 0.65));
+}
+
+.p-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  line-height: 1.28;
+}
+
+/* Tabular numerals across all prices, clocks, and counters */
+.price, .eta-clock, .font-mono {
+  font-variant-numeric: tabular-nums;
+}
+.price {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+/* Reusable <BrandDisplay />, <BrandEyebrow />, <BrandPrice />, <BrandCodeBadge /> */
+.jg-type-display {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.015em;
+  line-height: 1.16;
+  padding-top: 0.08em;
+}
+.jg-type-display.is-emerald-gold {
+  background: linear-gradient(135deg, #86efac 0%, #ffffff 48%, #fde047 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 10px rgb(0 0 0 / 0.7));
+}
+.jg-type-display.is-gold {
+  background: linear-gradient(180deg, #fef9c3 0%, #facc15 55%, #ca8a04 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.jg-type-display.is-white {
+  color: #f8fafc;
+}
+
+.jg-type-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.jg-type-eyebrow.is-emerald {
+  background: rgb(6 40 20 / 0.9);
+  border: 1px solid rgb(52 211 153 / 0.55);
+  color: #a7f3d0;
+}
+.jg-type-eyebrow.is-gold {
+  background: rgb(66 32 6 / 0.75);
+  border: 1px solid rgb(250 204 21 / 0.55);
+  color: #fef08a;
+}
+
+.jg-type-price {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.1rem;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #fde047;
+}
+.jg-type-price .jg-baht {
+  font-size: 0.78em;
+  opacity: 0.9;
+}
+.jg-type-price .jg-price-unit {
+  font-size: 0.62em;
+  font-weight: 700;
+  color: #a7f3d0;
+}
+.jg-type-price.is-sm { font-size: 1rem; }
+.jg-type-price.is-md { font-size: 1.35rem; }
+.jg-type-price.is-lg { font-size: 1.85rem; }
+.jg-type-price.is-xl { font-size: 2.35rem; }
+
+.jg-type-code {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.6rem;
+  border-radius: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: rgb(0 0 0 / 0.45);
+  border: 1px solid rgb(52 211 153 / 0.38);
+  color: #fde047;
+}

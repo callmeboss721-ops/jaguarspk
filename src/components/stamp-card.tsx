@@ -119,8 +119,8 @@ export function StampCard({ kind }: { kind: StampKind }) {
       <section className="panel mx-auto max-w-lg p-6 text-center" id="card-signin">
         <JaguarMascot variant="admin-vip" className="mx-auto h-40 w-32" autoWink tapLine="สมัครง่าย 10 วิค่ะ! 💚" />
         <p className="kicker mt-3">Jaguar VIP Club</p>
-        <h1 className="mt-1 font-display text-3xl font-extrabold italic">{copy.title}</h1>
-        <p className="lede mt-2 text-sm">สมัครครั้งเดียว ใช้เบอร์โทร + ชื่อเล่น + รหัส 6 หลัก แต้มไม่หายแม้เปลี่ยนมือถือ</p>
+        <h1 className="jg-type-display is-emerald-gold mt-1 text-3xl">{copy.title}</h1>
+        <p className="lede mt-2 text-sm">เข้าสู่ระบบเลือกกรอกแค่ 1 อย่าง (PIN 6 หลัก · ชื่อเล่น · หรือเบอร์โทร) แต้มไม่หายแม้เปลี่ยนเครื่อง</p>
         <div className="mt-5">
           <MemberAuthForm onDone={() => window.location.reload()} />
         </div>
