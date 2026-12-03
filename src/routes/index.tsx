@@ -4,6 +4,7 @@ import { ArrowRight, Clock3, LogIn, MapPin, MessageCircle, Minus, Package, Plus,
 import { COMBO, FREE_SHIP, LINE_ID, LINE_URL, MAPS_URL, STAMP_GOAL, type MenuCat } from "@/lib/catalog";
 import { useShop, type LiveMenuItem } from "@/lib/loyalty";
 import { useMyCard } from "@/lib/use-my-card";
+import { JaguarMascot } from "@/components/jaguar-mascot";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -74,12 +75,12 @@ function Home() {
               height={398}
               fetchPriority="high"
             />
-            <img
-              src="/brand/street/mascot-jaguar-cool.webp"
-              alt="มาสคอตเสือจากัวร์ใส่ฮู้ดดี้ถือขวดน้ำกระท่อมเย็นๆ"
+            <JaguarMascot
               className="hero-mascot"
               width={560}
               height={676}
+              autoWink
+              tapLine="เย็นเจี๊ยบ พร้อมส่ง! 🧊"
             />
             <span className="bubble">ดึกแค่ไหนก็ส่ง!</span>
           </div>

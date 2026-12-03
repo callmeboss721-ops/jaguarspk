@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { History, Loader2, QrCode, RefreshCw, ShieldCheck } from "lucide-react";
 import { QrNight } from "@/components/qr-night";
 import { MemberAuthForm } from "@/components/member-auth-form";
+import { JaguarMascot } from "@/components/jaguar-mascot";
 import { STAMP_GOAL, type StampEvent, type StampKind } from "@/lib/loyalty-api";
 import { useMyCard } from "@/lib/use-my-card";
 
@@ -86,7 +87,7 @@ export function StampCard({ kind }: { kind: StampKind }) {
   if (my.signedOut) {
     return (
       <section className="panel mx-auto max-w-lg p-6 text-center" id="card-signin">
-        <img src="/brand/street/mascot-jaguar-cool.webp" alt="" className="mx-auto h-36 w-auto object-contain" />
+        <JaguarMascot className="mx-auto h-36 w-28" autoWink tapLine="สมัครง่าย 10 วิ! ⚡" />
         <p className="kicker mt-3">Jaguar Club</p>
         <h1 className="mt-1 font-display text-3xl font-extrabold italic">{copy.title}</h1>
         <p className="lede mt-2 text-sm">สมัครครั้งเดียว ใช้เบอร์โทร + ชื่อเล่น + PIN 6 หลัก แต้มไม่หายแม้เปลี่ยนมือถือ</p>
@@ -144,10 +145,17 @@ export function StampCard({ kind }: { kind: StampKind }) {
         <div className={`vip-stage ${copy.skin}`}>
           <div className="vip-scrim" />
           <div className="relative z-10 flex h-full flex-col justify-between gap-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-bold text-em-hi">{copy.kicker}</p>
-                <p className="font-display text-xl font-extrabold">บัตรสะสมแต้ม</p>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <JaguarMascot
+                  className="h-16 w-14 shrink-0"
+                  celebrate={Boolean(flash) || ready}
+                  tapLine={ready ? "ครบ 10 แถมฟรี 1! 🎉" : `สะสมแล้ว ${points}/10`}
+                />
+                <div>
+                  <p className="text-xs font-bold text-em-hi">{copy.kicker}</p>
+                  <p className="font-display text-xl font-extrabold">บัตรสะสมแต้ม</p>
+                </div>
               </div>
               <p className="font-display text-lg font-extrabold text-gold" id="card-points">
                 {points} / {STAMP_GOAL}

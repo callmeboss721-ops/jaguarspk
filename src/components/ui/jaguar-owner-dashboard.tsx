@@ -206,6 +206,9 @@ export function JaguarOwnerDashboard({
   activeView,
   onViewChange,
 }: JaguarOwnerDashboardProps) {
+  const isOwner = token.startsWith("owner.");
+  const OWNER_ONLY: OwnerView[] = ["dash", "menu", "stock", "ledger"];
+  const visibleNav = isOwner ? NAV_ITEMS : NAV_ITEMS.filter((i) => !OWNER_ONLY.includes(i.id));
   const [theme, setTheme] = useState<Theme>("dark");
   const [accent, setAccent] = useState("#00a651");
   const [soundOn, setSoundOn] = useState(true);
@@ -346,14 +349,20 @@ export function JaguarOwnerDashboard({
           <aside className="hidden flex-col border-r border-[var(--fy-border)] bg-[var(--fy-muted)] p-4 lg:flex">
             <div className="flex items-center gap-2.5 px-2 pb-4">
               <img src="/brand/logo-hd-2026/logo-nav.webp" alt="JAGUAR SPK" className="h-9 w-auto object-contain" />
-              <span className="rounded-full bg-[var(--fy-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--fy-fg)]">
-                OWNER
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide ${
+                  isOwner
+                    ? "bg-amber-400/20 text-amber-300 ring-1 ring-amber-400/40"
+                    : "bg-[var(--fy-soft)] text-[var(--fy-fg)]"
+                }`}
+              >
+                {isOwner ? "OWNER · เจ้าของ" : "STAFF · พนักงาน"}
               </span>
             </div>
 
             <p className="px-2 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">เมนูจัดการ</p>
             <nav className="grid gap-1.5" role="tablist" aria-label="เมนูพนักงาน">
-              {NAV_ITEMS.map((item) => (
+              {visibleNav.map((item) => (
                 <button
                   key={item.id}
                   type="button"
@@ -510,7 +519,7 @@ export function JaguarOwnerDashboard({
 
             {/* Mobile / Tablet Visual 3D PNG Nav Grid (unique #staff-tab-* IDs) */}
             <div className="mt-3 grid grid-cols-4 gap-1.5 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-1.5 sm:grid-cols-7 lg:hidden" role="tablist">
-              {NAV_ITEMS.map((item) => {
+              {visibleNav.map((item) => {
                 const on = activeView === item.id;
                 return (
                   <button
