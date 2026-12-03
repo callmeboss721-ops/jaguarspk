@@ -37,10 +37,11 @@ type MoveFilter = "all" | MoveKind;
 
 const MODE_META: Record<
   Mode,
-  { label: string; icon: typeof PackagePlus; hint: string; ok: string; presets: number[]; btnCls: string }
+  { label: string; short: string; icon: typeof PackagePlus; hint: string; ok: string; presets: number[]; btnCls: string }
 > = {
   receive: {
     label: "รับของเข้า",
+    short: "รับเข้า",
     icon: ArrowDownToLine,
     hint: "จำนวนที่รับเพิ่ม (ชิ้น/ขวด/กรัม)",
     ok: "รับของเข้าสต๊อกแล้ว",
@@ -49,6 +50,7 @@ const MODE_META: Record<
   },
   adjust: {
     label: "นับจริง/แก้ยอด",
+    short: "เช็กนับจริง",
     icon: ClipboardCheck,
     hint: "จำนวนที่เช็กนับได้จริงตอนนี้",
     ok: "อัปเดตยอดเช็กสต๊อกแล้ว",
@@ -57,6 +59,7 @@ const MODE_META: Record<
   },
   waste: {
     label: "ตัดเสีย/แตก",
+    short: "ตัดเสีย",
     icon: Trash2,
     hint: "จำนวนที่ชำรุด/เสีย/สูญหาย",
     ok: "บันทึกตัดของเสียแล้ว",
@@ -765,8 +768,9 @@ export function StaffStockPanel({
                               : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg)] hover:border-emerald-400/40"
                           }`}
                         >
-                          <Icon size={13} />
-                          <span className="truncate">{MODE_META[m].label}</span>
+                          <Icon size={13} className="shrink-0" />
+                          <span className="whitespace-nowrap sm:hidden">{MODE_META[m].short}</span>
+                          <span className="hidden truncate sm:inline">{MODE_META[m].label}</span>
                         </button>
                       );
                     })}
