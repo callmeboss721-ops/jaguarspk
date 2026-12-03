@@ -415,14 +415,16 @@ export function FastCashCounter({
               <button
                 type="button"
                 onClick={() => bump(n.value, 1)}
-                className="flex min-w-0 flex-1 items-center gap-2 text-left transition active:scale-95"
+                className="flex min-w-0 flex-1 items-center gap-1.5 text-left transition active:scale-95"
                 id={`cash-note-${n.value}`}
               >
                 <ThaiMoneyIcon denom={n.value} size="sm" />
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-extrabold text-[var(--fy-fg)]">{n.label}</p>
-                  <p className="font-mono text-[11px] font-bold text-amber-300">
-                    {qty > 0 ? `= ฿${subTotal.toLocaleString("th-TH")}` : `ใบละ ฿${n.value}`}
+                <div className="min-w-0 leading-tight">
+                  <p className="whitespace-nowrap text-[11px] font-extrabold text-[var(--fy-fg)]">
+                    แบงค์ {n.value.toLocaleString("th-TH")}
+                  </p>
+                  <p className="whitespace-nowrap font-mono text-[10px] font-bold text-amber-300">
+                    {qty > 0 ? `= ฿${subTotal.toLocaleString("th-TH")}` : `฿${n.value}/ใบ`}
                   </p>
                 </div>
               </button>
