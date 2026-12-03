@@ -53,6 +53,7 @@ import { JaguarPosCounter } from "@/components/ui/jaguar-pos-counter";
 import { JaguarShiftClose } from "@/components/ui/jaguar-shift-close";
 import { JaguarShiftMissions } from "@/components/ui/jaguar-shift-missions";
 import { StaffLayout } from "@/components/staff-layout";
+import { JaguarOwnerExecutive } from "@/components/ui/jaguar-owner-executive";
 
 export type OwnerView = "stamp" | "pos" | "dash" | "orders" | "shift" | "menu" | "stock" | "ledger" | "settings";
 type Theme = "dark" | "light";
@@ -418,213 +419,15 @@ export function JaguarOwnerDashboard({
                 )}
 
                 {activeView === "dash" && (
-                  <div className="grid gap-4" id="staff-dash-panel">
-                    {/* 4 KPI Stat Cards (Fernly style: hero emerald + 3 crisp cards) */}
-                    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                      <div className="fy-hero p-4">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold opacity-85">ยอดออเดอร์วันนี้</span>
-                          <span className="grid size-7 place-items-center rounded-full bg-white/15">
-                            <ArrowUpRight size={14} />
-                          </span>
-                        </div>
-                        <p className="price mt-2 text-3xl font-extrabold" id="dash-revenue-today">
-                          ฿{dash?.todayRevenue ?? 0}
-                        </p>
-                        <p className="mt-1 text-[11px] opacity-80">ส่งแล้ว {dash?.todayDelivered ?? 0} ออเดอร์วันนี้</p>
-                      </div>
-
-                      <div className="fy-card p-4">
-                        <div className="flex items-center justify-between text-[var(--fy-fg-m)]">
-                          <span className="text-xs font-semibold">แต้มที่ปั๊มวันนี้</span>
-                          <Stamp size={15} />
-                        </div>
-                        <p className="mt-2 font-display text-3xl font-extrabold text-[var(--fy-600)]" id="dash-stamps-today">
-                          +{dash?.todayStamps ?? 0}
-                        </p>
-                        <p className="mt-1 text-[11px] text-[var(--fy-fg-m)]">แลกฟรีวันนี้ {dash?.todayRedeems ?? 0} ครั้ง</p>
-                      </div>
-
-                      <div className="fy-card p-4">
-                        <div className="flex items-center justify-between text-[var(--fy-fg-m)]">
-                          <span className="text-xs font-semibold">ออเดอร์กำลังส่ง</span>
-                          <Bike size={15} />
-                        </div>
-                        <p className="mt-2 font-display text-3xl font-extrabold">{dash?.activeOrders ?? 0}</p>
-                        <button
-                          type="button"
-                          onClick={() => onViewChange("orders")}
-                          className="mt-1 text-[11px] font-semibold text-[var(--fy-600)] hover:underline"
-                        >
-                          เปิดบอร์ดออเดอร์ →
-                        </button>
-                      </div>
-
-                      <div className="fy-card p-4">
-                        <div className="flex items-center justify-between text-[var(--fy-fg-m)]">
-                          <span className="text-xs font-semibold">สมาชิกทั้งหมด</span>
-                          <Users size={15} />
-                        </div>
-                        <p className="mt-2 font-display text-3xl font-extrabold">{dash?.totalMembers ?? 0}</p>
-                        <p className="mt-1 text-[11px] text-[var(--fy-fg-m)]">ระบบสะสม 10 แถม 1</p>
-                      </div>
-                    </div>
-
-                    {/* Middle Bento Row: 7-Day Analytics Bar Chart + Delivery Donut + Quick Shift */}
-                    <div className="grid gap-3 xl:grid-cols-12">
-                      <section className="fy-card p-4 xl:col-span-7">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">
-                              <BarChart3 size={14} /> สรุป 7 วันล่าสุด (เวลาไทย)
-                            </p>
-                            <p className="mt-0.5 text-xs text-[var(--fy-fg-m)]">
-                              {hoverBar !== null && dash?.weeklyBars[hoverBar]
-                                ? `${dash.weeklyBars[hoverBar].full}: ยอด ฿${dash.weeklyBars[hoverBar].revenue} · ${dash.weeklyBars[hoverBar].orders} ออเดอร์ · +${dash.weeklyBars[hoverBar].stamps} แต้ม`
-                                : "แตะหรือชี้ที่แท่งเพื่อดูรายละเอียดแต่ละวัน"}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={exportSalesCsv}
-                            className="fy-ghost-btn shrink-0 !min-h-9 !px-3 !text-xs"
-                            id="dash-export-csv"
-                          >
-                            <Download size={13} /> Export CSV
-                          </button>
-                        </div>
-
-                        <div className="mt-4 grid h-40 grid-cols-7 items-end gap-2 pt-2">
-                          {(dash?.weeklyBars ?? []).map((bar, idx) => {
-                            const score = bar.revenue || bar.stamps * 50;
-                            const pct = score > 0 ? Math.max(18, Math.round((score / maxBar) * 100)) : 14;
-                            const isToday = idx === 6;
-                            return (
-                              <button
-                                key={`${bar.day}-${idx}`}
-                                type="button"
-                                onMouseEnter={() => setHoverBar(idx)}
-                                onMouseLeave={() => setHoverBar(null)}
-                                onClick={() => setHoverBar(idx)}
-                                className="flex h-full flex-col items-center justify-end gap-1.5 focus:outline-none"
-                              >
-                                <motion.div
-                                  initial={{ height: "10%" }}
-                                  animate={{ height: `${pct}%` }}
-                                  transition={{ duration: 0.45, delay: idx * 0.04, ease: E_OUT }}
-                                  className={`w-full max-w-[34px] rounded-full ${
-                                    isToday
-                                      ? "bg-gradient-to-t from-[var(--fy-950)] to-[var(--fy-600)]"
-                                      : score > 0
-                                        ? "bg-[var(--fy-700)]/80"
-                                        : "fy-hatch"
-                                  }`}
-                                />
-                                <span className={`text-[11px] font-bold ${isToday ? "text-[var(--fy-600)]" : "text-[var(--fy-fg-m)]"}`}>
-                                  {bar.day}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </section>
-
-                      {/* Delivery Progress Donut + Shift Card */}
-                      <section className="fy-card flex flex-col justify-between p-4 xl:col-span-5">
-                        <div className="flex items-center justify-between">
-                          <p className="text-xs font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">อัตราการส่งสำเร็จ</p>
-                          <span className="rounded-full bg-[var(--fy-soft)] px-2.5 py-0.5 text-xs font-bold">
-                            {orders.filter((o) => o.status === "delivered").length}/{orders.filter((o) => o.status !== "cancelled").length}
-                          </span>
-                        </div>
-                        <div className="my-3 flex items-center gap-4">
-                          <svg viewBox="0 0 100 100" className="size-24 shrink-0 -rotate-90">
-                            <circle cx="50" cy="50" r="40" fill="none" stroke="var(--fy-border)" strokeWidth="10" />
-                            <circle
-                              cx="50"
-                              cy="50"
-                              r="40"
-                              fill="none"
-                              stroke="var(--fy-700)"
-                              strokeWidth="10"
-                              strokeLinecap="round"
-                              strokeDasharray={`${(completionPct / 100) * 251.2} 251.2`}
-                            />
-                          </svg>
-                          <div>
-                            <p className="font-display text-3xl font-extrabold">{completionPct}%</p>
-                            <p className="text-xs text-[var(--fy-fg-m)]">ออเดอร์ที่ส่งถึงหน้าบ้านแล้ว</p>
-                            <button
-                              type="button"
-                              onClick={() => onViewChange("stamp")}
-                              className="fy-pill-btn mt-2.5 !min-h-9 !px-3.5 !text-xs"
-                            >
-                              <Stamp size={13} /> ไปหน้าสแกน QR
-                            </button>
-                          </div>
-                        </div>
-                      </section>
-                    </div>
-
-                    {/* Bottom Bento Row: Top Regulars + Recent Stamp Feed */}
-                    <div className="grid gap-3 xl:grid-cols-2">
-                      <section className="fy-card p-4">
-                        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">
-                          <Users size={14} /> ลูกค้าประจำ (Top Members)
-                        </p>
-                        {!dash?.topMembers.length ? (
-                          <p className="mt-3 text-sm text-[var(--fy-fg-m)]">ยังไม่มีสมาชิกในระบบ</p>
-                        ) : (
-                          <ul className="mt-2.5 divide-y divide-[var(--fy-border)]" id="dash-top-members">
-                            {dash.topMembers.map((m, i) => (
-                              <li key={m.memberCode} className="flex items-center justify-between gap-2 py-2">
-                                <button
-                                  type="button"
-                                  className="min-h-11 text-left hover:underline"
-                                  onClick={() => onPickMember(m.memberCode)}
-                                >
-                                  <p className="font-mono text-sm font-bold">
-                                    #{i + 1} {m.memberCode}
-                                  </p>
-                                  <p className="text-xs text-[var(--fy-fg-m)]">
-                                    กระท่อม {m.kratomPoints}/10 · กัญชา {m.cannabisPoints}/10
-                                  </p>
-                                </button>
-                                <span className="rounded-full bg-[var(--fy-soft)] px-2.5 py-1 text-xs font-bold">
-                                  รวม {m.totalStamps} แต้ม
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </section>
-
-                      <section className="fy-card p-4">
-                        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">
-                          <ClipboardList size={14} /> ประวัติปั๊มแต้มล่าสุด
-                        </p>
-                        {!dash?.recentEvents.length ? (
-                          <p className="mt-3 text-sm text-[var(--fy-fg-m)]">ยังไม่มีรายการปั๊มแต้ม</p>
-                        ) : (
-                          <ul className="mt-2.5 divide-y divide-[var(--fy-border)] text-sm">
-                            {dash.recentEvents.map((ev) => (
-                              <li key={ev.id} className="flex items-center justify-between gap-2 py-2">
-                                <span className="truncate">
-                                  <b className="font-mono text-xs">{ev.memberCode}</b>{" "}
-                                  <span className="font-bold text-[var(--fy-600)]">
-                                    {ev.delta > 0 ? `+${ev.delta}` : ev.delta}
-                                  </span>{" "}
-                                  ({ev.kind === "kratom" ? "กระท่อม" : "กัญชา"})
-                                  {ev.staffLabel ? <span className="text-[var(--fy-fg-m)]"> · {ev.staffLabel}</span> : null}
-                                </span>
-                                <span className="shrink-0 text-xs text-[var(--fy-fg-m)]">{fmtTime(ev.createdAt)}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </section>
-                    </div>
-                  </div>
+                  <JaguarOwnerExecutive
+                    dash={dash}
+                    orders={orders}
+                    completionPct={completionPct}
+                    maxBar={maxBar}
+                    onViewChange={onViewChange}
+                    onPickMember={onPickMember}
+                    onExportCsv={exportSalesCsv}
+                  />
                 )}
 
                 {activeView === "orders" && (

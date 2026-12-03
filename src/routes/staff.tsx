@@ -140,7 +140,8 @@ function Console({
   setToast: (t: Toast) => void;
 }) {
   const { view } = Route.useSearch();
-  const [tab, setTab] = useState<OwnerView>(view ?? "stamp");
+  const isOwnerSession = session.token.startsWith("owner.");
+  const [tab, setTab] = useState<OwnerView>(view ?? (isOwnerSession ? "dash" : "stamp"));
   const [staffName, setStaffName] = useState("");
   const [code, setCode] = useState("");
   const [member, setMember] = useState<StaffMemberView | null>(null);

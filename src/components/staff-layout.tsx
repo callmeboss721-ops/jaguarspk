@@ -221,11 +221,12 @@ export function StaffLayout({
                 <div className="flex items-center gap-1.5">
                   <h2 className="font-display text-base font-extrabold leading-tight sm:text-lg">{currentItem.label}</h2>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold lg:hidden ${
-                      isOwner ? "bg-amber-400/20 text-amber-300" : "bg-emerald-500/20 text-emerald-300"
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold lg:hidden ${
+                      isOwner ? "border border-amber-400/50 bg-amber-400/20 text-amber-200" : "bg-emerald-500/20 text-emerald-300"
                     }`}
                   >
-                    {isOwner ? "OWNER" : "STAFF"}
+                    {isOwner && <Crown size={10} />}
+                    {isOwner ? "OWNER VIP" : "STAFF"}
                   </span>
                 </div>
                 <p className="text-[11px] text-[var(--fy-fg-m)]">{currentItem.hint}</p>
