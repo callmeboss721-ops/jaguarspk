@@ -6,6 +6,7 @@ import { useShop, type LiveMenuItem } from "@/lib/loyalty";
 import { useMyCard } from "@/lib/use-my-card";
 import { JaguarMascot } from "@/components/jaguar-mascot";
 import { StoreLocator } from "@/components/store-locator";
+import { BrandDisplay, BrandEyebrow, BrandPrice } from "@/components/ui/brand-typography";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -191,12 +192,12 @@ function Home() {
 
         {/* ── Menu ── */}
         <section id="menu" className="section wall wall-menu" aria-labelledby="menu-title">
-          <p className="eyebrow">Tonight&apos;s menu</p>
+          <BrandEyebrow>Tonight&apos;s Menu</BrandEyebrow>
           <div className="mt-2 flex items-end justify-between gap-3">
-            <h2 id="menu-title" className="h-section">
+            <BrandDisplay as="h2" id="menu-title" className="text-3xl sm:text-4xl">
               เมนูคืนนี้
-            </h2>
-            <p className="pb-1 text-xs text-muted">{visible.length} รายการ</p>
+            </BrandDisplay>
+            <p className="pb-1 text-xs font-semibold text-muted">{visible.length} รายการ</p>
           </div>
 
           <div className="seg-wrap mt-3">
@@ -239,10 +240,10 @@ function Home() {
               </span>
             </div>
             <div className="relative p-5 md:p-8 md:pl-2">
-              <p className="eyebrow">The midnight combo</p>
-              <h2 id="combo-title" className="h-section mt-2">
+              <BrandEyebrow tone="gold">Midnight Combo</BrandEyebrow>
+              <BrandDisplay as="h2" id="combo-title" gradient="gold" className="mt-2 text-3xl sm:text-4xl">
                 ชุดคอมโบ ฿{COMBO.price}
-              </h2>
+              </BrandDisplay>
               <p className="lede mt-2">
                 ครบยอดส่งฟรีในกดเดียว — เลือกน้ำสมุนไพรและดอกได้ตามใจ ทักแชทบอกสูตรที่ชอบหลังสั่ง
               </p>
@@ -344,12 +345,12 @@ function ClubSection() {
     <section className="section wall wall-club" aria-labelledby="club-title">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="eyebrow">Jaguar Club</p>
+          <BrandEyebrow>Jaguar VIP Club</BrandEyebrow>
           <div className="mt-2 flex items-end justify-between gap-3">
-            <h2 id="club-title" className="h-section">
+            <BrandDisplay as="h2" id="club-title" className="text-3xl sm:text-4xl">
               บัตรสะสมแต้ม
-            </h2>
-            <p className="pb-1 text-xs text-muted" id="club-member">
+            </BrandDisplay>
+            <p className="pb-1 text-xs font-semibold text-muted" id="club-member">
               {my.card ? `สมาชิก ${my.card.memberCode}` : my.signedOut ? "ยังไม่เป็นสมาชิก" : "····"}
             </p>
           </div>
@@ -448,7 +449,7 @@ function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
         <h3 className="p-name">{item.name}</h3>
         <p className="p-note">{item.note}</p>
         <div className="p-foot relative">
-          <p className="price text-xl text-gold">฿{item.price}</p>
+          <BrandPrice amount={item.price} size="md" />
           <div className="relative">
             {burstKey > 0 && (
               <span key={burstKey} className="spray-burst" aria-hidden>

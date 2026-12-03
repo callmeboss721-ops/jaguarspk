@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Check, Truck } from "lucide-react";
 import { COMBO, FREE_SHIP, MENU, STAMP_GOAL } from "@/lib/catalog";
 import { shipCopy, useShop } from "@/lib/loyalty";
+import { BrandDisplay, BrandEyebrow, BrandPrice } from "@/components/ui/brand-typography";
 
 export const Route = createFileRoute("/promo")({
   head: () => ({
@@ -86,10 +87,10 @@ function PromoPage() {
 
         {/* ── Deals ── */}
         <section id="deals" className="section wall wall-menu" aria-labelledby="deals-title">
-          <p className="eyebrow">Tonight&apos;s deals</p>
-          <h2 id="deals-title" className="h-section mt-2">
+          <BrandEyebrow tone="gold">Tonight&apos;s Deals</BrandEyebrow>
+          <BrandDisplay as="h2" id="deals-title" className="mt-2 text-3xl sm:text-4xl">
             เลือกโปรได้เลย
-          </h2>
+          </BrandDisplay>
 
           <div className="deal-grid mt-5">
             {/* Combo */}

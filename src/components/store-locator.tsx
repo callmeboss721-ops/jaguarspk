@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Check, Clock3, Copy, MapPin, Navigation } from "lucide-react";
+import { BrandDisplay, BrandEyebrow } from "@/components/ui/brand-typography";
 
 export const SHOP_LOCATION = {
   title: "Jaguar spk กระท่อม กัญชา kratom cannabis",
@@ -32,11 +33,11 @@ export function StoreLocator() {
 
   return (
     <section id="location" className="section" aria-labelledby="location-title">
-      <p className="eyebrow">Store Locator · Samut Prakan</p>
+      <BrandEyebrow>Store Locator · Samut Prakan</BrandEyebrow>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-2">
-        <h2 id="location-title" className="h-section">
+        <BrandDisplay as="h2" id="location-title" className="text-3xl sm:text-4xl">
           พิกัดหน้าร้าน JAGUAR SPK
-        </h2>
+        </BrandDisplay>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300">
           <Clock3 size={13} /> เปิด 24 ชม. ทุกวัน
         </span>
