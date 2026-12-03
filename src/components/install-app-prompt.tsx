@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { Check, Copy, Download, ExternalLink, Share, Smartphone, Sparkles, WifiOff, X } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -99,14 +100,16 @@ export function InstallAppPrompt({
   forceOpen?: boolean;
   onCloseForce?: () => void;
 }) {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const isUtilityRoute = path.startsWith("/staff") || path.startsWith("/qr");
   const { standalone, deferred, ios, android, inAppName, isLine, online, triggerNativeInstall } = usePwaInstall();
   const [open, setOpen] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Auto-popup immediately in browser (unless already installed or recently dismissed)
+  // Auto-popup immediately in customer browser (skip on /staff & /qr)
   useEffect(() => {
-    if (standalone) return;
+    if (standalone || isUtilityRoute) return;
     try {
       const last = Number(localStorage.getItem(DISMISS_KEY) ?? "0");
       if (last && Date.now() - last < DISMISS_TTL_MS) return;
@@ -115,9 +118,9 @@ export function InstallAppPrompt({
     }
     const t = window.setTimeout(() => setOpen(true), 1200);
     return () => window.clearTimeout(t);
-  }, [standalone]);
+  }, [standalone, isUtilityRoute]);
 
-  const visible = !standalone && (open || Boolean(forceOpen));
+  const visible = !standalone && ((open && !isUtilityRoute) || Boolean(forceOpen));
 
   const dismiss = () => {
     setOpen(false);

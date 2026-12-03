@@ -3783,3 +3783,10 @@ p, .lede, .p-note {
   border: 1px solid rgb(52 211 153 / 0.38);
   color: #fde047;
 }
+
+/* Hide 24H header pill on <640px screens so logo & action icons never overlap */
+@media (max-width: 639px) {
+  .nav-live-pill {
+    display: none !important;
+  }
+}
