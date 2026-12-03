@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Ticket, ArrowRight, LogOut, Package } from "lucide-react";
+import { Ticket, ArrowRight, Download, LogOut, Package } from "lucide-react";
 import { LINE_URL, STAMP_GOAL } from "@/lib/catalog";
 import { useMyCard } from "@/lib/use-my-card";
 import { useShop } from "@/lib/loyalty";
 import { CartSheet } from "@/components/cart-sheet";
 import { AgeGate } from "@/components/age-gate";
+import { InstallAppPrompt, usePwaInstall } from "@/components/install-app-prompt";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { signOut } from "@/lib/auth/client";
 import { hasGateSessionMarker } from "@/lib/auth/gate-session-marker";
@@ -116,6 +117,8 @@ export function ShopShell({ children }: { children: ReactNode }) {
   }, [shop.count, shop.pulseTick]);
 
   const myCard = useMyCard(0);
+  const { standalone } = usePwaInstall();
+  const [forceInstallOpen, setForceInstallOpen] = useState(false);
   const topStamps = Math.max(myCard.card?.balances.kratom ?? 0, myCard.card?.balances.cannabis ?? 0);
   const hasFree = topStamps >= STAMP_GOAL;
   const onHome = path === "/";
@@ -135,10 +138,22 @@ export function ShopShell({ children }: { children: ReactNode }) {
             />
             <span className="nav-live-pill" aria-label="เปิดบริการ 24 ชั่วโมง">
               <i aria-hidden="true" />
-              <span className="hidden xs:inline sm:inline">24H</span>
+              <span>{standalone ? "APP" : "24H"}</span>
             </span>
           </Link>
           <div className="flex items-center gap-2">
+            {!standalone && (
+              <button
+                type="button"
+                onClick={() => setForceInstallOpen(true)}
+                className="inline-flex min-h-9 items-center gap-1 rounded-full border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 text-[11px] font-extrabold text-amber-200 transition active:scale-95"
+                aria-label="ติดตั้งแอปลงหน้าจอ"
+                id="header-install"
+              >
+                <Download size={13} />
+                <span className="hidden sm:inline">ติดตั้งแอป</span>
+              </button>
+            )}
             <a
               href={LINE_URL}
               target="_blank"
@@ -225,6 +240,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
 
       <CartSheet />
       <AgeGate />
+      <InstallAppPrompt forceOpen={forceInstallOpen} onCloseForce={() => setForceInstallOpen(false)} />
     </div>
   );
 }
