@@ -213,25 +213,25 @@ export function StaffLedgerPanel({
 
   return (
     <div className="grid gap-4" id="staff-ledger-panel">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex shrink-0 gap-1.5">
           {RANGES.map((r) => (
-            <button key={r.id} type="button" onClick={() => setRange(r.id)} className={`led-chip ${range === r.id ? "is-on" : ""}`}>
+            <button key={r.id} type="button" onClick={() => setRange(r.id)} className={`led-chip whitespace-nowrap ${range === r.id ? "is-on" : ""}`}>
               {r.label}
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={exportLedgerCsv}
             disabled={!s?.feed?.length}
             id="ledger-export-csv"
-            className="led-chip inline-flex items-center gap-1 disabled:opacity-40"
+            className="led-chip inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-40"
           >
             <Download size={13} /> ส่งออก CSV
           </button>
-          <span className={`led-live ${live ? "" : "is-off"}`}><i />{live ? "สด · อัปเดตอัตโนมัติ" : "ขาดการเชื่อมต่อ"}</span>
+          <span className={`led-live whitespace-nowrap ${live ? "" : "is-off"}`}><i />{live ? "สด · อัปเดตอัตโนมัติ" : "ขาดการเชื่อมต่อ"}</span>
         </div>
       </div>
 
