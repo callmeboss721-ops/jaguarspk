@@ -499,6 +499,49 @@ export const getMenuOverrides = createServerFn({ method: "GET" }).handler(async 
   }));
 });
 
+export type HotSeller = { id: string; sold: number; rank: number };
+const DEFAULT_HOT_IDS = ["red", "superboof", "kai"];
+
+/** Real top-selling items ranked by total quantity ordered (non-cancelled), with fallback defaults. */
+export const getHotSellers = createServerFn({ method: "GET" }).handler(async (): Promise<HotSeller[]> => {
+  const counts = new Map<string, number>();
+  try {
+    const sql = await getSql();
+    const rows = await sql<{ items_json: string }>`
+      select items_json from orders
+      where status <> 'cancelled'
+      order by created_at desc
+      limit 500`;
+    for (const r of rows) {
+      try {
+        const list = JSON.parse(r.items_json);
+        if (!Array.isArray(list)) continue;
+        for (const line of list) {
+          const id = typeof line?.id === "string" ? line.id : "";
+          const qty = typeof line?.qty === "number" && line.qty > 0 ? line.qty : 1;
+          if (!id || id === "combo-night") continue;
+          counts.set(id, (counts.get(id) ?? 0) + qty);
+        }
+      } catch {
+        /* ignore malformed row */
+      }
+    }
+  } catch {
+    /* fallback to defaults */
+  }
+  const ranked = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
+    .map(([id, sold], i) => ({ id, sold, rank: i + 1 }));
+  for (const fallbackId of DEFAULT_HOT_IDS) {
+    if (ranked.length >= 3) break;
+    if (!ranked.some((r) => r.id === fallbackId)) {
+      ranked.push({ id: fallbackId, sold: 0, rank: ranked.length + 1 });
+    }
+  }
+  return ranked;
+});
+
 export const staffSaveMenuItem = createServerFn({ method: "POST" })
   .validator(
     (input: {

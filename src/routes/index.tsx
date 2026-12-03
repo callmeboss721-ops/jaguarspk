@@ -402,7 +402,7 @@ function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
   const [burstKey, setBurstKey] = useState(0);
   const qty = shop.qty(item.id);
   const hot = item.id === "red" || item.id === "superboof";
-  const patch = item.id === "red" ? "best-seller" : item.id === "superboof" ? "drop-2026" : null;
+  const isTopHot = Boolean(item.hotRank && item.hotRank <= 3 && item.inStock);
 
   const handleAdd = () => {
     if (!item.inStock) return;
@@ -411,17 +411,18 @@ function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
   };
 
   return (
-    <article className={`p-card ${!item.inStock ? "opacity-65" : ""}`} style={{ animationDelay: `${index * 60}ms` }}>
+    <article className={`p-card ${isTopHot ? "is-hot-card" : ""} ${!item.inStock ? "opacity-65" : ""}`} style={{ animationDelay: `${index * 60}ms` }}>
       <div className="p-media">
         <span className={`p-tag ${hot ? "is-hot" : ""}`}>{item.inStock ? item.tag : "หมดชั่วคราว"}</span>
-        {patch && item.inStock && (
-          <img
-            src={`/brand/ui/tag-${patch}.webp`}
-            alt={patch === "best-seller" ? "Best Seller" : "Drop 2026"}
-            className="p-patch"
-            width={patch === "best-seller" ? 220 : 320}
-            height={patch === "best-seller" ? 60 : 64}
-          />
+        {isTopHot && (
+          <span className={`p-hot-badge ${item.hotRank === 1 ? "is-num1" : ""}`} aria-label="สินค้าขายดี">
+            <span className="p-hot-flame" aria-hidden="true">🔥</span>
+            {item.hotRank === 1
+              ? "ขายดี #1"
+              : item.soldCount && item.soldCount >= 3
+                ? `ฮอต · ออก ${item.soldCount}`
+                : "ขายดีฮอต"}
+          </span>
         )}
         <img src={item.image} alt={item.name} className="p-img" loading="lazy" width={768} height={768} />
       </div>

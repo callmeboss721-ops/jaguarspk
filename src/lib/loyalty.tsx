@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { COMBO, FREE_SHIP, MENU, type MenuItem, type Priced } from "@/lib/catalog";
-import { getMenuOverrides, type MenuOverride } from "@/lib/ops-api";
+import { getHotSellers, getMenuOverrides, type HotSeller, type MenuOverride } from "@/lib/ops-api";
 import { getPublicStock, type PublicStock } from "@/lib/stock-api";
 
 /**
@@ -16,14 +16,18 @@ export type LiveMenuItem = MenuItem & {
   /** Remaining units when stock is tracked, otherwise undefined. */
   stockQty?: number;
   stockLow?: number;
+  /** 1-based rank among top-selling items (1 = #1 Best Seller). */
+  hotRank?: number;
+  soldCount?: number;
 };
 
 type ShopState = { cart: CartLine[] };
 
 const EMPTY: ShopState = { cart: [] };
 
-function mergeMenu(overrides: MenuOverride[], stock: PublicStock): LiveMenuItem[] {
+function mergeMenu(overrides: MenuOverride[], stock: PublicStock, hot: HotSeller[]): LiveMenuItem[] {
   const byId = new Map(overrides.map((o) => [o.id, o]));
+  const hotById = new Map(hot.map((h) => [h.id, h]));
   const base: LiveMenuItem[] = MENU.map((item) => {
     const ov = byId.get(item.id);
     if (!ov) return { ...item, inStock: true };
@@ -35,8 +39,12 @@ function mergeMenu(overrides: MenuOverride[], stock: PublicStock): LiveMenuItem[
   }
   return base.map((m) => {
     const st = stock[m.id];
-    if (!st) return m;
-    return { ...m, stockQty: st.qty, stockLow: st.low, inStock: m.inStock && st.qty > 0 };
+    const h = hotById.get(m.id);
+    return {
+      ...m,
+      ...(st ? { stockQty: st.qty, stockLow: st.low, inStock: m.inStock && st.qty > 0 } : {}),
+      ...(h ? { hotRank: h.rank, soldCount: h.sold } : {}),
+    };
   });
 }
 
@@ -81,6 +89,11 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [overrides, setOverrides] = useState<MenuOverride[]>([]);
 
   const [stock, setStock] = useState<PublicStock>({});
+  const [hot, setHot] = useState<HotSeller[]>([
+    { id: "red", sold: 0, rank: 1 },
+    { id: "superboof", sold: 0, rank: 2 },
+    { id: "kai", sold: 0, rank: 3 },
+  ]);
 
   const refreshMenu = useCallback(() => {
     getMenuOverrides()
@@ -88,6 +101,9 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       .catch(() => {});
     getPublicStock()
       .then(setStock)
+      .catch(() => {});
+    getHotSellers()
+      .then(setHot)
       .catch(() => {});
   }, []);
 
@@ -107,7 +123,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(KEY, JSON.stringify(state));
   }, [ready, state]);
 
-  const menu = useMemo(() => mergeMenu(overrides, stock), [overrides, stock]);
+  const menu = useMemo(() => mergeMenu(overrides, stock, hot), [overrides, stock, hot]);
 
   const findLiveProduct = useCallback(
     (id: string): (Priced & { image?: string }) | undefined => {

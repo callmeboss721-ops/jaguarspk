@@ -3321,3 +3321,43 @@ html::after {
   border: 1px solid rgb(52 211 153 / 0.4) !important;
   box-shadow: 0 8px 20px rgb(0 0 0 / 0.55);
 }
+
+/* ── Auto-Ranked Hot / Best-Seller Badge (60fps GPU) ── */
+.p-card.is-hot-card {
+  border-color: rgb(250 204 21 / 0.55) !important;
+}
+.p-hot-badge {
+  position: absolute;
+  right: 0.55rem;
+  bottom: 0.55rem;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #dc2626 0%, #ea580c 60%, #f59e0b 100%);
+  border: 1.5px solid #fde047;
+  color: #fffbeb;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.65);
+}
+.p-hot-badge.is-num1 {
+  background: linear-gradient(135deg, #f59e0b 0%, #ef4444 55%, #b91c1c 100%);
+  border-color: #fef08a;
+  color: #ffffff;
+}
+.p-hot-flame {
+  display: inline-block;
+  animation: jgFlame 1.5s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes jgFlame {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -1.5px, 0) scale(1.16); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .p-hot-flame { animation: none; }
+}
