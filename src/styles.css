@@ -2739,3 +2739,4 @@ html::after {
 @media (prefers-reduced-motion: reduce) {
   .hero-mascot { animation: none; }
 }
+.hero-mascot { right: 1%; }
