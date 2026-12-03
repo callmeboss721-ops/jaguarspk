@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { KeyRound, Loader2, Phone, Sparkles, User } from "lucide-react";
 import { authClient } from "@/lib/auth/client";
+import { playSfx } from "@/lib/sfx";
 
 const BEARER_KEY = "grok-auth.bearer-token";
 const LAST_ID_KEY = "jg-member-id";
@@ -77,6 +78,7 @@ export function MemberAuthForm({ onDone }: { onDone: () => void }) {
       };
 
       if (!res.ok) {
+        playSfx("error");
         if (data.need_pin) setNeedLegacyPin(true);
         if (data.need_id) {
           setChannel("nick");
@@ -87,6 +89,7 @@ export function MemberAuthForm({ onDone }: { onDone: () => void }) {
         return;
       }
 
+      playSfx(mode === "signup" ? "vipFanfare" : "stamp");
       try {
         if (token) window.sessionStorage.setItem(BEARER_KEY, token);
         const remember = mode === "signup" ? nick.trim() || phone.replace(/\D/g, "") : quickKey.trim();

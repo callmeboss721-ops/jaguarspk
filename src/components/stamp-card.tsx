@@ -6,6 +6,7 @@ import { MemberAuthForm } from "@/components/member-auth-form";
 import { JaguarMascot } from "@/components/jaguar-mascot";
 import { STAMP_GOAL, type StampEvent, type StampKind } from "@/lib/loyalty-api";
 import { useMyCard } from "@/lib/use-my-card";
+import { playSfx } from "@/lib/sfx";
 
 const COPY: Record<
   StampKind,
@@ -78,6 +79,9 @@ export function StampCard({ kind }: { kind: StampKind }) {
     const before = prev.current;
     prev.current = points;
     if (before === null || before === points) return;
+    if (points >= STAMP_GOAL && before < STAMP_GOAL) playSfx("vipFanfare");
+    else if (points > before) playSfx("stamp");
+    else playSfx("tap");
     setFlash(points > before ? `+${points - before} แต้ม!` : points === 0 && before >= STAMP_GOAL ? "แลกของฟรีแล้ว!" : "อัปเดตแต้มแล้ว");
     const t = window.setTimeout(() => setFlash(null), 3200);
     return () => window.clearTimeout(t);

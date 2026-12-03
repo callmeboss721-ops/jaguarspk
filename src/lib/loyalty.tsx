@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { COMBO, FREE_SHIP, MENU, type MenuItem, type Priced } from "@/lib/catalog";
 import { getHotSellers, getMenuOverrides, type HotSeller, type MenuOverride } from "@/lib/ops-api";
 import { getPublicStock, type PublicStock } from "@/lib/stock-api";
+import { playSfx } from "@/lib/sfx";
 
 /**
  * Cart state (device-local). Stamp cards live on the server — see
@@ -153,6 +154,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       pulseTick,
       add: (id: string) => {
         if (!findLiveProduct(id)) return;
+        playSfx("icePop");
         setPulseTick((t) => t + 1);
         setState((prev) => {
           const hit = prev.cart.find((line) => line.id === id);
@@ -163,6 +165,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         });
       },
       remove: (id: string) => {
+        playSfx("tap");
         setState((prev) => ({
           ...prev,
           cart: prev.cart.flatMap((line) => {

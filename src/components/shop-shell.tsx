@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Ticket, ArrowRight, Download, LogOut, Package } from "lucide-react";
+import { Ticket, ArrowRight, Download, LogOut, Package, Volume2, VolumeX } from "lucide-react";
 import { LINE_URL, STAMP_GOAL } from "@/lib/catalog";
 import { useMyCard } from "@/lib/use-my-card";
 import { useShop } from "@/lib/loyalty";
@@ -8,6 +8,7 @@ import { CartSheet } from "@/components/cart-sheet";
 import { AgeGate } from "@/components/age-gate";
 import { InstallAppPrompt, usePwaInstall } from "@/components/install-app-prompt";
 import { FloatingMascot } from "@/components/floating-mascot";
+import { playSfx, useSfxMuted } from "@/lib/sfx";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { signOut } from "@/lib/auth/client";
 import { hasGateSessionMarker } from "@/lib/auth/gate-session-marker";
@@ -119,6 +120,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
 
   const myCard = useMyCard(0);
   const { standalone } = usePwaInstall();
+  const [sfxMuted, toggleSfx] = useSfxMuted();
   const [forceInstallOpen, setForceInstallOpen] = useState(false);
   const topStamps = Math.max(myCard.card?.balances.kratom ?? 0, myCard.card?.balances.cannabis ?? 0);
   const hasFree = topStamps >= STAMP_GOAL;
@@ -142,7 +144,17 @@ export function ShopShell({ children }: { children: ReactNode }) {
               <span>{standalone ? "APP" : "24H"}</span>
             </span>
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={toggleSfx}
+              aria-label={sfxMuted ? "เปิดเสียงเอฟเฟกต์" : "ปิดเสียงเอฟเฟกต์"}
+              title={sfxMuted ? "เปิดเสียงเอฟเฟกต์" : "ปิดเสียงเอฟเฟกต์"}
+              className="grid size-9 place-items-center rounded-full border border-emerald-400/35 bg-black/45 text-emerald-200 transition active:scale-95"
+              id="header-sfx-toggle"
+            >
+              {sfxMuted ? <VolumeX size={15} className="opacity-60" /> : <Volume2 size={15} className="text-em-hi" />}
+            </button>
             {!standalone && (
               <button
                 type="button"
@@ -203,7 +215,13 @@ export function ShopShell({ children }: { children: ReactNode }) {
             </span>
           </button>
         )}
-        <nav className="nav nav-crown-dock" aria-label="เมนูหลัก">
+        <nav
+          className="nav nav-crown-dock"
+          aria-label="เมนูหลัก"
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest("a")) playSfx("tap");
+          }}
+        >
           <Link to="/" hash="" className={`nav-link ${onHome && !menuOn ? "is-on" : ""}`} id="dock-home">
             <img src="/brand/ui/ic-home.webp" alt="" className="nav-ic" />
             <span>หน้าแรก</span>

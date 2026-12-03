@@ -7,6 +7,7 @@ import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { shipCopy, useShop, type CartLine } from "@/lib/loyalty";
 import { createGuestOrder, createMemberOrder, type OrderView } from "@/lib/ops-api";
 import { LAST_ORDER_KEY } from "@/routes/track";
+import { playSfx } from "@/lib/sfx";
 
 const LAST_CART_KEY = "jg-last-cart";
 
@@ -55,6 +56,7 @@ export function CartSheet() {
         ? await createMemberOrder({ data: payload })
         : await createGuestOrder({ data: payload });
       setCreated(o);
+      playSfx("cashier");
       localStorage.setItem(LAST_ORDER_KEY, o.orderCode);
       localStorage.setItem(LAST_CART_KEY, JSON.stringify(shop.cart));
       setLastCart(shop.cart);

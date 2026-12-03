@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { playSfx } from "@/lib/sfx";
 
 export type MascotVariant = "jaguar" | "admin" | "admin-vip";
 export type JaguarPose = "idle" | "celebrate" | "confused" | "pointing" | "chill";
@@ -111,6 +112,7 @@ export function JaguarMascot({
     const pair = ADMIN_PAIRS[variant];
     const active = celebrate || adminCheers;
     const onTap = () => {
+      playSfx("cheers");
       setAdminCheers(true);
       if (tapLine) setPopText(true);
       window.setTimeout(() => {
@@ -146,6 +148,7 @@ export function JaguarMascot({
       : tempPose ?? basePose;
 
   const handleJaguarTap = () => {
+    playSfx("cheers");
     setTempPose("celebrate");
     if (tapLine) setPopText(true);
     // Spec #2 Celebrate: exact 1.35s one-shot -> return to Idle/Chill

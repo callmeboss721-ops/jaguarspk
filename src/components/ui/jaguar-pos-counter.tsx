@@ -3,6 +3,7 @@ import { CheckCircle2, Loader2, Minus, Plus, Printer, ReceiptText, Stamp, Trash2
 import { COMBO, LINE_ID } from "@/lib/catalog";
 import { useShop } from "@/lib/loyalty";
 import { staffCreatePosSale, type OrderLine, type OrderView, type PosPaymentMethod } from "@/lib/ops-api";
+import { playSfx } from "@/lib/sfx";
 
 type PosCat = "all" | "bottle" | "flower" | "smoke" | "combo";
 
@@ -195,6 +196,7 @@ export function JaguarPosCounter({
   const checkout = async () => {
     if (ticketEntries.length === 0 || busy) return;
     if (payMethod === "cash" && cashNum < total) {
+      playSfx("error");
       setToast({ msg: `รับเงินมาไม่พอ (ขาดอีก ฿${total - cashNum})`, error: true });
       return;
     }
@@ -222,6 +224,7 @@ export function JaguarPosCounter({
           staffLabel: staffName,
         },
       });
+      playSfx("cashier");
       setReceipt({ ...sale, memberCode: memberCode.trim().toUpperCase() || undefined });
       setTicket(new Map());
       setCashInput("");
