@@ -36,6 +36,11 @@ jobs:
         run: |
           URL=$(npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" | tail -n 1)
           echo "url=$URL" >> "$GITHUB_OUTPUT"
+      - name: Alias Backoffice Domain (jaguarspk-ops.vercel.app)
+        run: |
+          if [ -n "${{ steps.deploy.outputs.url }}" ]; then
+            npx --yes vercel@latest alias set "${{ steps.deploy.outputs.url }}" jaguarspk-ops.vercel.app --token "$VERCEL_TOKEN" || true
+          fi
       - name: Register Telegram commands & webhook
         run: |
           if [ -n "$CRON_SECRET" ]; then
