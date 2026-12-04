@@ -12,10 +12,34 @@ jobs:
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Sync Telegram & Cron env vars to Vercel Production
+        run: |
+          for VAR in TELEGRAM_BOT_TOKEN TELEGRAM_WEBHOOK_SECRET CRON_SECRET; do
+            VAL="${!VAR}"
+            if [ -n "$VAL" ]; then
+              npx --yes vercel@latest env rm "$VAR" production --yes --token "$VERCEL_TOKEN" >/dev/null 2>&1 || true
+              printf '%s' "$VAL" | npx --yes vercel@latest env add "$VAR" production --token "$VERCEL_TOKEN" >/dev/null
+              echo "Synced $VAR to Vercel production"
+            fi
+          done
       - name: Deploy (Vercel builds remotely with project env vars)
-        run: npx --yes vercel@latest deploy --prod --yes --token "${{ secrets.VERCEL_TOKEN }}"
+        id: deploy
+        run: |
+          URL=$(npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" | tail -n 1)
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+      - name: Register Telegram commands & webhook
+        run: |
+          if [ -n "$CRON_SECRET" ]; then
+            sleep 5
+            RES=$(curl -fsS "https://jaguarspk.vercel.app/api/cron/setup?key=${CRON_SECRET}")
+            echo "Telegram setup response: $RES"
+          fi
