@@ -281,6 +281,91 @@ export function BarChart({
   );
 }
 
+export function TrendChart({
+  data,
+  formatValue,
+  height = 132,
+}: {
+  data: { label: string; value: number; hint?: string }[];
+  formatValue?: (n: number) => string;
+  height?: number;
+}) {
+  const max = Math.max(1, ...data.map((d) => d.value));
+  const total = data.reduce((s, d) => s + d.value, 0);
+  if (total === 0) {
+    return (
+      <div
+        className="flex w-full items-center justify-center rounded-xl border border-dashed border-white/10 text-xs text-muted"
+        style={{ height }}
+      >
+        ยังไม่มีข้อมูลในช่วงนี้
+      </div>
+    );
+  }
+  const W = 320;
+  const H = 120;
+  const padX = 6;
+  const padY = 10;
+  const step = data.length > 1 ? (W - padX * 2) / (data.length - 1) : 0;
+  const points = data.map((d, i) => ({
+    x: padX + i * step,
+    y: H - padY - (d.value / max) * (H - padY * 2),
+    d,
+  }));
+  const line = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  const first = points[0];
+  const last = points[points.length - 1];
+  const area = `${line} L${last.x.toFixed(1)},${H - padY} L${first.x.toFixed(1)},${H - padY} Z`;
+  const colW = (W - padX * 2) / data.length;
+  const fmt = (n: number) => (formatValue ? formatValue(n) : String(n));
+
+  return (
+    <div className="w-full">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label={`แนวโน้มจำนวนออเดอร์ ${data.length} วัน`}
+        className="w-full overflow-visible"
+        style={{ height }}
+      >
+        <defs>
+          <linearGradient id="jg-trend-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#34d399" stopOpacity="0.32" />
+            <stop offset="100%" stopColor="#34d399" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <line x1={padX} y1={padY} x2={W - padX} y2={padY} stroke="rgb(255 255 255 / 0.05)" strokeDasharray="3 4" />
+        <line x1={padX} y1={H / 2} x2={W - padX} y2={H / 2} stroke="rgb(255 255 255 / 0.05)" strokeDasharray="3 4" />
+        <line x1={padX} y1={H - padY} x2={W - padX} y2={H - padY} stroke="rgb(255 255 255 / 0.08)" />
+        <path d={area} fill="url(#jg-trend-fill)" />
+        <path
+          d={line}
+          fill="none"
+          stroke="#34d399"
+          strokeWidth="2"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
+        {points.map((p, i) => (
+          <g key={`${p.d.label}-${i}`}>
+            <title>{`${p.d.hint ?? p.d.label}: ${fmt(p.d.value)}`}</title>
+            <rect x={p.x - colW / 2} y={0} width={colW} height={H} fill="transparent" />
+          </g>
+        ))}
+      </svg>
+      <div className="mt-1 flex gap-0.5">
+        {data.map((d, i) => (
+          <span key={`${d.label}-x-${i}`} className="min-w-0 flex-1 truncate text-center text-[9px] text-muted">
+            {i % 2 === 0 || data.length <= 7 ? d.label : ""}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function HorizontalBars({
   data,
   formatValue,

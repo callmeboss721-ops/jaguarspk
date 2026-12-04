@@ -567,6 +567,51 @@ export const staffDashboard = createServerFn({ method: "POST" })
     };
   });
 
+// ── Incoming Order Trend ─────────────────────────────────────────────────
+
+export type OrderTrendPoint = {
+  day: string;
+  full: string;
+  orders: number;
+  revenue: number;
+};
+
+/** Daily incoming-order counts (cancelled excluded) for the dashboard trend chart. */
+export const staffOrderTrend = createServerFn({ method: "POST" })
+  .validator((input: { token: string; days?: number }) => ({
+    token: String(input?.token ?? ""),
+    days: Math.min(30, Math.max(7, Math.floor(Number(input?.days ?? 14)) || 14)),
+  }))
+  .handler(async ({ data }): Promise<OrderTrendPoint[]> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const rows = await sql<{ d: string; cnt: string; rev: string }>`
+      select
+        to_char(created_at at time zone 'Asia/Bangkok', 'YYYY-MM-DD') as d,
+        count(*)::text as cnt,
+        coalesce(sum(total), 0)::text as rev
+      from orders
+      where status != 'cancelled'
+        and created_at >= (date_trunc('day', now() at time zone 'Asia/Bangkok') - make_interval(days => ${data.days - 1})) at time zone 'Asia/Bangkok'
+      group by 1`;
+
+    const byDay = new Map(rows.map((r) => [r.d, { cnt: Number(r.cnt), rev: Number(r.rev) }]));
+    const shortFmt = new Intl.DateTimeFormat("th-TH", { day: "numeric", timeZone: "Asia/Bangkok" });
+    const fullFmt = new Intl.DateTimeFormat("th-TH", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      timeZone: "Asia/Bangkok",
+    });
+    const isoFmt = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Bangkok" });
+    return Array.from({ length: data.days }, (_, i) => {
+      const dt = new Date(Date.now() - (data.days - 1 - i) * 86_400_000);
+      const o = byDay.get(isoFmt.format(dt)) ?? { cnt: 0, rev: 0 };
+      return { day: shortFmt.format(dt), full: fullFmt.format(dt), orders: o.cnt, revenue: o.rev };
+    });
+  });
+
 // ── Live Menu / Price Overrides ──────────────────────────────────────────
 
 export const getMenuOverrides = createServerFn({ method: "GET" }).handler(async (): Promise<MenuOverride[]> => {

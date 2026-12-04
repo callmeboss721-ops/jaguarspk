@@ -26,6 +26,7 @@ import {
   Spinner,
   StatCard,
   StatusDot,
+  TrendChart,
   formatBaht,
   formatNumber,
   formatTime,
@@ -35,8 +36,10 @@ import { readStaffSession } from "@/components/staff-gate";
 import {
   staffDashboard,
   staffListOrders,
+  staffOrderTrend,
   staffRecentOrders,
   type OrderStatus,
+  type OrderTrendPoint,
   type OrderView,
   type StaffDashboardData,
 } from "@/lib/ops-api";
@@ -60,6 +63,7 @@ function DashboardPage() {
   const [dash, setDash] = useState<StaffDashboardData | null>(null);
   const [orders, setOrders] = useState<OrderView[]>([]);
   const [recentOrders, setRecentOrders] = useState<OrderView[]>([]);
+  const [trend, setTrend] = useState<OrderTrendPoint[]>([]);
   const [stock, setStock] = useState<StockOverview | null>(null);
   const [bot, setBot] = useState<BotStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -77,13 +81,15 @@ function DashboardPage() {
         staffRecentOrders({ data: { token, limit: 6 } }),
         staffStockOverview({ data: { token } }),
         staffBotStatus({ data: { token } }),
+        staffOrderTrend({ data: { token, days: 14 } }),
       ]);
-      const [d, o, r, s, b] = results;
+      const [d, o, r, s, b, t] = results;
       if (d.status === "fulfilled") setDash(d.value);
       if (o.status === "fulfilled") setOrders(o.value);
       if (r.status === "fulfilled") setRecentOrders(r.value);
       if (s.status === "fulfilled") setStock(s.value);
       if (b.status === "fulfilled") setBot(b.value);
+      if (t.status === "fulfilled") setTrend(t.value);
 
       const failed = results.filter((x) => x.status === "rejected");
       if (failed.length === results.length) {
@@ -114,6 +120,17 @@ function DashboardPage() {
   );
 
   const bars = (dash?.weeklyBars ?? []).map((b) => ({ label: b.day, value: b.revenue, hint: b.full }));
+
+  const trendPoints = useMemo(
+    () => trend.map((p) => ({ label: p.day, value: p.orders, hint: p.full })),
+    [trend],
+  );
+  const trendTotal = useMemo(() => trend.reduce((s, p) => s + p.orders, 0), [trend]);
+  const trendAvg = trend.length ? trendTotal / trend.length : 0;
+  const trendPeak = useMemo(
+    () => trend.reduce<OrderTrendPoint | null>((best, p) => (!best || p.orders > best.orders ? p : best), null),
+    [trend],
+  );
 
   return (
     <AdminShell>
@@ -169,6 +186,41 @@ function DashboardPage() {
               tone="violet"
             />
           </div>
+
+          <AdminCard className="p-4">
+            <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 className="font-display text-base font-extrabold text-ink">แนวโน้มออเดอร์</h2>
+                <p className="text-[11px] text-muted">ออเดอร์ใหม่ 14 วันล่าสุด · ไม่รวมออเดอร์ยกเลิก</p>
+              </div>
+              <Pill tone="emerald">
+                <ShoppingBag size={10} /> {formatNumber(trendTotal)} ออเดอร์
+              </Pill>
+            </div>
+            {loading && trend.length === 0 ? (
+              <Spinner label="กำลังโหลดแนวโน้ม..." />
+            ) : (
+              <TrendChart data={trendPoints} formatValue={(n) => `${formatNumber(n)} ออเดอร์`} />
+            )}
+            <ul className="mt-3 grid grid-cols-3 gap-2">
+              <li className="rounded-xl border border-white/5 bg-white/[0.03] px-2.5 py-2">
+                <p className="text-[10px] text-muted">เฉลี่ยต่อวัน</p>
+                <p className="font-mono text-sm font-bold text-ink">{trendAvg.toFixed(1)}</p>
+              </li>
+              <li className="rounded-xl border border-white/5 bg-white/[0.03] px-2.5 py-2">
+                <p className="text-[10px] text-muted">วันที่มากสุด</p>
+                <p className="truncate font-mono text-sm font-bold text-ink">
+                  {trendPeak && trendPeak.orders > 0 ? `${formatNumber(trendPeak.orders)} · ${trendPeak.day}` : "—"}
+                </p>
+              </li>
+              <li className="rounded-xl border border-white/5 bg-white/[0.03] px-2.5 py-2">
+                <p className="text-[10px] text-muted">วันนี้</p>
+                <p className="font-mono text-sm font-bold text-ink">
+                  {formatNumber(trend[trend.length - 1]?.orders ?? 0)}
+                </p>
+              </li>
+            </ul>
+          </AdminCard>
 
           <div className="grid gap-4 xl:grid-cols-[1.45fr_1fr]">
             <div className="grid gap-4">
