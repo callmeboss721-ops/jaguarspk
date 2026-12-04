@@ -384,7 +384,11 @@ export function JaguarPosCounter({
       {/* ── Left: Categorized Counter Menu ── */}
       <div className="min-w-0 grid gap-4">
         {/* Category Pills with 3D Brand PNG Icons & Sensory Color Psychology */}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5" role="tablist" aria-label="หมวดสินค้าเคาน์เตอร์">
+        <div
+          className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
+          role="tablist"
+          aria-label="หมวดสินค้าเคาน์เตอร์"
+        >
           {CAT_TABS.map((t) => {
             const on = cat === t.id;
             const count = t.id === "all" ? catalog.length : catalog.filter((p) => p.cat === t.id).length;
@@ -396,14 +400,14 @@ export function JaguarPosCounter({
                 aria-selected={on}
                 onClick={() => setCat(t.id)}
                 id={`pos-cat-${t.id}`}
-                className={`relative flex min-h-14 items-center gap-2 rounded-2xl border px-2.5 py-2 text-left transition ${
+                className={`relative flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left transition sm:min-h-14 sm:rounded-2xl sm:py-2 ${
                   on
                     ? t.activeCls
                     : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] hover:bg-[var(--fy-muted)]"
                 }`}
               >
                 {!on && <span className={`absolute right-2.5 top-2.5 size-2 rounded-full ${t.dotCls}`} aria-hidden="true" />}
-                <img src={t.icon} alt="" className="size-8 shrink-0 object-contain drop-shadow-[0_3px_4px_rgb(0_0_0/0.4)]" />
+                <img src={t.icon} alt="" className="size-6 shrink-0 object-contain drop-shadow-[0_3px_4px_rgb(0_0_0/0.4)] sm:size-8" />
                 <div className="min-w-0">
                   <p className="truncate text-xs font-extrabold">{t.label}</p>
                   <p className={`truncate text-[10px] font-medium ${on ? "text-white/85" : "text-[var(--fy-fg-m)]"}`}>

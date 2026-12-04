@@ -6,6 +6,7 @@ import { useMyCard } from "@/lib/use-my-card";
 import { useShop } from "@/lib/loyalty";
 import { CartSheet } from "@/components/cart-sheet";
 import { AgeGate } from "@/components/age-gate";
+import { isBackofficePath } from "@/components/staff-gate";
 import { InstallAppPrompt, usePwaInstall } from "@/components/install-app-prompt";
 import { FloatingMascot } from "@/components/floating-mascot";
 import { playSfx, useSfxMuted } from "@/lib/sfx";
@@ -125,9 +126,9 @@ export function ShopShell({ children }: { children: ReactNode }) {
   const topStamps = Math.max(myCard.card?.balances.kratom ?? 0, myCard.card?.balances.cannabis ?? 0);
   const hasFree = topStamps >= STAMP_GOAL;
   const onHome = path === "/";
-  const menuOn = onHome && hash === "menu";
+  const menuOn = (onHome && hash === "menu") || path === "/links";
 
-  const isStaffPath = path.startsWith("/staff");
+  const isStaffPath = isBackofficePath(path);
 
   return (
     <div className={isStaffPath ? "min-h-dvh" : "safe-dock min-h-dvh"}>
@@ -200,7 +201,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
 
       <main>{children}</main>
 
-      {!path.startsWith("/staff") && (
+      {!isStaffPath && (
       <div className="dock">
         {shop.count > 0 && !shop.cartOpen && (
           <button

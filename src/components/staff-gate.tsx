@@ -3,7 +3,23 @@ import { useRouterState } from "@tanstack/react-router";
 import { Delete, Loader2, ShieldCheck } from "lucide-react";
 import { playSfx } from "@/lib/sfx";
 
-// Only /staff is PIN-locked; every customer page is public.
+// Staff backoffice pages are PIN-locked; every customer page is public.
+export const BACKOFFICE_PATHS = [
+  "/staff",
+  "/dashboard",
+  "/products",
+  "/orders",
+  "/bot-settings",
+  "/customers",
+  "/inventory",
+  "/reports",
+  "/logs",
+];
+
+export function isBackofficePath(pathname: string) {
+  return BACKOFFICE_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
 export const STAFF_TOKEN_KEY = "jg-staff-token";
 export const STAFF_EVENT = "jg-staff-change";
 export type StaffSession = { token: string; expiresAt: number; role?: "staff" | "owner" };
@@ -137,7 +153,7 @@ export function StaffGate({
   const [state, setState] = useState<"loading" | "locked" | "open">("loading");
   const [mode, setMode] = useState<{ previewPin: string | null; configured: boolean } | null>(null);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isStaffPath = ["/staff"].some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const isStaffPath = isBackofficePath(pathname);
 
   useEffect(() => {
     const syncCookieAndStorage = async () => {

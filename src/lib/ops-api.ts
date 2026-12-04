@@ -238,6 +238,25 @@ export const staffListOrders = createServerFn({ method: "POST" })
     return rows.map(toOrderView);
   });
 
+/** Latest orders by creation time, independent of the order board's status sort. */
+export const staffRecentOrders = createServerFn({ method: "POST" })
+  .validator((input: { token: string; limit?: number }) => ({
+    token: String(input?.token ?? ""),
+    limit: Math.min(12, Math.max(1, Math.floor(Number(input?.limit ?? 6)) || 6)),
+  }))
+  .handler(async ({ data }): Promise<OrderView[]> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const rows = await sql<OrderRow>`
+      select id, order_code, items_json, total, status, area, note, staff_label,
+             created_at::text as created_at, updated_at::text as updated_at
+      from orders
+      order by created_at desc, id desc
+      limit ${data.limit}`;
+    return rows.map(toOrderView);
+  });
+
 export const staffUpdateOrderStatus = createServerFn({ method: "POST" })
   .validator((input: { token: string; orderCode: string; status: OrderStatus; staffLabel?: string }) => {
     const status = input?.status;
@@ -546,6 +565,51 @@ export const staffDashboard = createServerFn({ method: "POST" })
       })),
       weeklyBars,
     };
+  });
+
+// ── Incoming Order Trend ─────────────────────────────────────────────────
+
+export type OrderTrendPoint = {
+  day: string;
+  full: string;
+  orders: number;
+  revenue: number;
+};
+
+/** Daily incoming-order counts (cancelled excluded) for the dashboard trend chart. */
+export const staffOrderTrend = createServerFn({ method: "POST" })
+  .validator((input: { token: string; days?: number }) => ({
+    token: String(input?.token ?? ""),
+    days: Math.min(30, Math.max(7, Math.floor(Number(input?.days ?? 14)) || 14)),
+  }))
+  .handler(async ({ data }): Promise<OrderTrendPoint[]> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const rows = await sql<{ d: string; cnt: string; rev: string }>`
+      select
+        to_char(created_at at time zone 'Asia/Bangkok', 'YYYY-MM-DD') as d,
+        count(*)::text as cnt,
+        coalesce(sum(total), 0)::text as rev
+      from orders
+      where status != 'cancelled'
+        and created_at >= (date_trunc('day', now() at time zone 'Asia/Bangkok') - make_interval(days => ${data.days - 1})) at time zone 'Asia/Bangkok'
+      group by 1`;
+
+    const byDay = new Map(rows.map((r) => [r.d, { cnt: Number(r.cnt), rev: Number(r.rev) }]));
+    const shortFmt = new Intl.DateTimeFormat("th-TH", { day: "numeric", timeZone: "Asia/Bangkok" });
+    const fullFmt = new Intl.DateTimeFormat("th-TH", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      timeZone: "Asia/Bangkok",
+    });
+    const isoFmt = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Bangkok" });
+    return Array.from({ length: data.days }, (_, i) => {
+      const dt = new Date(Date.now() - (data.days - 1 - i) * 86_400_000);
+      const o = byDay.get(isoFmt.format(dt)) ?? { cnt: 0, rev: 0 };
+      return { day: shortFmt.format(dt), full: fullFmt.format(dt), orders: o.cnt, revenue: o.rev };
+    });
   });
 
 // ── Live Menu / Price Overrides ──────────────────────────────────────────

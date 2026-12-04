@@ -3887,3 +3887,169 @@ p, .lede, .p-note {
   border-color: rgb(56 189 248 / 0.32);
 }
 
+/* ─────────────────────────────────────────────────────────────
+   Storefront polish · modern component pass
+   Quieter glass surfaces, one badge per card, aligned rows and
+   fluid micro-motion for the home page components.
+   ───────────────────────────────────────────────────────────── */
+
+/* Filter rail: frosted sticky bar, calm active pill */
+.wall .seg-wrap {
+  background: linear-gradient(180deg, rgb(6 8 7 / 0.94) 62%, rgb(6 8 7 / 0));
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  padding-top: 0.55rem;
+  padding-bottom: 0.7rem;
+}
+.seg {
+  gap: 0.3rem;
+  padding: 0.26rem;
+  background: rgb(16 24 20 / 0.78);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  scroll-snap-type: x proximity;
+}
+.seg button {
+  min-height: 2.5rem;
+  padding: 0 0.95rem;
+  font-size: 0.83rem;
+  font-weight: 700;
+  scroll-snap-align: center;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    box-shadow 200ms ease,
+    transform 160ms var(--ease-out-quint);
+}
+.seg button:active {
+  transform: scale(0.96);
+}
+.seg button[aria-selected="true"] {
+  border-width: 1px;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.4) !important;
+}
+.seg-count {
+  opacity: 0.75;
+}
+
+/* Product card: emerald glass, soft rim, aligned copy */
+.p-card {
+  border: 1px solid rgb(255 255 255 / 0.09);
+  border-radius: 1.1rem;
+  background:
+    radial-gradient(130% 65% at 50% 0%, rgb(24 212 106 / 0.12), transparent 62%) padding-box,
+    linear-gradient(180deg, #0f1c15, #070d09) padding-box;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 14px 30px -22px rgb(0 0 0 / 0.95);
+  transition:
+    transform 240ms var(--ease-out-quint),
+    box-shadow 240ms ease,
+    border-color 240ms ease;
+}
+@media (hover: hover) {
+  .p-card:hover {
+    transform: translateY(-3px);
+    border-color: rgb(63 214 138 / 0.34);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.07),
+      0 22px 36px -24px rgb(0 0 0 / 1);
+  }
+}
+.p-tag {
+  top: 0.5rem;
+  left: 0.5rem;
+  border-radius: 999px;
+  padding: 0.18rem 0.55rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  background: rgb(4 10 7 / 0.7);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.p-tag.is-hot {
+  background: linear-gradient(135deg, #ffe08a, #e0b44b);
+  color: #1a1305;
+  box-shadow: 0 4px 12px rgb(224 180 75 / 0.28);
+}
+.p-body {
+  gap: 0.22rem;
+  padding: 0 0.8rem 0.85rem;
+  margin-top: -1.15rem;
+}
+.p-kind {
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+}
+.p-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.97rem;
+  line-height: 1.3;
+  min-height: 2.6em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.p-note {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.73rem;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.p-foot {
+  padding-top: 0.65rem;
+}
+
+/* Add button: single emerald gem, tactile press */
+.add-btn,
+.add-btn:hover {
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: linear-gradient(160deg, #17c47a, #058a52);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 8px 16px -8px rgb(23 196 122 / 0.6);
+  color: #fff;
+  transition:
+    transform 150ms var(--ease-out-quint),
+    filter 180ms ease,
+    box-shadow 180ms ease;
+}
+.add-btn:hover {
+  filter: brightness(1.07);
+}
+.add-btn:active {
+  transform: scale(0.92);
+}
+.add-btn::before {
+  font-size: 1.45rem;
+  text-shadow: none;
+}
+
+/* Buttons: drop the endless shine sweep for a calm, modern finish */
+.btn-primary::after,
+.btn-gold::after {
+  display: none;
+}
+
+/* Steps & pass cards: gentle lift on interaction */
+.step {
+  transition:
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+.pass {
+  transition:
+    transform 240ms var(--ease-out-quint),
+    box-shadow 240ms ease;
+}
+@media (hover: hover) {
+  .step:hover {
+    background: var(--color-raise);
+    box-shadow: inset 0 0 0 1px rgb(63 214 138 / 0.28);
+  }
+  .pass:hover {
+    transform: translateY(-3px);
+  }
+}
+

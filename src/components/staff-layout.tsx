@@ -1,8 +1,9 @@
-import { type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Crown,
+  LayoutDashboard,
   LogOut,
   Moon,
   Plus,
@@ -220,6 +221,14 @@ export function StaffLayout({
   const currentItem = STAFF_NAV_ITEMS.find((i) => i.id === activeView) ?? STAFF_NAV_ITEMS[0];
   const showSearch = SHOW_SEARCH_VIEWS.includes(activeView);
   const isLight = theme === "light";
+  const mobileNavRef = useRef<HTMLDivElement>(null);
+
+  // Keep the active pill visible in the mobile swipe row
+  useEffect(() => {
+    mobileNavRef.current
+      ?.querySelector<HTMLElement>(`#staff-tab-${activeView}`)
+      ?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [activeView]);
 
   return (
     <div className="min-h-[86vh]">
@@ -331,6 +340,20 @@ export function StaffLayout({
               </button>
             )}
 
+            <Link
+              to="/dashboard"
+              aria-label="ศูนย์จัดการร้าน"
+              title="ศูนย์จัดการร้าน"
+              className={`inline-flex size-8 items-center justify-center rounded-xl border transition ${
+                isLight
+                  ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                  : "border-white/10 bg-white/5 text-white/80 hover:bg-white/10"
+              }`}
+              id="staff-admin-console"
+            >
+              <LayoutDashboard size={14} />
+            </Link>
+
             <button
               type="button"
               onClick={onToggleTheme}
@@ -401,14 +424,10 @@ export function StaffLayout({
           </div>
         </div>
 
-        {/* Tablet & Mobile (< xl): All 10 PNG Pill Tabs Fitted Cleanly in Symmetric 5×2 Rows — Color-Coded */}
-        <nav
-          id="staff-direct-nav"
-          aria-label="แถบนำทางหลังบ้านครบทุกหมวด"
-          className="mt-2.5 grid gap-1.5 xl:hidden"
-        >
-          <div className="grid grid-cols-5 gap-1">
-            {STAFF_NAV_ITEMS.slice(0, 5).map((item) => {
+        {/* Tablet & Mobile (< xl): One swipeable pill row — compact, no tab grid */}
+        <nav id="staff-direct-nav" aria-label="แถบนำทางหลังบ้านครบทุกหมวด" className="mt-2 xl:hidden">
+          <div ref={mobileNavRef} className="-mx-3 flex gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {STAFF_NAV_ITEMS.map((item) => {
               const on = activeView === item.id;
               return (
                 <button
@@ -417,7 +436,7 @@ export function StaffLayout({
                   id={`staff-tab-${item.id}`}
                   aria-current={on ? "page" : undefined}
                   onClick={() => onViewChange(item.id)}
-                  className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[10px] font-extrabold whitespace-nowrap transition active:scale-95 ${
+                  className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-bold whitespace-nowrap transition active:scale-95 ${
                     on
                       ? item.activeCls
                       : isLight
@@ -425,11 +444,14 @@ export function StaffLayout({
                         : "border-white/10 bg-white/5 text-white/80"
                   }`}
                 >
-                  {!on && <span aria-hidden="true" className={`absolute left-1.5 top-1.5 size-1.5 rounded-full ${item.dotCls}`} />}
-                  <img src={item.img} alt="" width={44} height={44} decoding="async" className="size-5 object-contain" />
+                  <img src={item.img} alt="" width={32} height={32} decoding="async" className="size-4 shrink-0 object-contain" />
                   <span>{item.short}</span>
                   {item.id === "orders" && activeOrders.length > 0 && (
-                    <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-amber-400 px-1 text-[9px] font-black text-slate-950">
+                    <span
+                      className={`rounded-full px-1 text-[9px] font-black ${
+                        on ? "bg-white text-amber-700" : "bg-amber-400 text-slate-950"
+                      }`}
+                    >
                       {activeOrders.length}
                     </span>
                   )}
@@ -437,67 +459,32 @@ export function StaffLayout({
               );
             })}
           </div>
-
-          <div className="grid grid-cols-5 gap-1">
-            {STAFF_NAV_ITEMS.slice(5).map((item) => {
-              const on = activeView === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  id={`staff-tab-${item.id}`}
-                  aria-current={on ? "page" : undefined}
-                  onClick={() => onViewChange(item.id)}
-                  className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[10px] font-extrabold whitespace-nowrap transition active:scale-95 ${
-                    on
-                      ? item.activeCls
-                      : isLight
-                        ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                        : "border-white/10 bg-white/5 text-white/80"
-                  }`}
-                >
-                  {!on && <span aria-hidden="true" className={`absolute left-1.5 top-1.5 size-1.5 rounded-full ${item.dotCls}`} />}
-                  <img src={item.img} alt="" width={44} height={44} decoding="async" className="size-5 object-contain" />
-                  <span>{item.short}</span>
-                </button>
-              );
-            })}
-          </div>
         </nav>
       </header>
 
-      {/* ── Sub-Header Chromatic Mood Banner (Color Psychology Aura per Active Workspace) ── */}
-      <div className="px-3 pt-3.5 sm:px-5 sm:pt-4">
+      {/* ── Compact page title bar (search lives here for list views) ── */}
+      <div className="px-3 pt-2.5 sm:px-5 sm:pt-3">
         <div
-          className={`mb-3.5 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 transition-colors duration-300 ${
+          className={`mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-1.5 ${
             isLight ? currentItem.auraLight : currentItem.auraDark
           }`}
         >
-          <div className="flex items-center gap-2.5">
-            <div
-              className={`grid size-10 place-items-center rounded-xl border ${
-                isLight ? "border-white bg-white shadow-xs" : "border-white/10 bg-black/25"
-              }`}
-            >
-              <img src={currentItem.img} alt="" width={48} height={48} className="size-6.5 object-contain" />
-            </div>
-            <div>
-              <h1 className="font-display text-lg font-extrabold leading-tight sm:text-xl">
-                {currentItem.label}
-              </h1>
-              <p className="text-xs text-[var(--fy-fg-m)]">{currentItem.hint}</p>
-            </div>
+          <div className="flex min-w-0 items-center gap-2">
+            <img src={currentItem.img} alt="" width={28} height={28} className="size-6 shrink-0 object-contain" />
+            <h1 className="truncate font-display text-base font-extrabold leading-tight sm:text-lg">
+              {currentItem.label}
+            </h1>
           </div>
 
           {showSearch && (
-            <div className="relative w-full sm:w-72">
+            <div className="relative w-full sm:w-64">
               <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="ค้นหาชื่อสินค้า หรือรหัสออเดอร์..."
-                className={`min-h-9 w-full rounded-xl border pl-8 pr-3 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+                placeholder="ค้นหาสินค้า หรือรหัสออเดอร์..."
+                className={`min-h-8 w-full rounded-lg border pl-8 pr-3 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
                   isLight
                     ? "border-slate-200 bg-white text-slate-900 placeholder:text-slate-400"
                     : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)]"
@@ -509,7 +496,7 @@ export function StaffLayout({
         </div>
 
         {/* Active View Content */}
-        <div className="pb-8">{children}</div>
+        <div className="pb-5">{children}</div>
       </div>
     </div>
   );
