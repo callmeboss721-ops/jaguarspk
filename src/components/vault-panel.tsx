@@ -333,23 +333,23 @@ export function StaffVaultPanel({
       )}
 
       {/* ── 1. POSNova 4 Hero Vault & Profit KPI Cards ── */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" id="vault-kpi-grid">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4" id="vault-kpi-grid">
         {/* Card 1: Total Saved in Profit Vault (เงินเก็บกำไรในเซฟสะสมจริง) */}
-        <div className="fy-hero flex flex-col justify-between p-4" id="vault-total-saved-card">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-100">
-              <PiggyBank size={16} /> เงินโอนเก็บสะสมในเซฟ
+        <div className="fy-hero flex min-w-0 flex-col justify-between p-3.5 sm:p-4" id="vault-total-saved-card">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-[11px] font-bold text-emerald-100 sm:text-xs">
+              <PiggyBank size={15} className="shrink-0" /> <span className="truncate">เงินโอนเก็บสะสมในเซฟ</span>
             </span>
-            <Sparkles size={15} className="text-amber-300" />
+            <Sparkles size={14} className="shrink-0 text-amber-300" />
           </div>
           <div className="mt-2.5">
-            <p className="font-mono text-2xl font-black tracking-tight text-white sm:text-3xl" id="vault-total-saved">
+            <p className="font-mono text-xl font-black tracking-tight text-white sm:text-3xl" id="vault-total-saved">
               {baht(sweptTotal)}
             </p>
             {sweptTotal > 0 && <ThaiCashBreakdownStrip amount={sweptTotal} maxChips={3} size="xs" className="mt-1.5" />}
           </div>
-          <div className="mt-3 flex items-center justify-between border-t border-white/15 pt-2 text-[11px] text-emerald-100/90">
-            <span>เก็บแล้ว {savedPct}% ของกำไร</span>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-white/15 pt-2 text-[10px] text-emerald-100/90 sm:text-[11px]">
+            <span>เก็บแล้ว {savedPct}%</span>
             <span className="font-mono font-bold text-amber-300">
               {data?.allTime.byDestination.reduce((s, d) => s + d.count, 0) ?? 0} ครั้ง
             </span>
@@ -357,18 +357,16 @@ export function StaffVaultPanel({
         </div>
 
         {/* Card 2: Unswept Profit Ready to Sweep (กำไรรอดึงเข้าเซฟตอนนี้) */}
-        <div className="fy-card flex flex-col justify-between border-emerald-500/35 p-4" id="vault-available-card">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="grid size-8 place-items-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                <Wallet size={16} />
-              </span>
-              <span className="text-xs font-bold text-[var(--fy-fg-m)]">กำไรรอตัดโอนเก็บ</span>
-            </div>
+        <div className="fy-card flex min-w-0 flex-col justify-between border-emerald-500/35 p-3.5 sm:p-4" id="vault-available-card">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="grid size-7 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-600 sm:size-8 dark:text-emerald-400">
+              <Wallet size={15} />
+            </span>
+            <span className="truncate text-[11px] font-bold text-[var(--fy-fg-m)] sm:text-xs">กำไรรอตัดโอนเก็บ</span>
           </div>
           <div className="mt-2.5">
             <p
-              className={`font-mono text-2xl font-black tracking-tight sm:text-3xl ${
+              className={`font-mono text-xl font-black tracking-tight sm:text-3xl ${
                 (data?.allTime.unsweptAvailable ?? 0) >= 0
                   ? "text-emerald-600 dark:text-emerald-400"
                   : "text-amber-600 dark:text-amber-400"
@@ -381,8 +379,8 @@ export function StaffVaultPanel({
               <ThaiCashBreakdownStrip amount={availableToSweep} maxChips={3} size="xs" className="mt-1.5" />
             )}
           </div>
-          <div className="mt-3 flex items-center justify-between border-t border-[var(--fy-border)] pt-2 text-[11px]">
-            <span className="text-[var(--fy-fg-m)]">พร้อมดึงเข้าบัญชีเก็บ</span>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-[var(--fy-border)] pt-2 text-[10px] sm:text-[11px]">
+            <span className="truncate text-[var(--fy-fg-m)]">พร้อมดึงเข้าบัญชี</span>
             {canEdit && availableToSweep > 0 && (
               <button
                 type="button"
@@ -400,18 +398,18 @@ export function StaffVaultPanel({
         </div>
 
         {/* Card 3: Net Profit in Selected Period */}
-        <div className="fy-card flex flex-col justify-between p-4">
-          <div className="flex items-center gap-2">
-            <span className="grid size-8 place-items-center rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400">
-              <TrendingUp size={16} />
+        <div className="fy-card flex min-w-0 flex-col justify-between p-3.5 sm:p-4">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="grid size-7 shrink-0 place-items-center rounded-xl bg-sky-500/15 text-sky-600 sm:size-8 dark:text-sky-400">
+              <TrendingUp size={15} />
             </span>
-            <span className="text-xs font-bold text-[var(--fy-fg-m)]">
+            <span className="truncate text-[11px] font-bold text-[var(--fy-fg-m)] sm:text-xs">
               กำไรสุทธิ ({RANGES.find((r) => r.id === range)?.label})
             </span>
           </div>
           <div className="mt-2.5">
             <p
-              className={`font-mono text-2xl font-black tracking-tight sm:text-3xl ${
+              className={`font-mono text-xl font-black tracking-tight sm:text-3xl ${
                 (data?.period.netProfit ?? 0) >= 0
                   ? "text-[var(--fy-fg)]"
                   : "text-rose-600 dark:text-rose-400"
@@ -421,44 +419,44 @@ export function StaffVaultPanel({
               {baht(data?.period.netProfit ?? 0)}
             </p>
           </div>
-          <div className="mt-3 flex items-center justify-between border-t border-[var(--fy-border)] pt-2 text-[11px] text-[var(--fy-fg-m)]">
-            <span>รายรับ {baht(data?.period.revenue ?? 0)}</span>
-            <span className="text-rose-600 dark:text-rose-400">
-              หักทุน/จ่าย −{baht((data?.period.cogs ?? 0) + (data?.period.expenses ?? 0))}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-[var(--fy-border)] pt-2 text-[10px] text-[var(--fy-fg-m)] sm:text-[11px]">
+            <span className="truncate">รับ {baht(data?.period.revenue ?? 0)}</span>
+            <span className="truncate text-rose-600 dark:text-rose-400">
+              หัก −{baht((data?.period.cogs ?? 0) + (data?.period.expenses ?? 0))}
             </span>
           </div>
         </div>
 
         {/* Card 4: All-Time Cumulative Net Profit */}
-        <div className="fy-card flex flex-col justify-between p-4">
-          <div className="flex items-center gap-2">
-            <span className="grid size-8 place-items-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
-              <ShieldCheck size={16} />
+        <div className="fy-card flex min-w-0 flex-col justify-between p-3.5 sm:p-4">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="grid size-7 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-600 sm:size-8 dark:text-amber-400">
+              <ShieldCheck size={15} />
             </span>
-            <span className="text-xs font-bold text-[var(--fy-fg-m)]">กำไรสะสมรวมทั้งร้าน</span>
+            <span className="truncate text-[11px] font-bold text-[var(--fy-fg-m)] sm:text-xs">กำไรสะสมรวม</span>
           </div>
           <div className="mt-2.5">
-            <p className="font-mono text-2xl font-black tracking-tight text-[var(--fy-fg)] sm:text-3xl" id="vault-alltime-profit">
+            <p className="font-mono text-xl font-black tracking-tight text-[var(--fy-fg)] sm:text-3xl" id="vault-alltime-profit">
               {baht(allNetProfit)}
             </p>
           </div>
-          <div className="mt-3 flex items-center justify-between border-t border-[var(--fy-border)] pt-2 text-[11px] text-[var(--fy-fg-m)]">
-            <span>ยอดขายรวม {baht(data?.allTime.revenue ?? 0)}</span>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-[var(--fy-border)] pt-2 text-[10px] text-[var(--fy-fg-m)] sm:text-[11px]">
+            <span className="truncate">ขาย {baht(data?.allTime.revenue ?? 0)}</span>
             <span className="rounded-md bg-emerald-500/12 px-1.5 py-0.5 font-mono font-bold text-emerald-700 dark:text-emerald-300">
-              โอนเก็บ {baht(sweptTotal)}
+              เก็บ {baht(sweptTotal)}
             </span>
           </div>
         </div>
       </div>
 
       {/* ── 2. Transparent Profit Formula Strip (รายรับ − ต้นทุนของ − ค่าใช้จ่าย = กำไรสุทธิ → โอนเก็บแล้ว vs คงเหลือ) ── */}
-      <section className="fy-card p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <section className="fy-card min-w-0 p-3.5 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
           <p className="text-xs font-extrabold text-[var(--fy-fg)]">
             📊 สมการคำนวณกำไรจริงช่วง {RANGES.find((r) => r.id === range)?.label} ({data?.period.orderCount ?? 0} บิล)
           </p>
-          <span className="text-[11px] text-[var(--fy-fg-m)]">
-            *ตัดยอดโอนเก็บจะไม่ถูกนับปนเป็นรายจ่ายร้าน ทำให้เห็นกำไรแท้จริง 100%
+          <span className="text-[11px] leading-snug text-[var(--fy-fg-m)]">
+            *ตัดยอดโอนเก็บไม่ถูกนับปนเป็นรายจ่ายร้าน ทำให้เห็นกำไรแท้จริง 100%
           </span>
         </div>
 
@@ -500,7 +498,7 @@ export function StaffVaultPanel({
         {canEdit && (
           <form
             onSubmit={submitSweep}
-            className="fy-card grid content-start gap-3.5 p-4 sm:p-5 lg:col-span-7"
+            className="fy-card grid min-w-0 content-start gap-3.5 p-4 sm:p-5 lg:col-span-7"
             id="vault-sweep-form"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -669,7 +667,7 @@ export function StaffVaultPanel({
               </div>
 
               {/* Quick +Banknote Tap Buttons */}
-              <div className="grid grid-cols-5 gap-1.5">
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
                 {THAI_DENOMS.filter((d) => d.kind === "note").map((n) => (
                   <button
                     key={n.value}

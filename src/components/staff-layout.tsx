@@ -174,7 +174,7 @@ export function StaffLayout({
                   id={`staff-side-${item.id}`}
                   aria-current={on ? "page" : undefined}
                   onClick={() => onViewChange(item.id)}
-                  className={`relative inline-flex min-h-8.5 items-center gap-1 rounded-xl px-2 py-1 text-[11px] font-bold whitespace-nowrap transition ${
+                  className={`relative inline-flex min-h-8.5 items-center gap-1 rounded-xl px-1.5 py-1 text-[11px] font-bold whitespace-nowrap transition 2xl:px-2.5 ${
                     on
                       ? "bg-emerald-600 text-white shadow-[0_4px_12px_rgb(5_150_105/0.35)]"
                       : isLight
