@@ -219,6 +219,13 @@
   transform: scale(0.94);
 }
 
+/* Tailwind's `hidden` must win over the unlayered display rule above on mobile */
+@media (max-width: 639.98px) {
+  .icon-btn.hidden {
+    display: none;
+  }
+}
+
 .badge-count {
   position: absolute;
   top: -0.15rem;
@@ -719,6 +726,7 @@
   font-size: 1.02rem;
   font-weight: 600;
   line-height: 1.25;
+  text-wrap: balance;
 }
 
 .p-note {
@@ -2117,7 +2125,9 @@
   opacity: 0.75;
 }
 .wall .seg-wrap {
-  background: none;
+  background: linear-gradient(180deg, rgb(6 8 7 / 0.92), rgb(6 8 7 / 0.62) 72%, transparent);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
 }
 .wall .seg {
   filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.7));
