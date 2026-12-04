@@ -158,7 +158,7 @@ export function JaguarOwnerExecutive({
           {/* 4 PNG Department Shortcuts */}
           <div className="mt-4 grid w-full grid-cols-2 gap-2">
             {[
-              { id: "pos" as OwnerView, label: "ขายหน้าร้าน POS", cls: "border-emerald-400/35 bg-emerald-500/15 text-emerald-100", img: "/brand/staff/nav-png/pos.png" },
+              { id: "pos" as OwnerView, label: "ขาย POS", cls: "border-emerald-400/35 bg-emerald-500/15 text-emerald-100", img: "/brand/staff/nav-png/pos.png" },
               { id: "ledger" as OwnerView, label: "บัญชีรับ-จ่าย", cls: "border-cyan-400/35 bg-cyan-500/15 text-cyan-100", img: "/brand/staff/nav-png/ledger.png" },
               { id: "stock" as OwnerView, label: "เช็กสต๊อก", cls: "border-sky-400/35 bg-sky-500/15 text-sky-100", img: "/brand/staff/nav-png/stock.png" },
               { id: "menu" as OwnerView, label: "เมนู & ราคา", cls: "border-amber-400/35 bg-amber-400/15 text-amber-100", img: "/brand/staff/nav-png/menu.png" },
