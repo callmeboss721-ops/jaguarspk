@@ -32,7 +32,14 @@ import {
   relativeTime,
 } from "@/components/admin/admin-ui";
 import { readStaffSession } from "@/components/staff-gate";
-import { staffDashboard, staffListOrders, type OrderStatus, type OrderView, type StaffDashboardData } from "@/lib/ops-api";
+import {
+  staffDashboard,
+  staffListOrders,
+  staffRecentOrders,
+  type OrderStatus,
+  type OrderView,
+  type StaffDashboardData,
+} from "@/lib/ops-api";
 import { staffStockOverview, type StockOverview } from "@/lib/stock-api";
 import { staffBotStatus, type BotStatus } from "@/lib/admin-api";
 
@@ -52,9 +59,11 @@ function DashboardPage() {
   const token = readStaffSession()?.token ?? "";
   const [dash, setDash] = useState<StaffDashboardData | null>(null);
   const [orders, setOrders] = useState<OrderView[]>([]);
+  const [recentOrders, setRecentOrders] = useState<OrderView[]>([]);
   const [stock, setStock] = useState<StockOverview | null>(null);
   const [bot, setBot] = useState<BotStatus | null>(null);
   const [loading, setLoading] = useState(true);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -62,16 +71,27 @@ function DashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const [d, o, s, b] = await Promise.all([
+      const results = await Promise.allSettled([
         staffDashboard({ data: { token } }),
         staffListOrders({ data: { token } }),
+        staffRecentOrders({ data: { token, limit: 6 } }),
         staffStockOverview({ data: { token } }),
         staffBotStatus({ data: { token } }),
       ]);
-      setDash(d);
-      setOrders(o);
-      setStock(s);
-      setBot(b);
+      const [d, o, r, s, b] = results;
+      if (d.status === "fulfilled") setDash(d.value);
+      if (o.status === "fulfilled") setOrders(o.value);
+      if (r.status === "fulfilled") setRecentOrders(r.value);
+      if (s.status === "fulfilled") setStock(s.value);
+      if (b.status === "fulfilled") setBot(b.value);
+
+      const failed = results.filter((x) => x.status === "rejected");
+      if (failed.length === results.length) {
+        setError("โหลดข้อมูลไม่สำเร็จ — กดรีเฟรชอีกครั้ง");
+      } else if (failed.length > 0) {
+        setError("โหลดข้อมูลบางส่วนไม่สำเร็จ — กดรีเฟรชอีกครั้ง");
+      }
+      if (failed.length < results.length) setUpdatedAt(new Date());
     } catch (e) {
       setError(e instanceof Error ? e.message : "โหลดข้อมูลไม่สำเร็จ");
     } finally {
@@ -84,11 +104,14 @@ function DashboardPage() {
   }, [load]);
 
   const recent = useMemo(
-    () => [...orders].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 6),
-    [orders],
+    () => [...recentOrders].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 6),
+    [recentOrders],
   );
   const lowStock = useMemo(() => (stock?.items ?? []).filter((i) => i.tracked && i.qty <= i.low), [stock]);
-  const activeCount = useMemo(() => orders.filter((o) => o.status === "received" || o.status === "delivering").length, [orders]);
+  const activeCount = useMemo(
+    () => dash?.activeOrders ?? orders.filter((o) => o.status === "received" || o.status === "delivering").length,
+    [dash, orders],
+  );
 
   const bars = (dash?.weeklyBars ?? []).map((b) => ({ label: b.day, value: b.revenue, hint: b.full }));
 
@@ -159,7 +182,9 @@ function DashboardPage() {
                     ดูทั้งหมด <ArrowUpRight size={13} />
                   </Link>
                 </div>
-                {recent.length === 0 ? (
+                {loading && recent.length === 0 ? (
+                  <Spinner label="กำลังโหลดออเดอร์..." />
+                ) : recent.length === 0 ? (
                   <EmptyState title="ยังไม่มีออเดอร์" hint="ออเดอร์ใหม่จากหน้าร้านและ Telegram จะแสดงที่นี่" icon={ShoppingBag} />
                 ) : (
                   <ul className="grid gap-2">
@@ -210,9 +235,14 @@ function DashboardPage() {
 
             <div className="grid gap-4">
               <AdminCard className="p-4">
-                <div className="mb-3">
-                  <h2 className="font-display text-base font-extrabold text-ink">สถานะระบบ</h2>
-                  <p className="text-[11px] text-muted">ตรวจสอบบริการที่หน้าเว็บพึ่งพา</p>
+                <div className="mb-3 flex items-start justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-base font-extrabold text-ink">สถานะระบบ</h2>
+                    <p className="text-[11px] text-muted">ตรวจสอบบริการที่หน้าเว็บพึ่งพา</p>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-bold text-muted">
+                    {updatedAt ? `อัปเดต ${formatTime(updatedAt.toISOString())}` : "กำลังเชื่อมต่อ"}
+                  </span>
                 </div>
                 <ul className="grid gap-2">
                   <SystemRow
@@ -224,36 +254,52 @@ function DashboardPage() {
                   <SystemRow
                     icon={Bot}
                     label="Telegram Bot"
-                    on={Boolean(bot?.configured)}
+                    on={bot ? bot.configured : false}
                     detail={
-                      bot?.configured
-                        ? `ผูกแชทแล้ว ${bot.chats.total} แชท · แจ้งเตือนเปิด ${bot.chats.notifyOn}`
-                        : "ยังไม่ได้ตั้งค่า TELEGRAM_BOT_TOKEN"
+                      !bot
+                        ? "กำลังตรวจสอบ"
+                        : bot.configured
+                          ? `ผูกแชทแล้ว ${bot.chats.total} แชท · แจ้งเตือนเปิด ${bot.chats.notifyOn}`
+                          : "ยังไม่ได้ตั้งค่า TELEGRAM_BOT_TOKEN"
                     }
                   />
                   <SystemRow
                     icon={PackageCheck}
                     label="สต๊อกสินค้า"
-                    on={lowStock.length === 0}
+                    on={stock ? lowStock.length === 0 : false}
                     tone={lowStock.length > 0 ? "gold" : "emerald"}
                     detail={
-                      lowStock.length === 0
-                        ? `${stock?.items.filter((i) => i.tracked).length ?? 0} รายการติดตามอยู่`
-                        : `ใกล้หมด ${lowStock.length} รายการ · ควรเติมสต๊อก`
+                      !stock
+                        ? "กำลังตรวจสอบ"
+                        : lowStock.length === 0
+                          ? `${stock.items.filter((i) => i.tracked).length} รายการติดตามอยู่`
+                          : `ใกล้หมด ${lowStock.length} รายการ · ควรเติมสต๊อก`
                     }
                   />
                   <SystemRow
                     icon={TriangleAlert}
                     label="ออเดอร์ค้าง"
-                    on={activeCount === 0}
+                    on={dash ? activeCount === 0 : false}
                     tone={activeCount > 0 ? "gold" : "emerald"}
-                    detail={activeCount > 0 ? `${activeCount} รายการรอจัดส่ง/กำลังส่ง` : "ไม่มีออเดอร์ค้าง"}
+                    detail={
+                      !dash
+                        ? "กำลังตรวจสอบ"
+                        : activeCount > 0
+                          ? `${activeCount} รายการรอจัดส่ง/กำลังส่ง`
+                          : "ไม่มีออเดอร์ค้าง"
+                    }
                   />
                   <SystemRow
                     icon={Bot}
                     label="Webhook secret"
-                    on={Boolean(bot?.webhookSecretSet)}
-                    detail={bot?.webhookSecretSet ? "ตั้งค่า secret token แล้ว" : "ยังไม่ได้ตั้งค่า secret token"}
+                    on={bot ? bot.webhookSecretSet : false}
+                    detail={
+                      !bot
+                        ? "กำลังตรวจสอบ"
+                        : bot.webhookSecretSet
+                          ? "ตั้งค่า secret token แล้ว"
+                          : "ยังไม่ได้ตั้งค่า secret token"
+                    }
                   />
                 </ul>
                 {lowStock.length > 0 && (

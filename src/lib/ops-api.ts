@@ -238,6 +238,25 @@ export const staffListOrders = createServerFn({ method: "POST" })
     return rows.map(toOrderView);
   });
 
+/** Latest orders by creation time, independent of the order board's status sort. */
+export const staffRecentOrders = createServerFn({ method: "POST" })
+  .validator((input: { token: string; limit?: number }) => ({
+    token: String(input?.token ?? ""),
+    limit: Math.min(12, Math.max(1, Math.floor(Number(input?.limit ?? 6)) || 6)),
+  }))
+  .handler(async ({ data }): Promise<OrderView[]> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const rows = await sql<OrderRow>`
+      select id, order_code, items_json, total, status, area, note, staff_label,
+             created_at::text as created_at, updated_at::text as updated_at
+      from orders
+      order by created_at desc, id desc
+      limit ${data.limit}`;
+    return rows.map(toOrderView);
+  });
+
 export const staffUpdateOrderStatus = createServerFn({ method: "POST" })
   .validator((input: { token: string; orderCode: string; status: OrderStatus; staffLabel?: string }) => {
     const status = input?.status;
