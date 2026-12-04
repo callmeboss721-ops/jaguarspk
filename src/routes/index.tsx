@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Clock3, LogIn, MapPin, MessageCircle, Minus, Package, Plus, ShieldCheck } from "lucide-react";
 import { COMBO, FREE_SHIP, LINE_ID, LINE_URL, MAPS_URL, STAMP_GOAL, type MenuCat } from "@/lib/catalog";
 import { useShop, type LiveMenuItem } from "@/lib/loyalty";
 import { useMyCard } from "@/lib/use-my-card";
+import { getBackofficeHref, getConfiguredBackofficeHost, isBackofficeHost } from "@/lib/domain-mode";
 import { JaguarMascot } from "@/components/jaguar-mascot";
 import { StoreLocator } from "@/components/store-locator";
 import { BrandDisplay, BrandEyebrow, BrandPrice } from "@/components/ui/brand-typography";
@@ -52,9 +53,27 @@ function useBangkokClock() {
 }
 
 function Home() {
+  const navigate = useNavigate();
+  const [backofficeRedirect, setBackofficeRedirect] = useState(false);
+
+  useEffect(() => {
+    if (isBackofficeHost()) {
+      setBackofficeRedirect(true);
+      void navigate({ to: "/staff", replace: true });
+    }
+  }, [navigate]);
+
   const shop = useShop();
   const clock = useBangkokClock();
   const [filter, setFilter] = useState<Filter>("all");
+
+  if (backofficeRedirect) {
+    return (
+      <div className="grid min-h-[70vh] place-items-center text-sm text-muted">
+        กำลังเข้าสู่ระบบหลังบ้าน...
+      </div>
+    );
+  }
   const hotItems = shop.menu
     .filter((m) => Boolean(m.hotRank && m.hotRank <= 4 && m.inStock))
     .sort((a, b) => (a.hotRank ?? 99) - (b.hotRank ?? 99));
@@ -387,9 +406,19 @@ function Home() {
           </p>
           <p className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
             <span>© 2026 JAGUAR SPK · สมุทรปราการ</span>
-            <Link to="/staff" className="inline-flex min-h-11 items-center gap-1 underline-offset-4 hover:underline" id="footer-staff">
-              <ShieldCheck size={14} /> สำหรับพนักงาน
-            </Link>
+            {getConfiguredBackofficeHost() ? (
+              <a
+                href={getBackofficeHref("/")}
+                className="inline-flex min-h-11 items-center gap-1 underline-offset-4 hover:underline"
+                id="footer-staff"
+              >
+                <ShieldCheck size={14} /> สำหรับพนักงาน
+              </a>
+            ) : (
+              <Link to="/staff" className="inline-flex min-h-11 items-center gap-1 underline-offset-4 hover:underline" id="footer-staff">
+                <ShieldCheck size={14} /> สำหรับพนักงาน
+              </Link>
+            )}
           </p>
         </footer>
       </div>
