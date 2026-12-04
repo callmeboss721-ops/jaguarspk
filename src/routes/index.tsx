@@ -182,7 +182,7 @@ function Home() {
             {/* 1. ส่งไว 30 นาที */}
             <a
               href="#menu"
-              className="flex flex-col items-center px-2 py-1 text-center no-underline transition active:scale-95 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:text-left"
+              className="flex flex-col items-center px-1.5 py-1 text-center no-underline transition active:scale-95 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:text-left"
             >
               <img
                 src="/assets/icons/png/rider-3d.png"
@@ -192,10 +192,10 @@ function Home() {
                 className="size-11 shrink-0 object-contain drop-shadow-[0_6px_12px_rgb(0_0_0/0.6)] sm:size-13"
               />
               <div>
-                <p className="mt-1 font-display text-sm font-extrabold leading-tight text-white sm:mt-0 sm:text-lg">
+                <p className="mt-1.5 whitespace-nowrap font-display text-[13px] font-extrabold leading-none text-white sm:mt-0 sm:text-lg">
                   ส่งไว <span className="text-emerald-300">30 นาที</span>
                 </p>
-                <p className="mt-0.5 text-[10px] font-medium text-emerald-100/75 sm:text-xs">
+                <p className="mt-1 whitespace-nowrap text-[10px] font-medium text-emerald-100/75 sm:text-xs">
                   เปิดส่งดึก 24 ชม.
                 </p>
               </div>
@@ -204,7 +204,7 @@ function Home() {
             {/* 2. 10 ฟรี 1 */}
             <Link
               to="/card"
-              className="flex flex-col items-center px-2 py-1 text-center no-underline transition active:scale-95 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:text-left"
+              className="flex flex-col items-center px-1.5 py-1 text-center no-underline transition active:scale-95 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:text-left"
             >
               <img
                 src="/assets/icons/png/reward-3d.png"
@@ -214,11 +214,11 @@ function Home() {
                 className="size-11 shrink-0 object-contain drop-shadow-[0_6px_12px_rgb(0_0_0/0.6)] sm:size-13"
               />
               <div>
-                <p className="mt-1 font-display text-sm font-extrabold leading-tight text-amber-300 sm:mt-0 sm:text-lg">
-                  สะสม {STAMP_GOAL} ฟรี 1
+                <p className="mt-1.5 whitespace-nowrap font-display text-[13px] font-extrabold leading-none text-amber-300 sm:mt-0 sm:text-lg">
+                  {STAMP_GOAL} ฟรี 1
                 </p>
-                <p className="mt-0.5 text-[10px] font-medium text-amber-100/75 sm:text-xs">
-                  แตะเปิดบัตรแต้ม
+                <p className="mt-1 whitespace-nowrap text-[10px] font-medium text-amber-100/75 sm:text-xs">
+                  บัตรสะสมแต้ม
                 </p>
               </div>
             </Link>
@@ -226,7 +226,7 @@ function Home() {
             {/* 3. ซื้อครบ ฿150 ส่งฟรี */}
             <a
               href="#menu"
-              className="flex flex-col items-center px-2 py-1 text-center no-underline transition active:scale-95 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:text-left"
+              className="flex flex-col items-center px-1.5 py-1 text-center no-underline transition active:scale-95 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:text-left"
             >
               <img
                 src="/assets/icons/png/bottle-1l.png"
@@ -236,11 +236,11 @@ function Home() {
                 className="size-11 shrink-0 object-contain drop-shadow-[0_6px_12px_rgb(0_0_0/0.6)] sm:size-13"
               />
               <div>
-                <p className="mt-1 font-display text-sm font-extrabold leading-tight text-white sm:mt-0 sm:text-lg">
+                <p className="mt-1.5 whitespace-nowrap font-display text-[13px] font-extrabold leading-none text-white sm:mt-0 sm:text-lg">
                   ครบ <span className="text-amber-300">฿{FREE_SHIP}</span> ส่งฟรี
                 </p>
-                <p className="mt-0.5 text-[10px] font-medium text-emerald-100/75 sm:text-xs">
-                  คละเมนูได้ทั้งร้าน
+                <p className="mt-1 whitespace-nowrap text-[10px] font-medium text-emerald-100/75 sm:text-xs">
+                  คละได้ทั้งร้าน
                 </p>
               </div>
             </a>
