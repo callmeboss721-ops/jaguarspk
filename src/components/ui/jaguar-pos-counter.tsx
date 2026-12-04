@@ -20,19 +20,114 @@ type PosProduct = {
   expand?: { id: string; name: string; qty: number; price: number }[];
 };
 
-const CAT_TABS: { id: PosCat; label: string; icon: string }[] = [
-  { id: "all", label: "ทั้งหมด", icon: "/brand/pos/pos-counter-badge.webp" },
-  { id: "bottle", label: "น้ำสมุนไพร 1L", icon: "/brand/pos/pos-cat-bottle.webp" },
-  { id: "flower", label: "ดอกกัญชา", icon: "/brand/pos/pos-cat-flower.webp" },
-  { id: "smoke", label: "บุหรี่", icon: "/brand/pos/pos-counter-badge.webp" },
-  { id: "combo", label: "ชุดคอมโบ/โปร", icon: "/brand/pos/pos-cat-combo.webp" },
+const CAT_TABS: {
+  id: PosCat;
+  label: string;
+  cue: string;
+  icon: string;
+  activeCls: string;
+  dotCls: string;
+}[] = [
+  {
+    id: "all",
+    label: "ทั้งหมด",
+    cue: "รวมทุกหมวด",
+    icon: "/brand/pos/pos-counter-badge.webp",
+    activeCls: "border-slate-700 bg-gradient-to-br from-slate-800 to-slate-950 text-white shadow-md shadow-slate-900/20",
+    dotCls: "bg-slate-400",
+  },
+  {
+    id: "bottle",
+    label: "น้ำสมุนไพร 1L",
+    cue: "เขียวสดชื่น · ดับกระหาย",
+    icon: "/brand/pos/pos-cat-bottle.webp",
+    activeCls: "border-emerald-600 bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-md shadow-emerald-600/25",
+    dotCls: "bg-emerald-500",
+  },
+  {
+    id: "flower",
+    label: "ดอกกัญชา",
+    cue: "ม่วงผ่อนคลาย · พรีเมียม",
+    icon: "/brand/pos/pos-cat-flower.webp",
+    activeCls: "border-purple-600 bg-gradient-to-br from-purple-600 to-fuchsia-700 text-white shadow-md shadow-purple-600/25",
+    dotCls: "bg-purple-500",
+  },
+  {
+    id: "smoke",
+    label: "บุหรี่",
+    cue: "ฟ้าคูลมิ้นต์ · แยกชัด",
+    icon: "/brand/pos/pos-counter-badge.webp",
+    activeCls: "border-sky-600 bg-gradient-to-br from-sky-600 to-cyan-700 text-white shadow-md shadow-sky-600/25",
+    dotCls: "bg-sky-500",
+  },
+  {
+    id: "combo",
+    label: "ชุดคอมโบ/โปร",
+    cue: "ส้มทอง · กระตุ้นตัดสินใจ",
+    icon: "/brand/pos/pos-cat-combo.webp",
+    activeCls: "border-amber-500 bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/25",
+    dotCls: "bg-amber-500",
+  },
 ];
 
-const SECTION_META: Record<Exclude<PosCat, "all">, { title: string; icon: string; badge: string }> = {
-  bottle: { title: "หมวดน้ำสมุนไพร 1 ลิตร", icon: "/brand/pos/pos-cat-bottle.webp", badge: "HERBAL 1L" },
-  flower: { title: "หมวดดอกกัญชาคัดเกรด", icon: "/brand/pos/pos-cat-flower.webp", badge: "FLOWER 20+" },
-  smoke: { title: "หมวดบุหรี่ซอง", icon: "/brand/pos/pos-counter-badge.webp", badge: "TOBACCO 20+" },
-  combo: { title: "หมวดชุดคอมโบ & โปรเคาน์เตอร์", icon: "/brand/pos/pos-cat-combo.webp", badge: "COMBO DEAL" },
+const SECTION_META: Record<
+  Exclude<PosCat, "all">,
+  {
+    title: string;
+    icon: string;
+    badge: string;
+    badgeCls: string;
+    topBarCls: string;
+    thumbCls: string;
+    priceCls: string;
+    plusCls: string;
+    ringCls: string;
+  }
+> = {
+  bottle: {
+    title: "หมวดน้ำสมุนไพร 1 ลิตร",
+    icon: "/brand/pos/pos-cat-bottle.webp",
+    badge: "HERBAL 1L · สดชื่นธรรมชาติ",
+    badgeCls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+    topBarCls: "from-emerald-500 to-teal-400",
+    thumbCls: "bg-gradient-to-b from-emerald-500/10 to-[var(--fy-muted)]",
+    priceCls: "text-emerald-700 dark:text-emerald-400",
+    plusCls: "bg-emerald-600 group-hover:bg-emerald-700",
+    ringCls: "!border-emerald-600 ring-2 ring-emerald-500/30",
+  },
+  flower: {
+    title: "หมวดดอกกัญชาคัดเกรด",
+    icon: "/brand/pos/pos-cat-flower.webp",
+    badge: "FLOWER 20+ · ผ่อนคลายพรีเมียม",
+    badgeCls: "bg-purple-500/15 text-purple-700 dark:text-purple-300",
+    topBarCls: "from-purple-500 to-fuchsia-500",
+    thumbCls: "bg-gradient-to-b from-purple-500/10 to-[var(--fy-muted)]",
+    priceCls: "text-purple-700 dark:text-purple-300",
+    plusCls: "bg-purple-600 group-hover:bg-purple-700",
+    ringCls: "!border-purple-600 ring-2 ring-purple-500/30",
+  },
+  smoke: {
+    title: "หมวดบุหรี่ซอง",
+    icon: "/brand/pos/pos-counter-badge.webp",
+    badge: "TOBACCO 20+ · คูลชัดจำง่าย",
+    badgeCls: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+    topBarCls: "from-sky-500 to-cyan-400",
+    thumbCls: "bg-gradient-to-b from-sky-500/10 to-[var(--fy-muted)]",
+    priceCls: "text-sky-700 dark:text-sky-300",
+    plusCls: "bg-sky-600 group-hover:bg-sky-700",
+    ringCls: "!border-sky-600 ring-2 ring-sky-500/30",
+  },
+  combo: {
+    title: "หมวดชุดคอมโบ & โปรเคาน์เตอร์",
+    icon: "/brand/pos/pos-cat-combo.webp",
+    badge: "COMBO DEAL · คุ้มตัดสินใจไว",
+    badgeCls: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+    topBarCls: "from-amber-500 to-orange-500",
+    thumbCls: "bg-gradient-to-b from-amber-500/12 to-[var(--fy-muted)]",
+    priceCls: "text-amber-700 dark:text-amber-300",
+    plusCls: "bg-amber-500 group-hover:bg-amber-600",
+    ringCls: "!border-amber-500 ring-2 ring-amber-500/30",
+  },
 };
 
 function cutImageFor(image: string) {
@@ -288,8 +383,8 @@ export function JaguarPosCounter({
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]" id="staff-pos-panel">
       {/* ── Left: Categorized Counter Menu ── */}
       <div className="min-w-0 grid gap-4">
-        {/* Category Pills with 3D Brand PNG Icons */}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="tablist" aria-label="หมวดสินค้าเคาน์เตอร์">
+        {/* Category Pills with 3D Brand PNG Icons & Sensory Color Psychology */}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5" role="tablist" aria-label="หมวดสินค้าเคาน์เตอร์">
           {CAT_TABS.map((t) => {
             const on = cat === t.id;
             const count = t.id === "all" ? catalog.length : catalog.filter((p) => p.cat === t.id).length;
@@ -301,16 +396,19 @@ export function JaguarPosCounter({
                 aria-selected={on}
                 onClick={() => setCat(t.id)}
                 id={`pos-cat-${t.id}`}
-                className={`flex min-h-14 items-center gap-2.5 rounded-2xl border px-3 py-2 text-left transition ${
+                className={`relative flex min-h-14 items-center gap-2 rounded-2xl border px-2.5 py-2 text-left transition ${
                   on
-                    ? "border-[var(--fy-600)] bg-gradient-to-br from-[var(--fy-700)] to-[var(--fy-950)] text-white shadow-md"
-                    : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] hover:bg-[var(--fy-soft)]"
+                    ? t.activeCls
+                    : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] hover:bg-[var(--fy-muted)]"
                 }`}
               >
-                <img src={t.icon} alt="" className="size-9 shrink-0 object-contain drop-shadow-[0_3px_4px_rgb(0_0_0/0.45)]" />
+                {!on && <span className={`absolute right-2.5 top-2.5 size-2 rounded-full ${t.dotCls}`} aria-hidden="true" />}
+                <img src={t.icon} alt="" className="size-8 shrink-0 object-contain drop-shadow-[0_3px_4px_rgb(0_0_0/0.4)]" />
                 <div className="min-w-0">
                   <p className="truncate text-xs font-extrabold">{t.label}</p>
-                  <p className={`text-[11px] ${on ? "text-white/80" : "text-[var(--fy-fg-m)]"}`}>{count} รายการ</p>
+                  <p className={`truncate text-[10px] font-medium ${on ? "text-white/85" : "text-[var(--fy-fg-m)]"}`}>
+                    {count} รายการ
+                  </p>
                 </div>
               </button>
             );
@@ -328,7 +426,7 @@ export function JaguarPosCounter({
                   <img src={group.meta.icon} alt="" className="size-6 object-contain" />
                   <h2 className="font-display text-sm font-extrabold tracking-wide">{group.meta.title}</h2>
                 </div>
-                <span className="rounded-full bg-[var(--fy-soft)] px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[var(--fy-fg)]">
+                <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider ${group.meta.badgeCls}`}>
                   {group.meta.badge} · {group.items.length}
                 </span>
               </div>
@@ -343,14 +441,18 @@ export function JaguarPosCounter({
                       disabled={!item.inStock}
                       onClick={() => addItem(item)}
                       id={`pos-item-${item.id}`}
-                      className={`fy-card group relative flex flex-col justify-between p-3 text-left transition ${
+                      className={`fy-card group relative flex flex-col justify-between overflow-hidden p-3 text-left transition ${
                         !item.inStock
                           ? "cursor-not-allowed opacity-50"
                           : qty > 0
-                            ? "!border-emerald-600 ring-2 ring-emerald-500/30"
-                            : "hover:-translate-y-0.5 hover:border-emerald-500/60"
+                            ? group.meta.ringCls
+                            : "hover:-translate-y-0.5 hover:shadow-md"
                       }`}
                     >
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${group.meta.topBarCls}`}
+                      />
                       {qty > 0 && (
                         <span className="absolute right-2.5 top-2.5 z-10 grid min-w-6 place-items-center rounded-full bg-emerald-600 px-1.5 py-0.5 text-xs font-extrabold text-white shadow">
                           ×{qty}
@@ -362,7 +464,7 @@ export function JaguarPosCounter({
                         </span>
                       )}
                       <div>
-                        <div className="grid h-24 w-full place-items-center rounded-xl bg-[var(--fy-muted)] p-2">
+                        <div className={`grid h-24 w-full place-items-center rounded-xl p-2 ${group.meta.thumbCls}`}>
                           <img
                             src={item.image}
                             alt={item.name}
@@ -374,12 +476,12 @@ export function JaguarPosCounter({
                         <p className="line-clamp-1 text-[11px] text-[var(--fy-fg-m)]">{item.sub}</p>
                       </div>
 
-                      {/* POSNova Card Footer: Price + Circular Plus Button */}
+                      {/* POSNova Card Footer: Sensory Price + Circular Plus Button */}
                       <div className="mt-2.5 flex w-full items-center justify-between pt-1">
-                        <span className="font-mono text-base font-black text-emerald-700 dark:text-emerald-400">
+                        <span className={`font-mono text-base font-black ${group.meta.priceCls}`}>
                           ฿{item.price}
                         </span>
-                        <span className="grid size-7 place-items-center rounded-full bg-emerald-600 text-white shadow-xs transition group-hover:bg-emerald-700">
+                        <span className={`grid size-7 place-items-center rounded-full text-white shadow-xs transition ${group.meta.plusCls}`}>
                           <Plus size={14} />
                         </span>
                       </div>
@@ -500,16 +602,16 @@ export function JaguarPosCounter({
           </ul>
         )}
 
-        {/* Payment method selector with 3D brand icons */}
+        {/* Payment method selector with Color Psychology: Emerald (Cash) vs Sky-Blue (Digital Trust) */}
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => setPayMethod("cash")}
             id="pos-pay-cash"
-            className={`flex min-h-12 items-center justify-center gap-2 rounded-xl border px-2.5 text-xs font-bold transition ${
+            className={`flex min-h-12 items-center justify-center gap-2 rounded-xl border px-2.5 text-xs font-extrabold transition ${
               payMethod === "cash"
-                ? "border-[var(--fy-600)] bg-[var(--fy-soft)]"
-                : "border-[var(--fy-border)] bg-[var(--fy-muted)] opacity-75"
+                ? "border-emerald-600 bg-emerald-500/15 text-emerald-800 shadow-xs dark:border-emerald-400 dark:bg-emerald-500/20 dark:text-emerald-200"
+                : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)] opacity-80 hover:opacity-100"
             }`}
           >
             <img src="/brand/pos/pos-pay-cash.webp" alt="" className="size-7 object-contain" />
@@ -519,10 +621,10 @@ export function JaguarPosCounter({
             type="button"
             onClick={() => setPayMethod("qr")}
             id="pos-pay-qr"
-            className={`flex min-h-12 items-center justify-center gap-2 rounded-xl border px-2.5 text-xs font-bold transition ${
+            className={`flex min-h-12 items-center justify-center gap-2 rounded-xl border px-2.5 text-xs font-extrabold transition ${
               payMethod === "qr"
-                ? "border-[var(--fy-600)] bg-[var(--fy-soft)]"
-                : "border-[var(--fy-border)] bg-[var(--fy-muted)] opacity-75"
+                ? "border-sky-600 bg-sky-500/15 text-sky-800 shadow-xs dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-200"
+                : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)] opacity-80 hover:opacity-100"
             }`}
           >
             <img src="/brand/pos/pos-pay-qr.webp" alt="" className="size-7 object-contain" />
@@ -647,8 +749,8 @@ export function JaguarPosCounter({
             id="pos-member-code"
           />
           {earnedStamps > 0 && (
-            <p className="px-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-              บิลนี้สะสมได้ +{earnedStamps} แต้ม (ทุก ฿100 = 1 แต้ม)
+            <p className="px-1 text-[11px] font-semibold text-fuchsia-600 dark:text-fuchsia-400">
+              🎁 บิลนี้สะสมได้ +{earnedStamps} แต้ม (ทุก ฿100 = 1 แต้ม)
             </p>
           )}
         </div>
@@ -695,7 +797,7 @@ export function JaguarPosCounter({
             type="button"
             disabled={ticketEntries.length === 0 || busy}
             onClick={() => void checkout()}
-            className="fy-pill-btn w-full !min-h-12 !text-sm disabled:opacity-45"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 text-sm font-extrabold text-white shadow-md shadow-emerald-600/25 transition hover:from-emerald-700 hover:to-teal-700 active:scale-[0.99] disabled:opacity-45 disabled:shadow-none"
             id="pos-checkout"
           >
             {busy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}

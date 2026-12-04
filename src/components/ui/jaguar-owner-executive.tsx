@@ -85,13 +85,17 @@ export function JaguarOwnerExecutive({
         </div>
       )}
 
-      {/* ── 1. POSNova-Style 4 KPI Stat Cards Row ── */}
+      {/* ── 1. POSNova-Style 4 KPI Stat Cards with Color Psychology Accents ── */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" id="owner-bento-grid">
-        {/* Card 1: Total Sales Today */}
-        <div className="fy-card flex flex-col justify-between p-4" id="bento-hero-revenue">
+        {/* Card 1 (Emerald = Prosperity, Cash Flow & Growth): Total Sales Today */}
+        <div
+          className="fy-card relative flex flex-col justify-between overflow-hidden border-emerald-500/30 p-4"
+          id="bento-hero-revenue"
+        >
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600" />
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="grid size-9 place-items-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+              <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 text-emerald-600 ring-1 ring-emerald-500/25 dark:text-emerald-400">
                 <Wallet size={18} />
               </span>
               <span className="text-xs font-bold text-[var(--fy-fg-m)]">ยอดขายวันนี้</span>
@@ -105,24 +109,25 @@ export function JaguarOwnerExecutive({
             </button>
           </div>
           <div className="mt-3">
-            <p className="font-mono text-2xl font-black tracking-tight sm:text-3xl" id="dash-revenue-today">
+            <p className="font-mono text-2xl font-black tracking-tight text-emerald-700 sm:text-3xl dark:text-emerald-300" id="dash-revenue-today">
               ฿{todayRev.toLocaleString("th-TH")}
             </p>
             {todayRev > 0 && <ThaiCashBreakdownStrip amount={todayRev} maxChips={3} size="xs" className="mt-1.5" />}
           </div>
           <div className="mt-3 flex items-center justify-between border-t border-[var(--fy-border)] pt-2 text-[11px]">
             <span className="text-[var(--fy-fg-m)]">รวม 7 วัน</span>
-            <span className="rounded-md bg-emerald-500/12 px-2 py-0.5 font-mono font-bold text-emerald-700 dark:text-emerald-300">
+            <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono font-bold text-emerald-700 dark:text-emerald-300">
               ฿{weekRev.toLocaleString("th-TH")}
             </span>
           </div>
         </div>
 
-        {/* Card 2: Total Orders Delivered */}
-        <div className="fy-card flex flex-col justify-between p-4">
+        {/* Card 2 (Sky Blue = Trust, Speed & Smooth Fulfillment): Total Orders Delivered */}
+        <div className="fy-card relative flex flex-col justify-between overflow-hidden border-sky-500/30 p-4">
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 via-cyan-400 to-blue-600" />
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="grid size-9 place-items-center rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400">
+              <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-sky-500/20 to-cyan-500/10 text-sky-600 ring-1 ring-sky-500/25 dark:text-sky-400">
                 <ShoppingBag size={18} />
               </span>
               <span className="text-xs font-bold text-[var(--fy-fg-m)]">จำนวนบิลวันนี้</span>
@@ -136,24 +141,25 @@ export function JaguarOwnerExecutive({
             </button>
           </div>
           <div className="mt-3">
-            <p className="font-mono text-2xl font-black tracking-tight sm:text-3xl">
+            <p className="font-mono text-2xl font-black tracking-tight text-sky-700 sm:text-3xl dark:text-sky-300">
               {dash?.todayDelivered ?? 0}{" "}
               <span className="font-sans text-xs font-semibold text-[var(--fy-fg-m)]">บิล</span>
             </p>
           </div>
           <div className="mt-3 flex items-center justify-between border-t border-[var(--fy-border)] pt-2 text-[11px]">
             <span className="text-[var(--fy-fg-m)]">ค้างส่ง {dash?.activeOrders ?? 0} บิล</span>
-            <span className="rounded-md bg-sky-500/12 px-2 py-0.5 font-mono font-bold text-sky-700 dark:text-sky-300">
+            <span className="rounded-md bg-sky-500/15 px-2 py-0.5 font-mono font-bold text-sky-700 dark:text-sky-300">
               สำเร็จ {completionPct}%
             </span>
           </div>
         </div>
 
-        {/* Card 3: Total Members */}
-        <div className="fy-card flex flex-col justify-between p-4">
+        {/* Card 3 (Amber Gold = Warmth, Reward & Loyalty Dopamine): Total Members */}
+        <div className="fy-card relative flex flex-col justify-between overflow-hidden border-amber-500/30 p-4">
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 via-orange-400 to-amber-600" />
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="grid size-9 place-items-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+              <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/10 text-amber-600 ring-1 ring-amber-500/25 dark:text-amber-400">
                 <Users size={18} />
               </span>
               <span className="text-xs font-bold text-[var(--fy-fg-m)]">สมาชิกสะสมแต้ม</span>
@@ -167,7 +173,7 @@ export function JaguarOwnerExecutive({
             </button>
           </div>
           <div className="mt-3">
-            <p className="font-mono text-2xl font-black tracking-tight sm:text-3xl">
+            <p className="font-mono text-2xl font-black tracking-tight text-amber-700 sm:text-3xl dark:text-amber-300">
               {dash?.totalMembers ?? 0}{" "}
               <span className="font-sans text-xs font-semibold text-[var(--fy-fg-m)]">คน</span>
             </p>
@@ -175,7 +181,7 @@ export function JaguarOwnerExecutive({
           <div className="mt-3 flex items-center justify-between border-t border-[var(--fy-border)] pt-2 text-[11px]">
             <span className="text-[var(--fy-fg-m)]">ปั๊มวันนี้ +{dash?.todayStamps ?? 0}</span>
             <span
-              className="rounded-md bg-amber-500/12 px-2 py-0.5 font-mono font-bold text-amber-700 dark:text-amber-300"
+              className="rounded-md bg-amber-500/15 px-2 py-0.5 font-mono font-bold text-amber-800 dark:text-amber-300"
               id="dash-stamps-today"
             >
               แลกฟรี {dash?.todayRedeems ?? 0}
@@ -183,11 +189,12 @@ export function JaguarOwnerExecutive({
           </div>
         </div>
 
-        {/* Card 4: Average Ticket & Profit Vault Shortcut */}
-        <div className="fy-card flex flex-col justify-between p-4">
+        {/* Card 4 (Royal Violet = Premium Basket Value & Strategic Insight): Average Ticket */}
+        <div className="fy-card relative flex flex-col justify-between overflow-hidden border-violet-500/30 p-4">
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 via-fuchsia-500 to-indigo-600" />
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="grid size-9 place-items-center rounded-xl bg-violet-500/15 text-violet-600 dark:text-violet-400">
+              <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-violet-500/20 to-fuchsia-500/10 text-violet-600 ring-1 ring-violet-500/25 dark:text-violet-400">
                 <TrendingUp size={18} />
               </span>
               <span className="text-xs font-bold text-[var(--fy-fg-m)]">ยอดเฉลี่ยต่อบิล</span>
@@ -195,14 +202,14 @@ export function JaguarOwnerExecutive({
             <button
               type="button"
               onClick={() => onViewChange("vault")}
-              className="text-[11px] font-bold text-emerald-600 hover:underline dark:text-emerald-400"
+              className="text-[11px] font-bold text-violet-600 hover:underline dark:text-violet-400"
               id="dash-goto-vault"
             >
               โอนเก็บกำไร →
             </button>
           </div>
           <div className="mt-3">
-            <p className="font-mono text-2xl font-black tracking-tight sm:text-3xl">
+            <p className="font-mono text-2xl font-black tracking-tight text-violet-700 sm:text-3xl dark:text-violet-300">
               ฿{avgBill.toLocaleString("th-TH")}
             </p>
           </div>
@@ -211,7 +218,7 @@ export function JaguarOwnerExecutive({
             <button
               type="button"
               onClick={() => onViewChange("pos")}
-              className="inline-flex items-center gap-0.5 rounded-md bg-emerald-600 px-2 py-0.5 font-bold text-white hover:bg-emerald-700"
+              className="inline-flex items-center gap-0.5 rounded-md bg-gradient-to-r from-emerald-600 to-teal-600 px-2 py-0.5 font-bold text-white shadow-2xs hover:brightness-110"
               id="owner-quick-pos"
             >
               <Plus size={11} /> ขาย POS
@@ -241,7 +248,7 @@ export function JaguarOwnerExecutive({
             </button>
           </div>
 
-          {/* Rounded Pill Track Bars (POSNova Analytics Style) */}
+          {/* Rounded Pill Track Bars (Emerald-to-Teal Growth Gradient + Indigo Focus Tag) */}
           <div className="my-5 grid h-44 grid-cols-7 items-end gap-2.5 sm:gap-4">
             {(dash?.weeklyBars ?? []).map((bar, idx) => {
               const score = bar.revenue > 0 ? bar.revenue : bar.orders * 80;
@@ -259,7 +266,7 @@ export function JaguarOwnerExecutive({
                   <span
                     className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold transition ${
                       isSelected && bar.revenue > 0
-                        ? "bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950"
+                        ? "bg-gradient-to-r from-indigo-600 to-emerald-600 text-white shadow-xs"
                         : "text-[var(--fy-fg-m)]"
                     }`}
                   >
@@ -270,9 +277,9 @@ export function JaguarOwnerExecutive({
                       style={{ height: `${pct}%` }}
                       className={`w-full rounded-xl transition-all duration-300 ${
                         isSelected
-                          ? "bg-emerald-600 shadow-[0_4px_14px_rgb(5_150_105/0.4)]"
+                          ? "bg-gradient-to-t from-emerald-600 via-teal-500 to-emerald-400 shadow-[0_4px_14px_rgb(5_150_105/0.45)]"
                           : score > 0
-                            ? "bg-emerald-500/35 group-hover:bg-emerald-500/55"
+                            ? "bg-gradient-to-t from-indigo-500/45 to-sky-400/55 group-hover:from-emerald-500/65 group-hover:to-teal-400/75"
                             : "bg-slate-300/40 dark:bg-white/5"
                       }`}
                     />

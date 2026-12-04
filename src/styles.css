@@ -3791,3 +3791,99 @@ p, .lede, .p-note {
     display: none !important;
   }
 }
+
+/* ═══ HUMAN COLOR PSYCHOLOGY — SENSORY STOREFRONT PALETTE ═══
+   • 🔥 Hot (Flame Amber-Coral) -> Urgency, appetite & social proof
+   • 🧊 Bottle (Icy Botanical Emerald-Mint) -> Cold herbal freshness & vitality
+   • ✨ Flower (Velvet Amethyst-Fuchsia) -> Night relaxation, aroma & euphoria
+   • 💨 Smoke (Crisp Midnight Sky-Cyan) -> Cool menthol clarity & instant separation
+*/
+.seg button .seg-dot {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+  opacity: 0.85;
+  background: #a7f3d0;
+}
+.seg button[data-cat="hot"] .seg-dot {
+  display: none;
+}
+.seg button[data-cat="bottle"] .seg-dot {
+  background: #34d399;
+  box-shadow: 0 0 6px rgb(52 211 153 / 0.7);
+}
+.seg button[data-cat="flower"] .seg-dot {
+  background: #c084fc;
+  box-shadow: 0 0 6px rgb(192 132 252 / 0.7);
+}
+.seg button[data-cat="smoke"] .seg-dot {
+  background: #38bdf8;
+  box-shadow: 0 0 6px rgb(56 189 248 / 0.7);
+}
+.seg button[aria-selected="true"] .seg-dot {
+  background: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.seg button[data-cat="hot"][aria-selected="true"] {
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%) !important;
+  border-color: #fde047 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgb(245 158 11 / 0.45) !important;
+}
+.seg button[data-cat="bottle"][aria-selected="true"] {
+  background: linear-gradient(135deg, #059669 0%, #0d9488 100%) !important;
+  border-color: #6ee7b7 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgb(16 185 129 / 0.4) !important;
+}
+.seg button[data-cat="flower"][aria-selected="true"] {
+  background: linear-gradient(135deg, #9333ea 0%, #c026d3 100%) !important;
+  border-color: #e879f9 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgb(168 85 247 / 0.42) !important;
+}
+.seg button[data-cat="smoke"][aria-selected="true"] {
+  background: linear-gradient(135deg, #0284c7 0%, #0891b2 100%) !important;
+  border-color: #7dd3fc !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgb(14 165 233 / 0.42) !important;
+}
+
+/* Sensory top rim & category kicker per product family */
+.p-card[data-cat]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  z-index: 3;
+  pointer-events: none;
+}
+.p-card[data-cat="bottle"]::before {
+  background: linear-gradient(90deg, #10b981, #2dd4bf);
+}
+.p-card[data-cat="flower"]::before {
+  background: linear-gradient(90deg, #a855f7, #ec4899);
+}
+.p-card[data-cat="smoke"]::before {
+  background: linear-gradient(90deg, #0ea5e9, #22d3ee);
+}
+
+.p-card[data-cat="bottle"] .p-kind {
+  color: #6ee7b7;
+}
+.p-card[data-cat="flower"] .p-kind {
+  color: #e879f9;
+}
+.p-card[data-cat="smoke"] .p-kind {
+  color: #7dd3fc;
+}
+
+.p-card[data-cat="flower"]:not(.is-hot-card) {
+  border-color: rgb(192 132 252 / 0.32);
+}
+.p-card[data-cat="smoke"]:not(.is-hot-card) {
+  border-color: rgb(56 189 248 / 0.32);
+}
+

@@ -264,10 +264,12 @@ function Home() {
                   key={f.id}
                   type="button"
                   role="tab"
+                  data-cat={f.id}
                   aria-selected={filter === f.id}
                   onClick={() => setFilter(f.id)}
                   id={`filter-${f.id}`}
                 >
+                  <span className="seg-dot" aria-hidden="true" />
                   {f.label} <span className="seg-count">{counts[f.id]}</span>
                 </button>
               ))}
@@ -478,7 +480,11 @@ function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
   };
 
   return (
-    <article className={`p-card ${isTopHot ? "is-hot-card" : ""} ${!item.inStock ? "opacity-65" : ""}`} style={{ animationDelay: `${index * 60}ms` }}>
+    <article
+      data-cat={item.cat}
+      className={`p-card ${isTopHot ? "is-hot-card" : ""} ${!item.inStock ? "opacity-65" : ""}`}
+      style={{ animationDelay: `${index * 60}ms` }}
+    >
       <div className="p-media">
         <span className={`p-tag ${hot ? "is-hot" : ""}`}>{item.inStock ? item.tag : "หมดชั่วคราว"}</span>
         {isTopHot && (
@@ -495,7 +501,9 @@ function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
       </div>
       <div className="p-body">
         <div className="flex items-center justify-between gap-2">
-          <p className="p-kind">{item.cat === "bottle" ? "Herbal · 1L" : item.cat === "smoke" ? "Cigarette" : "Flower"}</p>
+          <p className="p-kind">
+            {item.cat === "bottle" ? "🧊 Herbal · 1L" : item.cat === "smoke" ? "💨 Cigarette" : "✨ Flower"}
+          </p>
           {item.stockQty !== undefined && item.inStock && (
             <span className={`p-stock ${item.stockQty <= (item.stockLow ?? 5) ? "is-low" : ""}`}>
               <i aria-hidden />

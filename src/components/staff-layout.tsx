@@ -25,6 +25,11 @@ export interface StaffNavItem {
   hint: string;
   img: string;
   group: StaffNavGroup;
+  /** Human Color Psychology active pill & subheader aura */
+  activeCls: string;
+  dotCls: string;
+  auraLight: string;
+  auraDark: string;
 }
 
 export const STAFF_NAV_GROUPS: {
@@ -38,20 +43,134 @@ export const STAFF_NAV_GROUPS: {
 ];
 
 /**
- * Complete 9-item PNG Menu organized into a POSNova-style Horizontal Top Pill Navigation Bar
- * — zero popups, zero nested clicks, clean Light & Dark SaaS POS aesthetic.
+ * Complete 10-item PNG Menu with Human Color Psychology Mapping:
+ *  - Emerald (#059669): Growth, Cash Flow, Decisive POS Checkout
+ *  - Indigo (#4f46e5): Clarity, Executive Insight, Analytics
+ *  - Amber (#d97706): Warmth, Loyalty Reward, Urgent Dispatch Attention
+ *  - Sky/Cyan (#0284c7): Calm Focus, Accurate Stock Counting & Pricing
+ *  - Royal Gold/Teal: Wealth Accumulation, Profit Vault Security
  */
 export const STAFF_NAV_ITEMS: StaffNavItem[] = [
-  { id: "dash", label: "ภาพรวมยอดขาย", short: "แดชบอร์ด", hint: "สรุปยอด & การวิเคราะห์", img: "/brand/staff/nav-png/dash.png", group: "finance" },
-  { id: "pos", label: "ขายหน้าร้าน POS", short: "ขาย POS", hint: "คิดเงิน & ออกบิล", img: "/brand/staff/nav-png/pos.png", group: "front" },
-  { id: "orders", label: "รายการออเดอร์", short: "ออเดอร์", hint: "บิลเดลิเวอรี่ & หน้าร้าน", img: "/brand/staff/nav-png/orders.png", group: "front" },
-  { id: "stamp", label: "ปั๊มแต้มสมาชิก", short: "ปั๊มแต้ม", hint: "สแกน QR / ชื่อเล่น / เบอร์", img: "/brand/staff/nav-png/stamp.png", group: "front" },
-  { id: "stock", label: "คลังสินค้า", short: "คลังสต๊อก", hint: "เช็กสต๊อก & รับของเข้า", img: "/brand/staff/nav-png/stock.png", group: "stock" },
-  { id: "menu", label: "รายการเมนู & ราคา", short: "เมนู/ราคา", hint: "เปิด-ปิดของหมด & ราคา", img: "/brand/staff/nav-png/menu.png", group: "stock" },
-  { id: "ledger", label: "บัญชีรายรับ-จ่าย", short: "บัญชี", hint: "เดินบัญชี & สลิปโอน", img: "/brand/staff/nav-png/ledger.png", group: "finance" },
-  { id: "vault", label: "ตัดยอดโอนเก็บกำไร", short: "โอนเก็บ", hint: "เช็กเงินเก็บสะสม & กำไรพร้อมดึง", img: "/brand/staff/nav-png/vault.png", group: "finance" },
-  { id: "shift", label: "สรุปปิดกะ", short: "ปิดกะ", hint: "นับเงินสดในลิ้นชัก", img: "/brand/staff/nav-png/shift.png", group: "finance" },
-  { id: "settings", label: "ตั้งค่าระบบ", short: "ตั้งค่า", hint: "ธีมสี & ชื่อพนักงาน", img: "/brand/staff/nav-png/settings.png", group: "finance" },
+  {
+    id: "dash",
+    label: "ภาพรวมยอดขาย",
+    short: "แดชบอร์ด",
+    hint: "สีครามแห่งการวิเคราะห์ · เห็นภาพรวมธุรกิจชัดเจน",
+    img: "/brand/staff/nav-png/dash.png",
+    group: "finance",
+    activeCls: "border-indigo-600 bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-[0_4px_14px_rgb(79_70_229/0.35)]",
+    dotCls: "bg-indigo-500",
+    auraLight: "border-indigo-200/80 bg-gradient-to-r from-indigo-50/90 via-white to-violet-50/60",
+    auraDark: "border-indigo-500/25 bg-gradient-to-r from-indigo-500/12 via-[#151f1a] to-violet-500/10",
+  },
+  {
+    id: "pos",
+    label: "ขายหน้าร้าน POS",
+    short: "ขาย POS",
+    hint: "สีเขียวมรกต · กระตุ้นการปิดบิลไว แม่นยำ สบายตา",
+    img: "/brand/staff/nav-png/pos.png",
+    group: "front",
+    activeCls: "border-emerald-600 bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-[0_4px_14px_rgb(5_150_105/0.38)]",
+    dotCls: "bg-emerald-500",
+    auraLight: "border-emerald-200/80 bg-gradient-to-r from-emerald-50/90 via-white to-teal-50/60",
+    auraDark: "border-emerald-500/25 bg-gradient-to-r from-emerald-500/12 via-[#151f1a] to-teal-500/10",
+  },
+  {
+    id: "orders",
+    label: "รายการออเดอร์",
+    short: "ออเดอร์",
+    hint: "สีส้มอำพัน · ดึงสายตาทันทีเมื่อมีบิลรอจัดส่ง",
+    img: "/brand/staff/nav-png/orders.png",
+    group: "front",
+    activeCls: "border-amber-500 bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-[0_4px_14px_rgb(245_158_11/0.38)]",
+    dotCls: "bg-amber-500",
+    auraLight: "border-amber-200/80 bg-gradient-to-r from-amber-50/90 via-white to-orange-50/60",
+    auraDark: "border-amber-500/25 bg-gradient-to-r from-amber-500/12 via-[#151f1a] to-orange-500/10",
+  },
+  {
+    id: "stamp",
+    label: "ปั๊มแต้มสมาชิก",
+    short: "ปั๊มแต้ม",
+    hint: "สีม่วงชมพู · ความพิเศษ ความผูกพัน และรางวัลลูกค้าประจำ",
+    img: "/brand/staff/nav-png/stamp.png",
+    group: "front",
+    activeCls: "border-fuchsia-600 bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white shadow-[0_4px_14px_rgb(192_38_211/0.35)]",
+    dotCls: "bg-fuchsia-500",
+    auraLight: "border-fuchsia-200/80 bg-gradient-to-r from-fuchsia-50/90 via-white to-pink-50/60",
+    auraDark: "border-fuchsia-500/25 bg-gradient-to-r from-fuchsia-500/12 via-[#151f1a] to-pink-500/10",
+  },
+  {
+    id: "stock",
+    label: "คลังสินค้า",
+    short: "คลังสต๊อก",
+    hint: "สีฟ้าสกายบลู · สมาธิ ความแม่นยำในการตรวจนับของ",
+    img: "/brand/staff/nav-png/stock.png",
+    group: "stock",
+    activeCls: "border-sky-600 bg-gradient-to-r from-sky-600 to-cyan-600 text-white shadow-[0_4px_14px_rgb(2_132_199/0.35)]",
+    dotCls: "bg-sky-500",
+    auraLight: "border-sky-200/80 bg-gradient-to-r from-sky-50/90 via-white to-cyan-50/60",
+    auraDark: "border-sky-500/25 bg-gradient-to-r from-sky-500/12 via-[#151f1a] to-cyan-500/10",
+  },
+  {
+    id: "menu",
+    label: "รายการเมนู & ราคา",
+    short: "เมนู/ราคา",
+    hint: "สีเทอร์ควอยซ์ · จัดหมวดหมู่และราคาอย่างเป็นระเบียบ",
+    img: "/brand/staff/nav-png/menu.png",
+    group: "stock",
+    activeCls: "border-teal-600 bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-[0_4px_14px_rgb(13_148_136/0.35)]",
+    dotCls: "bg-teal-500",
+    auraLight: "border-teal-200/80 bg-gradient-to-r from-teal-50/90 via-white to-emerald-50/60",
+    auraDark: "border-teal-500/25 bg-gradient-to-r from-teal-500/12 via-[#151f1a] to-emerald-500/10",
+  },
+  {
+    id: "ledger",
+    label: "บัญชีรายรับ-จ่าย",
+    short: "บัญชี",
+    hint: "สีน้ำเงินรอยัลบลู · ความน่าเชื่อถือและวินัยทางการเงิน",
+    img: "/brand/staff/nav-png/ledger.png",
+    group: "finance",
+    activeCls: "border-blue-600 bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_4px_14px_rgb(37_99_235/0.35)]",
+    dotCls: "bg-blue-500",
+    auraLight: "border-blue-200/80 bg-gradient-to-r from-blue-50/90 via-white to-indigo-50/60",
+    auraDark: "border-blue-500/25 bg-gradient-to-r from-blue-500/12 via-[#151f1a] to-indigo-500/10",
+  },
+  {
+    id: "vault",
+    label: "ตัดยอดโอนเก็บกำไร",
+    short: "โอนเก็บ",
+    hint: "สีทองมรกต · ความมั่งคั่ง เงินออมกำไรที่ปลอดภัยในเซฟ",
+    img: "/brand/staff/nav-png/vault.png",
+    group: "finance",
+    activeCls: "border-amber-600 bg-gradient-to-r from-emerald-700 via-emerald-600 to-amber-500 text-white shadow-[0_4px_14px_rgb(16_185_129/0.4)]",
+    dotCls: "bg-amber-400",
+    auraLight: "border-amber-200/90 bg-gradient-to-r from-amber-50/90 via-white to-emerald-50/70",
+    auraDark: "border-amber-400/30 bg-gradient-to-r from-amber-500/12 via-[#151f1a] to-emerald-500/12",
+  },
+  {
+    id: "shift",
+    label: "สรุปปิดกะ",
+    short: "ปิดกะ",
+    hint: "สีม่วงไวโอเล็ต · ตรวจเช็กความเรียบร้อยก่อนส่งไม้ต่อ",
+    img: "/brand/staff/nav-png/shift.png",
+    group: "finance",
+    activeCls: "border-violet-600 bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-[0_4px_14px_rgb(124_58_237/0.35)]",
+    dotCls: "bg-violet-500",
+    auraLight: "border-violet-200/80 bg-gradient-to-r from-violet-50/90 via-white to-purple-50/60",
+    auraDark: "border-violet-500/25 bg-gradient-to-r from-violet-500/12 via-[#151f1a] to-purple-500/10",
+  },
+  {
+    id: "settings",
+    label: "ตั้งค่าระบบ",
+    short: "ตั้งค่า",
+    hint: "ปรับอารมณ์สีของระบบตามสไตล์การทำงานของคุณ",
+    img: "/brand/staff/nav-png/settings.png",
+    group: "finance",
+    activeCls: "border-slate-700 bg-gradient-to-r from-slate-700 to-slate-900 text-white shadow-sm",
+    dotCls: "bg-slate-400",
+    auraLight: "border-slate-200/90 bg-gradient-to-r from-slate-100/90 via-white to-slate-50",
+    auraDark: "border-white/15 bg-gradient-to-r from-white/8 via-[#151f1a] to-transparent",
+  },
 ];
 
 const SHOW_SEARCH_VIEWS: OwnerView[] = ["pos", "orders", "menu"];
@@ -104,7 +223,7 @@ export function StaffLayout({
 
   return (
     <div className="min-h-[86vh]">
-      {/* ── POSNova-Style Top Navigation Bar (Clean Horizontal Pill Tabs + Quick Actions) ── */}
+      {/* ── POSNova-Style Top Navigation Bar with Subtle Chromatic Top Accent ── */}
       <header
         className={`sticky top-0 z-30 border-b px-3 py-2.5 backdrop-blur-md sm:px-5 ${
           isLight
@@ -138,7 +257,7 @@ export function StaffLayout({
               />
               <div className="leading-none">
                 <span className="font-display text-sm font-extrabold tracking-tight">
-                  JAGUAR <span className="text-emerald-600">POS</span>
+                  JAGUAR <span className="bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">POS</span>
                 </span>
                 <span
                   className={`ml-1.5 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
@@ -158,7 +277,7 @@ export function StaffLayout({
             </div>
           </div>
 
-          {/* Center (Desktop xl+): POSNova Horizontal Pill Navigation — All 10 PNG Tabs Fitted Cleanly */}
+          {/* Center (Desktop xl+): POSNova Horizontal Pill Navigation — Color-Coded by Cognitive Role */}
           <nav
             aria-label="เมนูหลักหลังบ้าน"
             className={`hidden min-w-0 items-center gap-0.5 overflow-x-auto rounded-2xl p-1 xl:flex ${
@@ -176,18 +295,19 @@ export function StaffLayout({
                   onClick={() => onViewChange(item.id)}
                   className={`relative inline-flex min-h-8.5 items-center gap-1 rounded-xl px-1.5 py-1 text-[11px] font-bold whitespace-nowrap transition 2xl:px-2.5 ${
                     on
-                      ? "bg-emerald-600 text-white shadow-[0_4px_12px_rgb(5_150_105/0.35)]"
+                      ? item.activeCls
                       : isLight
                         ? "text-slate-600 hover:bg-white hover:text-slate-900"
                         : "text-white/70 hover:bg-white/10 hover:text-white"
                   }`}
                 >
+                  {!on && <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full opacity-75 ${item.dotCls}`} />}
                   <img src={item.img} alt="" width={36} height={36} className="size-4 shrink-0 object-contain" />
                   <span>{item.short}</span>
                   {item.id === "orders" && activeOrders.length > 0 && (
                     <span
                       className={`ml-0.5 rounded-full px-1.5 py-0.2 text-[10px] font-black ${
-                        on ? "bg-white text-emerald-700" : "bg-amber-400 text-slate-950"
+                        on ? "bg-white text-amber-700" : "bg-amber-400 text-slate-950"
                       }`}
                     >
                       {activeOrders.length}
@@ -281,7 +401,7 @@ export function StaffLayout({
           </div>
         </div>
 
-        {/* Tablet & Mobile (< xl): All 10 PNG Pill Tabs Fitted Cleanly in Symmetric 5×2 Rows — Zero Submenus */}
+        {/* Tablet & Mobile (< xl): All 10 PNG Pill Tabs Fitted Cleanly in Symmetric 5×2 Rows — Color-Coded */}
         <nav
           id="staff-direct-nav"
           aria-label="แถบนำทางหลังบ้านครบทุกหมวด"
@@ -299,12 +419,13 @@ export function StaffLayout({
                   onClick={() => onViewChange(item.id)}
                   className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[10px] font-extrabold whitespace-nowrap transition active:scale-95 ${
                     on
-                      ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
+                      ? item.activeCls
                       : isLight
                         ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                         : "border-white/10 bg-white/5 text-white/80"
                   }`}
                 >
+                  {!on && <span aria-hidden="true" className={`absolute left-1.5 top-1.5 size-1.5 rounded-full ${item.dotCls}`} />}
                   <img src={item.img} alt="" width={44} height={44} decoding="async" className="size-5 object-contain" />
                   <span>{item.short}</span>
                   {item.id === "orders" && activeOrders.length > 0 && (
@@ -329,12 +450,13 @@ export function StaffLayout({
                   onClick={() => onViewChange(item.id)}
                   className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[10px] font-extrabold whitespace-nowrap transition active:scale-95 ${
                     on
-                      ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
+                      ? item.activeCls
                       : isLight
                         ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                         : "border-white/10 bg-white/5 text-white/80"
                   }`}
                 >
+                  {!on && <span aria-hidden="true" className={`absolute left-1.5 top-1.5 size-1.5 rounded-full ${item.dotCls}`} />}
                   <img src={item.img} alt="" width={44} height={44} decoding="async" className="size-5 object-contain" />
                   <span>{item.short}</span>
                 </button>
@@ -344,16 +466,20 @@ export function StaffLayout({
         </nav>
       </header>
 
-      {/* ── Sub-Header Page Bar (POSNova Style: Page Title + Contextual Search) ── */}
+      {/* ── Sub-Header Chromatic Mood Banner (Color Psychology Aura per Active Workspace) ── */}
       <div className="px-3 pt-3.5 sm:px-5 sm:pt-4">
-        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div
+          className={`mb-3.5 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 transition-colors duration-300 ${
+            isLight ? currentItem.auraLight : currentItem.auraDark
+          }`}
+        >
           <div className="flex items-center gap-2.5">
             <div
-              className={`grid size-9 place-items-center rounded-xl border ${
-                isLight ? "border-slate-200 bg-white shadow-2xs" : "border-white/10 bg-white/5"
+              className={`grid size-10 place-items-center rounded-xl border ${
+                isLight ? "border-white bg-white shadow-xs" : "border-white/10 bg-black/25"
               }`}
             >
-              <img src={currentItem.img} alt="" width={48} height={48} className="size-6 object-contain" />
+              <img src={currentItem.img} alt="" width={48} height={48} className="size-6.5 object-contain" />
             </div>
             <div>
               <h1 className="font-display text-lg font-extrabold leading-tight sm:text-xl">

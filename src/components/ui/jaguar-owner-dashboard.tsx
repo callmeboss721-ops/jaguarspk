@@ -77,11 +77,31 @@ export interface JaguarOwnerDashboardProps {
 }
 
 const ACCENTS = [
-  { name: "Jaguar Emerald", hex: "#00a651" },
-  { name: "Forest Deep", hex: "#146c43" },
-  { name: "Midnight Teal", hex: "#0f766e" },
-  { name: "Royal Gold", hex: "#a16207" },
-  { name: "Obsidian Slate", hex: "#334155" },
+  {
+    name: "เขียวมรกต · เรียกทรัพย์ & ปิดบิลไว",
+    psych: "กระตุ้นความมั่นใจ สดชื่น เหมาะกับช่วงเร่งยอดขายหน้าร้าน",
+    hex: "#059669",
+  },
+  {
+    name: "น้ำเงินคราม · สมาธิ & วิเคราะห์แม่นยำ",
+    psych: "สร้างความสงบ น่าเชื่อถือ เหมาะกับตอนตรวจบัญชีและนับสต๊อก",
+    hex: "#4f46e5",
+  },
+  {
+    name: "ทองอำพัน · พลังงาน & กระตุ้นยอด",
+    psych: "ดึงดูดสายตา ตื่นตัวคึกคัก เหมาะกับช่วงพีคดึกและจัดโปรโมชั่น",
+    hex: "#d97706",
+  },
+  {
+    name: "ฟ้าน้ำทะเล · สบายตาลดความล้ากะดึก",
+    psych: "ลดความตึงเครียดของสายตา เหมาะกับพนักงานเฝ้ากะดึกยาว 24 ชม.",
+    hex: "#0284c7",
+  },
+  {
+    name: "ม่วงอเมทิสต์ · พรีเมียม & ผ่อนคลาย",
+    psych: "เสริมอารมณ์ลักชัวรีและคิดสร้างสรรค์ เหมาะกับดูแลลูกค้า VIP",
+    hex: "#7c3aed",
+  },
 ];
 
 const NAV_ITEMS: { id: OwnerView; label: string; short: string; hint: string; img: string }[] = [
@@ -240,7 +260,14 @@ export function JaguarOwnerDashboard({
       return "light";
     }
   });
-  const [accent, setAccent] = useState("#059669");
+  const [accent, setAccent] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem("jg-pos-accent");
+      return saved && /^#[0-9a-fA-F]{6}$/.test(saved) ? saved : "#059669";
+    } catch {
+      return "#059669";
+    }
+  });
   const [soundOn, setSoundOn] = useState(true);
   const [search, setSearch] = useState("");
   const [dash, setDash] = useState<StaffDashboardData | null>(null);
@@ -521,17 +548,20 @@ export function JaguarOwnerDashboard({
                         const statusMeta =
                           o.status === "received"
                             ? {
+                                bar: "from-amber-500 to-orange-500",
                                 pill: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
                                 badge: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
                                 text: "รอจัดส่ง",
                               }
                             : o.status === "delivering"
                               ? {
+                                  bar: "from-sky-500 to-cyan-400",
                                   pill: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
                                   badge: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
                                   text: "กำลังส่ง",
                                 }
                               : {
+                                  bar: "from-emerald-500 to-teal-400",
                                   pill: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
                                   badge: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
                                   text: "สำเร็จแล้ว",
@@ -540,9 +570,13 @@ export function JaguarOwnerDashboard({
                         return (
                           <article
                             key={o.orderCode}
-                            className="fy-card flex flex-col justify-between p-4"
+                            className="fy-card relative flex flex-col justify-between overflow-hidden p-4"
                             id={`staff-order-${o.orderCode}`}
                           >
+                            <span
+                              aria-hidden="true"
+                              className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${statusMeta.bar}`}
+                            />
                             <div>
                               {/* Top Row: Square Code Badge + Order Info + Status Pill */}
                               <div className="flex items-start justify-between gap-2.5">
@@ -700,7 +734,7 @@ export function JaguarOwnerDashboard({
                                   {o.status === "received" && (
                                     <button
                                       type="button"
-                                      className="fy-pill-btn !min-h-9 !px-3 !text-xs"
+                                      className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3 text-xs font-extrabold text-white shadow-xs transition hover:from-amber-600 hover:to-orange-600 active:scale-95 disabled:opacity-50"
                                       disabled={isBusy}
                                       onClick={() => void setOrderStatus(o.orderCode, "delivering")}
                                       id={`order-ship-${o.orderCode}`}
@@ -777,39 +811,57 @@ export function JaguarOwnerDashboard({
                 )}
 
                 {activeView === "settings" && (
-                  <div className="grid gap-4 sm:grid-cols-2" id="staff-settings-panel">
-                    <section className="fy-card p-4">
-                      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">
-                        <Palette size={14} /> สีธีมแดชบอร์ด
-                      </p>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {ACCENTS.map((a) => (
-                          <button
-                            key={a.hex}
-                            type="button"
-                            onClick={() => setAccent(a.hex)}
-                            className={`flex min-h-11 items-center gap-2 rounded-full border px-3 text-xs font-bold ${
-                              accent === a.hex ? "border-[var(--fy-700)] bg-[var(--fy-soft)]" : "border-[var(--fy-border)]"
-                            }`}
-                          >
-                            <span className="size-4 rounded-full" style={{ background: a.hex }} />
-                            {a.name}
-                          </button>
-                        ))}
+                  <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]" id="staff-settings-panel">
+                    <section className="fy-card p-4 sm:p-5">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="flex items-center gap-1.5 font-display text-sm font-extrabold text-[var(--fy-fg)]">
+                          <Palette size={16} className="text-[var(--fy-700)]" /> โทนสีตามหลักจิตวิทยามนุษย์ (Color Psychology)
+                        </p>
+                        <span className="rounded-full bg-[var(--fy-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--fy-700)]">
+                          บันทึกอัตโนมัติ
+                        </span>
                       </div>
-                      <div className="mt-4 flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTheme("dark");
-                            try {
-                              localStorage.setItem("jg-pos-theme", "dark");
-                            } catch {}
-                          }}
-                          className={theme === "dark" ? "fy-pill-btn flex-1" : "fy-ghost-btn flex-1"}
-                        >
-                          <Moon size={14} /> โหมดมืด
-                        </button>
+                      <p className="mt-1 text-xs text-[var(--fy-fg-m)]">
+                        เลือกบรรยากาศสีหลังบ้านให้ตรงกับโหมดการทำงานของสมองและสายตาในแต่ละช่วงกะ
+                      </p>
+
+                      <div className="mt-3.5 grid gap-2">
+                        {ACCENTS.map((a) => {
+                          const on = accent === a.hex;
+                          return (
+                            <button
+                              key={a.hex}
+                              type="button"
+                              onClick={() => {
+                                setAccent(a.hex);
+                                try {
+                                  localStorage.setItem("jg-pos-accent", a.hex);
+                                } catch {}
+                                setToast({ msg: `เปลี่ยนโทนจิตวิทยาสี: ${a.name}` });
+                              }}
+                              id={`accent-preset-${a.hex.slice(1)}`}
+                              className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition ${
+                                on
+                                  ? "border-[var(--fy-700)] bg-[var(--fy-soft)] shadow-xs"
+                                  : "border-[var(--fy-border)] bg-[var(--fy-card)] hover:bg-[var(--fy-muted)]"
+                              }`}
+                            >
+                              <span
+                                className="grid size-9 shrink-0 place-items-center rounded-xl text-white shadow-sm"
+                                style={{ background: a.hex }}
+                              >
+                                {on ? <CheckCircle2 size={16} /> : <Palette size={15} />}
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate font-display text-xs font-extrabold sm:text-sm">{a.name}</p>
+                                <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">{a.psych}</p>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="mt-4 grid grid-cols-2 gap-2 border-t border-[var(--fy-border)] pt-3.5">
                         <button
                           type="button"
                           onClick={() => {
@@ -818,29 +870,69 @@ export function JaguarOwnerDashboard({
                               localStorage.setItem("jg-pos-theme", "light");
                             } catch {}
                           }}
-                          className={theme === "light" ? "fy-pill-btn flex-1" : "fy-ghost-btn flex-1"}
+                          className={theme === "light" ? "fy-pill-btn w-full" : "fy-ghost-btn w-full"}
+                          id="settings-theme-light"
                         >
-                          <Sun size={14} /> โหมดสว่าง
+                          <Sun size={14} /> โหมดสว่าง (ตื่นตัวกลางวัน)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTheme("dark");
+                            try {
+                              localStorage.setItem("jg-pos-theme", "dark");
+                            } catch {}
+                          }}
+                          className={theme === "dark" ? "fy-pill-btn w-full" : "fy-ghost-btn w-full"}
+                          id="settings-theme-dark"
+                        >
+                          <Moon size={14} /> โหมดมืด (ถนอมสายตากะดึก)
                         </button>
                       </div>
                     </section>
 
-                    <section className="fy-card p-4">
-                      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">
-                        <UserRound size={14} /> ข้อมูลพนักงานกะนี้
-                      </p>
-                      <label className="mt-3 grid gap-1.5 text-xs text-[var(--fy-fg-m)]">
-                        ชื่อพนักงาน (บันทึกในประวัติปั๊มแต้มและออเดอร์)
-                        <input
-                          type="text"
-                          value={staffName}
-                          maxLength={40}
-                          onChange={(e) => onStaffNameChange(e.target.value)}
-                          placeholder="เช่น บอส, แบงค์..."
-                          className="min-h-11 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
-                        />
-                      </label>
-                    </section>
+                    <div className="grid content-start gap-4">
+                      <section className="fy-card p-4 sm:p-5">
+                        <p className="flex items-center gap-1.5 font-display text-sm font-extrabold text-[var(--fy-fg)]">
+                          <UserRound size={16} className="text-emerald-600 dark:text-emerald-400" /> ข้อมูลพนักงานกะนี้
+                        </p>
+                        <label className="mt-3 grid gap-1.5 text-xs text-[var(--fy-fg-m)]">
+                          ชื่อพนักงาน (บันทึกในประวัติปั๊มแต้ม, ขาย POS และออเดอร์)
+                          <input
+                            type="text"
+                            value={staffName}
+                            maxLength={40}
+                            onChange={(e) => onStaffNameChange(e.target.value)}
+                            placeholder="เช่น บอส, แบงค์..."
+                            className="min-h-11 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
+                          />
+                        </label>
+                      </section>
+
+                      <section className="fy-card p-4 sm:p-5">
+                        <p className="font-display text-sm font-extrabold text-[var(--fy-fg)]">
+                          คู่มือสีประจำหมวดของระบบ (จำง่าย ไม่หลงหมวด)
+                        </p>
+                        <ul className="mt-2.5 grid gap-2 text-xs">
+                          <li className="flex items-center gap-2.5 rounded-xl bg-emerald-500/10 px-3 py-2 text-emerald-800 dark:text-emerald-300">
+                            <span className="size-2.5 shrink-0 rounded-full bg-emerald-500" />
+                            <span><b>เขียวมรกต:</b> น้ำสมุนไพร 1L · ยอดขายสด · ความสดชื่น</span>
+                          </li>
+                          <li className="flex items-center gap-2.5 rounded-xl bg-purple-500/10 px-3 py-2 text-purple-800 dark:text-purple-300">
+                            <span className="size-2.5 shrink-0 rounded-full bg-purple-500" />
+                            <span><b>ม่วงอเมทิสต์:</b> ดอกกัญชาคัดเกรด · ผ่อนคลายพรีเมียม</span>
+                          </li>
+                          <li className="flex items-center gap-2.5 rounded-xl bg-sky-500/10 px-3 py-2 text-sky-800 dark:text-sky-300">
+                            <span className="size-2.5 shrink-0 rounded-full bg-sky-500" />
+                            <span><b>ฟ้าคูลมิ้นต์:</b> บุหรี่ซอง · โอน QR · กำลังจัดส่ง</span>
+                          </li>
+                          <li className="flex items-center gap-2.5 rounded-xl bg-amber-500/10 px-3 py-2 text-amber-800 dark:text-amber-300">
+                            <span className="size-2.5 shrink-0 rounded-full bg-amber-500" />
+                            <span><b>ส้มทองอำพัน:</b> ออเดอร์ด่วน · โปรคอมโบ · ตู้เซฟกำไร</span>
+                          </li>
+                        </ul>
+                      </section>
+                    </div>
                   </div>
                 )}
           </div>
