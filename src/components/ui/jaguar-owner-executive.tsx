@@ -440,7 +440,7 @@ export function JaguarOwnerExecutive({
 
       {/* ── 4. Detailed Live Order Transaction History (Editable for Owner, Read-Only for Staff) ── */}
       <TransactionHistoryList
-        title="ประวัติบิลขาย & ธุรกรรมล่าสุด (Live Transaction History)"
+        title="ประวัติบิลขาย & ธุรกรรมล่าสุด"
         emptyText="ยังไม่มีรายการบิลขายในระบบ"
         canEdit={isOwner}
         onEdit={isOwner ? onEditOrder : undefined}

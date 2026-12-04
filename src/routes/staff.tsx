@@ -277,7 +277,7 @@ function Console({
             className="min-w-0"
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            placeholder="ชื่อเล่น / เบอร์โทร / รหัส 6 หลัก"
+            placeholder="ชื่อเล่น / เบอร์ / PIN 6 หลัก"
             autoComplete="off"
           />
         </label>
