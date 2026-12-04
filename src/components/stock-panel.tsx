@@ -568,12 +568,12 @@ export function StaffStockPanel({
               )}
             </div>
             <p className="text-[11px] text-[var(--fy-fg-m)]">
-              🌿 เขียว = น้ำสมุนไพร 1L · 🌸 ม่วง = ดอกกัญชา · 🚬 ฟ้า = บุหรี่ — แยกสีหมวดหมู่จำง่ายไม่ลายตา
+              🌿 น้ำสมุนไพร 1L · 🌸 ดอกกัญชา · 🚬 บุหรี่
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            {/* Cards vs TanStack Data Table View Switcher */}
+            {/* Cards vs Table View Switcher */}
             <div className="inline-flex rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] p-0.5">
               <button
                 type="button"
@@ -583,7 +583,7 @@ export function StaffStockPanel({
                   viewMode === "cards" ? "bg-emerald-500/30 text-emerald-100" : "text-[var(--fy-fg-m)] hover:text-white"
                 }`}
               >
-                <LayoutGrid size={12} /> การ์ดแยกสี
+                <LayoutGrid size={12} /> การ์ด
               </button>
               <button
                 type="button"
@@ -593,7 +593,7 @@ export function StaffStockPanel({
                   viewMode === "table" ? "bg-amber-400/25 text-amber-200" : "text-[var(--fy-fg-m)] hover:text-white"
                 }`}
               >
-                <Table2 size={12} /> ตาราง Data Table
+                <Table2 size={12} /> ตาราง
               </button>
             </div>
 

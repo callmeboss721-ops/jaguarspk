@@ -1,22 +1,21 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import {
-  Bell,
+  ArrowLeft,
   Crown,
-  Grid2x2,
   LogOut,
-  Moon,
   Pause,
   Play,
   RefreshCw,
   Search,
   ShieldCheck,
-  Sun,
   Volume2,
   VolumeX,
-  X,
 } from "lucide-react";
-import type { OrderStatus, OrderView } from "@/lib/ops-api";
+import type { OrderView } from "@/lib/ops-api";
 import type { OwnerView } from "@/components/ui/jaguar-owner-dashboard";
+
+export type StaffNavGroup = "front" | "stock" | "finance";
 
 export interface StaffNavItem {
   id: OwnerView;
@@ -24,27 +23,61 @@ export interface StaffNavItem {
   short: string;
   hint: string;
   img: string;
-  group: "ops" | "owner" | "system";
+  group: StaffNavGroup;
 }
 
-export const STAFF_NAV_ITEMS: StaffNavItem[] = [
-  { id: "stamp", label: "ปั๊มแต้ม QR", short: "ปั๊มแต้ม", hint: "สแกนบัตร 10 แถม 1", img: "/brand/staff/staff-nav-stamp.webp", group: "ops" },
-  { id: "pos", label: "ขายหน้าร้าน POS", short: "ขาย POS", hint: "คิดเงิน & ใบเสร็จ", img: "/brand/pos/pos-counter-badge.webp", group: "ops" },
-  { id: "orders", label: "บอร์ดออเดอร์", short: "ออเดอร์", hint: "รับส่งเดลิเวอรี่", img: "/brand/staff/staff-nav-orders.webp", group: "ops" },
-  { id: "shift", label: "สรุปปิดกะ", short: "ปิดกะ", hint: "นับเก๊ะ & ส่งยอด", img: "/brand/staff/staff-nav-shift.webp", group: "ops" },
-  { id: "dash", label: "แดชบอร์ดยอดขาย", short: "แดชบอร์ด", hint: "ยอดขาย & ลูกค้าประจำ", img: "/brand/staff/staff-nav-dash.webp", group: "owner" },
-  { id: "menu", label: "จัดการเมนู/ราคา", short: "เมนู/ราคา", hint: "แก้ราคา / ของหมด", img: "/brand/staff/staff-nav-menu.webp", group: "owner" },
-  { id: "stock", label: "สต๊อก & รับของ", short: "สต๊อก", hint: "รับเข้า / นับ / บอท", img: "/brand/staff/staff-nav-orders.webp", group: "owner" },
-  { id: "ledger", label: "บัญชี รายรับ-จ่าย", short: "บัญชี", hint: "สรุปสด & สแกนสลิป", img: "/brand/staff/staff-nav-dash.webp", group: "owner" },
-  { id: "settings", label: "ตั้งค่าหน้าจอ", short: "ตั้งค่า", hint: "สีธีม & ชื่อพนักงาน", img: "/brand/staff/staff-nav-settings.webp", group: "system" },
+export const STAFF_NAV_GROUPS: {
+  id: StaffNavGroup;
+  label: string;
+  dotCls: string;
+  pillCls: string;
+  activeCls: string;
+}[] = [
+  {
+    id: "front",
+    label: "ขายหน้าร้าน",
+    dotCls: "bg-emerald-400",
+    pillCls: "border-emerald-500/25 bg-emerald-950/35 text-emerald-100/85 hover:border-emerald-400/50",
+    activeCls: "border-emerald-400 bg-emerald-600 text-white shadow-sm",
+  },
+  {
+    id: "stock",
+    label: "คลัง & เมนู",
+    dotCls: "bg-sky-400",
+    pillCls: "border-sky-500/25 bg-sky-950/35 text-sky-100/85 hover:border-sky-400/50",
+    activeCls: "border-sky-400 bg-sky-600 text-white shadow-sm",
+  },
+  {
+    id: "finance",
+    label: "การเงิน & ระบบ",
+    dotCls: "bg-amber-400",
+    pillCls: "border-amber-500/25 bg-amber-950/35 text-amber-100/85 hover:border-amber-400/50",
+    activeCls: "border-amber-400 bg-amber-500 text-[#071f12] shadow-sm",
+  },
 ];
 
-const STATUS_LABEL: Record<OrderStatus, string> = {
-  received: "รับออเดอร์",
-  delivering: "กำลังส่ง",
-  delivered: "ส่งถึงแล้ว",
-  cancelled: "ยกเลิก",
-};
+/**
+ * Complete 9-item PNG Menu organized into 3 clean Mini-Backoffice Categories.
+ * Every single item sits directly on the navigation bar — zero "More" popups or extra clicks.
+ */
+export const STAFF_NAV_ITEMS: StaffNavItem[] = [
+  // 1. หมวดขายหน้าร้าน (Front Desk)
+  { id: "pos", label: "ขายหน้าร้าน POS", short: "ขาย POS", hint: "คิดเงิน & ใบเสร็จ", img: "/brand/staff/nav-png/pos.png", group: "front" },
+  { id: "stamp", label: "ปั๊มแต้ม QR", short: "ปั๊มแต้ม", hint: "สแกนบัตร 10 แถม 1", img: "/brand/staff/nav-png/stamp.png", group: "front" },
+  { id: "orders", label: "บอร์ดออเดอร์", short: "ออเดอร์", hint: "รับส่งเดลิเวอรี่", img: "/brand/staff/nav-png/orders.png", group: "front" },
+
+  // 2. หมวดคลัง & เมนู (Catalog & Stock)
+  { id: "stock", label: "เช็กสต๊อกสินค้า", short: "เช็กสต๊อก", hint: "นับของ & รับเข้า", img: "/brand/staff/nav-png/stock.png", group: "stock" },
+  { id: "menu", label: "เมนู & ราคาขาย", short: "เมนู/ราคา", hint: "รายการ & สถานะของ", img: "/brand/staff/nav-png/menu.png", group: "stock" },
+
+  // 3. หมวดการเงิน & ระบบ (Finance & System)
+  { id: "shift", label: "สรุปปิดกะ", short: "ปิดกะ", hint: "นับแบงค์ & ส่งยอด", img: "/brand/staff/nav-png/shift.png", group: "finance" },
+  { id: "ledger", label: "บัญชีรับ-จ่าย", short: "บัญชีร้าน", hint: "เดินบัญชี & สลิป", img: "/brand/staff/nav-png/ledger.png", group: "finance" },
+  { id: "dash", label: "ภาพรวมยอดขาย", short: "ยอดขาย", hint: "สรุปยอด & ลูกค้า", img: "/brand/staff/nav-png/dash.png", group: "finance" },
+  { id: "settings", label: "ตั้งค่าระบบ", short: "ตั้งค่า", hint: "ชื่อพนักงาน & หน้าจอ", img: "/brand/staff/nav-png/settings.png", group: "finance" },
+];
+
+const SHOW_SEARCH_VIEWS: OwnerView[] = ["pos", "orders", "menu", "stock"];
 
 interface StaffLayoutProps {
   isOwner: boolean;
@@ -84,399 +117,274 @@ export function StaffLayout({
   onRefresh,
   soundOn,
   onToggleSound,
-  theme,
-  onToggleTheme,
   activeOrders,
   todayRevenue,
-  todayStamps,
   onLogout,
-  topStrip,
   children,
 }: StaffLayoutProps) {
-  const [notifOpen, setNotifOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
-
-  const opsItems = STAFF_NAV_ITEMS.filter((i) => i.group === "ops");
-  const ownerItems = STAFF_NAV_ITEMS.filter((i) => i.group === "owner");
-  const systemItems = STAFF_NAV_ITEMS.filter((i) => i.group === "system");
   const currentItem = STAFF_NAV_ITEMS.find((i) => i.id === activeView) ?? STAFF_NAV_ITEMS[0];
-  const isMoreActive = ownerItems.some((i) => i.id === activeView) || activeView === "settings";
-
-  const renderSidebarBtn = (item: StaffNavItem) => {
-    const active = activeView === item.id;
-    return (
-      <button
-        key={item.id}
-        type="button"
-        role="tab"
-        aria-selected={active}
-        aria-current={active ? "page" : undefined}
-        className={`fy-nav-btn !py-2 ${active ? "ring-1 ring-emerald-400/50" : ""}`}
-        onClick={() => onViewChange(item.id)}
-      >
-        <img
-          src={item.img}
-          alt=""
-          decoding="async"
-          className="size-7 shrink-0 object-contain drop-shadow-[0_3px_4px_rgb(0_0_0/0.45)]"
-        />
-        <span className="min-w-0 flex-1 text-left leading-tight">
-          <span className="block truncate text-[13px] font-bold">{item.label}</span>
-          <span className={`block truncate text-[10px] ${active ? "text-white/75" : "text-[var(--fy-fg-m)]"}`}>
-            {item.hint}
-          </span>
-        </span>
-        {item.id === "orders" && activeOrders.length > 0 && (
-          <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-400">
-            {activeOrders.length}
-          </span>
-        )}
-      </button>
-    );
-  };
+  const showSearch = SHOW_SEARCH_VIEWS.includes(activeView);
 
   return (
-    <div className="grid min-h-[78vh] grid-cols-1 lg:grid-cols-[260px_1fr]">
-      {/* ── Desktop Grouped Sidebar ── */}
-      <aside className="hidden flex-col border-r border-[var(--fy-border)] bg-[var(--fy-muted)] p-4 lg:flex">
-        <div className="flex items-center justify-between gap-2 px-1.5 pb-4">
-          <img src="/brand/logo-hd-2026/logo-nav.webp" alt="JAGUAR SPK" className="h-9 w-auto object-contain" />
+    <div className="grid min-h-[82vh] grid-cols-1 lg:grid-cols-[248px_1fr]">
+      {/* ── Desktop Grouped Mini-Backoffice Sidebar (lg+) ── */}
+      <aside
+        className="hidden flex-col border-r border-[var(--fy-border)] bg-[var(--fy-muted)] p-3.5 lg:flex"
+        aria-label="แถบเมนูหลังบ้าน"
+      >
+        <div className="flex items-center justify-between gap-2 pb-3">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 text-xs font-bold text-[var(--fy-fg-m)] hover:text-white no-underline"
+            id="staff-sidebar-store"
+          >
+            <img src="/brand/logo-hd-2026/logo-nav.webp" alt="JAGUAR SPK" className="h-8 w-auto object-contain" />
+          </Link>
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide ${
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
               isOwner
                 ? "bg-amber-400/20 text-amber-300 ring-1 ring-amber-400/45"
                 : "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40"
             }`}
           >
             {isOwner ? <Crown size={11} /> : <ShieldCheck size={11} />}
-            {isOwner ? "OWNER" : "STAFF"}
+            {isOwner ? "เจ้าของร้าน" : "พนักงาน"}
           </span>
         </div>
 
-        <nav className="flex-1 space-y-4 overflow-y-auto pr-0.5" role="tablist" aria-label="เมนูพนักงานและเจ้าของร้าน">
-          <div>
-            <p className="px-2 pb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-emerald-400/90">
-              หน้าร้าน · Operations
-            </p>
-            <div className="grid gap-1">{opsItems.map(renderSidebarBtn)}</div>
-          </div>
-
-          <div>
-            <p className="flex items-center gap-1 px-2 pb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-amber-400/90">
-              <Crown size={11} /> {isOwner ? "เจ้าของร้าน · Owner Suite" : "ข้อมูลร้าน · ดูอย่างเดียว"}
-            </p>
-            <div className="grid gap-1">{ownerItems.map(renderSidebarBtn)}</div>
-          </div>
-
-          <div>
-            <p className="px-2 pb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-[var(--fy-fg-m)]">
-              ระบบ · System
-            </p>
-            <div className="grid gap-1">{systemItems.map(renderSidebarBtn)}</div>
-          </div>
+        <nav className="flex-1 space-y-3.5 overflow-y-auto pr-0.5" aria-label="หมวดหมู่หลังบ้าน">
+          {STAFF_NAV_GROUPS.map((grp) => {
+            const items = STAFF_NAV_ITEMS.filter((i) => i.group === grp.id);
+            return (
+              <div key={grp.id}>
+                <p className="flex items-center gap-1.5 px-2 pb-1 text-[11px] font-bold text-[var(--fy-fg-m)]">
+                  <span className={`size-1.5 rounded-full ${grp.dotCls}`} />
+                  {grp.label}
+                </p>
+                <div className="grid gap-1">
+                  {items.map((item) => {
+                    const active = activeView === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        id={`staff-side-${item.id}`}
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => onViewChange(item.id)}
+                        className={`fy-nav-btn !py-2 ${active ? "ring-1 ring-emerald-400/50" : ""}`}
+                      >
+                        <img
+                          src={item.img}
+                          alt=""
+                          width={64}
+                          height={64}
+                          decoding="async"
+                          className="size-7 shrink-0 object-contain"
+                        />
+                        <span className="min-w-0 flex-1 text-left leading-tight">
+                          <span className="block truncate text-[13px] font-bold">{item.label}</span>
+                          <span className={`block truncate text-[10px] ${active ? "text-white/75" : "text-[var(--fy-fg-m)]"}`}>
+                            {item.hint}
+                          </span>
+                        </span>
+                        {item.id === "orders" && activeOrders.length > 0 && (
+                          <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-black">
+                            {activeOrders.length}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
         </nav>
 
-        {/* Compact Live Shift Card */}
-        <div className="fy-swirl mt-4 p-3.5">
-          <div className="flex items-center justify-between">
-            <p className="text-[10px] font-bold uppercase tracking-wider opacity-80">Shift Live</p>
-            <span className="size-2 rounded-full bg-emerald-300 shadow-[0_0_8px_#6ee7b7]" />
+        {/* Clean Shift Footer */}
+        <div className="mt-3 rounded-2xl border border-white/10 bg-black/30 p-3">
+          <div className="flex items-center justify-between text-[11px] text-white/70">
+            <span className="truncate font-semibold">{staffName || "พนักงานกะดึก"}</span>
+            <span className="font-mono font-bold text-emerald-300">{shiftTime}</span>
           </div>
-          <p className="mt-1 font-mono text-2xl font-extrabold tracking-tight">{shiftTime}</p>
-          <p className="mt-0.5 truncate text-xs opacity-75">{staffName || "พนักงานกะดึก"}</p>
-          <div className="mt-3 flex gap-1.5">
+          <div className="mt-2 flex gap-1.5">
             <button
               type="button"
               onClick={onToggleShift}
-              className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-full bg-white/15 px-2.5 text-xs font-bold text-white hover:bg-white/25"
+              className="inline-flex min-h-8 flex-1 items-center justify-center gap-1 rounded-lg bg-white/10 px-2 text-[11px] font-bold text-white hover:bg-white/15"
             >
-              {shiftRunning ? <Pause size={13} /> : <Play size={13} />}
-              {shiftRunning ? "พักกะ" : "ต่อกะ"}
+              {shiftRunning ? <Pause size={12} /> : <Play size={12} />}
+              {shiftRunning ? "พักกะ" : "เริ่มกะ"}
             </button>
-            <button
-              type="button"
-              onClick={() => onViewChange("shift")}
-              className="inline-flex min-h-9 items-center justify-center rounded-full bg-white px-3 text-xs font-extrabold text-[#0b2616] hover:bg-white/90"
+            <Link
+              to="/"
+              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg border border-white/15 px-2.5 text-[11px] font-bold text-white/80 hover:text-white no-underline"
+              id="staff-back-desktop"
             >
-              ปิดกะ
-            </button>
+              <ArrowLeft size={12} /> หน้าร้าน
+            </Link>
           </div>
         </div>
       </aside>
 
-      {/* ── Main Command Column ── */}
-      <div className="min-w-0 p-3.5 pb-24 sm:p-5 lg:pb-6">
-        {/* Sticky Top Command Bar */}
-        <header className="sticky top-0 z-30 -mx-3.5 -mt-3.5 mb-3.5 border-b border-[var(--fy-border)] bg-[var(--fy-bg)]/92 px-3.5 py-3 backdrop-blur-md sm:-mx-5 sm:-mt-5 sm:px-5">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            {/* Title + Role Pill (visible prominently on mobile) */}
-            <div className="flex items-center gap-2.5">
+      {/* ── Main Content Column ── */}
+      <div className="min-w-0 p-3 sm:p-4">
+        {/* Sticky Top Header + All-in-One Grouped PNG Navigation Bar */}
+        <header className="sticky top-0 z-30 -mx-3 -mt-3 mb-3 border-b border-[var(--fy-border)] bg-[#06150d]/95 px-3 py-2.5 backdrop-blur-md sm:-mx-4 sm:-mt-4 sm:px-4">
+          {/* Row 1: Compact Identity + Quick Status + Essential Controls */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <Link
+                to="/"
+                className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 text-xs font-bold text-white/80 hover:text-white no-underline lg:hidden"
+                aria-label="กลับหน้าร้าน"
+                id="staff-back"
+              >
+                <ArrowLeft size={14} />
+                <span className="hidden xs:inline">หน้าร้าน</span>
+              </Link>
               <img
                 src={currentItem.img}
                 alt=""
-                className="size-8 shrink-0 object-contain drop-shadow-[0_3px_4px_rgb(0_0_0/0.45)] lg:hidden"
+                width={64}
+                height={64}
+                className="size-7 shrink-0 object-contain"
               />
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <h2 className="font-display text-base font-extrabold leading-tight sm:text-lg">{currentItem.label}</h2>
+                  <h1 className="truncate font-display text-sm font-extrabold leading-tight text-white sm:text-base">
+                    {currentItem.label}
+                  </h1>
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold lg:hidden ${
-                      isOwner ? "border border-amber-400/50 bg-amber-400/20 text-amber-200" : "bg-emerald-500/20 text-emerald-300"
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                      isOwner
+                        ? "border border-amber-400/45 bg-amber-400/15 text-amber-200"
+                        : "bg-emerald-500/20 text-emerald-300"
                     }`}
                   >
-                    {isOwner && <Crown size={10} />}
-                    {isOwner ? "OWNER VIP" : "STAFF"}
+                    {isOwner ? "เจ้าของ" : "พนักงาน"}
                   </span>
                 </div>
-                <p className="text-[11px] text-[var(--fy-fg-m)]">{currentItem.hint}</p>
               </div>
             </div>
 
-            {/* Action Cluster */}
-            <div className="flex items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1.5">
+              {typeof todayRevenue === "number" && (
+                <button
+                  type="button"
+                  onClick={() => onViewChange("dash")}
+                  className="hidden rounded-lg border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 font-mono text-xs font-extrabold text-amber-300 sm:inline-flex"
+                >
+                  วันนี้ ฿{todayRevenue.toLocaleString("th-TH")}
+                </button>
+              )}
+
               <button
                 type="button"
-                className="fy-ghost-btn !min-h-9 !px-2.5"
+                className="fy-ghost-btn !min-h-8 !px-2"
                 onClick={onRefresh}
                 disabled={loading}
                 aria-label="รีเฟรชข้อมูล"
                 id="owner-refresh"
               >
-                <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+                <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
               </button>
 
               <button
                 type="button"
-                className="fy-ghost-btn !min-h-9 !px-2.5"
+                className="fy-ghost-btn !min-h-8 !px-2"
                 onClick={onToggleSound}
                 aria-label={soundOn ? "ปิดเสียงแจ้งเตือน" : "เปิดเสียงแจ้งเตือน"}
                 id="owner-sound-toggle"
               >
-                {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
+                {soundOn ? <Volume2 size={14} /> : <VolumeX size={14} className="opacity-50" />}
               </button>
 
               <button
                 type="button"
-                className="fy-ghost-btn !min-h-9 !px-2.5"
-                onClick={onToggleTheme}
-                aria-label="สลับโหมดสี"
-                id="owner-theme-toggle"
+                className="fy-ghost-btn !min-h-8 !px-2.5 text-xs font-bold"
+                onClick={onLogout}
+                id="staff-logout"
               >
-                {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
-              </button>
-
-              <div className="relative">
-                <button
-                  type="button"
-                  className="fy-ghost-btn relative !min-h-9 !px-2.5"
-                  onClick={() => setNotifOpen((o) => !o)}
-                  aria-label="แจ้งเตือนออเดอร์"
-                  id="owner-notif"
-                >
-                  <Bell size={15} />
-                  {activeOrders.length > 0 && (
-                    <span className="absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-amber-500 text-[10px] font-extrabold text-black">
-                      {activeOrders.length}
-                    </span>
-                  )}
-                </button>
-                {notifOpen && (
-                  <div className="fy-card absolute right-0 top-11 z-40 w-64 p-3 text-left">
-                    <p className="text-xs font-bold text-[var(--fy-fg-m)]">ออเดอร์ที่รอจัดการ ({activeOrders.length})</p>
-                    {activeOrders.length === 0 ? (
-                      <p className="mt-2 text-xs text-[var(--fy-fg-m)]">ไม่มีออเดอร์ค้างอยู่</p>
-                    ) : (
-                      <ul className="mt-2 grid gap-1.5">
-                        {activeOrders.slice(0, 5).map((o) => (
-                          <li key={o.orderCode}>
-                            <button
-                              type="button"
-                              className="flex w-full items-center justify-between rounded-lg bg-[var(--fy-muted)] px-2.5 py-2 text-xs hover:bg-[var(--fy-soft)]"
-                              onClick={() => {
-                                setNotifOpen(false);
-                                onViewChange("orders");
-                              }}
-                            >
-                              <span className="font-mono font-bold">{o.orderCode}</span>
-                              <span>฿{o.total} · {STATUS_LABEL[o.status]}</span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <button type="button" className="fy-ghost-btn !min-h-9 !px-2.5 text-xs" onClick={onLogout} id="staff-logout">
-                <LogOut size={15} /> <span className="hidden sm:inline">ล็อกเครื่อง</span>
+                <LogOut size={14} />
+                <span className="hidden sm:inline">ออก</span>
               </button>
             </div>
           </div>
 
-          {/* Second row: Compact Search + Quick Live Pulse Chips */}
-          <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            <div className="relative min-w-[180px] flex-1 sm:max-w-xs">
-              <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]" />
+          {/* Row 2 (Mobile & Tablet < lg): All 9 PNG Menu Items Grouped in One Direct Bar — No Submenu Clicks! */}
+          <nav
+            id="staff-direct-nav"
+            aria-label="แถบนำทางหลังบ้านครบทุกหมวด"
+            className="mt-2.5 -mx-3 flex items-stretch gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden"
+          >
+            {STAFF_NAV_GROUPS.map((grp) => {
+              const items = STAFF_NAV_ITEMS.filter((i) => i.group === grp.id);
+              return (
+                <div
+                  key={grp.id}
+                  className="flex shrink-0 flex-col gap-1 rounded-xl border border-white/10 bg-black/35 px-1.5 py-1"
+                >
+                  <span className="flex items-center gap-1 px-1 text-[9px] font-extrabold tracking-wide text-white/60">
+                    <i className={`size-1.5 rounded-full ${grp.dotCls}`} aria-hidden="true" />
+                    {grp.label}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {items.map((item) => {
+                      const on = activeView === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          id={`staff-tab-${item.id}`}
+                          aria-current={on ? "page" : undefined}
+                          onClick={() => onViewChange(item.id)}
+                          className={`relative flex min-h-13 min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-lg border px-2 py-1 text-[10px] font-extrabold whitespace-nowrap transition active:scale-95 ${
+                            on ? grp.activeCls : grp.pillCls
+                          }`}
+                        >
+                          <img
+                            src={item.img}
+                            alt=""
+                            width={56}
+                            height={56}
+                            decoding="async"
+                            className="size-6 object-contain"
+                          />
+                          <span>{item.short}</span>
+                          {item.id === "orders" && activeOrders.length > 0 && (
+                            <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-amber-400 px-1 text-[9px] font-black text-black">
+                              {activeOrders.length}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </nav>
+
+          {/* Row 3 (Contextual Search — only on views with searchable lists so it never clutters Stamp/Shift/Dash/Settings) */}
+          {showSearch && (
+            <div className="mt-2 relative">
+              <Search size={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="ค้นหารหัสออเดอร์ / สินค้า..."
-                className="min-h-9 w-full rounded-full border border-[var(--fy-border)] bg-[var(--fy-card)] pl-8 pr-3 text-xs text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:outline-none focus:ring-2 focus:ring-[var(--fy-700)]"
+                placeholder="ค้นหาชื่อสินค้า หรือรหัสออเดอร์..."
+                className="min-h-8 w-full rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] pl-8 pr-3 text-xs text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:outline-none focus:ring-1 focus:ring-emerald-400"
                 id="owner-search"
               />
             </div>
-
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-              {typeof todayRevenue === "number" && (
-                <button
-                  type="button"
-                  onClick={() => onViewChange("dash")}
-                  className="rounded-full border border-amber-400/35 bg-amber-400/10 px-2.5 py-1 text-amber-300"
-                >
-                  ยอดวันนี้ ฿{todayRevenue.toLocaleString("th-TH")}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => onViewChange("orders")}
-                className={`rounded-full border px-2.5 py-1 ${
-                  activeOrders.length > 0
-                    ? "border-amber-400/40 bg-amber-500/15 text-amber-300"
-                    : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)]"
-                }`}
-              >
-                ออเดอร์ค้าง {activeOrders.length}
-              </button>
-              {typeof todayStamps === "number" && (
-                <button
-                  type="button"
-                  onClick={() => onViewChange("stamp")}
-                  className="rounded-full border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-1 text-emerald-300"
-                >
-                  ปั๊มวันนี้ {todayStamps}
-                </button>
-              )}
-            </div>
-          </div>
+          )}
         </header>
 
-        {topStrip}
-
-        {/* Active View Content */}
-        <div className="mt-4">{children}</div>
+        {/* Active View Content (Zero artificial lag) */}
+        <div>{children}</div>
       </div>
-
-      {/* ── NameThatUI Mobile Bottom Navigation (< lg) with safe-area-inset-bottom & aria-current="page" ── */}
-      <nav
-        className="fixed inset-x-2 bottom-2 z-40 grid grid-cols-5 gap-1 rounded-2xl border border-emerald-400/35 bg-[#051a0f]/95 p-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] shadow-[0_12px_32px_rgb(0_0_0/0.75)] backdrop-blur-md lg:hidden"
-        aria-label="แถบนำทางพนักงาน"
-      >
-        {opsItems.map((item) => {
-          const on = activeView === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              aria-current={on ? "page" : undefined}
-              id={`staff-tab-${item.id}`}
-              onClick={() => {
-                setMoreOpen(false);
-                onViewChange(item.id);
-              }}
-              className={`relative flex min-h-13 flex-col items-center justify-center gap-0.5 overflow-visible rounded-xl px-1 py-1 text-[10px] font-bold transition ${
-                on ? "bg-gradient-to-b from-emerald-500 to-emerald-800 text-white shadow" : "text-emerald-100/70"
-              }`}
-            >
-              <img src={item.img} alt="" className="size-6 object-contain" />
-              <span className="truncate">{item.short}</span>
-              {item.id === "orders" && activeOrders.length > 0 && (
-                <span className="absolute right-1 top-0.5 grid min-w-4 place-items-center rounded-full bg-amber-400 px-1 text-[9px] font-extrabold text-black">
-                  {activeOrders.length}
-                </span>
-              )}
-            </button>
-          );
-        })}
-
-        {/* 5th Slot: Store Data / Owner Suite Drawer (Available to BOTH Staff & Owner!) */}
-        <button
-          type="button"
-          id="staff-tab-more"
-          aria-expanded={moreOpen}
-          aria-current={isMoreActive ? "page" : undefined}
-          onClick={() => setMoreOpen((o) => !o)}
-          className={`relative flex min-h-13 flex-col items-center justify-center gap-0.5 overflow-visible rounded-xl px-1 py-1 text-[10px] font-bold transition ${
-            isMoreActive || moreOpen
-              ? "bg-gradient-to-b from-amber-400 to-amber-600 text-[#052e16] shadow"
-              : "text-amber-200/85"
-          }`}
-        >
-          <Grid2x2 size={20} />
-          <span className="truncate">{isOwner ? "เจ้าของ" : "ข้อมูลร้าน"}</span>
-        </button>
-      </nav>
-
-      {/* ── Store Overview / Owner Suite Slide-Up Drawer (Mobile < lg) ── */}
-      {moreOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end bg-black/65 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-xs lg:hidden"
-          onClick={() => setMoreOpen(false)}
-        >
-          <div
-            className="w-full rounded-3xl border border-amber-400/40 bg-[#061c11] p-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <div>
-                <p className="flex items-center gap-1.5 font-display text-sm font-extrabold text-amber-300">
-                  <Crown size={15} /> {isOwner ? "เมนูเจ้าของร้าน · Owner Suite" : "เมนูข้อมูลร้าน · พนักงานดูได้ครบ"}
-                </p>
-                {!isOwner && (
-                  <p className="text-[10px] text-white/60">ดูยอดขาย สต๊อก เมนู และบัญชีได้ทั้งหมด (แก้ไขได้เฉพาะเจ้าของ)</p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setMoreOpen(false)}
-                className="grid size-8 place-items-center rounded-full bg-white/10 text-white"
-                aria-label="ปิดเมนู"
-              >
-                <X size={16} />
-              </button>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {[...ownerItems, ...systemItems].map((item) => {
-                const on = activeView === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    id={`staff-tab-${item.id}`}
-                    aria-current={on ? "page" : undefined}
-                    onClick={() => {
-                      onViewChange(item.id);
-                      setMoreOpen(false);
-                    }}
-                    className={`flex items-center gap-2.5 rounded-2xl border p-3 text-left transition ${
-                      on
-                        ? "border-amber-400/70 bg-amber-400/15 text-amber-200"
-                        : "border-emerald-400/20 bg-white/5 text-emerald-50"
-                    }`}
-                  >
-                    <img src={item.img} alt="" className="size-8 shrink-0 object-contain" />
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-extrabold">{item.label}</p>
-                      <p className="truncate text-[10px] opacity-70">{item.hint}</p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

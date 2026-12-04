@@ -391,8 +391,12 @@ export function TransactionHistoryList({
               </span>
             )}
           </div>
-          <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m,#96a39b)]">
-            🟢 เงินสด · 💠 โอน/QR · 🟡 เดลิเวอรี่ · 🟣 สลิป · 🔴 รายจ่าย — แยกสีจำง่ายไม่ลายตา
+          <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--fy-fg-m,#96a39b)]">
+            <span className="text-emerald-300">● เงินสด</span>
+            <span className="text-cyan-300">● โอน/QR</span>
+            <span className="text-amber-300">● เดลิเวอรี่</span>
+            <span className="text-violet-300">● สลิป</span>
+            <span className="text-rose-300">● รายจ่าย</span>
           </p>
         </div>
 
@@ -406,7 +410,7 @@ export function TransactionHistoryList({
                 viewMode === "timeline" ? "bg-emerald-500/30 text-emerald-100" : "text-white/60 hover:text-white"
               }`}
             >
-              <LayoutList size={12} /> การ์ดรายวัน
+              <LayoutList size={12} /> รายการ
             </button>
             <button
               type="button"
@@ -416,7 +420,7 @@ export function TransactionHistoryList({
                 viewMode === "table" ? "bg-amber-400/25 text-amber-200" : "text-white/60 hover:text-white"
               }`}
             >
-              <Table2 size={12} /> ตาราง Data Table
+              <Table2 size={12} /> ตาราง
             </button>
           </div>
 

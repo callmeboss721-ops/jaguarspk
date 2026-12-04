@@ -127,8 +127,11 @@ export function ShopShell({ children }: { children: ReactNode }) {
   const onHome = path === "/";
   const menuOn = onHome && hash === "menu";
 
+  const isStaffPath = path.startsWith("/staff");
+
   return (
-    <div className="safe-dock min-h-dvh">
+    <div className={isStaffPath ? "min-h-dvh" : "safe-dock min-h-dvh"}>
+      {!isStaffPath && (
       <header className={`topbar ${scrolled || !onHome ? "is-scrolled" : ""}`}>
         <div className="wrap flex h-16 items-center justify-between gap-3">
           <Link to="/" className="flex min-w-0 items-center gap-2 text-ink no-underline" id="nav-logo">
@@ -193,6 +196,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
+      )}
 
       <main>{children}</main>
 
@@ -275,10 +279,10 @@ export function ShopShell({ children }: { children: ReactNode }) {
       </div>
       )}
 
-      <CartSheet />
-      {!path.startsWith("/staff") && <AgeGate />}
-      <FloatingMascot />
-      <InstallAppPrompt forceOpen={forceInstallOpen} onCloseForce={() => setForceInstallOpen(false)} />
+      {!isStaffPath && <CartSheet />}
+      {!isStaffPath && <AgeGate />}
+      {!isStaffPath && <FloatingMascot />}
+      {!isStaffPath && <InstallAppPrompt forceOpen={forceInstallOpen} onCloseForce={() => setForceInstallOpen(false)} />}
     </div>
   );
 }

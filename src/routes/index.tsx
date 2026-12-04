@@ -333,13 +333,14 @@ function Home() {
             <span className="text-[11px] font-extrabold text-emerald-200">ทัก LINE</span>
           </a>
           <a
-            href="https://www.google.com/maps/search/?api=1&query=13.6078933,100.6027725"
+            href={MAPS_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="flex flex-col items-center gap-1 rounded-2xl border border-white/15 bg-[#101614]/90 px-1.5 py-2.5 text-center transition hover:border-amber-400/50 active:scale-95"
+            id="quick-strip-map"
           >
             <img src="/brand/v4/png/128/map-pin-spk.png" alt="" width={128} height={128} className="size-10 object-contain" loading="lazy" />
-            <span className="text-[11px] font-extrabold text-white/90">บุญศิริ ซอย 6</span>
+            <span className="text-[11px] font-extrabold text-white/90">แผนที่ร้าน</span>
           </a>
         </div>
 

@@ -372,30 +372,10 @@ export function JaguarOwnerDashboard({
           todayRevenue={dash?.todayRevenue}
           todayStamps={dash?.todayStamps}
           onLogout={onLogout}
-          topStrip={
-            <JaguarShiftMissions
-              todayStamps={dash?.todayStamps ?? 0}
-              todayDelivered={dash?.todayDelivered ?? 0}
-              activeOrders={activeOrders.length}
-              hasClosedToday={shiftClosedToday}
-              onNavigate={onViewChange}
-              onAllDone={() => {
-                if (soundOn) playOrderChime();
-                setToast({ msg: "ครบภารกิจกะนี้ 5/5 แล้ว! เยี่ยมมาก" });
-              }}
-            />
-          }
         >
-            {/* ── View Switcher ── */}
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeView}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.16, ease: E_OUT }}
-              >
-                {activeView === "stamp" && <div>{stampConsole}</div>}
+          {/* ── Instant View Switcher (Zero Animation Delay) ── */}
+          <div>
+            {activeView === "stamp" && <div>{stampConsole}</div>}
 
                 {activeView === "pos" && (
                   <JaguarPosCounter
@@ -790,8 +770,7 @@ export function JaguarOwnerDashboard({
                     </section>
                   </div>
                 )}
-              </motion.div>
-            </AnimatePresence>
+          </div>
         </StaffLayout>
       </div>
     </MotionConfig>

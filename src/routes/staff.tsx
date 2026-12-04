@@ -99,16 +99,20 @@ function StaffPage() {
   }, []);
 
   return (
-    <div className={`wrap py-6 pb-20 ${session ? "max-w-6xl" : "max-w-lg"}`}>
-      <div className="flex items-center justify-between gap-2">
-        <Link to="/" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted hover:text-ink" id="staff-back">
-          <ArrowLeft size={16} /> หน้าร้าน
-        </Link>
-      </div>
-      <p className="kicker mt-3 flex items-center gap-1.5">
-        <ShieldCheck size={14} /> Staff &amp; Owner Console
-      </p>
-      <h1 className="mt-1 font-display text-3xl font-extrabold italic">ระบบจัดการร้าน</h1>
+    <div className={`wrap ${session ? "max-w-6xl py-2.5 pb-10 sm:py-4" : "max-w-lg py-6 pb-20"}`}>
+      {!session && (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <Link to="/" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted hover:text-ink" id="staff-back">
+              <ArrowLeft size={16} /> หน้าร้าน
+            </Link>
+          </div>
+          <p className="kicker mt-3 flex items-center gap-1.5">
+            <ShieldCheck size={14} /> JAGUAR SPK · BACKOFFICE
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-extrabold italic">ระบบหลังบ้านร้าน</h1>
+        </>
+      )}
 
       {!ready || !mode ? (
         <div className="mt-10 flex justify-center text-muted">
@@ -120,17 +124,15 @@ function StaffPage() {
           <p className="mt-2 text-sm text-muted">เจ้าของร้านต้องตั้งรหัส PIN พนักงาน (STAFF_PIN, ตัวเลข 4–12 หลัก) ในการตั้งค่าโปรเจกต์ก่อน</p>
         </div>
       ) : session ? (
-        <div className="mt-4">
-          <Console
-            session={session}
-            onLogout={logout}
-            onExpired={() => {
-              logout();
-              setToast({ msg: "หมดเวลาใช้งาน ใส่ PIN ใหม่", error: true });
-            }}
-            setToast={setToast}
-          />
-        </div>
+        <Console
+          session={session}
+          onLogout={logout}
+          onExpired={() => {
+            logout();
+            setToast({ msg: "หมดเวลาใช้งาน ใส่ PIN ใหม่", error: true });
+          }}
+          setToast={setToast}
+        />
       ) : (
         <PinScreen
           previewPin={mode.previewPin}

@@ -3,18 +3,20 @@ import { Check, Clock3, Copy, MapPin, Navigation } from "lucide-react";
 import { BrandDisplay, BrandEyebrow } from "@/components/ui/brand-typography";
 
 export const SHOP_LOCATION = {
-  title: "Jaguar spk กระท่อม กัญชา kratom cannabis",
-  address1: "97/56 บุญศิริ ซอย 6",
+  title: "Jaguar spk กระท่อม กัญชา น้ำท่อม ใกล้ฉัน",
+  address1: "97 56 ซอย บุญศิริ 6 ตำบลปากน้ำ",
   address2: "อ.เมืองสมุทรปราการ จ.สมุทรปราการ",
-  lat: 13.6100137,
-  lng: 100.6007439,
+  lat: 13.6078933,
+  lng: 100.6027725,
   placeId: "ChIJDxvJJHuh4jARidTbyNYu1S0",
 } as const;
 
-export const SHOP_MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${SHOP_LOCATION.lat},${SHOP_LOCATION.lng}&query_place_id=${SHOP_LOCATION.placeId}`;
-export const SHOP_DIRECTIONS_URL = `https://www.google.com/maps/dir/?api=1&destination=${SHOP_LOCATION.lat},${SHOP_LOCATION.lng}&destination_place_id=${SHOP_LOCATION.placeId}`;
+const ENCODED_SHOP_TITLE = encodeURIComponent(SHOP_LOCATION.title);
 
-const EMBED_SRC = `https://maps.google.com/maps?q=${SHOP_LOCATION.lat},${SHOP_LOCATION.lng}&t=&z=16&ie=UTF8&iwloc=B&output=embed`;
+export const SHOP_MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${ENCODED_SHOP_TITLE}&query_place_id=${SHOP_LOCATION.placeId}`;
+export const SHOP_DIRECTIONS_URL = `https://www.google.com/maps/dir/?api=1&destination=${ENCODED_SHOP_TITLE}&destination_place_id=${SHOP_LOCATION.placeId}`;
+
+const EMBED_SRC = `https://maps.google.com/maps?q=${ENCODED_SHOP_TITLE}%2097%2F56%20%E0%B8%8B%E0%B8%AD%E0%B8%A2%20%E0%B8%9A%E0%B8%B8%E0%B8%8D%E0%B8%A8%E0%B8%B4%E0%B8%A3%E0%B8%B4%206&ll=${SHOP_LOCATION.lat},${SHOP_LOCATION.lng}&t=&z=17&hl=th&ie=UTF8&iwloc=B&output=embed`;
 
 export function StoreLocator() {
   const [copied, setCopied] = useState(false);
@@ -66,29 +68,35 @@ export function StoreLocator() {
                 {SHOP_LOCATION.address1} · {SHOP_LOCATION.address2}
               </span>
             </p>
-            <p className="mt-1 font-mono text-[11px] text-em-hi/80">
-              {SHOP_LOCATION.lat}, {SHOP_LOCATION.lng}
-            </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
             <a
-              href={SHOP_DIRECTIONS_URL}
+              href={SHOP_MAPS_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-primary !min-h-11 !px-4 !text-sm"
+              id="locator-place"
+            >
+              <MapPin size={16} /> เปิดหมุดร้าน Google Maps
+            </a>
+            <a
+              href={SHOP_DIRECTIONS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-gold !min-h-11 !px-4 !text-sm"
               id="locator-directions"
             >
-              <Navigation size={16} /> นำทาง Google Maps
+              <Navigation size={16} /> นำทางทันที
             </a>
             <button
               type="button"
               onClick={() => void copyAddress()}
-              className="btn btn-ghost !min-h-11 !px-4 !text-sm"
+              className="btn btn-ghost !min-h-11 !px-3.5 !text-sm"
               id="locator-copy"
             >
               {copied ? <Check size={15} className="text-em-hi" /> : <Copy size={15} className="text-gold" />}
-              {copied ? "คัดลอกแล้ว!" : "คัดลอกพิกัด"}
+              {copied ? "คัดลอกแล้ว!" : "คัดลอก"}
             </button>
           </div>
         </div>

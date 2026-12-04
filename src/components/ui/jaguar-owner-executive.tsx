@@ -100,89 +100,77 @@ export function JaguarOwnerExecutive({
       {/* Staff Read-Only Notice Banner when unlocked with Staff PIN */}
       {!isOwner && (
         <div
-          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-400/35 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-100"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-100"
           id="dash-staff-readonly-banner"
         >
-          <span className="inline-flex items-center gap-1.5 font-extrabold text-emerald-300">
-            <ShieldCheck size={14} /> มุมมองพนักงาน: เห็นภาพรวมร้านเหมือนเจ้าของ 100%
+          <span className="inline-flex items-center gap-1.5 font-bold text-emerald-300">
+            <ShieldCheck size={14} /> โหมดพนักงาน · ดูยอดขายและข้อมูลร้านได้ครบ
           </span>
-          <span className="inline-flex items-center gap-1 text-white/70">
-            <Lock size={11} /> แก้ไขบิล/ราคา/สต๊อก สงวนสิทธิ์เฉพาะรหัสเจ้าของร้าน
+          <span className="inline-flex items-center gap-1 text-white/65">
+            <Lock size={11} /> แก้ไขข้อมูลเฉพาะรหัสเจ้าของร้าน
           </span>
         </div>
       )}
 
-      {/* ── 1. NameThatUI Bento Grid (`grid-cols-2 lg:grid-cols-4`, uniform gap, spanning cells) ── */}
+      {/* ── 1. Bento Grid Summary ── */}
       <BentoGrid id="owner-bento-grid">
-        {/* Hero Tile (2x2): Today Revenue + Mascot + 4 Color-Coded Command Shortcuts */}
-        <BentoTile span="hero" tone="emerald" className="border-amber-400/45 sm:p-5" id="bento-hero-revenue">
+        {/* Hero Tile (2x2): Today Revenue + 4 PNG Department Shortcuts */}
+        <BentoTile span="hero" tone="emerald" className="border-amber-400/40 sm:p-5" id="bento-hero-revenue">
           <div>
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <BrandEyebrow tone="gold" icon={<Crown size={12} />} className="whitespace-nowrap">
-                    {isOwner ? "Owner Executive Suite" : "Store Live Overview"}
-                  </BrandEyebrow>
-                  {lowStockItems.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => onViewChange("stock")}
-                      className="rounded-full border border-rose-400/50 bg-rose-500/20 px-2.5 py-0.5 text-[11px] font-extrabold text-rose-200"
-                    >
-                      ⚠️ ของใกล้หมด {lowStockItems.length} →
-                    </button>
-                  )}
-                </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-300">
+                <Crown size={13} /> {isOwner ? "สรุปยอดขายหน้าร้าน" : "ภาพรวมยอดขายวันนี้"}
+              </span>
+              {lowStockItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onViewChange("stock")}
+                  className="rounded-full border border-rose-400/50 bg-rose-500/20 px-2.5 py-0.5 text-[11px] font-extrabold text-rose-200"
+                >
+                  ของใกล้หมด {lowStockItems.length} รายการ →
+                </button>
+              )}
+            </div>
 
-                <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                  <div>
-                    <p className="text-xs font-semibold text-emerald-200/80">ยอดขายวันนี้ (รับจริง)</p>
-                    <div id="dash-revenue-today">
-                      <BrandPrice amount={todayRev} size="xl" />
-                    </div>
-                    {todayRev > 0 && <ThaiCashBreakdownStrip amount={todayRev} maxChips={4} size="xs" className="mt-1" />}
-                  </div>
-                  <div className="border-l border-white/15 pl-3.5">
-                    <p className="text-[11px] font-semibold text-amber-200/75">สะสม 7 วัน</p>
-                    <p className="font-mono text-lg font-black text-emerald-300">
-                      ฿{weekRev.toLocaleString("th-TH")}
-                    </p>
-                  </div>
-                  {avgBill > 0 && (
-                    <div className="border-l border-white/15 pl-3.5">
-                      <p className="text-[11px] font-semibold text-amber-200/75">เฉลี่ย/บิล</p>
-                      <p className="font-mono text-lg font-black text-white">฿{avgBill}</p>
-                    </div>
-                  )}
+            <div className="mt-2.5 flex flex-wrap items-baseline gap-x-5 gap-y-1">
+              <div>
+                <p className="text-xs font-semibold text-emerald-200/80">ยอดรับจริงวันนี้</p>
+                <div id="dash-revenue-today">
+                  <BrandPrice amount={todayRev} size="xl" />
                 </div>
+                {todayRev > 0 && <ThaiCashBreakdownStrip amount={todayRev} maxChips={4} size="xs" className="mt-1" />}
               </div>
-
-              <JaguarMascot
-                variant="jaguar"
-                pose="idle"
-                autoNightChill
-                className="h-24 w-18 shrink-0 sm:h-28 sm:w-22"
-                tapLine="กิจการรุ่งเรืองครับบอส! 👑"
-              />
+              <div className="border-l border-white/15 pl-3.5">
+                <p className="text-[11px] font-semibold text-amber-200/75">รวม 7 วัน</p>
+                <p className="font-mono text-lg font-black text-emerald-300">
+                  ฿{weekRev.toLocaleString("th-TH")}
+                </p>
+              </div>
+              {avgBill > 0 && (
+                <div className="border-l border-white/15 pl-3.5">
+                  <p className="text-[11px] font-semibold text-amber-200/75">เฉลี่ย/บิล</p>
+                  <p className="font-mono text-lg font-black text-white">฿{avgBill}</p>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* 4 Color-Coded Department Shortcuts */}
+          {/* 4 PNG Department Shortcuts */}
           <div className="mt-4 grid w-full grid-cols-2 gap-2">
             {[
-              { id: "pos" as OwnerView, label: "ขาย POS", cls: "border-emerald-400/40 bg-emerald-500/15 text-emerald-100", img: "/brand/pos/pos-counter-badge.webp" },
-              { id: "ledger" as OwnerView, label: "บัญชีร้าน", cls: "border-cyan-400/40 bg-cyan-500/15 text-cyan-100", img: "/brand/staff/staff-nav-dash.webp" },
-              { id: "stock" as OwnerView, label: "เช็กสต๊อก", cls: "border-fuchsia-400/40 bg-fuchsia-500/15 text-fuchsia-100", img: "/brand/staff/staff-nav-orders.webp" },
-              { id: "menu" as OwnerView, label: "เมนู/ราคา", cls: "border-amber-400/40 bg-amber-400/15 text-amber-100", img: "/brand/staff/staff-nav-menu.webp" },
+              { id: "pos" as OwnerView, label: "ขายหน้าร้าน POS", cls: "border-emerald-400/35 bg-emerald-500/15 text-emerald-100", img: "/brand/staff/nav-png/pos.png" },
+              { id: "ledger" as OwnerView, label: "บัญชีรับ-จ่าย", cls: "border-cyan-400/35 bg-cyan-500/15 text-cyan-100", img: "/brand/staff/nav-png/ledger.png" },
+              { id: "stock" as OwnerView, label: "เช็กสต๊อก", cls: "border-sky-400/35 bg-sky-500/15 text-sky-100", img: "/brand/staff/nav-png/stock.png" },
+              { id: "menu" as OwnerView, label: "เมนู & ราคา", cls: "border-amber-400/35 bg-amber-400/15 text-amber-100", img: "/brand/staff/nav-png/menu.png" },
             ].map((q) => (
               <button
                 key={q.id}
                 type="button"
                 onClick={() => onViewChange(q.id)}
-                className={`flex min-w-0 items-center gap-2 rounded-2xl border px-3 py-2 text-left text-xs font-extrabold transition hover:brightness-110 active:scale-95 ${q.cls}`}
+                className={`flex min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-extrabold transition hover:brightness-110 active:scale-95 ${q.cls}`}
                 id={`owner-quick-${q.id}`}
               >
-                <img src={q.img} alt="" className="size-6 shrink-0 object-contain" />
+                <img src={q.img} alt="" width={48} height={48} className="size-6 shrink-0 object-contain" />
                 <span className="truncate">{q.label}</span>
               </button>
             ))}

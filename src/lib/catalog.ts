@@ -1,7 +1,7 @@
 export const LINE_ID = "@880beqva";
 export const LINE_URL = "https://line.me/R/ti/p/@880beqva";
 export const MAPS_URL =
-  "https://www.google.com/maps/search/?api=1&query=13.6100137,100.6007439&query_place_id=ChIJDxvJJHuh4jARidTbyNYu1S0";
+  "https://www.google.com/maps/search/?api=1&query=Jaguar%20spk%20%E0%B8%81%E0%B8%A3%E0%B8%B0%E0%B8%97%E0%B9%88%E0%B8%AD%E0%B8%A1%20%E0%B8%81%E0%B8%B1%E0%B8%8D%E0%B8%8A%E0%B8%B2%20%E0%B8%99%E0%B9%89%E0%B8%B3%E0%B8%97%E0%B9%88%E0%B8%AD%E0%B8%A1%20%E0%B9%83%E0%B8%81%E0%B8%A5%E0%B9%89%E0%B8%89%E0%B8%B1%E0%B8%99&query_place_id=ChIJDxvJJHuh4jARidTbyNYu1S0";
 export const FREE_SHIP = 150;
 export const STAMP_GOAL = 10;
 
