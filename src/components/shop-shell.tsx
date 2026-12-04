@@ -199,7 +199,15 @@ export function ShopShell({ children }: { children: ReactNode }) {
       </header>
       )}
 
-      <main>{children}</main>
+      <main>
+        {isStaffPath ? (
+          children
+        ) : (
+          <div key={path} className="route-enter">
+            {children}
+          </div>
+        )}
+      </main>
 
       {!isStaffPath && (
       <div className="dock">
