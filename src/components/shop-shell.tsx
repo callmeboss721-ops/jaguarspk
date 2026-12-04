@@ -125,7 +125,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
   const topStamps = Math.max(myCard.card?.balances.kratom ?? 0, myCard.card?.balances.cannabis ?? 0);
   const hasFree = topStamps >= STAMP_GOAL;
   const onHome = path === "/";
-  const menuOn = onHome && hash === "menu";
+  const menuOn = (onHome && hash === "menu") || path === "/links";
 
   const isStaffPath = path.startsWith("/staff");
 
