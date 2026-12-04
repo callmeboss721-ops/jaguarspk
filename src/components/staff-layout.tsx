@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Crown,
+  LayoutDashboard,
   LogOut,
   Moon,
   Plus,
@@ -338,6 +339,20 @@ export function StaffLayout({
                 <Plus size={13} /> เปิดบิล
               </button>
             )}
+
+            <Link
+              to="/dashboard"
+              aria-label="ศูนย์จัดการร้าน"
+              title="ศูนย์จัดการร้าน"
+              className={`inline-flex size-8 items-center justify-center rounded-xl border transition ${
+                isLight
+                  ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                  : "border-white/10 bg-white/5 text-white/80 hover:bg-white/10"
+              }`}
+              id="staff-admin-console"
+            >
+              <LayoutDashboard size={14} />
+            </Link>
 
             <button
               type="button"

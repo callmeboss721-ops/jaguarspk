@@ -1,0 +1,342 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  Activity,
+  ArrowUpRight,
+  Bot,
+  ClipboardList,
+  Database,
+  PackageCheck,
+  RefreshCw,
+  ShoppingBag,
+  Stamp,
+  TriangleAlert,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
+import { AdminShell } from "@/components/admin/admin-shell";
+import {
+  AdminCard,
+  BarChart,
+  EmptyState,
+  InlineError,
+  PageHeader,
+  Pill,
+  Spinner,
+  StatCard,
+  StatusDot,
+  formatBaht,
+  formatNumber,
+  formatTime,
+  relativeTime,
+} from "@/components/admin/admin-ui";
+import { readStaffSession } from "@/components/staff-gate";
+import { staffDashboard, staffListOrders, type OrderStatus, type OrderView, type StaffDashboardData } from "@/lib/ops-api";
+import { staffStockOverview, type StockOverview } from "@/lib/stock-api";
+import { staffBotStatus, type BotStatus } from "@/lib/admin-api";
+
+export const Route = createFileRoute("/dashboard")({
+  head: () => ({ meta: [{ title: "แดชบอร์ดร้าน · JAGUAR SPK" }, { name: "robots", content: "noindex" }] }),
+  component: DashboardPage,
+});
+
+const STATUS_META: Record<OrderStatus, { label: string; tone: "gold" | "sky" | "emerald" | "rose" }> = {
+  received: { label: "รอจัดส่ง", tone: "gold" },
+  delivering: { label: "กำลังส่ง", tone: "sky" },
+  delivered: { label: "ส่งถึงแล้ว", tone: "emerald" },
+  cancelled: { label: "ยกเลิก", tone: "rose" },
+};
+
+function DashboardPage() {
+  const token = readStaffSession()?.token ?? "";
+  const [dash, setDash] = useState<StaffDashboardData | null>(null);
+  const [orders, setOrders] = useState<OrderView[]>([]);
+  const [stock, setStock] = useState<StockOverview | null>(null);
+  const [bot, setBot] = useState<BotStatus | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!token) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const [d, o, s, b] = await Promise.all([
+        staffDashboard({ data: { token } }),
+        staffListOrders({ data: { token } }),
+        staffStockOverview({ data: { token } }),
+        staffBotStatus({ data: { token } }),
+      ]);
+      setDash(d);
+      setOrders(o);
+      setStock(s);
+      setBot(b);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "โหลดข้อมูลไม่สำเร็จ");
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const recent = useMemo(
+    () => [...orders].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 6),
+    [orders],
+  );
+  const lowStock = useMemo(() => (stock?.items ?? []).filter((i) => i.tracked && i.qty <= i.low), [stock]);
+  const activeCount = useMemo(() => orders.filter((o) => o.status === "received" || o.status === "delivering").length, [orders]);
+
+  const bars = (dash?.weeklyBars ?? []).map((b) => ({ label: b.day, value: b.revenue, hint: b.full }));
+
+  return (
+    <AdminShell>
+      <PageHeader
+        kicker="Overview"
+        title="แดชบอร์ดร้าน"
+        description="สรุปยอดขาย ออเดอร์ล่าสุด และสถานะระบบหลังบ้านแบบเรียลไทม์"
+        actions={
+          <button
+            type="button"
+            onClick={() => void load()}
+            disabled={loading}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold text-ink transition hover:bg-white/10 disabled:opacity-50"
+          >
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> รีเฟรช
+          </button>
+        }
+      />
+
+      {error && <div className="mb-4"><InlineError message={error} /></div>}
+
+      {loading && !dash ? (
+        <Spinner />
+      ) : (
+        <div className="grid gap-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
+            <StatCard
+              label="ยอดขายวันนี้"
+              value={formatBaht(dash?.todayRevenue ?? 0)}
+              hint={`ส่งสำเร็จ ${formatNumber(dash?.todayDelivered ?? 0)} ออเดอร์`}
+              icon={Wallet}
+              tone="emerald"
+            />
+            <StatCard
+              label="ออเดอร์รอจัดส่ง"
+              value={formatNumber(activeCount)}
+              hint={`รับเข้าใหม่ ${formatNumber(orders.filter((o) => o.status === "received").length)} รายการ`}
+              icon={ClipboardList}
+              tone="gold"
+            />
+            <StatCard
+              label="สมาชิกทั้งหมด"
+              value={formatNumber(dash?.totalMembers ?? 0)}
+              hint={`แลกรางวัลวันนี้ ${formatNumber(dash?.todayRedeems ?? 0)} ครั้ง`}
+              icon={Users}
+              tone="sky"
+            />
+            <StatCard
+              label="แต้มที่ปั๊มวันนี้"
+              value={formatNumber(dash?.todayStamps ?? 0)}
+              hint="รวมบัตรน้ำกระท่อม + กัญชา"
+              icon={Stamp}
+              tone="violet"
+            />
+          </div>
+
+          <div className="grid gap-4 xl:grid-cols-[1.45fr_1fr]">
+            <div className="grid gap-4">
+              <AdminCard className="p-4">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-base font-extrabold text-ink">ออเดอร์ล่าสุด</h2>
+                    <p className="text-[11px] text-muted">6 รายการล่าสุดจากทุกช่องทาง</p>
+                  </div>
+                  <Link to="/orders" className="inline-flex items-center gap-1 text-xs font-bold text-em-hi no-underline">
+                    ดูทั้งหมด <ArrowUpRight size={13} />
+                  </Link>
+                </div>
+                {recent.length === 0 ? (
+                  <EmptyState title="ยังไม่มีออเดอร์" hint="ออเดอร์ใหม่จากหน้าร้านและ Telegram จะแสดงที่นี่" icon={ShoppingBag} />
+                ) : (
+                  <ul className="grid gap-2">
+                    {recent.map((o) => {
+                      const meta = STATUS_META[o.status];
+                      return (
+                        <li
+                          key={o.orderCode}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.03] px-2.5 py-2"
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-emerald-500/10 font-mono text-[10px] font-black text-em-hi">
+                              {o.orderCode.replace(/^SPK-/, "")}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-bold text-ink">
+                                {o.items.reduce((s, i) => s + i.qty, 0)} ชิ้น · {o.area || "เดลิเวอรี่"}
+                              </p>
+                              <p className="font-mono text-[10px] text-muted">
+                                {formatTime(o.createdAt)} · {o.orderCode}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 flex-col items-end gap-1">
+                            <span className="font-mono text-xs font-bold text-ink">{formatBaht(o.total)}</span>
+                            <Pill tone={meta.tone}>{meta.label}</Pill>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </AdminCard>
+
+              <AdminCard className="p-4">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-base font-extrabold text-ink">ยอดขาย 7 วัน</h2>
+                    <p className="text-[11px] text-muted">รายได้รวมต่อวัน (ไม่รวมออเดอร์ยกเลิก)</p>
+                  </div>
+                  <Pill tone="emerald">
+                    <Activity size={10} /> {formatBaht(bars.reduce((s, b) => s + b.value, 0))}
+                  </Pill>
+                </div>
+                <BarChart data={bars} formatValue={(n) => formatBaht(n)} />
+              </AdminCard>
+            </div>
+
+            <div className="grid gap-4">
+              <AdminCard className="p-4">
+                <div className="mb-3">
+                  <h2 className="font-display text-base font-extrabold text-ink">สถานะระบบ</h2>
+                  <p className="text-[11px] text-muted">ตรวจสอบบริการที่หน้าเว็บพึ่งพา</p>
+                </div>
+                <ul className="grid gap-2">
+                  <SystemRow
+                    icon={Database}
+                    label="ฐานข้อมูลร้าน"
+                    on={Boolean(dash)}
+                    detail={dash ? "เชื่อมต่อและตอบสนองปกติ" : "กำลังตรวจสอบ"}
+                  />
+                  <SystemRow
+                    icon={Bot}
+                    label="Telegram Bot"
+                    on={Boolean(bot?.configured)}
+                    detail={
+                      bot?.configured
+                        ? `ผูกแชทแล้ว ${bot.chats.total} แชท · แจ้งเตือนเปิด ${bot.chats.notifyOn}`
+                        : "ยังไม่ได้ตั้งค่า TELEGRAM_BOT_TOKEN"
+                    }
+                  />
+                  <SystemRow
+                    icon={PackageCheck}
+                    label="สต๊อกสินค้า"
+                    on={lowStock.length === 0}
+                    tone={lowStock.length > 0 ? "gold" : "emerald"}
+                    detail={
+                      lowStock.length === 0
+                        ? `${stock?.items.filter((i) => i.tracked).length ?? 0} รายการติดตามอยู่`
+                        : `ใกล้หมด ${lowStock.length} รายการ · ควรเติมสต๊อก`
+                    }
+                  />
+                  <SystemRow
+                    icon={TriangleAlert}
+                    label="ออเดอร์ค้าง"
+                    on={activeCount === 0}
+                    tone={activeCount > 0 ? "gold" : "emerald"}
+                    detail={activeCount > 0 ? `${activeCount} รายการรอจัดส่ง/กำลังส่ง` : "ไม่มีออเดอร์ค้าง"}
+                  />
+                  <SystemRow
+                    icon={Bot}
+                    label="Webhook secret"
+                    on={Boolean(bot?.webhookSecretSet)}
+                    detail={bot?.webhookSecretSet ? "ตั้งค่า secret token แล้ว" : "ยังไม่ได้ตั้งค่า secret token"}
+                  />
+                </ul>
+                {lowStock.length > 0 && (
+                  <Link
+                    to="/inventory"
+                    className="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-400/10 text-xs font-bold text-gold no-underline"
+                  >
+                    <TriangleAlert size={13} /> เติมสต๊อกที่ใกล้หมด
+                  </Link>
+                )}
+              </AdminCard>
+
+              <AdminCard className="p-4">
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="font-display text-base font-extrabold text-ink">ทางลัด</h2>
+                  <span className="text-[10px] uppercase tracking-wider text-muted">Quick links</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { to: "/orders", label: "จัดการออเดอร์", icon: ClipboardList },
+                    { to: "/products", label: "สินค้า & ราคา", icon: ShoppingBag },
+                    { to: "/inventory", label: "คลังสินค้า", icon: PackageCheck },
+                    { to: "/reports", label: "วิเคราะห์ยอดขาย", icon: Activity },
+                  ].map((q) => (
+                    <Link
+                      key={q.to}
+                      to={q.to}
+                      className="flex min-h-16 flex-col justify-between rounded-xl border border-white/10 bg-white/[0.03] p-2.5 no-underline transition hover:border-emerald-400/30 hover:bg-emerald-500/10"
+                    >
+                      <q.icon size={16} className="text-em-hi" />
+                      <span className="text-[11px] font-bold text-ink">{q.label}</span>
+                    </Link>
+                  ))}
+                </div>
+              </AdminCard>
+
+              {(dash?.topMembers?.length ?? 0) > 0 && (
+                <AdminCard className="p-4">
+                  <h2 className="mb-2 font-display text-base font-extrabold text-ink">สมาชิกแต้มสูงสุด</h2>
+                  <ul className="grid gap-1.5">
+                    {dash!.topMembers.slice(0, 4).map((m) => (
+                      <li key={m.memberCode} className="flex items-center justify-between gap-2 text-xs">
+                        <span className="min-w-0 truncate font-semibold text-ink">{m.memberCode}</span>
+                        <span className="shrink-0 font-mono text-[11px] text-muted">
+                          {formatNumber(m.totalStamps)} แต้ม · {relativeTime(m.lastAt)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </AdminCard>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </AdminShell>
+  );
+}
+
+function SystemRow({
+  icon: Icon,
+  label,
+  on,
+  detail,
+  tone = "emerald",
+}: {
+  icon: LucideIcon;
+  label: string;
+  on: boolean;
+  detail: string;
+  tone?: "emerald" | "gold" | "rose";
+}) {
+  return (
+    <li className="flex items-center gap-2.5 rounded-xl border border-white/5 bg-white/[0.03] px-2.5 py-2">
+      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white/5 text-muted">
+        <Icon size={14} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-1.5 text-xs font-bold text-ink">
+          <StatusDot on={on} tone={tone} /> {label}
+        </p>
+        <p className="truncate text-[10px] text-muted">{detail}</p>
+      </div>
+    </li>
+  );
+}

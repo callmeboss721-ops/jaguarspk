@@ -10,12 +10,20 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BotSettingsRouteImport } from './routes/bot-settings'
 import { Route as CannabisCardRouteImport } from './routes/cannabis-card'
 import { Route as CardRouteImport } from './routes/card'
+import { Route as CustomersRouteImport } from './routes/customers'
+import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as InventoryRouteImport } from './routes/inventory'
 import { Route as LinksRouteImport } from './routes/links'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as LogsRouteImport } from './routes/logs'
+import { Route as OrdersRouteImport } from './routes/orders'
+import { Route as ProductsRouteImport } from './routes/products'
 import { Route as PromoRouteImport } from './routes/promo'
 import { Route as QrRouteImport } from './routes/qr'
+import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as StaffRouteImport } from './routes/staff'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as ApiMemberRouteImport } from './routes/api/member'
@@ -30,6 +38,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BotSettingsRoute = BotSettingsRouteImport.update({
+  id: '/bot-settings',
+  path: '/bot-settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CannabisCardRoute = CannabisCardRouteImport.update({
   id: '/cannabis-card',
   path: '/cannabis-card',
@@ -38,6 +51,21 @@ const CannabisCardRoute = CannabisCardRouteImport.update({
 const CardRoute = CardRouteImport.update({
   id: '/card',
   path: '/card',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CustomersRoute = CustomersRouteImport.update({
+  id: '/customers',
+  path: '/customers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InventoryRoute = InventoryRouteImport.update({
+  id: '/inventory',
+  path: '/inventory',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LinksRoute = LinksRouteImport.update({
@@ -50,6 +78,21 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LogsRoute = LogsRouteImport.update({
+  id: '/logs',
+  path: '/logs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrdersRoute = OrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProductsRoute = ProductsRouteImport.update({
+  id: '/products',
+  path: '/products',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PromoRoute = PromoRouteImport.update({
   id: '/promo',
   path: '/promo',
@@ -58,6 +101,11 @@ const PromoRoute = PromoRouteImport.update({
 const QrRoute = QrRouteImport.update({
   id: '/qr',
   path: '/qr',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportsRoute = ReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StaffRoute = StaffRouteImport.update({
@@ -103,12 +151,20 @@ const ApiCronSetupRoute = ApiCronSetupRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/bot-settings': typeof BotSettingsRoute
   '/cannabis-card': typeof CannabisCardRoute
   '/card': typeof CardRoute
+  '/customers': typeof CustomersRoute
+  '/dashboard': typeof DashboardRoute
+  '/inventory': typeof InventoryRoute
   '/links': typeof LinksRoute
   '/login': typeof LoginRoute
+  '/logs': typeof LogsRoute
+  '/orders': typeof OrdersRoute
+  '/products': typeof ProductsRoute
   '/promo': typeof PromoRoute
   '/qr': typeof QrRoute
+  '/reports': typeof ReportsRoute
   '/staff': typeof StaffRoute
   '/track': typeof TrackRoute
   '/api/member': typeof ApiMemberRoute
@@ -120,12 +176,20 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/bot-settings': typeof BotSettingsRoute
   '/cannabis-card': typeof CannabisCardRoute
   '/card': typeof CardRoute
+  '/customers': typeof CustomersRoute
+  '/dashboard': typeof DashboardRoute
+  '/inventory': typeof InventoryRoute
   '/links': typeof LinksRoute
   '/login': typeof LoginRoute
+  '/logs': typeof LogsRoute
+  '/orders': typeof OrdersRoute
+  '/products': typeof ProductsRoute
   '/promo': typeof PromoRoute
   '/qr': typeof QrRoute
+  '/reports': typeof ReportsRoute
   '/staff': typeof StaffRoute
   '/track': typeof TrackRoute
   '/api/member': typeof ApiMemberRoute
@@ -138,12 +202,20 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/bot-settings': typeof BotSettingsRoute
   '/cannabis-card': typeof CannabisCardRoute
   '/card': typeof CardRoute
+  '/customers': typeof CustomersRoute
+  '/dashboard': typeof DashboardRoute
+  '/inventory': typeof InventoryRoute
   '/links': typeof LinksRoute
   '/login': typeof LoginRoute
+  '/logs': typeof LogsRoute
+  '/orders': typeof OrdersRoute
+  '/products': typeof ProductsRoute
   '/promo': typeof PromoRoute
   '/qr': typeof QrRoute
+  '/reports': typeof ReportsRoute
   '/staff': typeof StaffRoute
   '/track': typeof TrackRoute
   '/api/member': typeof ApiMemberRoute
@@ -157,12 +229,20 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/bot-settings'
     | '/cannabis-card'
     | '/card'
+    | '/customers'
+    | '/dashboard'
+    | '/inventory'
     | '/links'
     | '/login'
+    | '/logs'
+    | '/orders'
+    | '/products'
     | '/promo'
     | '/qr'
+    | '/reports'
     | '/staff'
     | '/track'
     | '/api/member'
@@ -174,12 +254,20 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/bot-settings'
     | '/cannabis-card'
     | '/card'
+    | '/customers'
+    | '/dashboard'
+    | '/inventory'
     | '/links'
     | '/login'
+    | '/logs'
+    | '/orders'
+    | '/products'
     | '/promo'
     | '/qr'
+    | '/reports'
     | '/staff'
     | '/track'
     | '/api/member'
@@ -191,12 +279,20 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/bot-settings'
     | '/cannabis-card'
     | '/card'
+    | '/customers'
+    | '/dashboard'
+    | '/inventory'
     | '/links'
     | '/login'
+    | '/logs'
+    | '/orders'
+    | '/products'
     | '/promo'
     | '/qr'
+    | '/reports'
     | '/staff'
     | '/track'
     | '/api/member'
@@ -209,12 +305,20 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BotSettingsRoute: typeof BotSettingsRoute
   CannabisCardRoute: typeof CannabisCardRoute
   CardRoute: typeof CardRoute
+  CustomersRoute: typeof CustomersRoute
+  DashboardRoute: typeof DashboardRoute
+  InventoryRoute: typeof InventoryRoute
   LinksRoute: typeof LinksRoute
   LoginRoute: typeof LoginRoute
+  LogsRoute: typeof LogsRoute
+  OrdersRoute: typeof OrdersRoute
+  ProductsRoute: typeof ProductsRoute
   PromoRoute: typeof PromoRoute
   QrRoute: typeof QrRoute
+  ReportsRoute: typeof ReportsRoute
   StaffRoute: typeof StaffRoute
   TrackRoute: typeof TrackRoute
   ApiMemberRoute: typeof ApiMemberRoute
@@ -234,6 +338,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/bot-settings': {
+      id: '/bot-settings'
+      path: '/bot-settings'
+      fullPath: '/bot-settings'
+      preLoaderRoute: typeof BotSettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cannabis-card': {
       id: '/cannabis-card'
       path: '/cannabis-card'
@@ -246,6 +357,27 @@ declare module '@tanstack/react-router' {
       path: '/card'
       fullPath: '/card'
       preLoaderRoute: typeof CardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/customers': {
+      id: '/customers'
+      path: '/customers'
+      fullPath: '/customers'
+      preLoaderRoute: typeof CustomersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inventory': {
+      id: '/inventory'
+      path: '/inventory'
+      fullPath: '/inventory'
+      preLoaderRoute: typeof InventoryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/links': {
@@ -262,6 +394,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/logs': {
+      id: '/logs'
+      path: '/logs'
+      fullPath: '/logs'
+      preLoaderRoute: typeof LogsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/orders': {
+      id: '/orders'
+      path: '/orders'
+      fullPath: '/orders'
+      preLoaderRoute: typeof OrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/products': {
+      id: '/products'
+      path: '/products'
+      fullPath: '/products'
+      preLoaderRoute: typeof ProductsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/promo': {
       id: '/promo'
       path: '/promo'
@@ -274,6 +427,13 @@ declare module '@tanstack/react-router' {
       path: '/qr'
       fullPath: '/qr'
       preLoaderRoute: typeof QrRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reports': {
+      id: '/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof ReportsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/staff': {
@@ -337,12 +497,20 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BotSettingsRoute: BotSettingsRoute,
   CannabisCardRoute: CannabisCardRoute,
   CardRoute: CardRoute,
+  CustomersRoute: CustomersRoute,
+  DashboardRoute: DashboardRoute,
+  InventoryRoute: InventoryRoute,
   LinksRoute: LinksRoute,
   LoginRoute: LoginRoute,
+  LogsRoute: LogsRoute,
+  OrdersRoute: OrdersRoute,
+  ProductsRoute: ProductsRoute,
   PromoRoute: PromoRoute,
   QrRoute: QrRoute,
+  ReportsRoute: ReportsRoute,
   StaffRoute: StaffRoute,
   TrackRoute: TrackRoute,
   ApiMemberRoute: ApiMemberRoute,
