@@ -85,10 +85,19 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const mobileNavRef = useRef<HTMLDivElement>(null);
   const path = useRouterState({ select: (s) => s.location.pathname });
 
+  // Scroll only the nav strip itself so switching tabs never drags the page.
   useEffect(() => {
-    mobileNavRef.current
-      ?.querySelector<HTMLElement>(`#admin-tab-${path.replace(/^\//, "")}`)
-      ?.scrollIntoView({ inline: "center", block: "nearest" });
+    const strip = mobileNavRef.current;
+    if (!strip) return;
+    const tab = strip.querySelector<HTMLElement>(`#admin-tab-${path.replace(/^\//, "")}`);
+    if (!tab) return;
+    const stripRect = strip.getBoundingClientRect();
+    const tabRect = tab.getBoundingClientRect();
+    const centered = strip.scrollLeft + (tabRect.left - stripRect.left) - (stripRect.width - tabRect.width) / 2;
+    const max = strip.scrollWidth - strip.clientWidth;
+    const left = Math.max(0, Math.min(centered, max));
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    strip.scrollTo({ left, behavior: reduced ? "auto" : "smooth" });
   }, [path]);
 
   if (!session) {
@@ -108,7 +117,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="min-h-dvh bg-[#060807]/95 text-ink">
+    <div className="min-h-[100svh] bg-[#060807]/95 text-ink">
       {/* ── Desktop sidebar ── */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-white/10 bg-[#070b09]/95 px-3 py-4 backdrop-blur lg:flex">
         <Link to="/" className="flex items-center gap-2 px-1.5 no-underline" aria-label="กลับหน้าร้าน">
@@ -149,7 +158,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
       <div className="lg:pl-60">
         {/* ── Top bar ── */}
-        <header className="sticky top-0 z-20 border-b border-white/10 bg-[#070b09]/92 backdrop-blur">
+        <header className="sticky top-0 z-20 border-b border-white/10 bg-[#070b09]/95 lg:backdrop-blur">
           <div className="flex h-14 items-center justify-between gap-2 px-3 sm:px-5">
             <div className="flex min-w-0 items-center gap-2">
               <Link to="/" className="flex items-center gap-2 no-underline lg:hidden" aria-label="กลับหน้าร้าน">
@@ -182,7 +191,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </div>
           {/* Mobile horizontal nav */}
           <div className="-mt-0.5 px-3 pb-2 lg:hidden">
-            <div ref={mobileNavRef} className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div
+              ref={mobileNavRef}
+              className="admin-nav-scroll flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
               {ADMIN_NAV.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -193,7 +205,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-5 sm:py-6">{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-5 sm:py-6">
+          <div className="route-enter">{children}</div>
+        </main>
       </div>
     </div>
   );

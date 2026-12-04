@@ -4063,3 +4063,28 @@ p, .lede, .p-note {
   }
 }
 
+/* ── Shared page transition for storefront & admin routes ── */
+.route-enter {
+  animation: route-enter 260ms var(--ease-out-quint) both;
+}
+@keyframes route-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.admin-nav-scroll {
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 0.75rem;
+  overflow-anchor: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-enter {
+    animation: none;
+  }
+}
+
