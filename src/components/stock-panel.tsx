@@ -556,7 +556,7 @@ export function StaffStockPanel({
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="flex items-center gap-2 font-display text-base font-extrabold">
                 <ClipboardCheck size={18} className="text-emerald-400" />
-                เช็กสต๊อก &amp; จัดการคลังสินค้า (Stock Check)
+                เช็กสต๊อก &amp; คลังสินค้า
               </h3>
               {!canEdit && (
                 <span

@@ -291,8 +291,8 @@ export function JaguarOwnerExecutive({
         {/* Live Best-Sellers Leaderboard (Color-coded by Category) */}
         <section className="fy-card flex flex-col justify-between p-4 xl:col-span-5">
           <div className="flex items-center justify-between">
-            <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-300">
-              <Flame size={14} className="text-orange-400" /> สินค้าขายดี (Top Sellers)
+            <p className="flex items-center gap-1.5 text-xs font-extrabold text-amber-300">
+              <Flame size={14} className="text-orange-400" /> อันดับสินค้าขายดี
             </p>
             <button
               type="button"
@@ -331,7 +331,7 @@ export function JaguarOwnerExecutive({
                     </div>
                   </div>
                   <span className="shrink-0 rounded-full bg-black/45 px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-amber-300">
-                    {item.soldCount && item.soldCount > 0 ? `ออก ${item.soldCount}` : "🔥 ฮอต"}
+                    {item.soldCount && item.soldCount > 0 ? `ออก ${item.soldCount}` : "ฮอต"}
                   </span>
                 </li>
               );
@@ -352,8 +352,8 @@ export function JaguarOwnerExecutive({
       {/* ── 3. Top Regular VIPs + Recent Stamp Audit Feed ── */}
       <div className="grid gap-3 xl:grid-cols-2">
         <section className="fy-card p-4">
-          <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-            <Users size={14} /> ลูกค้าประจำ VIP (Top Members)
+          <p className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-300">
+            <Users size={14} /> ลูกค้าประจำสะสมแต้มสูงสุด
           </p>
           {!dash?.topMembers.length ? (
             <p className="mt-3 text-sm text-[var(--fy-fg-m)]">ยังไม่มีสมาชิกในระบบ</p>

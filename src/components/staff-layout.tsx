@@ -77,7 +77,7 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
   { id: "settings", label: "ตั้งค่าระบบ", short: "ตั้งค่า", hint: "ชื่อพนักงาน & หน้าจอ", img: "/brand/staff/nav-png/settings.png", group: "finance" },
 ];
 
-const SHOW_SEARCH_VIEWS: OwnerView[] = ["pos", "orders", "menu", "stock"];
+const SHOW_SEARCH_VIEWS: OwnerView[] = ["pos", "orders", "menu"];
 
 interface StaffLayoutProps {
   isOwner: boolean;
@@ -229,19 +229,18 @@ export function StaffLayout({
 
       {/* ── Main Content Column ── */}
       <div className="min-w-0 p-3 sm:p-4">
-        {/* Sticky Top Header + All-in-One Grouped PNG Navigation Bar */}
+        {/* Sticky Top Header + Complete 9-PNG Grouped Navigation Bar */}
         <header className="sticky top-0 z-30 -mx-3 -mt-3 mb-3 border-b border-[var(--fy-border)] bg-[#06150d]/95 px-3 py-2.5 backdrop-blur-md sm:-mx-4 sm:-mt-4 sm:px-4">
-          {/* Row 1: Compact Identity + Quick Status + Essential Controls */}
+          {/* Row 1: Crisp Title (never truncates on mobile) + Role + Essential Controls */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
               <Link
                 to="/"
-                className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 text-xs font-bold text-white/80 hover:text-white no-underline lg:hidden"
+                className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/80 hover:text-white no-underline lg:hidden"
                 aria-label="กลับหน้าร้าน"
                 id="staff-back"
               >
-                <ArrowLeft size={14} />
-                <span className="hidden xs:inline">หน้าร้าน</span>
+                <ArrowLeft size={15} />
               </Link>
               <img
                 src={currentItem.img}
@@ -250,21 +249,22 @@ export function StaffLayout({
                 height={64}
                 className="size-7 shrink-0 object-contain"
               />
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <h1 className="truncate font-display text-sm font-extrabold leading-tight text-white sm:text-base">
-                    {currentItem.label}
-                  </h1>
-                  <span
-                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                      isOwner
-                        ? "border border-amber-400/45 bg-amber-400/15 text-amber-200"
-                        : "bg-emerald-500/20 text-emerald-300"
-                    }`}
-                  >
-                    {isOwner ? "เจ้าของ" : "พนักงาน"}
-                  </span>
-                </div>
+              <div className="flex items-center gap-1.5">
+                <h1 className="font-display text-sm font-extrabold leading-tight text-white sm:hidden">
+                  {currentItem.short}
+                </h1>
+                <h1 className="hidden font-display text-base font-extrabold leading-tight text-white sm:block">
+                  {currentItem.label}
+                </h1>
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                    isOwner
+                      ? "border border-amber-400/45 bg-amber-400/15 text-amber-200"
+                      : "bg-emerald-500/20 text-emerald-300"
+                  }`}
+                >
+                  {isOwner ? "เจ้าของ" : "พนักงาน"}
+                </span>
               </div>
             </div>
 
@@ -312,61 +312,65 @@ export function StaffLayout({
             </div>
           </div>
 
-          {/* Row 2 (Mobile & Tablet < lg): All 9 PNG Menu Items Grouped in One Direct Bar — No Submenu Clicks! */}
+          {/* Row 2 (Mobile & Tablet < lg): All 9 PNG Menu Items Fitted Cleanly On Screen in 2 Grouped Rows — Zero Hidden Tabs, Zero Submenu Clicks! */}
           <nav
             id="staff-direct-nav"
             aria-label="แถบนำทางหลังบ้านครบทุกหมวด"
-            className="mt-2.5 -mx-3 flex items-stretch gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden"
+            className="mt-2 grid gap-1.5 lg:hidden"
           >
-            {STAFF_NAV_GROUPS.map((grp) => {
-              const items = STAFF_NAV_ITEMS.filter((i) => i.group === grp.id);
-              return (
-                <div
-                  key={grp.id}
-                  className="flex shrink-0 flex-col gap-1 rounded-xl border border-white/10 bg-black/35 px-1.5 py-1"
-                >
-                  <span className="flex items-center gap-1 px-1 text-[9px] font-extrabold tracking-wide text-white/60">
-                    <i className={`size-1.5 rounded-full ${grp.dotCls}`} aria-hidden="true" />
-                    {grp.label}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    {items.map((item) => {
-                      const on = activeView === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          id={`staff-tab-${item.id}`}
-                          aria-current={on ? "page" : undefined}
-                          onClick={() => onViewChange(item.id)}
-                          className={`relative flex min-h-13 min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-lg border px-2 py-1 text-[10px] font-extrabold whitespace-nowrap transition active:scale-95 ${
-                            on ? grp.activeCls : grp.pillCls
-                          }`}
-                        >
-                          <img
-                            src={item.img}
-                            alt=""
-                            width={56}
-                            height={56}
-                            decoding="async"
-                            className="size-6 object-contain"
-                          />
-                          <span>{item.short}</span>
-                          {item.id === "orders" && activeOrders.length > 0 && (
-                            <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-amber-400 px-1 text-[9px] font-black text-black">
-                              {activeOrders.length}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
+            {/* Top Band: ขายหน้าร้าน (3) + คลัง & เมนู (2) = 5 columns */}
+            <div className="grid grid-cols-5 gap-1">
+              {STAFF_NAV_ITEMS.filter((i) => i.group === "front" || i.group === "stock").map((item) => {
+                const on = activeView === item.id;
+                const grp = STAFF_NAV_GROUPS.find((g) => g.id === item.group)!;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    id={`staff-tab-${item.id}`}
+                    aria-current={on ? "page" : undefined}
+                    onClick={() => onViewChange(item.id)}
+                    className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[10px] font-extrabold whitespace-nowrap transition active:scale-95 ${
+                      on ? grp.activeCls : grp.pillCls
+                    }`}
+                  >
+                    <img src={item.img} alt="" width={48} height={48} decoding="async" className="size-5 object-contain" />
+                    <span>{item.short}</span>
+                    {item.id === "orders" && activeOrders.length > 0 && (
+                      <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-amber-400 px-1 text-[9px] font-black text-black">
+                        {activeOrders.length}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Bottom Band: การเงิน & ระบบ (4 columns) */}
+            <div className="grid grid-cols-4 gap-1">
+              {STAFF_NAV_ITEMS.filter((i) => i.group === "finance").map((item) => {
+                const on = activeView === item.id;
+                const grp = STAFF_NAV_GROUPS[2];
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    id={`staff-tab-${item.id}`}
+                    aria-current={on ? "page" : undefined}
+                    onClick={() => onViewChange(item.id)}
+                    className={`relative flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-1.5 py-1 text-[10px] font-extrabold whitespace-nowrap transition active:scale-95 ${
+                      on ? grp.activeCls : grp.pillCls
+                    }`}
+                  >
+                    <img src={item.img} alt="" width={44} height={44} decoding="async" className="size-4.5 shrink-0 object-contain" />
+                    <span>{item.short}</span>
+                  </button>
+                );
+              })}
+            </div>
           </nav>
 
-          {/* Row 3 (Contextual Search — only on views with searchable lists so it never clutters Stamp/Shift/Dash/Settings) */}
+          {/* Row 3: Contextual Search (only on POS / Orders / Menu — Stock has its own filter bar) */}
           {showSearch && (
             <div className="mt-2 relative">
               <Search size={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]" />
@@ -382,7 +386,7 @@ export function StaffLayout({
           )}
         </header>
 
-        {/* Active View Content (Zero artificial lag) */}
+        {/* Active View Content */}
         <div>{children}</div>
       </div>
     </div>
