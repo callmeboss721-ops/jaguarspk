@@ -188,13 +188,15 @@ function Console({
   const lookup = async (raw: string) => {
     const parsed = parseMemberCode(raw);
     if (!parsed) {
-      setToast({ msg: "รหัสสมาชิกไม่ถูกต้อง (JG-XXXXXX)", error: true });
+      setToast({ msg: "กรอกชื่อเล่น เบอร์โทร หรือรหัส 6 หลัก", error: true });
       return;
     }
-    setCode(parsed);
+    setCode(parsed.startsWith("JAGUARSPK|") ? "" : parsed);
     setBusy("lookup");
     try {
-      setMember(await staffLookup({ data: { token: session.token, code: parsed } }));
+      const found = await staffLookup({ data: { token: session.token, code: parsed } });
+      setMember(found);
+      setCode(found.memberCode);
     } catch (e) {
       setMember(null);
       fail(e);
@@ -208,7 +210,7 @@ function Console({
     setBusy(`${kind}-${action}`);
     try {
       const next = await staffApply({
-        data: { token: session.token, code: member.memberCode, kind, action, count, staffLabel: staffName },
+        data: { token: session.token, code: member.qrKey, kind, action, count, staffLabel: staffName },
       });
       setMember(next);
       setToast({
@@ -268,15 +270,14 @@ function Console({
 
       <form className="flex min-w-0 gap-2" onSubmit={onSubmit}>
         <label className="field min-w-0 flex-1">
-          <span className="sr-only">รหัสสมาชิก</span>
+          <span className="sr-only">ค้นหาสมาชิก</span>
           <Search size={16} className="shrink-0 text-muted" />
           <input
             id="staff-code"
             className="min-w-0"
             value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder="หรือพิมพ์รหัส JG-XXXXXX"
-            autoCapitalize="characters"
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="ชื่อเล่น / เบอร์โทร / รหัส 6 หลัก"
             autoComplete="off"
           />
         </label>
@@ -287,9 +288,16 @@ function Console({
 
       {member && (
         <div className="grid gap-3" id="staff-member">
-          <p className="text-sm text-muted">
-            สมาชิก <b className="font-display text-lg text-ink" id="staff-member-code">{member.memberCode}</b>
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-2.5">
+            <p className="text-sm text-muted">
+              ลูกค้า <b className="font-display text-lg text-ink" id="staff-member-code">{member.memberCode}</b>
+            </p>
+            {member.phone && member.nickname && (
+              <span className="font-mono text-xs text-emerald-300">
+                {member.phone.slice(0, 3)}-{member.phone.slice(3, 6)}-{member.phone.slice(6)}
+              </span>
+            )}
+          </div>
           {KINDS.map((kind) => (
             <KindPanel key={kind} kind={kind} points={member.balances[kind]} busy={busy} onApply={apply} />
           ))}
@@ -445,9 +453,9 @@ function Scanner({ onCode, onClose, onError }: { onCode: (text: string) => void;
           canvas.height = h;
           ctx.drawImage(video, 0, 0, w, h);
           const hit = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" });
-          if (hit?.data && parseMemberCode(hit.data)) {
+          if (hit?.data && /^JAGUARSPK\|M\|.+/i.test(hit.data.trim())) {
             done.current = true;
-            onCode(hit.data);
+            onCode(hit.data.trim());
             return;
           }
         }

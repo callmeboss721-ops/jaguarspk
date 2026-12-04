@@ -225,21 +225,23 @@ export function StampCard({ kind }: { kind: StampKind }) {
               })}
             </div>
 
-            {/* Card Footer: Member Code + Copy + Refresh */}
+            {/* Card Footer: Nickname / Phone Identity + Refresh (No generated user code) */}
             <div className="flex items-center justify-between gap-2 pt-1 text-xs">
-              <button
-                type="button"
-                onClick={() => void copyCode()}
-                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-black/45 px-3 py-1 font-mono font-bold text-ink/95 transition active:scale-95"
+              <div
+                className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-emerald-400/35 bg-black/45 px-3 py-1 font-bold text-ink/95"
                 id="member-code"
               >
-                {copied ? <Check size={13} className="text-em-hi" /> : <Copy size={13} className="text-gold" />}
-                <span>{copied ? "คัดลอกแล้ว!" : my.card.memberCode}</span>
-              </button>
+                <span className="truncate">{my.card.memberCode}</span>
+                {my.card.phone && my.card.nickname && (
+                  <span className="font-mono text-[11px] font-semibold text-white/55">
+                    · {my.card.phone.slice(0, 3)}-{my.card.phone.slice(3, 6)}-{my.card.phone.slice(6)}
+                  </span>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => void handleRefresh()}
-                className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-ink/80 transition active:scale-95"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/15 bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-ink/80 transition active:scale-95"
                 id="card-refresh"
               >
                 <RefreshCw size={12} className={syncing ? "animate-spin text-em-hi" : ""} /> อัปเดต
@@ -371,7 +373,15 @@ export function StampCard({ kind }: { kind: StampKind }) {
         </div>
       )}
 
-      <QrNight kind={kind} points={points} memberCode={my.card.memberCode} open={night} flash={flash} onClose={() => setNight(false)} />
+      <QrNight
+        kind={kind}
+        points={points}
+        memberLabel={my.card.memberCode}
+        qrKey={my.card.qrKey}
+        open={night}
+        flash={flash}
+        onClose={() => setNight(false)}
+      />
     </section>
   );
 }

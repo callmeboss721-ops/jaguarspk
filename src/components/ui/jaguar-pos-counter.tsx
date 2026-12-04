@@ -226,7 +226,7 @@ export function JaguarPosCounter({
         },
       });
       playSfx("cashier");
-      setReceipt({ ...sale, memberCode: memberCode.trim().toUpperCase() || undefined });
+      setReceipt({ ...sale, memberCode: memberCode.trim() || undefined });
       setTicket(new Map());
       setCashInput("");
       setActualInput("");
@@ -615,14 +615,14 @@ export function JaguarPosCounter({
           </div>
         )}
 
-        {/* Optional Member Code */}
+        {/* Optional Member Identity (Nickname / Phone / 6-digit PIN) */}
         <div className="grid gap-1">
           <input
             type="text"
             value={memberCode}
-            onChange={(e) => setMemberCode(e.target.value.toUpperCase())}
-            placeholder="รหัสสมาชิก (ถ้ามี เช่น JG-XXXXXX)"
-            className="min-h-10 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-xs uppercase"
+            onChange={(e) => setMemberCode(e.target.value)}
+            placeholder="ชื่อเล่น / เบอร์โทร / รหัส 6 หลัก (ถ้าสะสมแต้ม)"
+            className="min-h-10 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-xs"
             id="pos-member-code"
           />
           {earnedStamps > 0 && (

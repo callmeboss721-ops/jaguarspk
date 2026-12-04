@@ -10,20 +10,22 @@ const TITLES: Record<StampKind, string> = {
 export function QrNight({
   kind,
   points,
-  memberCode,
+  memberLabel,
+  qrKey,
   open,
   flash,
   onClose,
 }: {
   kind: StampKind;
   points: number;
-  memberCode: string;
+  memberLabel: string;
+  qrKey: string;
   open: boolean;
   flash: string | null;
   onClose: () => void;
 }) {
   const [src, setSrc] = useState("");
-  const code = qrPayload(memberCode);
+  const code = qrPayload(qrKey);
 
   useEffect(() => {
     if (!open) return;
@@ -66,14 +68,14 @@ export function QrNight({
     <div className="fixed inset-0 z-50 overflow-y-auto bg-scan text-scan-ink" role="dialog" aria-modal="true" aria-label="คิวอาร์สแกนกลางคืน">
       <div className="flex min-h-full flex-col items-center justify-center gap-4 px-5 py-8">
         <p className="font-display text-2xl font-extrabold">{TITLES[kind]}</p>
-        <p className="text-center text-sm font-semibold">ให้พนักงานสแกนเพื่อปั๊มแต้ม · หน้านี้อัปเดตเองอัตโนมัติ</p>
+        <p className="text-center text-sm font-semibold">ให้พนักงานสแกนเพื่อปั๊มแต้ม · หรือบอกชื่อเล่น / เบอร์โทร / รหัส 6 หลัก</p>
         {src ? (
-          <img src={src} alt={`คิวอาร์สมาชิก ${memberCode}`} className="w-full max-w-xs bg-scan" />
+          <img src={src} alt={`คิวอาร์สมาชิก ${memberLabel}`} className="w-full max-w-xs bg-scan" />
         ) : (
           <div className="grid size-64 place-items-center text-sm font-semibold">กำลังสร้างคิวอาร์…</div>
         )}
-        <p className="text-center font-display text-3xl font-extrabold tracking-wider" id="qr-member">
-          {memberCode}
+        <p className="text-center font-display text-3xl font-extrabold" id="qr-member">
+          {memberLabel}
         </p>
         <p className={`text-center font-display text-xl font-extrabold ${flash ? "qr-flash" : ""}`} id="qr-points">
           {flash ?? `${points} / ${STAMP_GOAL} แต้ม`}

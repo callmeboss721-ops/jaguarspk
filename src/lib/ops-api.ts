@@ -308,7 +308,7 @@ export const staffCreatePosSale = createServerFn({ method: "POST" })
         paymentMethod === "cash" && input?.cashReceived != null
           ? Math.max(0, Math.floor(Number(input.cashReceived)))
           : finalTotal;
-      const memberCode = String(input?.memberCode ?? "").trim().toUpperCase().slice(0, 16) || null;
+      const memberCode = String(input?.memberCode ?? "").trim().slice(0, 32) || null;
       const staffLabel = String(input?.staffLabel ?? "").trim().slice(0, 40) || null;
       const diffNote = finalTotal !== validated.total ? `ราคาป้าย ฿${validated.total} → รับจริง ฿${finalTotal}` : null;
       const noteParts = [validated.note, diffNote, memberCode ? `สมาชิก ${memberCode}` : null].filter(Boolean);
@@ -426,25 +426,36 @@ export const staffDashboard = createServerFn({ method: "POST" })
       from orders`;
 
     const topRows = await sql<{
-      member_code: string;
+      member_label: string;
+      lookup_key: string;
       total_stamps: string;
       kratom_pts: string;
       cannabis_pts: string;
       last_at: string | null;
     }>`
       select
-        m.member_code,
+        coalesce(
+          nullif(trim(u.name), ''),
+          case when u.email like '%@member.jaguarspk.app' then split_part(u.email, '@', 1) else null end,
+          m.member_code
+        ) as member_label,
+        coalesce(
+          case when u.email like '%@member.jaguarspk.app' then split_part(u.email, '@', 1) else null end,
+          nullif(trim(u.name), ''),
+          m.member_code
+        ) as lookup_key,
         coalesce((select sum(e.delta) from stamp_events e where e.user_id = m.user_id and e.action = 'stamp'), 0)::text as total_stamps,
         coalesce((select b.points from stamp_balances b where b.user_id = m.user_id and b.kind = 'kratom'), 0)::text as kratom_pts,
         coalesce((select b.points from stamp_balances b where b.user_id = m.user_id and b.kind = 'cannabis'), 0)::text as cannabis_pts,
         (select max(e.created_at)::text from stamp_events e where e.user_id = m.user_id) as last_at
       from members m
+      left join "user" u on u.id = m.user_id
       order by coalesce((select sum(e.delta) from stamp_events e where e.user_id = m.user_id and e.action = 'stamp'), 0) desc, m.created_at desc
       limit 10`;
 
     const recentRows = await sql<{
       id: number;
-      member_code: string;
+      member_label: string;
       kind: string;
       action: string;
       delta: number;
@@ -452,9 +463,22 @@ export const staffDashboard = createServerFn({ method: "POST" })
       staff_label: string | null;
       created_at: string;
     }>`
-      select e.id, m.member_code, e.kind, e.action, e.delta, e.points_after, e.staff_label, e.created_at::text as created_at
+      select
+        e.id,
+        coalesce(
+          nullif(trim(u.name), ''),
+          case when u.email like '%@member.jaguarspk.app' then split_part(u.email, '@', 1) else null end,
+          m.member_code
+        ) as member_label,
+        e.kind,
+        e.action,
+        e.delta,
+        e.points_after,
+        e.staff_label,
+        e.created_at::text as created_at
       from stamp_events e
       join members m on m.user_id = e.user_id
+      left join "user" u on u.id = e.user_id
       order by e.created_at desc, e.id desc
       limit 12`;
 
@@ -504,7 +528,7 @@ export const staffDashboard = createServerFn({ method: "POST" })
       todayDelivered: Number(orderSummary?.delivered ?? 0),
       todayRevenue: Number(orderSummary?.revenue ?? 0),
       topMembers: topRows.map((r) => ({
-        memberCode: r.member_code,
+        memberCode: r.member_label,
         totalStamps: Number(r.total_stamps),
         kratomPoints: Number(r.kratom_pts),
         cannabisPoints: Number(r.cannabis_pts),
@@ -512,7 +536,7 @@ export const staffDashboard = createServerFn({ method: "POST" })
       })),
       recentEvents: recentRows.map((r) => ({
         id: r.id,
-        memberCode: r.member_code,
+        memberCode: r.member_label,
         kind: r.kind,
         action: r.action,
         delta: r.delta,
