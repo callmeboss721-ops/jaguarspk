@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Clock3, LogIn, MapPin, MessageCircle, Minus, Package, Plus, ShieldCheck } from "lucide-react";
 import { COMBO, FREE_SHIP, LINE_ID, LINE_URL, MAPS_URL, STAMP_GOAL, type MenuCat } from "@/lib/catalog";
@@ -66,6 +66,14 @@ function Home() {
   const shop = useShop();
   const clock = useBangkokClock();
   const [filter, setFilter] = useState<Filter>("all");
+  const segRef = useRef<HTMLDivElement>(null);
+
+  // Keep the chosen filter pill in view on the swipeable mobile rail
+  useEffect(() => {
+    segRef.current
+      ?.querySelector<HTMLElement>(`#filter-${filter}`)
+      ?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  }, [filter]);
 
   if (backofficeRedirect) {
     return (
@@ -277,7 +285,7 @@ function Home() {
           </div>
 
           <div className="seg-wrap mt-3">
-            <div className="seg" role="tablist" aria-label="กรองเมนู">
+            <div ref={segRef} className="seg" role="tablist" aria-label="กรองเมนู">
               {FILTERS.map((f) => (
                 <button
                   key={f.id}
@@ -515,17 +523,17 @@ function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
       style={{ animationDelay: `${index * 60}ms` }}
     >
       <div className="p-media">
-        <span className={`p-tag ${hot ? "is-hot" : ""}`}>{item.inStock ? item.tag : "หมดชั่วคราว"}</span>
-        {isTopHot && (
-          <span className={`p-hot-badge ${item.hotRank === 1 ? "is-num1" : ""}`} aria-label="สินค้าขายดี">
-            <span className="p-hot-flame" aria-hidden="true">🔥</span>
-            {item.hotRank === 1
-              ? "ขายดี #1"
-              : item.soldCount && item.soldCount >= 3
-                ? `ฮอต · ออก ${item.soldCount}`
-                : "ขายดีฮอต"}
-          </span>
-        )}
+        <span className={`p-tag ${hot || isTopHot ? "is-hot" : ""}`} aria-label={isTopHot ? "สินค้าขายดี" : undefined}>
+          {!item.inStock
+            ? "หมดชั่วคราว"
+            : isTopHot
+              ? item.hotRank === 1
+                ? "🔥 ขายดี #1"
+                : item.soldCount && item.soldCount >= 3
+                  ? `🔥 ขายดี · ออก ${item.soldCount}`
+                  : "🔥 ขายดี"
+              : item.tag}
+        </span>
         <img src={item.image} alt={item.name} className="p-img" loading="lazy" width={768} height={768} />
       </div>
       <div className="p-body">
