@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, LogIn, MapPin, MessageCircle, Minus, Package, Plus, ShieldCheck } from "lucide-react";
+import { ArrowRight, Clock3, LogIn, MapPin, MessageCircle, Minus, Package, Plus, ShieldCheck } from "lucide-react";
 import { COMBO, FREE_SHIP, LINE_ID, LINE_URL, MAPS_URL, STAMP_GOAL, type MenuCat } from "@/lib/catalog";
 import { useShop, type LiveMenuItem } from "@/lib/loyalty";
 import { useMyCard } from "@/lib/use-my-card";
