@@ -650,9 +650,9 @@ export function StaffMenuPanel({
 
         return (
           <section key={zone.id} className="fy-card overflow-hidden" aria-label={zone.title}>
-            <div className="flex items-center justify-between border-b border-[var(--fy-border)] bg-[var(--fy-muted)] px-4 py-2.5">
-              <span className={`rounded-lg px-2.5 py-0.5 text-xs font-extrabold ${catPill}`}>{zone.title}</span>
-              <span className="font-mono text-xs font-bold text-[var(--fy-fg-m)]">{items.length} รายการ</span>
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--fy-border)] bg-[var(--fy-muted)] px-3.5 py-2.5 sm:px-4">
+              <span className={`min-w-0 truncate rounded-lg px-2.5 py-0.5 text-xs font-extrabold ${catPill}`}>{zone.title}</span>
+              <span className="shrink-0 font-mono text-xs font-bold text-[var(--fy-fg-m)]">{items.length} รายการ</span>
             </div>
 
             <div className="grid grid-cols-[44px_54px_1fr_auto] items-center gap-2 border-b border-[var(--fy-border)] px-3 py-2 text-[11px] font-bold text-[var(--fy-fg-m)] sm:grid-cols-[56px_68px_1fr_90px_96px] sm:px-4">

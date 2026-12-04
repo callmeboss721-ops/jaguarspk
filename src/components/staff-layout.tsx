@@ -112,9 +112,9 @@ export function StaffLayout({
         }`}
       >
         {/* Top Row: Brand Logo + Desktop Horizontal Pill Nav + Right Action Cluster */}
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-2">
           {/* Left: Store Link + Brand Identity */}
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
             <Link
               to="/"
               className={`inline-flex size-8 items-center justify-center rounded-xl border transition no-underline ${
@@ -127,20 +127,20 @@ export function StaffLayout({
             >
               <ArrowLeft size={15} />
             </Link>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <img
                 src="/brand/staff/nav-png/pos.png"
                 alt=""
                 width={56}
                 height={56}
-                className="size-7 shrink-0 object-contain"
+                className="size-6.5 shrink-0 object-contain"
               />
               <div className="leading-none">
-                <span className="font-display text-sm font-extrabold tracking-tight sm:text-base">
+                <span className="font-display text-sm font-extrabold tracking-tight">
                   JAGUAR <span className="text-emerald-600">POS</span>
                 </span>
                 <span
-                  className={`ml-1.5 inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                  className={`ml-1.5 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                     isOwner
                       ? isLight
                         ? "bg-amber-100 text-amber-800 ring-1 ring-amber-300"
@@ -157,10 +157,10 @@ export function StaffLayout({
             </div>
           </div>
 
-          {/* Center (Desktop xl+): POSNova Horizontal Pill Navigation — All 9 PNG Tabs in One Clean Row */}
+          {/* Center (Desktop xl+): POSNova Horizontal Pill Navigation — All 9 PNG Tabs Fitted Cleanly */}
           <nav
             aria-label="เมนูหลักหลังบ้าน"
-            className={`hidden items-center gap-1 rounded-2xl p-1 xl:flex ${
+            className={`hidden min-w-0 items-center gap-0.5 overflow-x-auto rounded-2xl p-1 xl:flex ${
               isLight ? "bg-slate-100/90" : "bg-white/5"
             }`}
           >
@@ -173,7 +173,7 @@ export function StaffLayout({
                   id={`staff-side-${item.id}`}
                   aria-current={on ? "page" : undefined}
                   onClick={() => onViewChange(item.id)}
-                  className={`relative inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap transition ${
+                  className={`relative inline-flex min-h-8.5 items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition ${
                     on
                       ? "bg-emerald-600 text-white shadow-[0_4px_12px_rgb(5_150_105/0.35)]"
                       : isLight
@@ -181,7 +181,7 @@ export function StaffLayout({
                         : "text-white/70 hover:bg-white/10 hover:text-white"
                   }`}
                 >
-                  <img src={item.img} alt="" width={40} height={40} className="size-4.5 shrink-0 object-contain" />
+                  <img src={item.img} alt="" width={36} height={36} className="size-4 shrink-0 object-contain" />
                   <span>{item.short}</span>
                   {item.id === "orders" && activeOrders.length > 0 && (
                     <span
@@ -198,15 +198,15 @@ export function StaffLayout({
           </nav>
 
           {/* Right: Theme Switcher (Light/Dark POSNova Toggle) + Refresh + Sound + Profile/Logout */}
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1">
             {activeView !== "pos" && (
               <button
                 type="button"
                 onClick={() => onViewChange("pos")}
-                className="hidden min-h-9 items-center gap-1 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 active:scale-95 sm:inline-flex"
+                className="hidden min-h-8.5 items-center gap-1 rounded-xl bg-emerald-600 px-2.5 text-[11px] font-bold text-white shadow-sm hover:bg-emerald-700 active:scale-95 sm:inline-flex"
                 id="header-quick-new-order"
               >
-                <Plus size={14} /> เปิดบิลขาย
+                <Plus size={13} /> เปิดบิล
               </button>
             )}
 
@@ -255,23 +255,24 @@ export function StaffLayout({
             </button>
 
             <div
-              className={`hidden items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs md:flex ${
+              className={`hidden items-center gap-1 rounded-xl border px-2 py-1 text-[11px] 2xl:flex ${
                 isLight ? "border-slate-200 bg-slate-50 text-slate-700" : "border-white/10 bg-white/5 text-white/80"
               }`}
             >
-              <span className="max-w-[90px] truncate font-semibold">{staffName || "กะปัจจุบัน"}</span>
-              <span className="font-mono text-[11px] font-bold text-emerald-600">{shiftTime}</span>
+              <span className="max-w-[72px] truncate font-semibold">{staffName || "กะนี้"}</span>
+              <span className="font-mono font-bold text-emerald-600">{shiftTime}</span>
             </div>
 
             <button
               type="button"
               onClick={onLogout}
-              className={`inline-flex min-h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-bold transition ${
+              className={`inline-flex size-8 items-center justify-center rounded-xl border text-xs font-bold transition sm:w-auto sm:gap-1 sm:px-2.5 ${
                 isLight
                   ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-rose-50 hover:text-rose-700"
                   : "border-white/10 bg-white/5 text-white/85 hover:bg-rose-500/20 hover:text-rose-200"
               }`}
               id="staff-logout"
+              aria-label="ออกจากระบบ"
             >
               <LogOut size={14} />
               <span className="hidden sm:inline">ออก</span>
