@@ -24,7 +24,7 @@ export const MENU: MenuItem[] = [
     tag: "ขายดีอันดับ 1",
     price: 50,
     cat: "bottle",
-    image: "/brand/menu-v2/kratom-red.webp",
+    image: "/brand/menu/kratom-red.webp",
     note: "สูตรดั้งเดิม เข้มกลมกล่อม แช่เย็นจัด",
   },
   {
@@ -33,7 +33,7 @@ export const MENU: MenuItem[] = [
     tag: "นุ่มละมุน",
     price: 50,
     cat: "bottle",
-    image: "/brand/menu-v2/kratom-silver.webp",
+    image: "/brand/menu/kratom-silver.webp",
     note: "รสนุ่ม ดื่มง่าย หวานน้อย",
   },
   {
@@ -42,7 +42,7 @@ export const MENU: MenuItem[] = [
     tag: "เข้มข้นจัดเต็ม",
     price: 50,
     cat: "bottle",
-    image: "/brand/menu-v2/kratom-kai.webp",
+    image: "/brand/menu/kratom-kai.webp",
     note: "เข้มข้นที่สุด สำหรับสายจัดเต็ม",
   },
   {
@@ -51,7 +51,7 @@ export const MENU: MenuItem[] = [
     tag: "ท็อปเชลฟ์",
     price: 50,
     cat: "flower",
-    image: "/brand/menu-v2/cannabis-king.webp",
+    image: "/brand/menu/cannabis-king.webp",
     note: "ดอกแน่นเกรดท็อป หอมสนเข้ม",
   },
   {
@@ -60,7 +60,7 @@ export const MENU: MenuItem[] = [
     tag: "โปร 3G ร้อย",
     price: 100,
     cat: "flower",
-    image: "/brand/menu-v2/cannabis-superboof.webp",
+    image: "/brand/menu/cannabis-superboof.webp",
     note: "แพ็กคุ้ม 3 กรัม ราคาเดียว",
   },
   {
@@ -69,7 +69,7 @@ export const MENU: MenuItem[] = [
     tag: "G ละ 40",
     price: 40,
     cat: "flower",
-    image: "/brand/menu-v2/cannabis-superboof.webp",
+    image: "/brand/menu/cannabis-superboof.webp",
     note: "ซื้อทีละกรัม · ซื้อ 3G ราคาโปร 100฿",
   },
   {
@@ -78,7 +78,7 @@ export const MENU: MenuItem[] = [
     tag: "แน่นหอมนุ่ม",
     price: 30,
     cat: "flower",
-    image: "/brand/menu-v2/cannabis-mochi.webp",
+    image: "/brand/menu/cannabis-mochi.webp",
     note: "กลิ่นหวานผลไม้ ควันนุ่ม",
   },
   {
@@ -87,7 +87,7 @@ export const MENU: MenuItem[] = [
     tag: "สดชื่นสายเขียว",
     price: 25,
     cat: "flower",
-    image: "/brand/menu-v2/cannabis-miami.webp",
+    image: "/brand/menu/cannabis-miami.webp",
     note: "กลิ่นซิตรัสสดชื่น",
   },
   {
@@ -96,7 +96,7 @@ export const MENU: MenuItem[] = [
     tag: "ทริม G ละ 15",
     price: 15,
     cat: "flower",
-    image: "/brand/menu-v2/cannabis-trim.webp",
+    image: "/brand/menu/cannabis-trim.webp",
     note: "เศษใบคัดพิเศษ สายประหยัด",
   },
   {
@@ -105,7 +105,7 @@ export const MENU: MenuItem[] = [
     tag: "ซองละ 35",
     price: 35,
     cat: "smoke",
-    image: "/brand/menu-v2/smoke-vess-red.webp",
+    image: "/brand/menu/smoke-vess-red.webp",
     note: "บุหรี่ซอง",
   },
   {
@@ -114,7 +114,7 @@ export const MENU: MenuItem[] = [
     tag: "ซองละ 35",
     price: 35,
     cat: "smoke",
-    image: "/brand/menu-v2/smoke-vess-green.webp",
+    image: "/brand/menu/smoke-vess-green.webp",
     note: "บุหรี่ซอง",
   },
   {
@@ -123,7 +123,7 @@ export const MENU: MenuItem[] = [
     tag: "ซองละ 35",
     price: 35,
     cat: "smoke",
-    image: "/brand/menu-v2/smoke-kruengthip.webp",
+    image: "/brand/menu/smoke-kruengthip.webp",
     note: "บุหรี่ซอง",
   },
   {
@@ -132,7 +132,7 @@ export const MENU: MenuItem[] = [
     tag: "ซองละ 40",
     price: 40,
     cat: "smoke",
-    image: "/brand/menu-v2/smoke-texas.webp",
+    image: "/brand/menu/smoke-texas.webp",
     note: "บุหรี่ซอง",
   },
 ];

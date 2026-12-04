@@ -1,11 +1,20 @@
 /**
- * Telegram card renderer (server-only). Builds JAGUAR SPK emerald-gold PNG cards from LIVE data:
- *  stockCard · summaryCard · orderCard · entryCard (PNG) and stockGif · orderGif · entryGif · summaryGif (animated count-up).
- * Assets (Kanit font, logo, 8 product thumbs) are inlined at build time, so nothing is read from disk at runtime.
+ * Telegram card renderer (server-only).
+ * Atelier Octane 3D edition — carbon-emerald studio backdrop, double-bevel gold frame,
+ * crowned Jaguar 3D emblem, Octane 3D product photography & animated count-up GIFs.
+ *
+ * Exports:
+ *  stockCard · summaryCard · orderCard · entryCard (static 1280px PNG)
+ *  stockGif  · summaryGif  · orderGif  · entryGif  (animated 960px GIF)
  */
 import boldUrl from "@/assets/bot/Kanit-Bold.ttf?inline";
 import regUrl from "@/assets/bot/Kanit-Regular.ttf?inline";
 import logoUrl from "@/assets/bot/logo.png?inline";
+import bgUrl from "@/assets/bot/ui/bg.jpg?inline";
+import emblemUrl from "@/assets/bot/ui/emblem.png?inline";
+import rewardUrl from "@/assets/bot/ui/reward.png?inline";
+import riderUrl from "@/assets/bot/ui/rider.png?inline";
+import vipUrl from "@/assets/bot/ui/vip.png?inline";
 import type { StockRow } from "@/lib/stock.server";
 
 const thumbs = import.meta.glob("/src/assets/bot/*.png", { query: "?inline", import: "default", eager: true }) as Record<string, string>;
@@ -16,10 +25,15 @@ for (const [path, url] of Object.entries(thumbs)) {
 }
 
 const GOLD = "#FFC400";
-const EM = "#34d58a";
-const RED = "#ff6b5e";
-const ORANGE = "#ffa24a";
-const MUTED = "#9db0a3";
+const GOLD_HI = "#FFE382";
+const GOLD_LO = "#9E7312";
+const EM = "#34E08F";
+const EM_LO = "#087F46";
+const RED = "#FF6359";
+const ORANGE = "#FFA640";
+const TEXT_SUB = "#A7BEAF";
+const DARK = "#04080E";
+
 const bahtF = (n: number) => `${n < 0 ? "-" : ""}฿${Math.abs(Math.round(n)).toLocaleString("en-US")}`;
 const decode = (u: string) => Buffer.from(u.split(",")[1], "base64");
 
@@ -29,80 +43,211 @@ const h = (type: string, style: Record<string, any>, ...children: any[]): N => (
   type,
   props: { style: type === "div" ? { display: "flex", ...style } : style, children: children.length === 1 ? children[0] : children },
 });
-const img = (src: string, w: number, hgt: number, style: Record<string, any> = {}): N => ({ type: "img", props: { src, width: w, height: hgt, style } });
+const img = (src: string, w: number, hgt: number, style: Record<string, any> = {}): N => ({
+  type: "img",
+  props: { src, width: w, height: hgt, style },
+});
 
-/* Animation helpers: every card is a pure function of progress p (0→1). p = 1 is the static PNG. */
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
-const appear = (p: number, i: number, step = 0.12) => Math.min(1, Math.max(0, (p - i * step) * 2.2));
+const appear = (p: number, i: number, step = 0.08) => Math.min(1, Math.max(0, (p - i * step) * 2.4));
 const ANIM = { on: false };
 
-function frame(w: number, hgt: number, children: any[], p = 1): N {
+/** Corner gold bracket ornament. */
+function cornerPins(w: number, hgt: number): N[] {
+  const s = 22;
+  const off = 14;
+  const base = { position: "absolute", width: s, height: s };
+  return [
+    h("div", { ...base, top: off, left: off, borderTop: `3px solid ${GOLD_HI}`, borderLeft: `3px solid ${GOLD_HI}`, borderTopLeftRadius: 8 }),
+    h("div", { ...base, top: off, right: off, borderTop: `3px solid ${GOLD_HI}`, borderRight: `3px solid ${GOLD_HI}`, borderTopRightRadius: 8 }),
+    h("div", { ...base, bottom: off, left: off, borderBottom: `3px solid ${GOLD_HI}`, borderLeft: `3px solid ${GOLD_HI}`, borderBottomLeftRadius: 8 }),
+    h("div", { ...base, bottom: off, right: off, borderBottom: `3px solid ${GOLD_HI}`, borderRight: `3px solid ${GOLD_HI}`, borderBottomRightRadius: 8 }),
+  ];
+}
+
+/** Luxury Atelier Octane 3D outer shell with carbon-emerald backdrop, double gold bevel & watermark crest. */
+function frame(w: number, hgt: number, children: any[], p = 1, watermark = true): N {
+  const innerW = w - 32;
+  const innerH = hgt - 32;
   const shine = ANIM.on
-    ? [h("div", { position: "absolute", top: -60, left: -320 + p * (w + 520), width: 130, height: hgt + 200, background: "linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.12), rgba(255,255,255,0))", transform: "rotate(16deg)" })]
+    ? [
+        h("div", {
+          position: "absolute",
+          top: -80,
+          left: -360 + p * (w + 620),
+          width: 160,
+          height: hgt + 240,
+          background: "linear-gradient(90deg, rgba(255,227,130,0), rgba(255,227,130,.15), rgba(255,227,130,0))",
+          transform: "rotate(18deg)",
+        }),
+      ]
     : [];
+
   return h(
     "div",
     {
       width: w,
       height: hgt,
-      padding: 18,
+      padding: 16,
       boxSizing: "border-box",
-      background: "#050816",
+      background: `linear-gradient(145deg, #0b1610 0%, ${DARK} 60%, #09130d 100%)`,
       fontFamily: "Kanit",
       color: "#fff",
     },
     h(
       "div",
       {
-        flex: 1,
+        width: innerW,
+        height: innerH,
         boxSizing: "border-box",
-        flexDirection: "column",
         borderRadius: 34,
-        border: `3px solid ${GOLD}`,
-        padding: "30px 40px",
-        background: "linear-gradient(135deg, #0a3a1f 0%, #07140c 38%, #050816 100%)",
-        position: "relative",
-        overflow: "hidden",
+        padding: 3,
+        background: `linear-gradient(135deg, ${GOLD_HI} 0%, ${GOLD} 28%, ${GOLD_LO} 55%, ${GOLD} 82%, ${GOLD_HI} 100%)`,
       },
-      ...children,
-      ...shine,
+      h(
+        "div",
+        {
+          flex: 1,
+          boxSizing: "border-box",
+          flexDirection: "column",
+          borderRadius: 31,
+          padding: "28px 36px",
+          background: "#06110b",
+          position: "relative",
+          overflow: "hidden",
+        },
+        // Carbon-emerald studio texture
+        img(bgUrl, innerW, innerH, { position: "absolute", top: 0, left: 0, objectFit: "cover", opacity: 0.9 }),
+        // Top emerald spotlight + bottom vignette
+        h("div", {
+          position: "absolute",
+          top: 0,
+          left: 0,
+          width: innerW,
+          height: innerH,
+          background: "radial-gradient(circle at 18% 0%, rgba(52,224,143,.22) 0%, rgba(4,10,7,.55) 55%, rgba(3,6,10,.88) 100%)",
+        }),
+        // Subtle crowned jaguar crest watermark on right
+        ...(watermark
+          ? [img(emblemUrl, 250, 250, { position: "absolute", right: -26, bottom: -32, opacity: 0.1, objectFit: "contain" })]
+          : []),
+        ...cornerPins(innerW - 6, innerH - 6),
+        // Foreground content container
+        h("div", { flex: 1, flexDirection: "column", position: "relative", boxSizing: "border-box" }, ...children),
+        ...shine,
+      ),
     ),
   );
 }
 
-function header(title: string, sub: string, badge?: string, p = 1): N {
+/** Branded Atelier header with original logo, subtitle, status pill + 3D crest accent. */
+function header(title: string, sub: string, badge?: string, p = 1, iconSrc = emblemUrl): N {
   const live = badge === "LIVE" || badge === "NEW";
   const pulse = ANIM.on ? 0.35 + 0.65 * Math.abs(Math.sin(p * Math.PI * 3)) : 1;
+  const headAppear = ANIM.on ? Math.min(1, p * 4) : 1;
   return h(
     "div",
-    { alignItems: "center", justifyContent: "space-between", marginBottom: 20 },
+    {
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingBottom: 16,
+      marginBottom: 18,
+      borderBottom: "1px solid rgba(255,196,0,.25)",
+    },
     h(
       "div",
       { alignItems: "center" },
-      img(logoUrl, 217, 96, { marginRight: 22, objectFit: "contain" }),
-      h("div", { flexDirection: "column", opacity: ANIM.on ? Math.min(1, p * 4) : 1, marginLeft: ANIM.on ? Math.round((1 - Math.min(1, p * 4)) * -24) : 0 }, h("div", { fontSize: 46, fontWeight: 700, lineHeight: 1.1 }, title), h("div", { fontSize: 22, color: MUTED }, `${sub}${ANIM.on ? "  ·  อัปเดตล่าสุด" : ""}`)),
+      img(logoUrl, 206, 91, { marginRight: 20, objectFit: "contain" }),
+      h("div", { width: 2, height: 62, background: "linear-gradient(180deg, rgba(255,196,0,0), rgba(255,196,0,.65), rgba(255,196,0,0))", marginRight: 20 }),
+      h(
+        "div",
+        {
+          flexDirection: "column",
+          opacity: headAppear,
+          marginLeft: ANIM.on ? Math.round((1 - headAppear) * -18) : 0,
+        },
+        h("div", { fontSize: 14, fontWeight: 700, color: GOLD, letterSpacing: 2 }, "JAGUAR SPK · OPS VAULT"),
+        h("div", { fontSize: 40, fontWeight: 700, lineHeight: 1.08, color: "#FFFFFF" }, title),
+        h("div", { fontSize: 19, color: TEXT_SUB, marginTop: 2 }, `${sub}${ANIM.on ? "  ·  อัปเดตเรียลไทม์" : ""}`),
+      ),
     ),
-    badge
-      ? h(
-          "div",
-          { alignItems: "center", padding: "8px 22px", borderRadius: 40, border: `2px solid ${GOLD}`, color: GOLD, fontSize: 24, fontWeight: 700, background: "rgba(255,196,0,.1)" },
-          live ? h("div", { width: 14, height: 14, borderRadius: 7, background: EM, marginRight: 10, opacity: pulse }) : h("div", {}),
-          badge,
-        )
-      : h("div", {}),
+    h(
+      "div",
+      { alignItems: "center" },
+      badge
+        ? h(
+            "div",
+            {
+              alignItems: "center",
+              padding: "9px 22px",
+              borderRadius: 99,
+              border: `2px solid ${GOLD}`,
+              color: GOLD_HI,
+              fontSize: 21,
+              fontWeight: 700,
+              background: "linear-gradient(180deg, rgba(255,196,0,.22), rgba(20,14,2,.75))",
+              marginRight: 14,
+            },
+            live
+              ? h("div", {
+                  width: 12,
+                  height: 12,
+                  borderRadius: 6,
+                  background: EM,
+                  marginRight: 10,
+                  opacity: pulse,
+                })
+              : h("div", {}),
+            badge,
+          )
+        : h("div", {}),
+      img(iconSrc, 74, 74, { objectFit: "contain" }),
+    ),
   );
 }
 
-function pill(text: string, color: string): N {
-  return h("div", { padding: "3px 14px", borderRadius: 20, fontSize: 19, fontWeight: 700, color, border: `2px solid ${color}`, background: "rgba(0,0,0,.35)" }, text);
-}
-
-function stat(label: string, value: string, color: string): N {
+function pill(text: string, color: string, bg = "rgba(5,12,8,.72)"): N {
   return h(
     "div",
-    { flex: 1, flexDirection: "column", padding: "16px 24px", borderRadius: 24, border: "2px solid rgba(255,196,0,.45)", background: "rgba(255,255,255,.04)", marginRight: 16 },
-    h("div", { fontSize: 22, color: MUTED }, label),
-    h("div", { fontSize: 58, fontWeight: 700, color, lineHeight: 1.15 }, value),
+    {
+      alignItems: "center",
+      padding: "4px 14px",
+      borderRadius: 99,
+      fontSize: 17,
+      fontWeight: 700,
+      color,
+      border: `1.5px solid ${color}`,
+      background: bg,
+    },
+    h("div", { width: 7, height: 7, borderRadius: 4, background: color, marginRight: 7 }),
+    text,
+  );
+}
+
+/** Luxury beveled KPI tile with top accent bar. */
+function kpiCard(label: string, subLabel: string, value: string, accent: string, mr = 16): N {
+  return h(
+    "div",
+    {
+      flex: 1,
+      flexDirection: "column",
+      justifyContent: "space-between",
+      padding: "16px 22px 18px 22px",
+      borderRadius: 24,
+      border: "1.5px solid rgba(255,196,0,.38)",
+      background: "linear-gradient(165deg, rgba(16,42,27,.86) 0%, rgba(6,13,10,.92) 100%)",
+      marginRight: mr,
+      position: "relative",
+      overflow: "hidden",
+    },
+    h("div", { position: "absolute", top: 0, left: 22, right: 22, height: 4, borderRadius: 4, background: accent }),
+    h(
+      "div",
+      { justifyContent: "space-between", alignItems: "center" },
+      h("div", { fontSize: 21, fontWeight: 700, color: "#E7F2EB" }, label),
+      h("div", { fontSize: 14, fontWeight: 700, color: accent, letterSpacing: 1 }, subLabel),
+    ),
+    h("div", { fontSize: 56, fontWeight: 700, color: accent, lineHeight: 1.1, marginTop: 6 }, value),
   );
 }
 
@@ -119,8 +264,8 @@ async function toPng(tree: N, w: number, hgt: number): Promise<Buffer> {
 
 export type Gif = { gif: Buffer; width: number; height: number };
 
-/** Render build(p) for p in (0,1] into an animated GIF (count-up text, slide-ins, shine). Last frame holds. */
-async function toGif(build: (p: number) => { tree: N; w: number; h: number }, outW = 800, frames = 10, hold = 4000): Promise<Gif> {
+/** Render build(p) for p in (0,1] into an animated high-clarity 960px GIF (256-color palette per frame). */
+async function toGif(build: (p: number) => { tree: N; w: number; h: number }, outW = 960, frames = 10, hold = 4200): Promise<Gif> {
   const [{ default: satori }, { Resvg }, gifMod] = await Promise.all([import("satori"), import("@resvg/resvg-js"), import("gifenc")]);
   let gm: any = gifMod;
   for (let k = 0; k < 3 && !gm.GIFEncoder && gm.default; k++) gm = gm.default;
@@ -150,76 +295,129 @@ async function toGif(build: (p: number) => { tree: N; w: number; h: number }, ou
   );
   const enc = GIFEncoder();
   pix.forEach(({ px, w, h: hh }, i) => {
-    const palette = quantize(px, 128);
+    const palette = quantize(px, 256);
     enc.writeFrame(applyPalette(px, palette), w, hh, { palette, delay: i === frames - 1 ? hold : 80 });
   });
   enc.finish();
   return { gif: Buffer.from(enc.bytes()), width: outW, height: pix[0]?.h ?? oh };
 }
 
-const thumbOf = (r: Pick<StockRow, "image">) => THUMB[(r.image.split("/").pop() ?? "").replace(/\.\w+$/, "")];
+const thumbOf = (r: Pick<StockRow, "image">) => THUMB[(r.image.split("/").pop() ?? "").replace(/-cut$/, "").replace(/\.\w+$/, "")];
 const nowTh = () =>
   new Date().toLocaleString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " น.";
 
 export function stockTag(r: StockRow): { text: string; color: string } {
-  if (!r.tracked) return { text: "ไม่ติดตาม", color: MUTED };
-  if (r.qty <= 0) return { text: "หมด", color: RED };
+  if (!r.tracked) return { text: "พร้อมขาย", color: GOLD };
+  if (r.qty <= 0) return { text: "ของหมด", color: RED };
   if (r.qty <= r.low) return { text: "ใกล้หมด", color: ORANGE };
   return { text: "พร้อมส่ง", color: EM };
 }
 
-/* ---- Stock board: logo + product images + live stock tags ---- */
+/* ---------------- 1. Stock / Menu Board (Octane 3D Showcase Grid) ---------------- */
 function stockTree(rows: StockRow[], title: string, p: number) {
-  const items = rows.slice(0, 16);
-  const cols = 4;
+  const items = rows.slice(0, 15);
+  const cols = items.length >= 13 ? 5 : 4;
   const nRows = Math.max(1, Math.ceil(items.length / cols));
   const W = 1280;
-  const cellH = 250;
-  const H = 36 + 116 + 20 + nRows * (cellH + 14) + 60;
+  const gap = cols === 5 ? 12 : 16;
+  const cellW = Math.floor((W - 32 - 6 - 72 - gap * (cols - 1)) / cols);
+  const cellH = cols === 5 ? 256 : 272;
+  const imgS = cols === 5 ? 142 : 156;
+  const H = 32 + 126 + 18 + nRows * cellH + (nRows - 1) * gap + 64;
   const k = ease(p);
+
   const cells = items.map((r, i) => {
     const tag = stockTag(r);
     const t = thumbOf(r);
-    const a = ANIM.on ? appear(p, i, 0.05) : 1;
+    const a = ANIM.on ? appear(p, i, 0.045) : 1;
+    const isAlert = r.tracked && r.qty <= r.low;
+    const borderCol = isAlert ? tag.color : "rgba(255,196,0,.45)";
+    const priceTxt = r.price ? `฿${r.price}` : "";
+
     return h(
       "div",
       {
-        width: 274,
-        boxSizing: "border-box",
+        width: cellW,
         height: cellH,
+        boxSizing: "border-box",
         flexDirection: "column",
-        alignItems: "center",
         justifyContent: "space-between",
-        padding: "12px 10px",
-        borderRadius: 24,
-        marginRight: 14,
-        marginBottom: 14,
-        border: `2px solid ${tag.color === EM ? "rgba(255,196,0,.4)" : tag.color}`,
-        background: "rgba(255,255,255,.04)",
+        padding: cols === 5 ? "10px 10px" : "12px 14px",
+        borderRadius: 22,
+        marginRight: (i % cols) === cols - 1 ? 0 : gap,
+        border: `2px solid ${borderCol}`,
+        background: isAlert
+          ? "linear-gradient(170deg, rgba(58,24,12,.92) 0%, rgba(16,7,5,.96) 100%)"
+          : "linear-gradient(170deg, rgba(15,40,26,.9) 0%, rgba(6,13,10,.96) 100%)",
         opacity: a,
-        marginTop: Math.round((1 - a) * 24),
+        marginTop: Math.round((1 - a) * 18),
+        position: "relative",
+        overflow: "hidden",
       },
-      t ? img(t, 120, 120) : h("div", { width: 120, height: 120, borderRadius: 20, background: "rgba(255,255,255,.08)" }),
-      h("div", { fontSize: 22, fontWeight: 700, textAlign: "center", lineHeight: 1.1 }, r.name.slice(0, 18)),
+      // Top price ribbon + stock pill
       h(
         "div",
-        { alignItems: "center" },
+        { justifyContent: "space-between", alignItems: "center", width: "100%" },
+        priceTxt
+          ? h(
+              "div",
+              {
+                padding: "2px 10px",
+                borderRadius: 10,
+                background: "linear-gradient(135deg, #FFE382, #FFC400)",
+                color: "#09120C",
+                fontSize: cols === 5 ? 15 : 17,
+                fontWeight: 700,
+              },
+              priceTxt,
+            )
+          : h("div", {}),
         pill(tag.text, tag.color),
-        r.tracked ? h("div", { fontSize: 30, fontWeight: 700, marginLeft: 12, color: tag.color }, String(Math.round(r.qty * k))) : h("div", {}),
+      ),
+      // Centered Octane 3D product render with subtle emerald stage glow
+      h(
+        "div",
+        { alignItems: "center", justifyContent: "center", height: imgS + 4 },
+        t
+          ? img(t, imgS, imgS, { borderRadius: 20, border: "1.5px solid rgba(255,196,0,.28)" })
+          : h("div", { width: imgS, height: imgS, borderRadius: 20, background: "rgba(255,255,255,.07)" }),
+      ),
+      // Bottom name + live count
+      h(
+        "div",
+        { justifyContent: "space-between", alignItems: "center", width: "100%", paddingTop: 4, borderTop: "1px solid rgba(255,255,255,.09)" },
+        h("div", { fontSize: cols === 5 ? 16 : 20, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.15 }, r.name.slice(0, cols === 5 ? 22 : 20)),
+        r.tracked
+          ? h("div", { fontSize: cols === 5 ? 22 : 26, fontWeight: 700, color: tag.color, lineHeight: 1 }, `${Math.round(r.qty * k)}`)
+          : h("div", { fontSize: 15, fontWeight: 700, color: GOLD_HI }, "∞"),
       ),
     );
   });
+
   const grid: N[] = [];
-  for (let i = 0; i < cells.length; i += cols) grid.push(h("div", {}, ...cells.slice(i, i + cols)));
+  for (let i = 0; i < cells.length; i += cols) {
+    grid.push(h("div", { marginBottom: i + cols < cells.length ? gap : 0 }, ...cells.slice(i, i + cols)));
+  }
   const low = rows.filter((r) => r.tracked && r.qty <= r.low).length;
-  return { tree: frame(W, H, [header(title, nowTh(), low ? `ใกล้หมด ${low}` : "LIVE", p), h("div", { flexDirection: "column" }, ...grid)], p), w: W, h: H };
+  return {
+    tree: frame(
+      W,
+      H,
+      [header(title, nowTh(), low ? `ใกล้หมด ${low} รายการ` : "LIVE MENU", p, vipUrl), h("div", { flexDirection: "column" }, ...grid)],
+      p,
+      false,
+    ),
+    w: W,
+    h: H,
+  };
 }
 export async function stockCard(rows: StockRow[], title = "สต๊อกสินค้า"): Promise<Buffer> {
   const t = stockTree(rows, title, 1);
   return toPng(t.tree, t.w, t.h);
 }
-export const stockGif = (rows: StockRow[], title = "สต๊อกสินค้า") => toGif((p) => stockTree(rows, title, p), 800);
+export const stockGif = (rows: StockRow[], title = "สต๊อกสินค้า") => toGif((p) => stockTree(rows, title, p), 960);
 
+/* ---------------- 2. Executive Summary & Animated Banner ---------------- */
 export type SummaryData = {
   income: number;
   expense: number;
@@ -232,82 +430,277 @@ export type SummaryData = {
   top: { name: string; qty: number; amount: number }[];
 };
 
-export async function summaryCard(d: SummaryData, title = "สรุปยอดวันนี้"): Promise<Buffer> {
-  const W = 1280,
-    H = 720;
-  const net = d.income - d.expense;
-  const max = Math.max(1, ...d.days.map((x) => x.income));
-  const dayName = (s: string) => ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"][new Date(s + "T12:00:00").getDay()];
-  const bars = d.days.map((x, i) =>
-    h(
-      "div",
-      { flexDirection: "column", alignItems: "center", justifyContent: "flex-end", width: 70, marginRight: 14, height: 190 },
-      h("div", { fontSize: 15, color: MUTED }, x.income > 0 ? `${Math.round(x.income / 100) / 10}k` : ""),
-      h("div", {
-        width: 56,
-        height: Math.max(6, Math.round((x.income / max) * 140)),
-        borderRadius: 10,
-        background: i === d.days.length - 1 ? `linear-gradient(${GOLD}, #b88a1a)` : `linear-gradient(${EM}, #078a4d)`,
-      }),
-      h("div", { fontSize: 19, color: MUTED, marginTop: 6 }, dayName(x.date)),
-    ),
-  );
-  return toPng(
-    frame(W, H, [
-      header(title, nowTh(), "LIVE"),
-      h("div", { marginBottom: 18 }, stat("รายรับ", bahtF(d.income), EM), stat("รายจ่าย", bahtF(d.expense), ORANGE), stat("คงเหลือสุทธิ", bahtF(net), net >= 0 ? GOLD : RED)),
-      h(
-        "div",
-        { flex: 1, justifyContent: "space-between" },
-        h("div", {}, ...bars),
-        h(
-          "div",
-          { flexDirection: "column", width: 380 },
-          h("div", { fontSize: 22, color: MUTED, marginBottom: 6 }, "รายจ่ายหลัก"),
-          ...(d.topCats.length ? d.topCats.slice(0, 3) : [{ cat: "ยังไม่มีรายจ่าย", amount: 0 }]).map((c) =>
-            h("div", { justifyContent: "space-between", fontSize: 24, marginBottom: 4 }, h("div", {}, c.cat), h("div", { color: ORANGE, fontWeight: 700 }, c.amount ? bahtF(c.amount) : "")),
-          ),
-          h("div", { marginTop: 14 }, pill(`ออเดอร์ ${d.orders}`, GOLD), h("div", { width: 10 }), pill(`ค้างส่ง ${d.pending}`, d.pending ? ORANGE : EM), h("div", { width: 10 }), pill(`สลิป ${d.slips}`, EM)),
-        ),
-      ),
-    ]),
-    W,
-    H,
-  );
-}
+export type BannerEntry = { kind: "income" | "expense"; amount: number; category: string; note: string | null; by: string };
 
-/* ---- New order ---- */
-type OrderIn = { code: string; total: number; area: string | null; items: { name: string; qty: number; image?: string }[] };
-function orderTree(o: OrderIn, p: number) {
+function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: number) {
   const W = 1280;
-  const shown = o.items.slice(0, 5);
-  const H = Math.max(520, 36 + 116 + 20 + shown.length * 84 + 150);
+  const H = 720;
   const k = ease(p);
-  const rows = shown.map((i, n) => {
-    const t = i.image ? THUMB[(i.image.split("/").pop() ?? "").replace(/\.\w+$/, "")] : undefined;
-    const a = ANIM.on ? appear(p, n, 0.1) : 1;
+  const inc = Math.round(d.income * k);
+  const exp = Math.round(d.expense * k);
+  const net = inc - exp;
+  const other = Math.max(0, d.income - d.cash);
+  const payMax = Math.max(1, d.cash, other);
+  const dmax = Math.max(1, ...d.days.map((x) => x.income));
+  const dayName = (s: string) => ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"][new Date(s + "T12:00:00").getDay()];
+  const isExp = e?.kind === "expense";
+
+  const badgeText = e
+    ? `${isExp ? "จ่าย" : "รับ"} ${isExp ? "-" : "+"}${bahtF(e.amount)} · ${e.category.slice(0, 14)}`
+    : "LIVE VAULT";
+
+  const bars = d.days.map((x, i) => {
+    const isToday = i === d.days.length - 1;
+    const bh = Math.max(8, Math.round((x.income / dmax) * 128 * k));
     return h(
       "div",
-      { alignItems: "center", justifyContent: "space-between", padding: "6px 22px", borderRadius: 20, marginBottom: 10, background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,196,0,.3)", opacity: a, marginLeft: Math.round((1 - a) * 60) },
-      h("div", { alignItems: "center" }, t ? img(t, 64, 64, { marginRight: 16 }) : h("div", { width: 64, height: 64, marginRight: 16 }), h("div", { fontSize: 30, fontWeight: 700 }, i.name.slice(0, 26))),
-      h("div", { fontSize: 38, fontWeight: 700, color: GOLD }, `×${i.qty}`),
+      { flexDirection: "column", alignItems: "center", justifyContent: "flex-end", flex: 1, height: 175 },
+      h("div", { fontSize: 14, fontWeight: 700, color: isToday ? GOLD_HI : TEXT_SUB, marginBottom: 4 }, x.income > 0 ? `${Math.round((x.income * k) / 100) / 10}k` : ""),
+      h("div", {
+        width: 38,
+        height: bh,
+        borderRadius: 10,
+        border: isToday ? `1.5px solid ${GOLD_HI}` : "1px solid rgba(52,224,143,.4)",
+        background: isToday ? `linear-gradient(180deg, ${GOLD_HI}, ${GOLD} 55%, ${GOLD_LO})` : `linear-gradient(180deg, ${EM}, ${EM_LO})`,
+      }),
+      h("div", { fontSize: 17, fontWeight: isToday ? 700 : 400, color: isToday ? GOLD_HI : TEXT_SUB, marginTop: 6 }, dayName(x.date)),
     );
   });
+
+  const topRows = (d.top.length ? d.top : [{ name: "รอออเดอร์แรกของวัน", qty: 0, amount: 0 }]).slice(0, 4).map((t, i) => {
+    const a = ANIM.on ? appear(p, i, 0.1) : 1;
+    return h(
+      "div",
+      {
+        justifyContent: "space-between",
+        alignItems: "center",
+        padding: "8px 14px",
+        borderRadius: 14,
+        marginBottom: 8,
+        background: "rgba(255,255,255,.045)",
+        border: "1px solid rgba(255,255,255,.07)",
+        opacity: a,
+        marginLeft: Math.round((1 - a) * 24),
+      },
+      h(
+        "div",
+        { alignItems: "center" },
+        h(
+          "div",
+          {
+            width: 26,
+            height: 26,
+            borderRadius: 8,
+            background: i === 0 && t.qty ? GOLD : "rgba(255,255,255,.1)",
+            color: i === 0 && t.qty ? "#09120C" : TEXT_SUB,
+            fontSize: 15,
+            fontWeight: 700,
+            alignItems: "center",
+            justifyContent: "center",
+            marginRight: 10,
+          },
+          String(i + 1),
+        ),
+        h("div", { fontSize: 19, fontWeight: 700, color: t.qty ? "#FFFFFF" : TEXT_SUB }, `${t.name.slice(0, 18)}${t.qty ? ` ×${t.qty}` : ""}`),
+      ),
+      h("div", { fontSize: 20, fontWeight: 700, color: GOLD_HI }, t.amount ? bahtF(t.amount * k) : "—"),
+    );
+  });
+
   return {
     tree: frame(
       W,
       H,
       [
-        header(`ออเดอร์ใหม่ ${o.code}`, nowTh(), "NEW", p),
-        h("div", { flexDirection: "column" }, ...rows),
+        header(title, e ? `เพิ่งบันทึกโดย ${e.by}${e.note ? ` · ${e.note.slice(0, 22)}` : ""} · ${nowTh()}` : nowTh(), badgeText, p, emblemUrl),
+        // 3 luxury beveled KPI cards
         h(
           "div",
-          { justifyContent: "space-between", alignItems: "center", marginTop: 8 },
-          h("div", { fontSize: 26, color: MUTED }, o.area ? `จัดส่ง: ${o.area.slice(0, 40)}` : "รับหน้าร้าน"),
-          h("div", { fontSize: 64, fontWeight: 700, color: GOLD }, bahtF(o.total * k)),
+          { marginBottom: 18 },
+          kpiCard("รายรับวันนี้", "INCOME", bahtF(inc), EM, 16),
+          kpiCard("รายจ่ายวันนี้", "EXPENSE", bahtF(exp), ORANGE, 16),
+          kpiCard("กำไร / คงเหลือสุทธิ", "NET VAULT", bahtF(net), net >= 0 ? GOLD : RED, 0),
+        ),
+        // Bottom 3-column Bento analytics
+        h(
+          "div",
+          { flex: 1 },
+          // Col 1: Best sellers
+          h(
+            "div",
+            {
+              flex: 1.15,
+              flexDirection: "column",
+              padding: "16px 20px",
+              borderRadius: 24,
+              border: "1.5px solid rgba(255,196,0,.28)",
+              background: "rgba(6,14,10,.78)",
+              marginRight: 16,
+            },
+            h(
+              "div",
+              { justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
+              h("div", { fontSize: 20, fontWeight: 700, color: GOLD_HI }, "ขายดีวันนี้ · TOP ITEMS"),
+              pill(`ออเดอร์ ${d.orders}`, GOLD),
+            ),
+            ...topRows,
+          ),
+          // Col 2: Payment split + status pills
+          h(
+            "div",
+            {
+              flex: 0.95,
+              flexDirection: "column",
+              justifyContent: "space-between",
+              padding: "16px 20px",
+              borderRadius: 24,
+              border: "1.5px solid rgba(255,196,0,.28)",
+              background: "rgba(6,14,10,.78)",
+              marginRight: 16,
+            },
+            h(
+              "div",
+              { flexDirection: "column" },
+              h("div", { fontSize: 20, fontWeight: 700, color: GOLD_HI, marginBottom: 12 }, "ช่องทางรับเงิน · CHANNELS"),
+              ...[
+                ["เงินสดหน้าร้าน", d.cash, EM],
+                ["โอน / สลิป QR", other, GOLD],
+              ].map(([l, v, c]) =>
+                h(
+                  "div",
+                  { flexDirection: "column", marginBottom: 14 },
+                  h(
+                    "div",
+                    { justifyContent: "space-between", fontSize: 18, marginBottom: 6 },
+                    h("div", { color: "#E7F2EB" }, String(l)),
+                    h("div", { fontWeight: 700, color: String(c) }, bahtF(Number(v) * k)),
+                  ),
+                  h(
+                    "div",
+                    { height: 12, borderRadius: 8, background: "rgba(255,255,255,.09)", overflow: "hidden" },
+                    h("div", {
+                      height: 12,
+                      borderRadius: 8,
+                      width: Math.max(8, Math.round((Number(v) / payMax) * 280 * k)),
+                      background: String(c) === EM ? `linear-gradient(90deg, ${EM_LO}, ${EM})` : `linear-gradient(90deg, ${GOLD_LO}, ${GOLD_HI})`,
+                    }),
+                  ),
+                ),
+              ),
+            ),
+            h(
+              "div",
+              { alignItems: "center" },
+              pill(`ค้างส่ง ${d.pending}`, d.pending ? ORANGE : EM),
+              h("div", { width: 10 }),
+              pill(`สลิปยืนยัน ${d.slips}`, EM),
+            ),
+          ),
+          // Col 3: 7-day trend chart
+          h(
+            "div",
+            {
+              flex: 1.05,
+              flexDirection: "column",
+              justifyContent: "space-between",
+              padding: "16px 20px",
+              borderRadius: 24,
+              border: "1.5px solid rgba(255,196,0,.28)",
+              background: "rgba(6,14,10,.78)",
+            },
+            h("div", { fontSize: 20, fontWeight: 700, color: GOLD_HI }, "แนวโน้ม 7 วัน · 7-DAY TREND"),
+            h("div", { alignItems: "flex-end", justifyContent: "space-between" }, ...bars),
+          ),
         ),
       ],
       p,
+      true,
+    ),
+    w: W,
+    h: H,
+  };
+}
+
+export async function summaryCard(d: SummaryData, title = "สรุปยอดวันนี้"): Promise<Buffer> {
+  const t = summaryTree(d, title, null, 1);
+  return toPng(t.tree, t.w, t.h);
+}
+
+/** Animated count-up summary banner as a high-clarity 960x540 GIF. */
+export const summaryGif = (d: SummaryData, entry: BannerEntry | null): Promise<Gif> =>
+  toGif((p) => summaryTree(d, "สรุปยอดวันนี้", entry, p), 960, 10, 4200);
+
+/* ---------------- 3. New Order Ticket (3D Rider Edition) ---------------- */
+type OrderIn = { code: string; total: number; area: string | null; items: { name: string; qty: number; image?: string }[] };
+function orderTree(o: OrderIn, p: number) {
+  const W = 1280;
+  const shown = o.items.slice(0, 5);
+  const H = Math.max(540, 32 + 126 + 20 + shown.length * 92 + 150);
+  const k = ease(p);
+  const rows = shown.map((i, n) => {
+    const t = i.image ? THUMB[(i.image.split("/").pop() ?? "").replace(/-cut$/, "").replace(/\.\w+$/, "")] : undefined;
+    const a = ANIM.on ? appear(p, n, 0.09) : 1;
+    return h(
+      "div",
+      {
+        alignItems: "center",
+        justifyContent: "space-between",
+        padding: "10px 22px",
+        borderRadius: 20,
+        marginBottom: 10,
+        background: "linear-gradient(90deg, rgba(16,42,27,.85), rgba(6,14,10,.9))",
+        border: "1.5px solid rgba(255,196,0,.35)",
+        opacity: a,
+        marginLeft: Math.round((1 - a) * 48),
+      },
+      h(
+        "div",
+        { alignItems: "center" },
+        t
+          ? img(t, 68, 68, { marginRight: 18, borderRadius: 14, border: "1px solid rgba(255,255,255,.15)" })
+          : h("div", { width: 68, height: 68, marginRight: 18, borderRadius: 14, background: "rgba(255,255,255,.08)" }),
+        h("div", { fontSize: 30, fontWeight: 700 }, i.name.slice(0, 28)),
+      ),
+      h(
+        "div",
+        {
+          padding: "6px 18px",
+          borderRadius: 14,
+          background: "rgba(255,196,0,.15)",
+          border: `1.5px solid ${GOLD}`,
+          fontSize: 34,
+          fontWeight: 700,
+          color: GOLD_HI,
+        },
+        `×${i.qty}`,
+      ),
+    );
+  });
+
+  return {
+    tree: frame(
+      W,
+      H,
+      [
+        header(`ออเดอร์ใหม่ ${o.code}`, nowTh(), "NEW", p, riderUrl),
+        h("div", { flexDirection: "column" }, ...rows),
+        h(
+          "div",
+          {
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginTop: 12,
+            padding: "14px 24px",
+            borderRadius: 22,
+            background: "rgba(255,196,0,.1)",
+            border: `1.5px solid ${GOLD}`,
+          },
+          h("div", { fontSize: 26, fontWeight: 700, color: "#E7F2EB" }, o.area ? `จัดส่ง: ${o.area.slice(0, 42)}` : "รับหน้าร้าน · ซอยบุญศิริ 6"),
+          h("div", { alignItems: "baseline" }, h("div", { fontSize: 22, color: GOLD_HI, marginRight: 12 }, "ยอดสุทธิ"), h("div", { fontSize: 60, fontWeight: 700, color: GOLD_HI, lineHeight: 1 }, bahtF(o.total * k))),
+        ),
+      ],
+      p,
+      true,
     ),
     w: W,
     h: H,
@@ -317,29 +710,56 @@ export async function orderCard(o: OrderIn): Promise<Buffer> {
   const t = orderTree(o, 1);
   return toPng(t.tree, t.w, t.h);
 }
-export const orderGif = (o: OrderIn) => toGif((p) => orderTree(o, p), 800);
+export const orderGif = (o: OrderIn) => toGif((p) => orderTree(o, p), 960);
 
-/* ---- Entry confirmation (income / expense logged from chat) ---- */
+/* ---------------- 4. Entry Confirmation Voucher (Gold Ticket Style) ---------------- */
 type EntryIn = { kind: "income" | "expense"; amount: number; category: string; note: string | null; by: string };
 function entryTree(e: EntryIn, today: { income: number; expense: number }, p: number) {
-  const W = 1280,
-    H = 520;
+  const W = 1280;
+  const H = 540;
   const isExp = e.kind === "expense";
+  const accent = isExp ? ORANGE : EM;
   const k = ease(p);
+  const net = today.income - today.expense;
+
   return {
     tree: frame(
       W,
       H,
       [
-        header(isExp ? "บันทึกรายจ่ายแล้ว" : "บันทึกรายรับแล้ว", nowTh(), isExp ? "EXPENSE" : "INCOME", p),
+        header(isExp ? "บันทึกรายจ่ายสำเร็จ" : "บันทึกรายรับสำเร็จ", nowTh(), isExp ? "EXPENSE LOGGED" : "INCOME LOGGED", p, rewardUrl),
         h(
           "div",
-          { flex: 1, alignItems: "center", justifyContent: "space-between" },
-          h("div", { flexDirection: "column" }, h("div", { fontSize: 30, color: MUTED }, e.category), h("div", { fontSize: 100, fontWeight: 700, color: isExp ? ORANGE : EM, lineHeight: 1.1 }, bahtF(e.amount * k)), h("div", { fontSize: 24, color: MUTED }, `${e.note ? e.note.slice(0, 40) + " · " : ""}โดย ${e.by}`)),
-          h("div", { flexDirection: "column", width: 360 }, stat("รายรับวันนี้", bahtF(today.income * k), EM), h("div", { height: 12 }), stat("รายจ่ายวันนี้", bahtF(today.expense * k), ORANGE)),
+          { flex: 1, alignItems: "stretch", justifyContent: "space-between" },
+          // Left hero voucher panel
+          h(
+            "div",
+            {
+              flex: 1.35,
+              flexDirection: "column",
+              justifyContent: "space-between",
+              padding: "22px 28px",
+              borderRadius: 26,
+              border: `2px solid ${accent}`,
+              background: "linear-gradient(155deg, rgba(16,40,26,.85), rgba(5,11,9,.94))",
+              marginRight: 20,
+            },
+            h("div", { justifyContent: "space-between", alignItems: "center" }, pill(e.category, accent), h("div", { fontSize: 20, color: TEXT_SUB }, `บันทึกโดย ${e.by}`)),
+            h("div", { fontSize: 104, fontWeight: 700, color: accent, lineHeight: 1.05 }, `${isExp ? "-" : "+"}${bahtF(e.amount * k)}`),
+            h("div", { fontSize: 23, color: "#E7F2EB" }, e.note ? `หมายเหตุ: ${e.note.slice(0, 44)}` : "บันทึกลงสมุดบัญชีร้านเรียบร้อยแล้ว"),
+          ),
+          // Right live day balance stack
+          h(
+            "div",
+            { flex: 0.9, flexDirection: "column", justifyContent: "space-between" },
+            kpiCard("รายรับวันนี้", "TODAY IN", bahtF(today.income * k), EM, 0),
+            h("div", { height: 12 }),
+            kpiCard("คงเหลือสุทธิวันนี้", "NET TODAY", bahtF(net * k), net >= 0 ? GOLD : RED, 0),
+          ),
         ),
       ],
       p,
+      true,
     ),
     w: W,
     h: H,
@@ -349,75 +769,4 @@ export async function entryCard(e: EntryIn, today: { income: number; expense: nu
   const t = entryTree(e, today, 1);
   return toPng(t.tree, t.w, t.h);
 }
-export const entryGif = (e: EntryIn, today: { income: number; expense: number }) => toGif((p) => entryTree(e, today, p), 800);
-
-/* ---------------- Animated summary banner (GIF) ---------------- */
-
-export type BannerEntry = { kind: "income" | "expense"; amount: number; category: string; note: string | null; by: string };
-
-function bannerTree(d: SummaryData, e: BannerEntry | null, p: number): N {
-  const W = 800,
-    H = 450;
-  const k = ease(p);
-  const inc = Math.round(d.income * k),
-    exp = Math.round(d.expense * k),
-    net = inc - exp;
-  const other = Math.max(0, d.income - d.cash);
-  const mx = Math.max(1, d.cash, other);
-  const days = d.days;
-  const dmax = Math.max(1, ...days.map((x) => x.income));
-  const isExp = e?.kind === "expense";
-  const rowIn = (i: number) => Math.min(1, Math.max(0, p * 1.6 - i * 0.22));
-  const kpi = (label: string, v: number, color: string) =>
-    h("div", { flex: 1, flexDirection: "column", padding: "8px 14px", borderRadius: 16, border: "2px solid rgba(255,196,0,.45)", background: "rgba(255,255,255,.05)", marginRight: 10 }, h("div", { fontSize: 14, color: MUTED }, label), h("div", { fontSize: 34, fontWeight: 700, color, lineHeight: 1.1 }, bahtF(v)));
-  const shineX = -260 + p * 1200;
-  return h(
-    "div",
-    { width: W, height: H, padding: 10, boxSizing: "border-box", background: "#050816", fontFamily: "Kanit", color: "#fff", position: "relative" },
-    h(
-      "div",
-      { flex: 1, boxSizing: "border-box", flexDirection: "column", borderRadius: 24, border: `2px solid ${GOLD}`, padding: "14px 22px", background: "linear-gradient(135deg, #0a3a1f 0%, #07140c 38%, #050816 100%)", position: "relative", overflow: "hidden" },
-      h(
-        "div",
-        { alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
-        h("div", { alignItems: "center" }, img(logoUrl, 108, 48, { marginRight: 12 }), h("div", { flexDirection: "column" }, h("div", { fontSize: 26, fontWeight: 700, lineHeight: 1.05 }, "สรุปยอดวันนี้"), h("div", { fontSize: 13, color: MUTED }, nowTh()))),
-        e
-          ? h("div", { alignItems: "center", padding: "6px 16px", borderRadius: 30, border: `2px solid ${isExp ? ORANGE : EM}`, background: "rgba(0,0,0,.4)", opacity: Math.min(1, p * 3), fontSize: 17, fontWeight: 700, color: isExp ? ORANGE : EM }, `บันทึกแล้ว  ${e.category} ${isExp ? "-" : "+"}${bahtF(e.amount)}${e.note ? " · " + e.note.slice(0, 14) : ""}`)
-          : h("div", {}),
-      ),
-      h("div", { marginBottom: 8 }, kpi("รายรับ", inc, EM), kpi("รายจ่าย", exp, ORANGE), kpi("คงเหลือสุทธิ", net, net >= 0 ? GOLD : RED)),
-      h(
-        "div",
-        { flex: 1, justifyContent: "space-between" },
-        h(
-          "div",
-          { flexDirection: "column", width: 270 },
-          h("div", { fontSize: 14, color: MUTED, marginBottom: 4 }, "ขายดีวันนี้"),
-          ...(d.top.length ? d.top : [{ name: "ยังไม่มีออเดอร์", qty: 0, amount: 0 }]).slice(0, 4).map((t, i) =>
-            h("div", { justifyContent: "space-between", fontSize: 17, marginBottom: 3, opacity: rowIn(i), marginLeft: Math.round((1 - rowIn(i)) * 30) }, h("div", {}, `${t.name.slice(0, 16)}${t.qty ? " ×" + t.qty : ""}`), h("div", { color: GOLD, fontWeight: 700 }, t.amount ? bahtF(t.amount) : "")),
-          ),
-        ),
-        h(
-          "div",
-          { flexDirection: "column", width: 200 },
-          h("div", { fontSize: 14, color: MUTED, marginBottom: 4 }, "ช่องทางรับเงิน"),
-          ...[["เงินสด", d.cash, EM], ["โอน/QR", other, GOLD]].map(([l, v, c]) =>
-            h("div", { flexDirection: "column", marginBottom: 6 }, h("div", { justifyContent: "space-between", fontSize: 14 }, h("div", {}, String(l)), h("div", { fontWeight: 700 }, bahtF(Number(v) * k))), h("div", { height: 9, borderRadius: 6, background: "rgba(255,255,255,.1)" }, h("div", { height: 9, borderRadius: 6, width: Math.max(4, Math.round((Number(v) / mx) * 200 * k)), background: String(c) }))),
-          ),
-          h("div", { marginTop: 2 }, pill(`ออเดอร์ ${d.orders}`, GOLD), h("div", { width: 6 }), pill(`ค้าง ${d.pending}`, d.pending ? ORANGE : EM)),
-        ),
-        h(
-          "div",
-          { alignItems: "flex-end", width: 250 },
-          ...days.map((x, i) =>
-            h("div", { flexDirection: "column", alignItems: "center", justifyContent: "flex-end", width: 32, marginRight: 4, height: 120 }, h("div", { width: 26, height: Math.max(4, Math.round((x.income / dmax) * 90 * k)), borderRadius: 6, background: i === days.length - 1 ? `linear-gradient(${GOLD}, #b88a1a)` : `linear-gradient(${EM}, #078a4d)` }), h("div", { fontSize: 11, color: MUTED, marginTop: 3 }, ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"][new Date(x.date + "T12:00:00").getDay()])),
-          ),
-        ),
-      ),
-      h("div", { position: "absolute", top: -40, left: shineX, width: 90, height: 600, background: "linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.13), rgba(255,255,255,0))", transform: "rotate(18deg)" }),
-    ),
-  );
-}
-
-/** Animated count-up summary banner as a GIF (Telegram plays it inline as an animation). */
-export const summaryGif = (d: SummaryData, entry: BannerEntry | null): Promise<Gif> => toGif((p) => ({ tree: bannerTree(d, entry, p), w: 800, h: 450 }), 800, 10, 3500);
+export const entryGif = (e: EntryIn, today: { income: number; expense: number }) => toGif((p) => entryTree(e, today, p), 960);
