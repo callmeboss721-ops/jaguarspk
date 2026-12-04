@@ -461,25 +461,56 @@ export function StaffMenuPanel({
     }
   };
 
+  const toggleItemStock = async (item: LiveMenuItem) => {
+    if (!canEdit || busy) return;
+    setBusy(true);
+    try {
+      await staffSaveMenuItem({
+        data: {
+          token,
+          id: item.id,
+          name: item.name,
+          tag: item.tag,
+          price: item.price,
+          cat: item.cat,
+          image: item.image,
+          note: item.note,
+          inStock: !item.inStock,
+        },
+      });
+      shop.refreshMenu();
+      setToast({ msg: `${item.name}: ${!item.inStock ? "เปิดพร้อมขายแล้ว" : "ตั้งเป็นของหมดชั่วคราว"}` });
+    } catch (err) {
+      onError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="grid gap-4" id="staff-menu-panel">
-      {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-black/35 px-4 py-3">
+      {/* POSNova Inventory Header Bar */}
+      <div className="fy-card flex flex-wrap items-center justify-between gap-2.5 p-4">
         <div>
-          <p className="font-display text-sm font-extrabold text-white">
-            รายการเมนู &amp; ราคาขายหน้าร้าน ({shop.menu.length} รายการ)
+          <p className="font-display text-sm font-extrabold">
+            สินค้าทั้งหมด ({shop.menu.length} รายการ)
           </p>
-          <p className="text-[11px] text-white/60">
-            แยกตามหมวดสินค้า: น้ำสมุนไพร 1L · ดอกกัญชา · บุหรี่
+          <p className="text-xs text-[var(--fy-fg-m)]">
+            เปิดขาย {shop.menu.filter((m) => m.inStock).length} · หมดชั่วคราว {shop.menu.filter((m) => !m.inStock).length}
           </p>
         </div>
         {canEdit ? (
-          <button type="button" className="btn btn-primary min-h-10 px-4 text-xs" onClick={openNew} id="staff-menu-add">
-            <Plus size={15} /> เพิ่มเมนูใหม่
+          <button
+            type="button"
+            className="fy-pill-btn !min-h-10 !px-4 !text-xs"
+            onClick={openNew}
+            id="staff-menu-add"
+          >
+            <Plus size={15} /> เพิ่มสินค้าใหม่
           </button>
         ) : (
           <span
-            className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-400/10 px-3 py-1 text-xs font-bold text-amber-200"
+            className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-700 dark:text-amber-300"
             id="staff-menu-readonly-badge"
           >
             🔒 โหมดพนักงาน: ดูราคา/สถานะได้ (แก้ราคาเฉพาะเจ้าของร้าน)
@@ -489,19 +520,25 @@ export function StaffMenuPanel({
 
       {/* Owner Edit / Create Form */}
       {canEdit && (editing || creating) && (
-        <form onSubmit={save} className="panel grid gap-3 border-amber-400/50 p-4" id="staff-menu-form">
-          <p className="font-display text-base font-bold text-gold">
-            {creating ? "➕ เพิ่มสินค้าใหม่" : `✏️ แก้ไขรายการ: ${editing?.name}`}
+        <form onSubmit={save} className="fy-card grid gap-3 border-emerald-500/45 p-4" id="staff-menu-form">
+          <p className="font-display text-base font-bold text-emerald-700 dark:text-emerald-300">
+            {creating ? "เพิ่มสินค้าใหม่" : `แก้ไขรายการ: ${editing?.name}`}
           </p>
           <div className="grid grid-cols-2 gap-2.5">
-            <label className="grid gap-1 text-xs text-muted">
+            <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
               ชื่อสินค้า
-              <input className="field" value={name} onChange={(e) => setName(e.target.value)} required id="menu-edit-name" />
+              <input
+                className="min-h-10 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                id="menu-edit-name"
+              />
             </label>
-            <label className="grid gap-1 text-xs text-muted">
+            <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
               ราคา (บาท)
               <input
-                className="field font-mono font-bold text-amber-300"
+                className="min-h-10 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-sm font-bold text-[var(--fy-fg)]"
                 type="number"
                 min={1}
                 max={9999}
@@ -513,14 +550,20 @@ export function StaffMenuPanel({
             </label>
           </div>
           <div className="grid grid-cols-2 gap-2.5">
-            <label className="grid gap-1 text-xs text-muted">
+            <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
               ป้ายกำกับ
-              <input className="field" value={tag} onChange={(e) => setTag(e.target.value)} required id="menu-edit-tag" />
+              <input
+                className="min-h-10 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
+                value={tag}
+                onChange={(e) => setTag(e.target.value)}
+                required
+                id="menu-edit-tag"
+              />
             </label>
-            <label className="grid gap-1 text-xs text-muted">
+            <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
               หมวดหมู่
               <select
-                className="field"
+                className="min-h-10 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
                 value={cat}
                 onChange={(e) => setCat(e.target.value as MenuCat)}
                 id="menu-edit-cat"
@@ -531,9 +574,14 @@ export function StaffMenuPanel({
               </select>
             </label>
           </div>
-          <label className="grid gap-1 text-xs text-muted">
+          <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
             รูปสินค้า
-            <select className="field" value={image} onChange={(e) => setImage(e.target.value)} id="menu-edit-image">
+            <select
+              className="min-h-10 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
+              value={image}
+              onChange={(e) => setImage(e.target.value)}
+              id="menu-edit-image"
+            >
               {MENU_IMAGE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
@@ -541,27 +589,32 @@ export function StaffMenuPanel({
               ))}
             </select>
           </label>
-          <label className="grid gap-1 text-xs text-muted">
+          <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
             คำอธิบายสั้น
-            <input className="field" value={note} onChange={(e) => setNote(e.target.value)} id="menu-edit-note" />
+            <input
+              className="min-h-10 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              id="menu-edit-note"
+            />
           </label>
-          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-semibold">
             <input
               type="checkbox"
               checked={inStock}
               onChange={(e) => setInStock(e.target.checked)}
-              className="size-4 accent-em"
+              className="size-4 accent-emerald-600"
               id="menu-edit-stock"
             />
             มีของพร้อมส่ง (เอาติ๊กออกเพื่อขึ้น “หมดชั่วคราว”)
           </label>
           <div className="flex flex-wrap gap-2 pt-1">
-            <button type="submit" className="btn btn-primary min-h-11 px-5 text-sm" disabled={busy} id="menu-edit-save">
+            <button type="submit" className="fy-pill-btn !min-h-10 !px-5 !text-sm" disabled={busy} id="menu-edit-save">
               {busy ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} บันทึก
             </button>
             <button
               type="button"
-              className="btn btn-ghost min-h-11 px-4 text-sm"
+              className="fy-ghost-btn !min-h-10 !px-4 !text-sm"
               onClick={() => {
                 setEditing(null);
                 setCreating(false);
@@ -572,7 +625,7 @@ export function StaffMenuPanel({
             {editing && (
               <button
                 type="button"
-                className="btn btn-ghost ml-auto min-h-11 px-3 text-xs text-muted"
+                className="fy-ghost-btn ml-auto !min-h-10 !px-3 !text-xs text-rose-600"
                 disabled={busy}
                 onClick={() => void resetItem(editing.id, editing.name)}
                 id="menu-edit-reset"
@@ -584,62 +637,98 @@ export function StaffMenuPanel({
         </form>
       )}
 
-      {/* 3 Distinct Color-Zoned Category Compartments */}
+      {/* POSNova Inventory Table Grouped Cleanly by Category (ID · Status Switch · Product · Price · Edit) */}
       {MENU_CAT_ZONES.map((zone) => {
         const items = shop.menu.filter((m) => m.cat === zone.id);
         if (items.length === 0) return null;
+        const catPill =
+          zone.id === "flower"
+            ? "bg-fuchsia-500/12 text-fuchsia-700 dark:text-fuchsia-300"
+            : zone.id === "smoke"
+              ? "bg-sky-500/12 text-sky-700 dark:text-sky-300"
+              : "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300";
+
         return (
-          <section
-            key={zone.id}
-            className={`rounded-3xl border p-4 shadow-lg ${zone.sectionCls}`}
-            aria-label={zone.title}
-          >
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className={`font-display text-base font-extrabold ${zone.headerCls}`}>{zone.title}</h3>
-                <p className="text-[11px] text-white/60">{zone.sub}</p>
-              </div>
-              <span className={`rounded-full border px-2.5 py-0.5 font-mono text-xs font-black ${zone.badgeCls}`}>
-                {items.length} รายการ
-              </span>
+          <section key={zone.id} className="fy-card overflow-hidden" aria-label={zone.title}>
+            <div className="flex items-center justify-between border-b border-[var(--fy-border)] bg-[var(--fy-muted)] px-4 py-2.5">
+              <span className={`rounded-lg px-2.5 py-0.5 text-xs font-extrabold ${catPill}`}>{zone.title}</span>
+              <span className="font-mono text-xs font-bold text-[var(--fy-fg-m)]">{items.length} รายการ</span>
             </div>
 
-            <div className="grid gap-2 sm:grid-cols-2">
-              {items.map((item) => (
+            <div className="grid grid-cols-[44px_54px_1fr_auto] items-center gap-2 border-b border-[var(--fy-border)] px-3 py-2 text-[11px] font-bold text-[var(--fy-fg-m)] sm:grid-cols-[56px_68px_1fr_90px_96px] sm:px-4">
+              <span>รหัส</span>
+              <span>สถานะ</span>
+              <span>สินค้า</span>
+              <span className="hidden text-right sm:block">ราคา</span>
+              <span className="text-right">จัดการ</span>
+            </div>
+
+            <div className="divide-y divide-[var(--fy-border)]">
+              {items.map((item, idx) => (
                 <div
                   key={item.id}
-                  className={`flex items-center gap-3 rounded-2xl border p-3 transition ${zone.rowCls}`}
                   id={`staff-menu-row-${item.id}`}
+                  className="grid grid-cols-[44px_54px_1fr_auto] items-center gap-2 px-3 py-2.5 transition hover:bg-[var(--fy-muted)]/60 sm:grid-cols-[56px_68px_1fr_90px_96px] sm:px-4"
                 >
-                  <img src={item.image} alt="" className="size-12 shrink-0 rounded-xl bg-black/45 p-0.5 object-contain" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <p className={`truncate font-display text-sm font-extrabold ${zone.nameCls}`}>{item.name}</p>
-                      {!item.inStock && (
-                        <span className="rounded-full bg-rose-500/25 px-2 py-0.5 text-[10px] font-extrabold text-rose-200">
-                          หมดชั่วคราว
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-0.5 text-xs text-white/70">
-                      <span className="font-mono text-sm font-black text-amber-300">฿{item.price}</span> · {item.tag}
-                    </p>
-                  </div>
+                  <span className="font-mono text-xs font-semibold text-[var(--fy-fg-m)]">
+                    #{String(idx + 1).padStart(3, "0")}
+                  </span>
 
-                  {canEdit ? (
+                  <div>
                     <button
                       type="button"
-                      className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl border border-amber-400/45 bg-amber-400/15 px-3 text-xs font-extrabold text-amber-200 transition hover:bg-amber-400/25 active:scale-95"
-                      onClick={() => openEdit(item)}
-                      id={`staff-menu-edit-${item.id}`}
+                      role="switch"
+                      aria-checked={item.inStock}
+                      disabled={!canEdit || busy}
+                      onClick={() => void toggleItemStock(item)}
+                      aria-label={`สลับสถานะ ${item.name}`}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition ${
+                        item.inStock ? "bg-emerald-600" : "bg-slate-300 dark:bg-slate-700"
+                      } ${!canEdit ? "cursor-not-allowed opacity-65" : ""}`}
                     >
-                      <Pencil size={13} /> แก้ไข
+                      <span
+                        className={`inline-block size-4.5 transform rounded-full bg-white shadow transition ${
+                          item.inStock ? "translate-x-5.5" : "translate-x-0.5"
+                        }`}
+                      />
                     </button>
-                  ) : (
-                    <span className="shrink-0 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-[10px] font-bold text-white/45">
-                      🔒 ดูอย่างเดียว
-                    </span>
-                  )}
+                  </div>
+
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <img
+                      src={item.image}
+                      alt=""
+                      className="size-10 shrink-0 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-0.5 object-contain"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate font-display text-sm font-extrabold">{item.name}</p>
+                      <p className="truncate text-[11px] text-[var(--fy-fg-m)]">
+                        <span className="font-mono font-bold text-emerald-600 sm:hidden dark:text-emerald-400">
+                          ฿{item.price} ·{" "}
+                        </span>
+                        {item.tag}
+                      </p>
+                    </div>
+                  </div>
+
+                  <span className="hidden text-right font-mono text-sm font-black text-emerald-700 sm:block dark:text-emerald-300">
+                    ฿{item.price}
+                  </span>
+
+                  <div className="flex justify-end">
+                    {canEdit ? (
+                      <button
+                        type="button"
+                        onClick={() => openEdit(item)}
+                        id={`staff-menu-edit-${item.id}`}
+                        className="fy-ghost-btn !min-h-8 !px-2.5 !text-xs"
+                      >
+                        <Pencil size={12} /> แก้ไข
+                      </button>
+                    ) : (
+                      <span className="text-[11px] font-semibold text-[var(--fy-fg-m)]">ดูอย่างเดียว</span>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

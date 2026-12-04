@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.fy-dark, .fy-dark *));
 
 /* ─────────────────────────────────────────────────────────────
    JAGUAR SPK · Midnight Atelier design system

@@ -1,42 +1,33 @@
 import { useMemo, useState } from "react";
-import { motion } from "motion/react";
 import {
-  BarChart3,
-  Bike,
+  CheckCircle2,
   ClipboardList,
-  Crown,
   Download,
-  Flame,
   Lock,
-  PieChart as PieIcon,
-  ShieldCheck,
+  Plus,
+  ShoppingBag,
   Stamp,
   TrendingUp,
   Users,
+  Wallet,
 } from "lucide-react";
-import type { OrderView, StaffDashboardData } from "@/lib/ops-api";
-import type { OwnerView } from "@/components/ui/jaguar-owner-dashboard";
 import { useShop } from "@/lib/loyalty";
-import { JaguarMascot } from "@/components/jaguar-mascot";
-import { BrandDisplay, BrandEyebrow, BrandPrice } from "@/components/ui/brand-typography";
-import { TransactionHistoryList, type TxEditPayload } from "@/components/ui/transaction-history";
-import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
-import { BentoGrid, BentoTile } from "@/components/ui/bento-grid";
-import { JaguarDonutChart } from "@/components/ui/jaguar-donut-chart";
+import type { OrderView, StaffDashboardData } from "@/lib/ops-api";
 import type { FeedItem } from "@/lib/ledger-api";
+import type { OwnerView } from "@/components/ui/jaguar-owner-dashboard";
+import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
+import { TransactionHistoryList, type TxEditPayload } from "@/components/ui/transaction-history";
 
-const E_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
-
-function fmtTime(iso: string) {
-  try {
-    return new Intl.DateTimeFormat("th-TH", {
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone: "Asia/Bangkok",
-    }).format(new Date(iso));
-  } catch {
-    return iso.slice(11, 16);
-  }
+interface JaguarOwnerExecutiveProps {
+  isOwner?: boolean;
+  dash: StaffDashboardData | null;
+  orders: OrderView[];
+  completionPct: number;
+  maxBar: number;
+  onViewChange: (v: OwnerView) => void;
+  onPickMember: (code: string) => void;
+  onExportCsv: () => void;
+  onEditOrder?: (payload: TxEditPayload) => Promise<void>;
 }
 
 export function JaguarOwnerExecutive({
@@ -49,195 +40,194 @@ export function JaguarOwnerExecutive({
   onPickMember,
   onExportCsv,
   onEditOrder,
-}: {
-  isOwner?: boolean;
-  dash: StaffDashboardData | null;
-  orders: OrderView[];
-  completionPct: number;
-  maxBar: number;
-  onViewChange: (v: OwnerView) => void;
-  onPickMember: (code: string) => void;
-  onExportCsv: () => void;
-  onEditOrder?: (payload: TxEditPayload) => Promise<void>;
-}) {
+}: JaguarOwnerExecutiveProps) {
   const shop = useShop();
   const [hoverBar, setHoverBar] = useState<number | null>(null);
 
   const todayRev = dash?.todayRevenue ?? 0;
-  const weekRev = (dash?.weeklyBars ?? []).reduce((s, b) => s + (b.revenue || 0), 0);
-  const weekOrders = (dash?.weeklyBars ?? []).reduce((s, b) => s + (b.orders || 0), 0);
-  const avgBill = weekOrders > 0 ? Math.round(weekRev / weekOrders) : 0;
-
-  const hotTop = shop.menu
-    .filter((m) => Boolean(m.hotRank && m.hotRank <= 4))
-    .sort((a, b) => (a.hotRank ?? 99) - (b.hotRank ?? 99));
-
-  const lowStockItems = shop.menu.filter(
-    (m) => m.stockQty !== undefined && m.stockQty <= (m.stockLow ?? 5),
+  const weekRev = useMemo(
+    () => (dash?.weeklyBars ?? []).reduce((s, b) => s + b.revenue, 0),
+    [dash?.weeklyBars],
+  );
+  const validOrders = useMemo(
+    () => orders.filter((o) => o.status !== "cancelled"),
+    [orders],
+  );
+  const avgBill = useMemo(
+    () => (validOrders.length > 0 ? Math.round(validOrders.reduce((s, o) => s + o.total, 0) / validOrders.length) : 0),
+    [validOrders],
   );
 
-  // Channel Revenue Breakdown for 2D Donut Chart
-  const channelSlices = useMemo(() => {
-    let cash = 0;
-    let qr = 0;
-    let delivery = 0;
-    for (const o of orders) {
-      if (o.status === "cancelled") continue;
-      const a = (o.area ?? "").toLowerCase();
-      if (a.includes("เงินสด")) cash += o.total;
-      else if (a.includes("qr") || a.includes("โอน")) qr += o.total;
-      else delivery += o.total;
+  const hotTop = useMemo(() => {
+    const withSold = shop.menu.filter((m) => (m.soldCount ?? 0) > 0);
+    if (withSold.length > 0) {
+      return [...withSold].sort((a, b) => (b.soldCount ?? 0) - (a.soldCount ?? 0)).slice(0, 5);
     }
-    return [
-      { id: "cash", label: "เงินสดหน้าร้าน", value: cash, color: "#10b981" },
-      { id: "qr", label: "โอน / QR", value: qr, color: "#06b6d4" },
-      { id: "delivery", label: "เดลิเวอรี่ออนไลน์", value: delivery, color: "#f59e0b" },
-    ];
-  }, [orders]);
+    return shop.menu.slice(0, 5);
+  }, [shop.menu]);
+
+  const activeBar = hoverBar != null ? dash?.weeklyBars?.[hoverBar] : dash?.weeklyBars?.[dash.weeklyBars.length - 1];
 
   return (
     <div className="grid gap-4" id="staff-dash-panel">
-      {/* Staff Read-Only Notice Banner when unlocked with Staff PIN */}
+      {/* Staff Read-Only Notice */}
       {!isOwner && (
         <div
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-100"
+          className="fy-card flex flex-wrap items-center justify-between gap-2 border-emerald-500/30 bg-emerald-500/8 px-4 py-2.5 text-xs"
           id="dash-staff-readonly-banner"
         >
-          <span className="inline-flex items-center gap-1.5 font-bold text-emerald-300">
-            <ShieldCheck size={14} /> โหมดพนักงาน · ดูยอดขายและข้อมูลร้านได้ครบ
+          <span className="inline-flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-300">
+            <CheckCircle2 size={14} /> โหมดพนักงาน · ดูรายงานยอดขายและสินค้าได้ครบทุกส่วน
           </span>
-          <span className="inline-flex items-center gap-1 text-white/65">
-            <Lock size={11} /> แก้ไขข้อมูลเฉพาะรหัสเจ้าของร้าน
+          <span className="inline-flex items-center gap-1 text-[var(--fy-fg-m)]">
+            <Lock size={11} /> แก้ไขยอดบิล/ราคา/สต๊อก เฉพาะเจ้าของร้าน
           </span>
         </div>
       )}
 
-      {/* ── 1. Bento Grid Summary ── */}
-      <BentoGrid id="owner-bento-grid">
-        {/* Hero Tile (2x2): Today Revenue + 4 PNG Department Shortcuts */}
-        <BentoTile span="hero" tone="emerald" className="border-amber-400/40 sm:p-5" id="bento-hero-revenue">
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-300">
-                <Crown size={13} /> {isOwner ? "สรุปยอดขายหน้าร้าน" : "ภาพรวมยอดขายวันนี้"}
+      {/* ── 1. POSNova-Style 4 KPI Stat Cards Row ── */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" id="owner-bento-grid">
+        {/* Card 1: Total Sales Today */}
+        <div className="fy-card flex flex-col justify-between p-4" id="bento-hero-revenue">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="grid size-9 place-items-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                <Wallet size={18} />
               </span>
-              {lowStockItems.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onViewChange("stock")}
-                  className="rounded-full border border-rose-400/50 bg-rose-500/20 px-2.5 py-0.5 text-[11px] font-extrabold text-rose-200"
-                >
-                  ของใกล้หมด {lowStockItems.length} รายการ →
-                </button>
-              )}
+              <span className="text-xs font-bold text-[var(--fy-fg-m)]">ยอดขายวันนี้</span>
             </div>
-
-            <div className="mt-2.5 flex flex-wrap items-baseline gap-x-5 gap-y-1">
-              <div>
-                <p className="text-xs font-semibold text-emerald-200/80">ยอดรับจริงวันนี้</p>
-                <div id="dash-revenue-today">
-                  <BrandPrice amount={todayRev} size="xl" />
-                </div>
-                {todayRev > 0 && <ThaiCashBreakdownStrip amount={todayRev} maxChips={4} size="xs" className="mt-1" />}
-              </div>
-              <div className="border-l border-white/15 pl-3.5">
-                <p className="text-[11px] font-semibold text-amber-200/75">รวม 7 วัน</p>
-                <p className="font-mono text-lg font-black text-emerald-300">
-                  ฿{weekRev.toLocaleString("th-TH")}
-                </p>
-              </div>
-              {avgBill > 0 && (
-                <div className="border-l border-white/15 pl-3.5">
-                  <p className="text-[11px] font-semibold text-amber-200/75">เฉลี่ย/บิล</p>
-                  <p className="font-mono text-lg font-black text-white">฿{avgBill}</p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* 4 PNG Department Shortcuts */}
-          <div className="mt-4 grid w-full grid-cols-2 gap-2">
-            {[
-              { id: "pos" as OwnerView, label: "ขาย POS", cls: "border-emerald-400/35 bg-emerald-500/15 text-emerald-100", img: "/brand/staff/nav-png/pos.png" },
-              { id: "ledger" as OwnerView, label: "บัญชีรับ-จ่าย", cls: "border-cyan-400/35 bg-cyan-500/15 text-cyan-100", img: "/brand/staff/nav-png/ledger.png" },
-              { id: "stock" as OwnerView, label: "เช็กสต๊อก", cls: "border-sky-400/35 bg-sky-500/15 text-sky-100", img: "/brand/staff/nav-png/stock.png" },
-              { id: "menu" as OwnerView, label: "เมนู & ราคา", cls: "border-amber-400/35 bg-amber-400/15 text-amber-100", img: "/brand/staff/nav-png/menu.png" },
-            ].map((q) => (
-              <button
-                key={q.id}
-                type="button"
-                onClick={() => onViewChange(q.id)}
-                className={`flex min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-extrabold transition hover:brightness-110 active:scale-95 ${q.cls}`}
-                id={`owner-quick-${q.id}`}
-              >
-                <img src={q.img} alt="" width={48} height={48} className="size-6 shrink-0 object-contain" />
-                <span className="truncate">{q.label}</span>
-              </button>
-            ))}
-          </div>
-        </BentoTile>
-
-        {/* Wide Tile (2x1): NameThatUI 2D Donut Chart — Revenue Share by Channel */}
-        <BentoTile span="wide" tone="sky" id="bento-donut-channels">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-xs font-extrabold text-cyan-300">
-              <PieIcon size={14} /> สัดส่วนรายได้แยกช่องทาง (บิลล่าสุด)
-            </span>
             <button
               type="button"
               onClick={() => onViewChange("ledger")}
-              className="text-[11px] font-bold text-amber-300 hover:underline"
+              className="text-[11px] font-bold text-emerald-600 hover:underline dark:text-emerald-400"
             >
-              ดูบัญชีเต็ม →
+              บัญชี →
             </button>
           </div>
-          <JaguarDonutChart
-            id="owner-channel-donut"
-            centerTitle="รวมบิลล่าสุด"
-            emptyText="ยังไม่มีบิลขายล่าสุด"
-            slices={channelSlices}
-          />
-        </BentoTile>
-
-        {/* Small Tile 1 (1x1): Today Delivered */}
-        <BentoTile span="sm" tone="default">
-          <div className="flex items-center justify-between text-emerald-300">
-            <span className="text-xs font-bold">ส่งสำเร็จวันนี้</span>
-            <TrendingUp size={15} />
+          <div className="mt-3">
+            <p className="font-mono text-2xl font-black tracking-tight sm:text-3xl" id="dash-revenue-today">
+              ฿{todayRev.toLocaleString("th-TH")}
+            </p>
+            {todayRev > 0 && <ThaiCashBreakdownStrip amount={todayRev} maxChips={3} size="xs" className="mt-1.5" />}
           </div>
-          <p className="mt-2 font-display text-3xl font-extrabold text-white">
-            {dash?.todayDelivered ?? 0} <span className="text-xs font-semibold text-white/60">บิล</span>
-          </p>
-          <p className="mt-1 text-[11px] text-emerald-300/80">อัตราสำเร็จรวม {completionPct}%</p>
-        </BentoTile>
-
-        {/* Small Tile 2 (1x1): Stamps & Active Orders */}
-        <BentoTile span="sm" tone="gold">
-          <div className="flex items-center justify-between text-amber-300">
-            <span className="text-xs font-bold">ปั๊มแต้มวันนี้</span>
-            <Stamp size={15} />
+          <div className="mt-3 flex items-center justify-between border-t border-[var(--fy-border)] pt-2 text-[11px]">
+            <span className="text-[var(--fy-fg-m)]">รวม 7 วัน</span>
+            <span className="rounded-md bg-emerald-500/12 px-2 py-0.5 font-mono font-bold text-emerald-700 dark:text-emerald-300">
+              ฿{weekRev.toLocaleString("th-TH")}
+            </span>
           </div>
-          <p className="mt-2 font-display text-3xl font-extrabold text-amber-300" id="dash-stamps-today">
-            +{dash?.todayStamps ?? 0}
-          </p>
-          <p className="mt-1 text-[11px] text-amber-100/75">
-            แลกฟรี {dash?.todayRedeems ?? 0} · ค้างส่ง {dash?.activeOrders ?? 0}
-          </p>
-        </BentoTile>
-      </BentoGrid>
+        </div>
 
-      {/* ── 2. 7-Day Revenue Chart + Top Sellers Leaderboard ── */}
-      <div className="grid gap-3 xl:grid-cols-12">
-        <section className="fy-card p-4 xl:col-span-7">
+        {/* Card 2: Total Orders Delivered */}
+        <div className="fy-card flex flex-col justify-between p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="grid size-9 place-items-center rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400">
+                <ShoppingBag size={18} />
+              </span>
+              <span className="text-xs font-bold text-[var(--fy-fg-m)]">จำนวนบิลวันนี้</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onViewChange("orders")}
+              className="text-[11px] font-bold text-sky-600 hover:underline dark:text-sky-400"
+            >
+              ดูบิล →
+            </button>
+          </div>
+          <div className="mt-3">
+            <p className="font-mono text-2xl font-black tracking-tight sm:text-3xl">
+              {dash?.todayDelivered ?? 0}{" "}
+              <span className="font-sans text-xs font-semibold text-[var(--fy-fg-m)]">บิล</span>
+            </p>
+          </div>
+          <div className="mt-3 flex items-center justify-between border-t border-[var(--fy-border)] pt-2 text-[11px]">
+            <span className="text-[var(--fy-fg-m)]">ค้างส่ง {dash?.activeOrders ?? 0} บิล</span>
+            <span className="rounded-md bg-sky-500/12 px-2 py-0.5 font-mono font-bold text-sky-700 dark:text-sky-300">
+              สำเร็จ {completionPct}%
+            </span>
+          </div>
+        </div>
+
+        {/* Card 3: Total Members */}
+        <div className="fy-card flex flex-col justify-between p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="grid size-9 place-items-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                <Users size={18} />
+              </span>
+              <span className="text-xs font-bold text-[var(--fy-fg-m)]">สมาชิกสะสมแต้ม</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onViewChange("stamp")}
+              className="text-[11px] font-bold text-amber-600 hover:underline dark:text-amber-400"
+            >
+              ปั๊มแต้ม →
+            </button>
+          </div>
+          <div className="mt-3">
+            <p className="font-mono text-2xl font-black tracking-tight sm:text-3xl">
+              {dash?.totalMembers ?? 0}{" "}
+              <span className="font-sans text-xs font-semibold text-[var(--fy-fg-m)]">คน</span>
+            </p>
+          </div>
+          <div className="mt-3 flex items-center justify-between border-t border-[var(--fy-border)] pt-2 text-[11px]">
+            <span className="text-[var(--fy-fg-m)]">ปั๊มวันนี้ +{dash?.todayStamps ?? 0}</span>
+            <span
+              className="rounded-md bg-amber-500/12 px-2 py-0.5 font-mono font-bold text-amber-700 dark:text-amber-300"
+              id="dash-stamps-today"
+            >
+              แลกฟรี {dash?.todayRedeems ?? 0}
+            </span>
+          </div>
+        </div>
+
+        {/* Card 4: Average Ticket & Quick POS */}
+        <div className="fy-card flex flex-col justify-between p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="grid size-9 place-items-center rounded-xl bg-violet-500/15 text-violet-600 dark:text-violet-400">
+                <TrendingUp size={18} />
+              </span>
+              <span className="text-xs font-bold text-[var(--fy-fg-m)]">ยอดเฉลี่ยต่อบิล</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onViewChange("stock")}
+              className="text-[11px] font-bold text-violet-600 hover:underline dark:text-violet-400"
+            >
+              คลังสต๊อก →
+            </button>
+          </div>
+          <div className="mt-3">
+            <p className="font-mono text-2xl font-black tracking-tight sm:text-3xl">
+              ฿{avgBill.toLocaleString("th-TH")}
+            </p>
+          </div>
+          <div className="mt-3 flex items-center justify-between border-t border-[var(--fy-border)] pt-2 text-[11px]">
+            <span className="text-[var(--fy-fg-m)]">รวม {validOrders.length} บิลล่าสุด</span>
+            <button
+              type="button"
+              onClick={() => onViewChange("pos")}
+              className="inline-flex items-center gap-0.5 rounded-md bg-emerald-600 px-2 py-0.5 font-bold text-white hover:bg-emerald-700"
+              id="owner-quick-pos"
+            >
+              <Plus size={11} /> ขาย POS
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ── 2. POSNova Split Row: Report Analytics Pill-Bar Chart (Left) + Favorite Products Table (Right) ── */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        {/* Left (7 cols): Report Analytics Pill Chart */}
+        <section className="fy-card flex flex-col justify-between p-4 sm:p-5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-                <BarChart3 size={14} /> ยอดขาย 7 วันย้อนหลัง (เวลาไทย)
-              </p>
-              <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">
-                {hoverBar != null && dash?.weeklyBars[hoverBar]
-                  ? `${dash.weeklyBars[hoverBar].full}: ฿${dash.weeklyBars[hoverBar].revenue.toLocaleString("th-TH")} (${dash.weeklyBars[hoverBar].orders} บิล · +${dash.weeklyBars[hoverBar].stamps} แต้ม)`
-                  : `สมาชิกสะสมทั้งหมด ${dash?.totalMembers ?? 0} คน · แตะแท่งกราฟเพื่อดูรายวัน`}
+              <h2 className="font-display text-base font-extrabold">สถิติยอดขาย 7 วันย้อนหลัง</h2>
+              <p className="text-xs text-[var(--fy-fg-m)]">
+                {activeBar ? `${activeBar.full} · ฿${activeBar.revenue.toLocaleString("th-TH")} (${activeBar.orders} บิล)` : "แตะแท่งกราฟเพื่อดูยอดรายวัน"}
               </p>
             </div>
             <button
@@ -250,11 +240,12 @@ export function JaguarOwnerExecutive({
             </button>
           </div>
 
-          <div className="mt-4 grid h-40 grid-cols-7 items-end gap-2 pt-4">
+          {/* Rounded Pill Track Bars (POSNova Analytics Style) */}
+          <div className="my-5 grid h-44 grid-cols-7 items-end gap-2.5 sm:gap-4">
             {(dash?.weeklyBars ?? []).map((bar, idx) => {
-              const score = bar.revenue > 0 ? bar.revenue : bar.orders * 100;
-              const pct = Math.max(12, Math.round((score / Math.max(1, maxBar)) * 100));
-              const isToday = idx === (dash?.weeklyBars.length ?? 7) - 1;
+              const score = bar.revenue > 0 ? bar.revenue : bar.orders * 80;
+              const pct = score > 0 ? Math.max(16, Math.round((score / Math.max(1, maxBar)) * 100)) : 8;
+              const isSelected = hoverBar != null ? hoverBar === idx : idx === (dash?.weeklyBars.length ?? 7) - 1;
               return (
                 <button
                   key={bar.full}
@@ -262,124 +253,140 @@ export function JaguarOwnerExecutive({
                   onMouseEnter={() => setHoverBar(idx)}
                   onMouseLeave={() => setHoverBar(null)}
                   onClick={() => setHoverBar(idx)}
-                  className="flex h-full flex-col items-center justify-end gap-1.5 focus:outline-none"
+                  className="group flex h-full flex-col items-center justify-end gap-1.5 focus:outline-none"
                 >
-                  <span className="font-mono text-[10px] font-bold text-amber-300/90">
-                    {bar.revenue > 0 ? `฿${bar.revenue}` : ""}
-                  </span>
-                  <motion.div
-                    initial={{ height: "10%" }}
-                    animate={{ height: `${pct}%` }}
-                    transition={{ duration: 0.4, delay: idx * 0.035, ease: E_OUT }}
-                    className={`w-full max-w-[34px] rounded-full ${
-                      isToday
-                        ? "bg-gradient-to-t from-emerald-600 via-emerald-400 to-amber-300 shadow-[0_0_14px_rgb(250_204_21/0.35)]"
-                        : score > 0
-                          ? "bg-[var(--fy-700)]/85"
-                          : "fy-hatch"
+                  <span
+                    className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold transition ${
+                      isSelected && bar.revenue > 0
+                        ? "bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950"
+                        : "text-[var(--fy-fg-m)]"
                     }`}
-                  />
-                  <span className={`text-[11px] font-bold ${isToday ? "text-amber-300" : "text-[var(--fy-fg-m)]"}`}>
+                  >
+                    {bar.revenue > 0 ? `฿${bar.revenue}` : "–"}
+                  </span>
+                  <div className="relative flex h-32 w-full max-w-[38px] items-end overflow-hidden rounded-2xl bg-[var(--fy-muted)] p-1 ring-1 ring-[var(--fy-border)]">
+                    <div
+                      style={{ height: `${pct}%` }}
+                      className={`w-full rounded-xl transition-all duration-300 ${
+                        isSelected
+                          ? "bg-emerald-600 shadow-[0_4px_14px_rgb(5_150_105/0.4)]"
+                          : score > 0
+                            ? "bg-emerald-500/35 group-hover:bg-emerald-500/55"
+                            : "bg-slate-300/40 dark:bg-white/5"
+                      }`}
+                    />
+                  </div>
+                  <span className={`text-xs font-bold ${isSelected ? "text-emerald-600 dark:text-emerald-400" : "text-[var(--fy-fg-m)]"}`}>
                     {bar.day}
                   </span>
                 </button>
               );
             })}
           </div>
+
+          {/* Bottom Summary Metrics Row (POSNova Amount / Today / Completion) */}
+          <div className="grid grid-cols-3 gap-3 border-t border-[var(--fy-border)] pt-3">
+            <div>
+              <p className="text-[11px] text-[var(--fy-fg-m)]">ยอดรวม 7 วัน</p>
+              <p className="font-mono text-base font-black sm:text-lg">฿{weekRev.toLocaleString("th-TH")}</p>
+            </div>
+            <div>
+              <p className="text-[11px] text-[var(--fy-fg-m)]">ยอดวันนี้</p>
+              <p className="font-mono text-base font-black text-emerald-600 dark:text-emerald-400 sm:text-lg">
+                +฿{todayRev.toLocaleString("th-TH")}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] text-[var(--fy-fg-m)]">อัตราจัดส่งสำเร็จ</p>
+              <p className="font-mono text-base font-black sm:text-lg">{completionPct}%</p>
+            </div>
+          </div>
         </section>
 
-        {/* Live Best-Sellers Leaderboard (Color-coded by Category) */}
-        <section className="fy-card flex flex-col justify-between p-4 xl:col-span-5">
-          <div className="flex items-center justify-between">
-            <p className="flex items-center gap-1.5 text-xs font-extrabold text-amber-300">
-              <Flame size={14} className="text-orange-400" /> อันดับสินค้าขายดี
-            </p>
+        {/* Right (5 cols): Favorite Products Table */}
+        <section className="fy-card flex flex-col justify-between p-4 sm:p-5 lg:col-span-5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-base font-extrabold">สินค้าขายดีประจำร้าน</h2>
+              <p className="text-xs text-[var(--fy-fg-m)]">เรียงตามจำนวนที่สั่งจริง</p>
+            </div>
             <button
               type="button"
               onClick={() => onViewChange("menu")}
-              className="text-[11px] font-bold text-[var(--fy-600)] hover:underline"
+              className="text-xs font-bold text-emerald-600 hover:underline dark:text-emerald-400"
             >
-              ดูเมนู/ราคา →
+              จัดการเมนู →
             </button>
           </div>
 
-          <ul className="my-3 grid gap-2">
-            {hotTop.slice(0, 4).map((item, i) => {
-              const catTone =
-                item.cat === "flower"
-                  ? "border-fuchsia-400/30 bg-[#1c1024] text-fuchsia-100"
-                  : item.cat === "smoke"
-                    ? "border-sky-400/30 bg-[#0c1a26] text-sky-100"
-                    : "border-emerald-400/30 bg-[#0b1f15] text-emerald-100";
-              return (
-                <li
-                  key={item.id}
-                  className={`flex items-center justify-between gap-2.5 rounded-xl border px-2.5 py-2 ${catTone}`}
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className={`grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-black ${
-                        i === 0 ? "bg-amber-400 text-[#052e16]" : "bg-white/10 text-amber-200"
-                      }`}
-                    >
-                      #{i + 1}
-                    </span>
-                    <img src={item.image} alt="" className="size-8 shrink-0 rounded-lg bg-black/40 object-contain" />
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-extrabold">{item.name}</p>
-                      <p className="font-mono text-[10px] text-amber-300">฿{item.price}</p>
+          <div className="mt-3 overflow-hidden rounded-xl border border-[var(--fy-border)]">
+            <div className="grid grid-cols-[1fr_auto] bg-[var(--fy-muted)] px-3 py-2 text-[11px] font-bold text-[var(--fy-fg-m)]">
+              <span>ชื่อสินค้า</span>
+              <span>ยอดขาย</span>
+            </div>
+            <ul className="divide-y divide-[var(--fy-border)]">
+              {hotTop.map((item) => {
+                const catBadge =
+                  item.cat === "flower"
+                    ? "bg-fuchsia-500/12 text-fuchsia-700 dark:text-fuchsia-300"
+                    : item.cat === "smoke"
+                      ? "bg-sky-500/12 text-sky-700 dark:text-sky-300"
+                      : "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300";
+                return (
+                  <li key={item.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <img
+                        src={item.image}
+                        alt=""
+                        className="size-9 shrink-0 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-muted)] p-0.5 object-contain"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-extrabold">{item.name}</p>
+                        <span className={`inline-block rounded px-1.5 py-0.2 font-mono text-[10px] font-bold ${catBadge}`}>
+                          ฿{item.price}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                  <span className="shrink-0 rounded-full bg-black/45 px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-amber-300">
-                    {item.soldCount && item.soldCount > 0 ? `ออก ${item.soldCount}` : "ฮอต"}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="flex items-center justify-between border-t border-[var(--fy-border)] pt-2.5 text-xs">
-            <span className="text-[var(--fy-fg-m)]">
-              ส่งถึงแล้ว {orders.filter((o) => o.status === "delivered").length}/{orders.filter((o) => o.status !== "cancelled").length} ออเดอร์
-            </span>
-            <BrandDisplay as="p" gradient="gold" className="text-base">
-              สำเร็จ {completionPct}%
-            </BrandDisplay>
+                    <span className="shrink-0 font-mono text-xs font-bold text-[var(--fy-fg-m)]">
+                      {item.soldCount && item.soldCount > 0 ? `${item.soldCount} ชิ้น` : "ยอดนิยม"}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </section>
       </div>
 
-      {/* ── 3. Top Regular VIPs + Recent Stamp Audit Feed ── */}
-      <div className="grid gap-3 xl:grid-cols-2">
-        <section className="fy-card p-4">
-          <p className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-300">
-            <Users size={14} /> ลูกค้าประจำสะสมแต้มสูงสุด
-          </p>
+      {/* ── 3. Top Members & Recent Stamp Activity ── */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="fy-card p-4 sm:p-5">
+          <div className="flex items-center justify-between">
+            <h3 className="flex items-center gap-2 font-display text-sm font-extrabold">
+              <Users size={16} className="text-emerald-600" /> ลูกค้าประจำสะสมแต้มสูงสุด
+            </h3>
+            <span className="text-xs text-[var(--fy-fg-m)]">แตะชื่อเพื่อปั๊มแต้ม</span>
+          </div>
           {!dash?.topMembers.length ? (
-            <p className="mt-3 text-sm text-[var(--fy-fg-m)]">ยังไม่มีสมาชิกในระบบ</p>
+            <p className="mt-3 text-xs text-[var(--fy-fg-m)]">ยังไม่มีสมาชิกในระบบ</p>
           ) : (
-            <ul className="mt-2.5 grid gap-1.5" id="dash-top-members">
-              {dash.topMembers.map((m, i) => (
-                <li
-                  key={m.memberCode}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/30 px-3 py-2"
-                >
+            <ul className="mt-3 divide-y divide-[var(--fy-border)] rounded-xl border border-[var(--fy-border)]" id="dash-top-members">
+              {dash.topMembers.slice(0, 6).map((m, i) => (
+                <li key={`${m.memberCode}-${i}`} className="flex items-center justify-between gap-2 px-3 py-2.5">
                   <button
                     type="button"
-                    className="min-h-9 text-left hover:underline"
+                    className="min-w-0 text-left hover:underline"
                     onClick={() => onPickMember(m.memberCode)}
                   >
-                    <p className="font-mono text-sm font-bold text-amber-200">
+                    <p className="truncate text-xs font-extrabold">
                       #{i + 1} {m.memberCode}
                     </p>
-                    <p className="text-xs">
-                      <span className="font-semibold text-emerald-300">🌿 กระท่อม {m.kratomPoints}/10</span>
-                      <span className="mx-1.5 text-white/30">·</span>
-                      <span className="font-semibold text-fuchsia-300">🌸 กัญชา {m.cannabisPoints}/10</span>
+                    <p className="text-[11px] text-[var(--fy-fg-m)]">
+                      กระท่อม {m.kratomPoints}/10 · กัญชา {m.cannabisPoints}/10
                     </p>
                   </button>
-                  <span className="rounded-full bg-emerald-500/20 px-2.5 py-1 text-xs font-bold text-emerald-200">
-                    รวม {m.totalStamps} แต้ม
+                  <span className="shrink-0 rounded-lg bg-emerald-500/12 px-2.5 py-1 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                    {m.totalStamps} แต้ม
                   </span>
                 </li>
               ))}
@@ -387,49 +394,30 @@ export function JaguarOwnerExecutive({
           )}
         </section>
 
-        <section className="fy-card p-4">
-          <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-            <ClipboardList size={14} /> ประวัติปั๊มแต้ม &amp; แลกฟรีล่าสุด
-          </p>
+        <section className="fy-card p-4 sm:p-5">
+          <h3 className="flex items-center gap-2 font-display text-sm font-extrabold">
+            <ClipboardList size={16} className="text-amber-600" /> ประวัติปั๊มแต้ม &amp; แลกฟรีล่าสุด
+          </h3>
           {!dash?.recentEvents.length ? (
-            <p className="mt-3 text-sm text-[var(--fy-fg-m)]">ยังไม่มีรายการปั๊มแต้ม</p>
+            <p className="mt-3 text-xs text-[var(--fy-fg-m)]">ยังไม่มีรายการปั๊มแต้ม</p>
           ) : (
-            <ul className="mt-2.5 grid gap-2 text-sm">
-              {dash.recentEvents.map((ev) => {
+            <ul className="mt-3 divide-y divide-[var(--fy-border)] rounded-xl border border-[var(--fy-border)] text-xs">
+              {dash.recentEvents.slice(0, 6).map((ev) => {
                 const isRedeem = ev.action === "redeem" || ev.delta <= -10;
-                const isKratom = ev.kind === "kratom";
                 return (
-                  <li
-                    key={ev.id}
-                    className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ${
-                      isKratom
-                        ? "border-emerald-400/25 bg-[#0b1f15]/80"
-                        : "border-fuchsia-400/25 bg-[#1d1026]/80"
-                    }`}
-                  >
+                  <li key={ev.id} className="flex items-center justify-between gap-2 px-3 py-2.5">
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <b className="font-mono text-xs text-amber-200">{ev.memberCode}</b>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                            isRedeem
-                              ? "bg-amber-400/25 text-amber-200"
-                              : ev.delta > 0
-                                ? "bg-emerald-500/25 text-emerald-200"
-                                : "bg-rose-500/25 text-rose-200"
-                          }`}
-                        >
-                          {isRedeem ? "🎁 แลกฟรี" : ev.delta > 0 ? `+${ev.delta} แต้ม` : `${ev.delta} แต้ม`}
+                      <p className="truncate font-bold">
+                        {ev.memberCode} ·{" "}
+                        <span className={isRedeem ? "text-amber-600" : "text-emerald-600"}>
+                          {isRedeem ? "แลกฟรี" : ev.delta > 0 ? `+${ev.delta} แต้ม` : `${ev.delta} แต้ม`}
                         </span>
-                        <span className={`text-[11px] font-bold ${isKratom ? "text-emerald-200" : "text-fuchsia-200"}`}>
-                          {isKratom ? "🌿 น้ำกระท่อม" : "🌸 กัญชา"} · คงเหลือ {ev.pointsAfter}/10
-                        </span>
-                      </div>
-                      {ev.staffLabel && (
-                        <p className="mt-0.5 text-[11px] text-white/55">พนักงานผู้ทำรายการ: {ev.staffLabel}</p>
-                      )}
+                      </p>
+                      <p className="text-[11px] text-[var(--fy-fg-m)]">
+                        {ev.kind === "kratom" ? "บัตรน้ำกระท่อม" : "บัตรดอกกัญชา"} · คงเหลือ {ev.pointsAfter}/10
+                      </p>
                     </div>
-                    <span className="shrink-0 font-mono text-xs text-white/60">{fmtTime(ev.createdAt)}</span>
+                    <Stamp size={14} className="shrink-0 text-[var(--fy-fg-m)]" />
                   </li>
                 );
               })}
@@ -438,36 +426,33 @@ export function JaguarOwnerExecutive({
         </section>
       </div>
 
-      {/* ── 4. Detailed Live Order Transaction History (Editable for Owner, Read-Only for Staff) ── */}
+      {/* ── 4. Live Order & Transaction Table/List ── */}
       <TransactionHistoryList
         title="ประวัติบิลขาย & ธุรกรรมล่าสุด"
         emptyText="ยังไม่มีรายการบิลขายในระบบ"
         canEdit={isOwner}
         onEdit={isOwner ? onEditOrder : undefined}
-        items={orders
-          .filter((o) => o.status !== "cancelled")
-          .slice(0, 30)
-          .map<FeedItem>((o) => ({
-            key: `exec-o-${o.id}`,
-            id: null,
-            orderCode: o.orderCode,
-            kind: "income",
-            src: "order",
-            amount: o.total,
-            area: o.area,
-            note: o.note,
-            label: `บิล ${o.orderCode}`,
-            sub: [
-              o.area ?? "เดลิเวอรี่",
-              o.items.map((i) => `${i.name}${i.qty > 1 ? ` ×${i.qty}` : ""}`).join(", "),
-              o.note ?? null,
-              o.staffLabel ? `โดย ${o.staffLabel}` : null,
-            ]
-              .filter(Boolean)
-              .join(" · "),
-            at: o.createdAt,
-            counted: true,
-          }))}
+        items={validOrders.slice(0, 30).map<FeedItem>((o) => ({
+          key: `exec-o-${o.id}`,
+          id: null,
+          orderCode: o.orderCode,
+          kind: "income",
+          src: "order",
+          amount: o.total,
+          area: o.area,
+          note: o.note,
+          label: `บิล ${o.orderCode}`,
+          sub: [
+            o.area ?? "เดลิเวอรี่",
+            o.items.map((i) => `${i.name}${i.qty > 1 ? ` ×${i.qty}` : ""}`).join(", "),
+            o.note ?? null,
+            o.staffLabel ? `โดย ${o.staffLabel}` : null,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          at: o.createdAt,
+          counted: true,
+        }))}
       />
     </div>
   );

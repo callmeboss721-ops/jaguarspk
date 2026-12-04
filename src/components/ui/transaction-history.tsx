@@ -37,7 +37,7 @@ export interface TxEditPayload {
   area?: string | null;
 }
 
-/** Distinct, memorable color zones per transaction category */
+/** Distinct, memorable color zones per transaction category (POSNova Light & Dark adaptive) */
 function detectChannel(item: FeedItem): {
   kind: "cash" | "qr" | "slip" | "delivery" | "expense" | "telegram";
   label: string;
@@ -51,59 +51,59 @@ function detectChannel(item: FeedItem): {
     return {
       kind: "expense",
       label: "รายจ่ายร้าน",
-      badgeCls: "border-rose-400/50 bg-rose-500/20 text-rose-200",
-      cardCls: "border-rose-400/25 bg-[#1f1014]/95 hover:border-rose-400/50",
-      stripeCls: "bg-rose-400",
-      textCls: "text-rose-200",
+      badgeCls: "border-rose-500/35 bg-rose-500/12 text-rose-700 dark:text-rose-200",
+      cardCls: "border-[var(--fy-border)] bg-[var(--fy-card)] hover:border-rose-400/55",
+      stripeCls: "bg-rose-500",
+      textCls: "text-rose-800 dark:text-rose-200",
     };
   }
   if (item.src === "slip") {
     return {
       kind: "slip",
       label: "สลิป OCR",
-      badgeCls: "border-violet-400/50 bg-violet-500/20 text-violet-200",
-      cardCls: "border-violet-400/25 bg-[#181124]/95 hover:border-violet-400/50",
-      stripeCls: "bg-violet-400",
-      textCls: "text-violet-200",
+      badgeCls: "border-violet-500/35 bg-violet-500/12 text-violet-700 dark:text-violet-200",
+      cardCls: "border-[var(--fy-border)] bg-[var(--fy-card)] hover:border-violet-400/55",
+      stripeCls: "bg-violet-500",
+      textCls: "text-violet-800 dark:text-violet-200",
     };
   }
   if (item.src === "telegram") {
     return {
       kind: "telegram",
       label: "Telegram Bot",
-      badgeCls: "border-indigo-400/50 bg-indigo-500/20 text-indigo-200",
-      cardCls: "border-indigo-400/25 bg-[#111526]/95 hover:border-indigo-400/50",
-      stripeCls: "bg-indigo-400",
-      textCls: "text-indigo-200",
+      badgeCls: "border-indigo-500/35 bg-indigo-500/12 text-indigo-700 dark:text-indigo-200",
+      cardCls: "border-[var(--fy-border)] bg-[var(--fy-card)] hover:border-indigo-400/55",
+      stripeCls: "bg-indigo-500",
+      textCls: "text-indigo-800 dark:text-indigo-200",
     };
   }
   if (s.includes("เงินสด")) {
     return {
       kind: "cash",
       label: "เงินสดหน้าร้าน",
-      badgeCls: "border-emerald-400/50 bg-emerald-500/20 text-emerald-200",
-      cardCls: "border-emerald-400/25 bg-[#0e1f16]/95 hover:border-emerald-400/50",
-      stripeCls: "bg-emerald-400",
-      textCls: "text-emerald-200",
+      badgeCls: "border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-200",
+      cardCls: "border-[var(--fy-border)] bg-[var(--fy-card)] hover:border-emerald-500/55",
+      stripeCls: "bg-emerald-500",
+      textCls: "text-[var(--fy-fg)]",
     };
   }
   if (s.includes("qr") || s.includes("โอน")) {
     return {
       kind: "qr",
       label: "โอน / QR",
-      badgeCls: "border-cyan-400/50 bg-cyan-500/20 text-cyan-200",
-      cardCls: "border-cyan-400/25 bg-[#0d1c22]/95 hover:border-cyan-400/50",
-      stripeCls: "bg-cyan-400",
-      textCls: "text-cyan-200",
+      badgeCls: "border-sky-500/35 bg-sky-500/12 text-sky-700 dark:text-sky-200",
+      cardCls: "border-[var(--fy-border)] bg-[var(--fy-card)] hover:border-sky-500/55",
+      stripeCls: "bg-sky-500",
+      textCls: "text-[var(--fy-fg)]",
     };
   }
   return {
     kind: "delivery",
     label: "เดลิเวอรี่",
-    badgeCls: "border-amber-400/50 bg-amber-500/20 text-amber-200",
-    cardCls: "border-amber-400/25 bg-[#1e180c]/95 hover:border-amber-400/50",
-    stripeCls: "bg-amber-400",
-    textCls: "text-amber-200",
+    badgeCls: "border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-200",
+    cardCls: "border-[var(--fy-border)] bg-[var(--fy-card)] hover:border-amber-500/55",
+    stripeCls: "bg-amber-500",
+    textCls: "text-[var(--fy-fg)]",
   };
 }
 
@@ -267,12 +267,12 @@ export function TransactionHistoryList({
   }, [items]);
 
   const FILTERS: { id: TxFilter; label: string; count: number; activeCls: string }[] = [
-    { id: "all", label: "ทั้งหมด", count: counts.all, activeCls: "border-white/50 bg-white/15 text-white" },
-    { id: "income", label: "🟢 รายรับ", count: counts.income, activeCls: "border-emerald-400/70 bg-emerald-500/25 text-emerald-100" },
-    { id: "expense", label: "🔴 รายจ่าย", count: counts.expense, activeCls: "border-rose-400/70 bg-rose-500/25 text-rose-100" },
-    { id: "cash", label: "💵 เงินสด", count: counts.cash, activeCls: "border-emerald-400/70 bg-emerald-500/25 text-emerald-100" },
-    { id: "qr", label: "💠 โอน/QR", count: counts.qr, activeCls: "border-cyan-400/70 bg-cyan-500/25 text-cyan-100" },
-    { id: "slip", label: "🟣 สลิป OCR", count: counts.slip, activeCls: "border-violet-400/70 bg-violet-500/25 text-violet-100" },
+    { id: "all", label: "ทั้งหมด", count: counts.all, activeCls: "border-emerald-600 bg-emerald-600 text-white" },
+    { id: "income", label: "🟢 รายรับ", count: counts.income, activeCls: "border-emerald-600 bg-emerald-600 text-white" },
+    { id: "expense", label: "🔴 รายจ่าย", count: counts.expense, activeCls: "border-rose-600 bg-rose-600 text-white" },
+    { id: "cash", label: "💵 เงินสด", count: counts.cash, activeCls: "border-emerald-600 bg-emerald-600 text-white" },
+    { id: "qr", label: "💠 โอน/QR", count: counts.qr, activeCls: "border-sky-600 bg-sky-600 text-white" },
+    { id: "slip", label: "🟣 สลิป OCR", count: counts.slip, activeCls: "border-violet-600 bg-violet-600 text-white" },
   ];
 
   // TanStack Data Table Columns
@@ -284,8 +284,8 @@ export function TransactionHistoryList({
         header: "วัน-เวลา",
         size: 115,
         cell: ({ row }) => (
-          <div className="font-mono text-[11px] text-white/75">
-            <span className="block font-bold text-amber-200/90">{row.original.at.slice(5, 10)}</span>
+          <div className="font-mono text-[11px] text-[var(--fy-fg-m)]">
+            <span className="block font-bold text-[var(--fy-fg)]">{row.original.at.slice(5, 10)}</span>
             <span>{fmtClock(row.original.at)}</span>
           </div>
         ),
@@ -314,7 +314,7 @@ export function TransactionHistoryList({
           return (
             <div className="min-w-[180px]">
               <p className={`font-display text-xs font-extrabold ${ch.textCls}`}>{it.label}</p>
-              <p className="line-clamp-1 text-[11px] text-white/65">{it.sub}</p>
+              <p className="line-clamp-1 text-[11px] text-[var(--fy-fg-m)]">{it.sub}</p>
               {showNotesOnAll && it.amount >= 1 && (
                 <ThaiCashBreakdownStrip amount={it.amount} maxChips={4} size="xs" className="mt-1" />
               )}
@@ -331,7 +331,7 @@ export function TransactionHistoryList({
         cell: ({ row }) => {
           const isInc = row.original.kind === "income";
           return (
-            <span className={`font-mono text-sm font-black ${isInc ? "text-emerald-300" : "text-rose-300"}`}>
+            <span className={`font-mono text-sm font-black ${isInc ? "text-emerald-600 dark:text-emerald-300" : "text-rose-600 dark:text-rose-300"}`}>
               {isInc ? "+" : "−"}฿{Math.round(row.original.amount).toLocaleString("th-TH")}
             </span>
           );
@@ -346,10 +346,10 @@ export function TransactionHistoryList({
         cell: ({ row }) => {
           const it = row.original;
           const editable = Boolean(onEdit && (it.id != null || it.orderCode));
-          if (!editable) return <span className="text-[10px] text-white/35">—</span>;
+          if (!editable) return <span className="text-[10px] text-[var(--fy-fg-m)]">—</span>;
           if (!canEdit) {
             return (
-              <span className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[10px] text-white/45">
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2 py-1 text-[10px] text-[var(--fy-fg-m)]">
                 <Lock size={10} /> ดูอย่างเดียว
               </span>
             );
@@ -361,7 +361,7 @@ export function TransactionHistoryList({
                 setViewMode("timeline");
                 openEditor(it);
               }}
-              className="inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-400/25"
+              className="fy-ghost-btn !min-h-7 !px-2.5 !text-[11px]"
             >
               <Pencil size={11} /> แก้ไข
             </button>
@@ -374,40 +374,42 @@ export function TransactionHistoryList({
 
   return (
     <section
-      className="rounded-3xl border border-emerald-400/25 bg-gradient-to-b from-[#0d1912] to-[#08100b] p-4 shadow-[0_14px_32px_rgb(0_0_0/0.55)]"
+      className="fy-card p-4 sm:p-5"
       id="tx-history-section"
     >
       {/* Clean Header + View Switcher (Timeline vs Data Table) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="flex items-center gap-2 font-display text-base font-extrabold text-white">
-              <ReceiptText size={17} className="text-amber-300" />
+            <h3 className="flex items-center gap-2 font-display text-base font-extrabold text-[var(--fy-fg)]">
+              <ReceiptText size={17} className="text-emerald-600 dark:text-emerald-400" />
               {title}
             </h3>
             {!canEdit && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[10px] font-bold text-white/65">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--fy-fg-m)]">
                 <Lock size={10} /> โหมดดูข้อมูล (แก้ไขได้เฉพาะเจ้าของ)
               </span>
             )}
           </div>
-          <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--fy-fg-m,#96a39b)]">
-            <span className="text-emerald-300">● เงินสด</span>
-            <span className="text-cyan-300">● โอน/QR</span>
-            <span className="text-amber-300">● เดลิเวอรี่</span>
-            <span className="text-violet-300">● สลิป</span>
-            <span className="text-rose-300">● รายจ่าย</span>
+          <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--fy-fg-m)]">
+            <span className="font-semibold text-emerald-600 dark:text-emerald-400">● เงินสด</span>
+            <span className="font-semibold text-sky-600 dark:text-sky-400">● โอน/QR</span>
+            <span className="font-semibold text-amber-600 dark:text-amber-400">● เดลิเวอรี่</span>
+            <span className="font-semibold text-violet-600 dark:text-violet-400">● สลิป</span>
+            <span className="font-semibold text-rose-600 dark:text-rose-400">● รายจ่าย</span>
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex rounded-full border border-white/15 bg-black/45 p-0.5">
+          <div className="inline-flex rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-0.5">
             <button
               type="button"
               onClick={() => setViewMode("timeline")}
               id="tx-view-timeline"
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
-                viewMode === "timeline" ? "bg-emerald-500/30 text-emerald-100" : "text-white/60 hover:text-white"
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                viewMode === "timeline"
+                  ? "bg-emerald-600 text-white shadow-2xs"
+                  : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
               }`}
             >
               <LayoutList size={12} /> รายการ
@@ -416,8 +418,10 @@ export function TransactionHistoryList({
               type="button"
               onClick={() => setViewMode("table")}
               id="tx-view-table"
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
-                viewMode === "table" ? "bg-amber-400/25 text-amber-200" : "text-white/60 hover:text-white"
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                viewMode === "table"
+                  ? "bg-emerald-600 text-white shadow-2xs"
+                  : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
               }`}
             >
               <Table2 size={12} /> ตาราง
@@ -427,10 +431,10 @@ export function TransactionHistoryList({
           <button
             type="button"
             onClick={() => setShowNotesOnAll((v) => !v)}
-            className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+            className={`rounded-xl border px-2.5 py-1 text-[11px] font-bold transition ${
               showNotesOnAll
-                ? "border-amber-400/50 bg-amber-400/15 text-amber-200"
-                : "border-white/15 bg-white/5 text-[var(--fy-fg-m,#96a39b)]"
+                ? "border-emerald-500/45 bg-emerald-500/12 text-emerald-700 dark:text-emerald-200"
+                : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)]"
             }`}
             id="tx-toggle-banknotes"
           >
@@ -444,14 +448,14 @@ export function TransactionHistoryList({
         <div className="relative">
           <Search
             size={14}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m,#96a39b)]"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]"
           />
           <input
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="ค้นหารหัสออเดอร์ SPK-XXXX, ยอดเงิน, หมายเหตุ..."
-            className="min-h-10 w-full rounded-xl border border-white/10 bg-black/40 pl-9 pr-3 text-xs text-white placeholder:text-white/40 focus:border-emerald-400/60 focus:outline-none"
+            className="min-h-10 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3 text-xs text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none"
             id="tx-search"
           />
         </div>
@@ -466,11 +470,19 @@ export function TransactionHistoryList({
                 onClick={() => setFilter(f.id)}
                 id={`tx-filter-${f.id}`}
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${
-                  on ? f.activeCls : "border-white/10 bg-white/5 text-white/70 hover:text-white"
+                  on
+                    ? f.activeCls
+                    : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                 }`}
               >
                 <span>{f.label}</span>
-                <span className="rounded-full bg-black/45 px-1.5 font-mono text-[10px] text-amber-300">{f.count}</span>
+                <span
+                  className={`rounded-full px-1.5 font-mono text-[10px] font-black ${
+                    on ? "bg-white/25 text-white" : "bg-[var(--fy-card)] text-[var(--fy-fg)]"
+                  }`}
+                >
+                  {f.count}
+                </span>
               </button>
             );
           })}
@@ -490,7 +502,7 @@ export function TransactionHistoryList({
           />
         </div>
       ) : groupedByDay.length === 0 ? (
-        <div className="mt-4 rounded-2xl border border-dashed border-white/10 py-10 text-center text-xs text-white/50">
+        <div className="mt-4 rounded-2xl border border-dashed border-[var(--fy-border)] bg-[var(--fy-muted)]/50 py-10 text-center text-xs text-[var(--fy-fg-m)]">
           {emptyText}
         </div>
       ) : (
@@ -499,14 +511,18 @@ export function TransactionHistoryList({
           {groupedByDay.map((group) => (
             <div key={group.dayKey} className="grid gap-2">
               {/* Day Header Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/12 bg-black/50 px-3.5 py-2 text-xs">
-                <span className="font-display font-bold text-amber-200">{group.dayLabel}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3.5 py-2 text-xs">
+                <span className="font-display font-bold text-[var(--fy-fg)]">{group.dayLabel}</span>
                 <div className="flex items-center gap-3 font-mono text-[11px] font-bold">
-                  <span className="text-emerald-300">+฿{Math.round(group.inSum).toLocaleString("th-TH")}</span>
+                  <span className="text-emerald-600 dark:text-emerald-400">
+                    +฿{Math.round(group.inSum).toLocaleString("th-TH")}
+                  </span>
                   {group.outSum > 0 && (
-                    <span className="text-rose-300">−฿{Math.round(group.outSum).toLocaleString("th-TH")}</span>
+                    <span className="text-rose-600 dark:text-rose-400">
+                      −฿{Math.round(group.outSum).toLocaleString("th-TH")}
+                    </span>
                   )}
-                  <span className="text-white/60">{group.rows.length} รายการ</span>
+                  <span className="text-[var(--fy-fg-m)]">{group.rows.length} รายการ</span>
                 </div>
               </div>
 
@@ -550,15 +566,15 @@ export function TransactionHistoryList({
                                 {ch.label}
                               </span>
                               {!item.counted && (
-                                <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-400/35 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200">
+                                <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-500/35 bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-200">
                                   <CheckCircle2 size={10} /> ผูกออเดอร์
                                 </span>
                               )}
                             </div>
 
-                            <p className="mt-0.5 break-words text-xs text-white/80">{item.sub}</p>
+                            <p className="mt-0.5 break-words text-xs text-[var(--fy-fg-m)]">{item.sub}</p>
 
-                            <p className="mt-1 inline-flex items-center gap-1 font-mono text-[10px] text-white/50">
+                            <p className="mt-1 inline-flex items-center gap-1 font-mono text-[10px] text-[var(--fy-fg-m)]">
                               <Clock size={10} /> {fmtClock(item.at)} น.
                             </p>
 
@@ -572,7 +588,7 @@ export function TransactionHistoryList({
                         <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
                           <span
                             className={`inline-flex items-center gap-0.5 font-mono text-base font-black sm:text-lg ${
-                              isIncome ? "text-emerald-300" : "text-rose-300"
+                              isIncome ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
                             }`}
                           >
                             {isIncome ? <ArrowDownLeft size={14} /> : <ArrowUpRight size={14} />}
@@ -585,7 +601,7 @@ export function TransactionHistoryList({
                                 type="button"
                                 onClick={() => (isEditing ? setEditingKey(null) : openEditor(item))}
                                 id={`tx-edit-${item.key}`}
-                                className="inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-400/15 px-2 py-1 text-[10px] font-bold text-amber-200 transition hover:bg-amber-400/25"
+                                className="fy-ghost-btn !min-h-7 !px-2 !text-[10px]"
                               >
                                 <Pencil size={11} /> แก้ไข
                               </button>
@@ -594,7 +610,7 @@ export function TransactionHistoryList({
                                   type="button"
                                   aria-label="ลบรายการธุรกรรม"
                                   onClick={() => onDelete(item.id as number)}
-                                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-[10px] font-semibold text-white/60 transition hover:border-rose-400/50 hover:text-rose-300"
+                                  className="fy-ghost-btn !min-h-7 !px-2 !text-[10px] text-rose-600 dark:text-rose-400"
                                 >
                                   <Trash2 size={11} />
                                 </button>
@@ -608,17 +624,17 @@ export function TransactionHistoryList({
                       {isEditing && canEdit && (
                         <form
                           onSubmit={(e) => void submitEdit(e, item)}
-                          className="mt-3 grid gap-2.5 rounded-2xl border border-amber-400/45 bg-black/65 p-3 pl-3.5"
+                          className="mt-3 grid gap-2.5 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-3 pl-3.5"
                           id={`tx-edit-form-${item.key}`}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-extrabold text-amber-300">
+                            <span className="text-xs font-extrabold text-[var(--fy-fg)]">
                               ✏️ แก้ไขรายการ: {item.label}
                             </span>
                             <button
                               type="button"
                               onClick={() => setEditingKey(null)}
-                              className="text-white/60 hover:text-white"
+                              className="text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                               aria-label="ปิดหน้าแก้ไข"
                             >
                               <X size={14} />
@@ -626,7 +642,7 @@ export function TransactionHistoryList({
                           </div>
 
                           <div className="grid grid-cols-2 gap-2">
-                            <label className="grid gap-1 text-[11px] text-white/70">
+                            <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
                               ยอดเงินจริง (฿)
                               <input
                                 type="number"
@@ -634,35 +650,35 @@ export function TransactionHistoryList({
                                 value={editAmt}
                                 onChange={(e) => setEditAmt(e.target.value)}
                                 required
-                                className="min-h-9 rounded-lg border border-amber-400/40 bg-[#101c15] px-2.5 font-mono text-sm font-black text-amber-200"
+                                className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 font-mono text-sm font-black text-[var(--fy-fg)]"
                               />
                             </label>
 
                             {item.src === "order" ? (
-                              <label className="grid gap-1 text-[11px] text-white/70">
+                              <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
                                 ช่องทาง / โซนส่ง
                                 <input
                                   type="text"
                                   value={editArea}
                                   onChange={(e) => setEditArea(e.target.value)}
                                   placeholder="เช่น หน้าร้าน · เงินสด"
-                                  className="min-h-9 rounded-lg border border-white/15 bg-[#101c15] px-2.5 text-xs text-white"
+                                  className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-xs text-[var(--fy-fg)]"
                                 />
                               </label>
                             ) : (
-                              <label className="grid gap-1 text-[11px] text-white/70">
+                              <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
                                 หมวดหมู่
                                 <input
                                   type="text"
                                   value={editCat}
                                   onChange={(e) => setEditCat(e.target.value)}
-                                  className="min-h-9 rounded-lg border border-white/15 bg-[#101c15] px-2.5 text-xs text-white"
+                                  className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-xs text-[var(--fy-fg)]"
                                 />
                               </label>
                             )}
                           </div>
 
-                          <label className="grid gap-1 text-[11px] text-white/70">
+                          <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
                             หมายเหตุ / บันทึกเพิ่มเติม
                             <input
                               type="text"
@@ -670,7 +686,7 @@ export function TransactionHistoryList({
                               onChange={(e) => setEditNote(e.target.value)}
                               maxLength={120}
                               placeholder="ระบุเหตุผลที่แก้ไขหรือรายละเอียดบิล..."
-                              className="min-h-9 rounded-lg border border-white/15 bg-[#101c15] px-2.5 text-xs text-white"
+                              className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-xs text-[var(--fy-fg)]"
                             />
                           </label>
 
@@ -678,14 +694,14 @@ export function TransactionHistoryList({
                             <button
                               type="button"
                               onClick={() => setEditingKey(null)}
-                              className="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-bold text-white/80"
+                              className="fy-ghost-btn !min-h-8 !px-3 !text-xs"
                             >
                               ยกเลิก
                             </button>
                             <button
                               type="submit"
                               disabled={saving}
-                              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3.5 py-1.5 text-xs font-black text-[#052e16]"
+                              className="fy-pill-btn !min-h-8 !px-3.5 !text-xs"
                             >
                               {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
                               บันทึกการแก้ไข

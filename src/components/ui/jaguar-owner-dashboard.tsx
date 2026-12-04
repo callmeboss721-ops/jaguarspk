@@ -129,49 +129,67 @@ const FERNLY_STYLE = `
 .fy-root{
   --fy-950:color-mix(in srgb,var(--fy-a) 46%,#000);--fy-800:color-mix(in srgb,var(--fy-a) 76%,#000);
   --fy-700:var(--fy-a);--fy-600:color-mix(in oklab,var(--fy-a) 86%,#fff);
-  --fy-400:color-mix(in oklab,var(--fy-a) 60%,#fff);--fy-100:color-mix(in oklab,var(--fy-a) 13%,#fff);
-  --fy-bg:#eef1ef;--fy-muted:#f5f7f6;--fy-card:#ffffff;--fy-fg:#131a15;
-  --fy-fg-m:#5f6b64;--fy-border:#dde3df;--fy-hatch:#8d9a92;
+  --fy-400:color-mix(in oklab,var(--fy-a) 60%,#fff);--fy-100:color-mix(in oklab,var(--fy-a) 10%,#fff);
+  --fy-bg:#f4f6f8;--fy-muted:#eef2f5;--fy-card:#ffffff;--fy-fg:#0f172a;
+  --fy-fg-m:#64748b;--fy-border:#e2e8f0;--fy-hatch:#94a3b8;
   --fy-soft:var(--fy-100);--fy-deep:color-mix(in srgb,var(--fy-950) 58%,#000);
   --fy-swirl:color-mix(in srgb,var(--fy-400) 24%,transparent);
-  --fy-shadow:0 1px 2px rgb(19 26 21/.05),0 10px 24px -12px rgb(19 26 21/.12);
+  --fy-shadow:0 1px 3px rgb(15 23 42/.04),0 8px 24px -12px rgb(15 23 42/.08);
   color:var(--fy-fg);background:var(--fy-bg);border-radius:1.35rem;
   border:1px solid var(--fy-border);box-shadow:var(--fy-shadow);
 }
 .fy-root.fy-dark{
-  --fy-bg:#0a0f0c;--fy-muted:#111914;--fy-card:#16201a;--fy-fg:#eef3ef;
-  --fy-fg-m:#96a39b;--fy-border:#233128;--fy-hatch:#55665c;
-  --fy-soft:color-mix(in oklab,var(--fy-a) 22%,#16201a);
+  --fy-bg:#0a0f0d;--fy-muted:#111915;--fy-card:#151f1a;--fy-fg:#f1f5f9;
+  --fy-fg-m:#94a3b8;--fy-border:#223029;--fy-hatch:#55665c;
+  --fy-soft:color-mix(in oklab,var(--fy-a) 22%,#151f1a);
   --fy-shadow:0 1px 2px rgb(0 0 0/.35),0 16px 32px -16px rgb(0 0 0/.75);
 }
-.fy-card{background:var(--fy-card);border:1px solid var(--fy-border);border-radius:1.1rem;box-shadow:var(--fy-shadow)}
-.fy-hero{position:relative;overflow:hidden;color:#f1f8f3;border-radius:1.1rem;
+.fy-card{background:var(--fy-card);border:1px solid var(--fy-border);border-radius:1rem;box-shadow:var(--fy-shadow)}
+.fy-hero{position:relative;overflow:hidden;color:#f1f8f3;border-radius:1rem;
   background:linear-gradient(135deg,var(--fy-800) 0%,var(--fy-950) 100%);
   box-shadow:0 14px 30px -16px color-mix(in srgb,var(--fy-950) 75%,transparent)}
 .fy-hero::after{content:"";position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(90% 80% at 100% 100%,color-mix(in srgb,var(--fy-400) 30%,transparent),transparent 60%)}
-.fy-swirl{position:relative;isolation:isolate;overflow:hidden;color:#eef6f1;border-radius:1.1rem;background:var(--fy-deep)}
-.fy-swirl::before{content:"";position:absolute;inset:-40%;z-index:-1;background:
-  repeating-radial-gradient(circle at 78% 70%,transparent 0 14px,var(--fy-swirl) 15px 16px),
-  radial-gradient(70% 60% at 85% 85%,var(--fy-700),transparent 70%),
-  radial-gradient(60% 50% at 10% 0%,var(--fy-950),transparent 70%)}
+.fy-swirl{position:relative;isolation:isolate;overflow:hidden;color:#eef6f1;border-radius:1rem;background:var(--fy-deep)}
 .fy-hatch{background:repeating-linear-gradient(-45deg,var(--fy-hatch) 0 2.5px,transparent 2.5px 7px);
   box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--fy-hatch) 38%,transparent)}
 .fy-pill-btn{display:inline-flex;align-items:center;justify-content:center;gap:0.4rem;
-  min-height:2.75rem;padding:0 1rem;border-radius:999px;font-size:0.82rem;font-weight:700;
-  color:#f2f8f4;background:linear-gradient(180deg,var(--fy-700),var(--fy-950));
-  transition:transform 150ms ease,filter 150ms ease}
-.fy-pill-btn:hover{filter:brightness(1.08)}
-.fy-pill-btn:active{transform:scale(0.97)}
+  min-height:2.5rem;padding:0 1rem;border-radius:0.75rem;font-size:0.8rem;font-weight:700;
+  color:#ffffff;background:#059669;
+  transition:transform 150ms ease,background 150ms ease}
+.fy-pill-btn:hover{background:#047857}
+.fy-pill-btn:active{transform:scale(0.98)}
 .fy-ghost-btn{display:inline-flex;align-items:center;justify-content:center;gap:0.4rem;
-  min-height:2.75rem;padding:0 0.9rem;border-radius:999px;font-size:0.82rem;font-weight:600;
+  min-height:2.5rem;padding:0 0.85rem;border-radius:0.75rem;font-size:0.8rem;font-weight:600;
   color:var(--fy-fg);background:var(--fy-card);border:1px solid var(--fy-border)}
-.fy-ghost-btn:hover{background:var(--fy-soft)}
+.fy-ghost-btn:hover{background:var(--fy-muted)}
 .fy-nav-btn{position:relative;display:flex;align-items:center;gap:0.65rem;width:100%;
-  min-height:2.75rem;padding:0.5rem 0.8rem;border-radius:0.85rem;font-size:0.85rem;font-weight:600;
+  min-height:2.6rem;padding:0.45rem 0.75rem;border-radius:0.75rem;font-size:0.82rem;font-weight:600;
   color:var(--fy-fg-m);transition:color 150ms ease,background 150ms ease}
-.fy-nav-btn:hover{color:var(--fy-fg);background:var(--fy-soft)}
-.fy-nav-btn[aria-selected="true"]{color:#fff;background:linear-gradient(135deg,var(--fy-700),var(--fy-950))}
+.fy-nav-btn:hover{color:var(--fy-fg);background:var(--fy-muted)}
+.fy-root .led-chip{min-height:2.2rem;padding:0 0.85rem;border-radius:0.75rem;font-size:0.75rem;font-weight:700;color:var(--fy-fg);background:var(--fy-card);border:1px solid var(--fy-border);box-shadow:none}
+.fy-root .led-chip.is-on{background:#059669;border-color:#059669;color:#ffffff;box-shadow:0 4px 12px rgb(5 150 105/.25)}
+.fy-root .led-live{color:#059669;font-weight:700}
+.fy-root.fy-dark .led-live{color:#34d399}
+.fy-root .led-kpi{background:var(--fy-card);color:var(--fy-fg);border:1px solid var(--fy-border);box-shadow:var(--fy-shadow)}
+.fy-root .led-kpi span,.fy-root .led-kpi small{color:var(--fy-fg-m)}
+.fy-root .led-kpi b{color:#059669}
+.fy-root.fy-dark .led-kpi b{color:#34d399}
+.fy-root .led-kpi.is-out b{color:#e11d48}
+.fy-root.fy-dark .led-kpi.is-out b{color:#fb7185}
+.fy-root .led-kpi.is-net b{color:var(--fy-fg)}
+.fy-root .led-kpi.is-neg b{color:#e11d48}
+.fy-root .led-card{background:var(--fy-card);color:var(--fy-fg);border:1px solid var(--fy-border);box-shadow:var(--fy-shadow);border-radius:1rem}
+.fy-root .led-card h3{color:var(--fy-fg);font-weight:800}
+.fy-root .led-card label{color:var(--fy-fg-m);font-weight:600}
+.fy-root .led-card input:not([type="file"]){color:var(--fy-fg);background:var(--fy-muted);border:1px solid var(--fy-border);box-shadow:none}
+.fy-root .led-drop{border-color:color-mix(in srgb,#059669 45%,transparent);color:#059669;background:color-mix(in srgb,#059669 8%,transparent);font-weight:700}
+.fy-root.fy-dark .led-drop{color:#34d399}
+.fy-root .led-match{color:var(--fy-fg);background:var(--fy-muted);border:1px solid var(--fy-border);box-shadow:none}
+.fy-root .led-match.is-on{background:#059669;border-color:#059669;color:#fff}
+.fy-root .led-save{border-radius:0.75rem;background:#059669;box-shadow:none}
+.fy-root .led-save.is-out{background:#e11d48}
+.fy-root .led-bar{color:var(--fy-fg-m);font-weight:600}
 `;
 
 function playOrderChime() {
@@ -213,8 +231,15 @@ export function JaguarOwnerDashboard({
   onViewChange,
 }: JaguarOwnerDashboardProps) {
   const isOwner = token.startsWith("owner.");
-  const [theme, setTheme] = useState<Theme>("dark");
-  const [accent, setAccent] = useState("#00a651");
+  const [theme, setTheme] = useState<Theme>(() => {
+    try {
+      const saved = localStorage.getItem("jg-pos-theme");
+      return saved === "dark" || saved === "light" ? saved : "light";
+    } catch {
+      return "light";
+    }
+  });
+  const [accent, setAccent] = useState("#059669");
   const [soundOn, setSoundOn] = useState(true);
   const [search, setSearch] = useState("");
   const [dash, setDash] = useState<StaffDashboardData | null>(null);
@@ -367,326 +392,353 @@ export function JaguarOwnerDashboard({
             setToast({ msg: next ? "เปิดเสียงแจ้งเตือนออเดอร์ใหม่" : "ปิดเสียงแจ้งเตือน" });
           }}
           theme={theme}
-          onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+          onToggleTheme={() =>
+            setTheme((t) => {
+              const next = t === "dark" ? "light" : "dark";
+              try {
+                localStorage.setItem("jg-pos-theme", next);
+              } catch {}
+              return next;
+            })
+          }
           activeOrders={activeOrders}
           todayRevenue={dash?.todayRevenue}
           todayStamps={dash?.todayStamps}
           onLogout={onLogout}
         >
-          {/* ── Instant View Switcher (Zero Animation Delay) ── */}
+          {/* ── Instant View Switcher ── */}
           <div>
             {activeView === "stamp" && <div>{stampConsole}</div>}
 
-                {activeView === "pos" && (
-                  <JaguarPosCounter
-                    token={token}
-                    staffName={staffName}
-                    search={search}
-                    onSaleRecorded={() => void loadData()}
-                    onError={onError}
-                    setToast={setToast}
-                    onGoStamp={onPickMember}
-                  />
-                )}
+            {activeView === "pos" && (
+              <JaguarPosCounter
+                token={token}
+                staffName={staffName}
+                search={search}
+                onSaleRecorded={() => void loadData()}
+                onError={onError}
+                setToast={setToast}
+                onGoStamp={onPickMember}
+              />
+            )}
 
-                {activeView === "shift" && (
-                  <JaguarShiftClose
-                    token={token}
-                    staffName={staffName}
-                    onError={onError}
-                    setToast={setToast}
-                    onClosed={() => setShiftClosedToday(true)}
-                  />
-                )}
+            {activeView === "shift" && (
+              <JaguarShiftClose
+                token={token}
+                staffName={staffName}
+                onError={onError}
+                setToast={setToast}
+                onClosed={() => setShiftClosedToday(true)}
+              />
+            )}
 
-                {activeView === "dash" && (
-                  <JaguarOwnerExecutive
-                    isOwner={isOwner}
-                    dash={dash}
-                    orders={orders}
-                    completionPct={completionPct}
-                    maxBar={maxBar}
-                    onViewChange={onViewChange}
-                    onPickMember={onPickMember}
-                    onExportCsv={exportSalesCsv}
-                    onEditOrder={
-                      isOwner
-                        ? async (payload) => {
-                            if (!payload.item.orderCode) return;
-                            try {
-                              const updated = await staffUpdateOrder({
-                                data: {
-                                  token,
-                                  orderCode: payload.item.orderCode,
-                                  total: payload.amount,
-                                  area: payload.area,
-                                  note: payload.note,
-                                  staffLabel: staffName || undefined,
-                                },
-                              });
-                              setOrders((prev) =>
-                                prev.map((x) => (x.orderCode === updated.orderCode ? updated : x)),
-                              );
-                              setToast({ msg: `แก้ไขบิล ${updated.orderCode} แล้ว` });
-                              void loadData(true);
-                            } catch (e) {
-                              onError(e);
-                            }
-                          }
-                        : undefined
-                    }
-                  />
-                )}
-
-                {activeView === "orders" && (
-                  <div className="grid gap-3" id="staff-orders-panel">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-extrabold text-white">
-                          บอร์ดออเดอร์แยกสีสถานะ ({filteredOrders.length} รายการ)
-                        </p>
-                        <p className="text-[11px] text-[var(--fy-fg-m)]">
-                          🟡 รับออเดอร์ใหม่ · 💠 กำลังจัดส่ง · 🟢 ส่งสำเร็จแล้ว
-                          {!isOwner && " · (แก้ไขยอดบิลสงวนสิทธิ์เฉพาะเจ้าของร้าน)"}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        className="fy-ghost-btn !min-h-10 !px-3.5 !text-xs"
-                        onClick={() => void loadData()}
-                        disabled={loading}
-                        id="staff-orders-refresh"
-                      >
-                        <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> รีเฟรช
-                      </button>
-                    </div>
-
-                    {loading && orders.length === 0 ? (
-                      <div className="flex justify-center py-10 text-[var(--fy-fg-m)]">
-                        <Loader2 className="animate-spin" />
-                      </div>
-                    ) : (
-                      <div className="grid gap-3 xl:grid-cols-3">
-                        {KANBAN_COLS.map((col) => {
-                          const colOrders = filteredOrders.filter((o) => o.status === col.id);
-                          const colTone =
-                            col.id === "received"
-                              ? "border-amber-400/35 bg-[#1b1609]/90"
-                              : col.id === "delivering"
-                                ? "border-cyan-400/35 bg-[#0b1b22]/90"
-                                : "border-emerald-400/30 bg-[#0b1c13]/90";
-                          return (
-                            <div
-                              key={col.id}
-                              className={`rounded-2xl border p-3 ${colTone}`}
-                            >
-                              <div className="mb-2.5 flex items-center justify-between px-1">
-                                <span className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-white">
-                                  <span className="size-2.5 rounded-full" style={{ background: col.dot }} />
-                                  {col.label}
-                                </span>
-                                <span className="rounded-full bg-black/45 px-2.5 py-0.5 font-mono text-xs font-black text-amber-300">
-                                  {colOrders.length}
-                                </span>
-                              </div>
-
-                              <div className="grid gap-2.5">
-                                {colOrders.length === 0 ? (
-                                  <p className="rounded-xl border border-dashed border-white/10 py-6 text-center text-xs text-white/45">
-                                    ไม่มีออเดอร์ในช่องนี้
-                                  </p>
-                                ) : (
-                                  colOrders.map((o) => {
-                                    const isBusy = busyCode === o.orderCode;
-                                    const isEditingThis = editingOrder?.code === o.orderCode;
-                                    return (
-                                      <article
-                                        key={o.orderCode}
-                                        className="fy-card border-white/12 bg-black/45 p-3.5"
-                                        id={`staff-order-${o.orderCode}`}
-                                      >
-                                        <div className="flex items-start justify-between gap-2">
-                                          <div>
-                                            <p className="font-mono text-sm font-extrabold text-amber-300">
-                                              {o.orderCode}
-                                            </p>
-                                            <p className="flex items-center gap-1 text-[11px] text-white/65">
-                                              <Clock size={11} /> {fmtTime(o.createdAt)} {o.area ? `· ${o.area}` : ""}
-                                            </p>
-                                          </div>
-                                          <div className="flex items-center gap-1.5">
-                                            <span className="price text-base font-extrabold text-emerald-300">
-                                              ฿{o.total}
-                                            </span>
-                                            {isOwner && (
-                                              <button
-                                                type="button"
-                                                onClick={() =>
-                                                  setEditingOrder(
-                                                    isEditingThis
-                                                      ? null
-                                                      : {
-                                                          code: o.orderCode,
-                                                          total: String(o.total),
-                                                          area: o.area ?? "",
-                                                          note: o.note ?? "",
-                                                        },
-                                                  )
-                                                }
-                                                className="grid size-7 place-items-center rounded-lg border border-amber-400/40 bg-amber-400/15 text-amber-200 hover:bg-amber-400/25"
-                                                aria-label={`แก้ไขบิล ${o.orderCode}`}
-                                                id={`order-edit-btn-${o.orderCode}`}
-                                              >
-                                                <Pencil size={12} />
-                                              </button>
-                                            )}
-                                          </div>
-                                        </div>
-
-                                        <ul className="mt-2 space-y-0.5 text-xs text-white/85">
-                                          {o.items.map((it, idx) => (
-                                            <li key={`${it.id}-${idx}`} className="flex justify-between gap-2">
-                                              <span className="truncate">
-                                                {it.name} <span className="text-white/50">×{it.qty}</span>
-                                              </span>
-                                              <span className="shrink-0 font-mono text-white/70">฿{it.price * it.qty}</span>
-                                            </li>
-                                          ))}
-                                        </ul>
-                                        {o.note && <p className="mt-1.5 text-[11px] text-amber-200/85">📝 {o.note}</p>}
-
-                                        {/* Inline Order Edit Drawer (Owner Only) */}
-                                        {isOwner && isEditingThis && editingOrder && (
-                                          <form
-                                            onSubmit={async (e) => {
-                                              e.preventDefault();
-                                              setBusyCode(o.orderCode);
-                                              try {
-                                                const updated = await staffUpdateOrder({
-                                                  data: {
-                                                    token,
-                                                    orderCode: o.orderCode,
-                                                    total: Math.max(0, Number(editingOrder.total) || 0),
-                                                    area: editingOrder.area.trim() || null,
-                                                    note: editingOrder.note.trim() || null,
-                                                    staffLabel: staffName || undefined,
-                                                  },
-                                                });
-                                                setOrders((prev) =>
-                                                  prev.map((x) => (x.orderCode === updated.orderCode ? updated : x)),
-                                                );
-                                                setEditingOrder(null);
-                                                setToast({ msg: `บันทึกการแก้ไขบิล ${o.orderCode} แล้ว` });
-                                                void loadData(true);
-                                              } catch (err) {
-                                                onError(err);
-                                              } finally {
-                                                setBusyCode(null);
-                                              }
-                                            }}
-                                            className="mt-2.5 grid gap-2 rounded-xl border border-amber-400/45 bg-black/75 p-2.5 text-xs"
-                                          >
-                                            <div className="flex items-center justify-between">
-                                              <span className="font-bold text-amber-300">แก้ไขบิล {o.orderCode}</span>
-                                              <button type="button" onClick={() => setEditingOrder(null)}>
-                                                <X size={13} />
-                                              </button>
-                                            </div>
-                                            <div className="grid grid-cols-2 gap-1.5">
-                                              <label className="grid gap-0.5 text-[10px] text-white/65">
-                                                ยอดสุทธิ (฿)
-                                                <input
-                                                  type="number"
-                                                  min={0}
-                                                  value={editingOrder.total}
-                                                  onChange={(e) =>
-                                                    setEditingOrder({ ...editingOrder, total: e.target.value })
-                                                  }
-                                                  className="min-h-8 rounded-lg border border-amber-400/40 bg-[#101c15] px-2 font-mono text-xs font-bold text-amber-200"
-                                                />
-                                              </label>
-                                              <label className="grid gap-0.5 text-[10px] text-white/65">
-                                                ช่องทาง/โซนส่ง
-                                                <input
-                                                  type="text"
-                                                  value={editingOrder.area}
-                                                  onChange={(e) =>
-                                                    setEditingOrder({ ...editingOrder, area: e.target.value })
-                                                  }
-                                                  className="min-h-8 rounded-lg border border-white/15 bg-[#101c15] px-2 text-xs text-white"
-                                                />
-                                              </label>
-                                            </div>
-                                            <label className="grid gap-0.5 text-[10px] text-white/65">
-                                              หมายเหตุ
-                                              <input
-                                                type="text"
-                                                value={editingOrder.note}
-                                                onChange={(e) =>
-                                                  setEditingOrder({ ...editingOrder, note: e.target.value })
-                                                }
-                                                className="min-h-8 rounded-lg border border-white/15 bg-[#101c15] px-2 text-xs text-white"
-                                              />
-                                            </label>
-                                            <button
-                                              type="submit"
-                                              disabled={isBusy}
-                                              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg bg-amber-400 px-3 text-xs font-black text-[#052e16]"
-                                            >
-                                              <Save size={12} /> บันทึกบิล
-                                            </button>
-                                          </form>
-                                        )}
-
-                                        {(o.status === "received" || o.status === "delivering") && (
-                                          <div className="mt-3 flex items-center gap-1.5 border-t border-white/10 pt-2.5">
-                                            {o.status === "received" && (
-                                              <button
-                                                type="button"
-                                                className="fy-pill-btn flex-1 !min-h-10 !text-xs"
-                                                disabled={isBusy}
-                                                onClick={() => void setOrderStatus(o.orderCode, "delivering")}
-                                                id={`order-ship-${o.orderCode}`}
-                                              >
-                                                {isBusy ? <Loader2 size={13} className="animate-spin" /> : <Bike size={14} />}
-                                                ออกส่งแล้ว
-                                              </button>
-                                            )}
-                                            {o.status === "delivering" && (
-                                              <button
-                                                type="button"
-                                                className="fy-pill-btn flex-1 !min-h-10 !text-xs"
-                                                disabled={isBusy}
-                                                onClick={() => void setOrderStatus(o.orderCode, "delivered")}
-                                                id={`order-done-${o.orderCode}`}
-                                              >
-                                                {isBusy ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={14} />}
-                                                ส่งถึงแล้ว
-                                              </button>
-                                            )}
-                                            <button
-                                              type="button"
-                                              className="fy-ghost-btn !min-h-10 !px-2.5"
-                                              disabled={isBusy}
-                                              onClick={() => void setOrderStatus(o.orderCode, "cancelled")}
-                                              aria-label="ยกเลิกออเดอร์"
-                                            >
-                                              <XCircle size={14} />
-                                            </button>
-                                          </div>
-                                        )}
-                                      </article>
-                                    );
-                                  })
-                                )}
-                              </div>
-                            </div>
+            {activeView === "dash" && (
+              <JaguarOwnerExecutive
+                isOwner={isOwner}
+                dash={dash}
+                orders={orders}
+                completionPct={completionPct}
+                maxBar={maxBar}
+                onViewChange={onViewChange}
+                onPickMember={onPickMember}
+                onExportCsv={exportSalesCsv}
+                onEditOrder={
+                  isOwner
+                    ? async (payload) => {
+                        if (!payload.item.orderCode) return;
+                        try {
+                          const updated = await staffUpdateOrder({
+                            data: {
+                              token,
+                              orderCode: payload.item.orderCode,
+                              total: payload.amount,
+                              area: payload.area,
+                              note: payload.note,
+                              staffLabel: staffName || undefined,
+                            },
+                          });
+                          setOrders((prev) =>
+                            prev.map((x) => (x.orderCode === updated.orderCode ? updated : x)),
                           );
-                        })}
-                      </div>
-                    )}
+                          setToast({ msg: `แก้ไขบิล ${updated.orderCode} แล้ว` });
+                          void loadData(true);
+                        } catch (e) {
+                          onError(e);
+                        }
+                      }
+                    : undefined
+                }
+              />
+            )}
+
+            {activeView === "orders" && (
+              <div className="grid gap-4" id="staff-orders-panel">
+                {/* POSNova Order Header Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-display text-base font-extrabold">
+                      ออเดอร์ทั้งหมด ({filteredOrders.filter((o) => o.status !== "cancelled").length})
+                    </span>
+                    <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-300">
+                      รอส่ง {filteredOrders.filter((o) => o.status === "received").length}
+                    </span>
+                    <span className="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-xs font-bold text-sky-700 dark:text-sky-300">
+                      กำลังส่ง {filteredOrders.filter((o) => o.status === "delivering").length}
+                    </span>
+                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                      สำเร็จ {filteredOrders.filter((o) => o.status === "delivered").length}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="fy-ghost-btn !min-h-9 !px-3.5 !text-xs"
+                    onClick={() => void loadData()}
+                    disabled={loading}
+                    id="staff-orders-refresh"
+                  >
+                    <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> รีเฟรช
+                  </button>
+                </div>
+
+                {/* POSNova Order Card Grid (Clean 3-Column Card Grid with Code Badge + Status Pill + Total) */}
+                {loading && orders.length === 0 ? (
+                  <div className="flex justify-center py-10 text-[var(--fy-fg-m)]">
+                    <Loader2 className="animate-spin" />
+                  </div>
+                ) : filteredOrders.filter((o) => o.status !== "cancelled").length === 0 ? (
+                  <div className="fy-card p-10 text-center text-sm text-[var(--fy-fg-m)]">
+                    ยังไม่มีรายการออเดอร์ในขณะนี้
+                  </div>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {filteredOrders
+                      .filter((o) => o.status !== "cancelled")
+                      .map((o) => {
+                        const isBusy = busyCode === o.orderCode;
+                        const isEditingThis = editingOrder?.code === o.orderCode;
+                        const shortTag = o.orderCode.replace(/^SPK-/, "");
+                        const statusMeta =
+                          o.status === "received"
+                            ? {
+                                pill: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+                                badge: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+                                text: "รอจัดส่ง",
+                              }
+                            : o.status === "delivering"
+                              ? {
+                                  pill: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+                                  badge: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+                                  text: "กำลังส่ง",
+                                }
+                              : {
+                                  pill: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+                                  badge: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+                                  text: "สำเร็จแล้ว",
+                                };
+
+                        return (
+                          <article
+                            key={o.orderCode}
+                            className="fy-card flex flex-col justify-between p-4"
+                            id={`staff-order-${o.orderCode}`}
+                          >
+                            <div>
+                              {/* Top Row: Square Code Badge + Order Info + Status Pill */}
+                              <div className="flex items-start justify-between gap-2.5">
+                                <div className="flex min-w-0 items-center gap-2.5">
+                                  <span
+                                    className={`grid size-10 shrink-0 place-items-center rounded-xl font-mono text-xs font-black ${statusMeta.badge}`}
+                                  >
+                                    {shortTag}
+                                  </span>
+                                  <div className="min-w-0">
+                                    <p className="truncate font-display text-sm font-extrabold">
+                                      {o.area || "เดลิเวอรี่หน้าร้าน"}
+                                    </p>
+                                    <p className="font-mono text-[11px] text-[var(--fy-fg-m)]">
+                                      #{o.orderCode} · {fmtTime(o.createdAt)}
+                                    </p>
+                                  </div>
+                                </div>
+
+                                <div className="flex shrink-0 items-center gap-1.5">
+                                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${statusMeta.pill}`}>
+                                    ● {statusMeta.text}
+                                  </span>
+                                  {isOwner && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setEditingOrder(
+                                          isEditingThis
+                                            ? null
+                                            : {
+                                                code: o.orderCode,
+                                                total: String(o.total),
+                                                area: o.area ?? "",
+                                                note: o.note ?? "",
+                                              },
+                                        )
+                                      }
+                                      className="fy-ghost-btn !size-7 !min-h-7 !p-0"
+                                      aria-label={`แก้ไขบิล ${o.orderCode}`}
+                                      id={`order-edit-btn-${o.orderCode}`}
+                                    >
+                                      <Pencil size={12} />
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Items List */}
+                              <ul className="mt-3 space-y-1 border-t border-[var(--fy-border)] pt-2.5 text-xs">
+                                {o.items.map((it, idx) => (
+                                  <li key={`${it.id}-${idx}`} className="flex justify-between gap-2">
+                                    <span className="truncate">
+                                      {it.name} <span className="text-[var(--fy-fg-m)]">×{it.qty}</span>
+                                    </span>
+                                    <span className="shrink-0 font-mono font-semibold text-[var(--fy-fg-m)]">
+                                      ฿{it.price * it.qty}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                              {o.note && (
+                                <p className="mt-2 rounded-lg bg-[var(--fy-muted)] px-2.5 py-1 text-[11px] text-[var(--fy-fg-m)]">
+                                  หมายเหตุ: {o.note}
+                                </p>
+                              )}
+                            </div>
+
+                            {/* Inline Edit Form (Owner Only) */}
+                            {isOwner && isEditingThis && editingOrder && (
+                              <form
+                                onSubmit={async (e) => {
+                                  e.preventDefault();
+                                  setBusyCode(o.orderCode);
+                                  try {
+                                    const updated = await staffUpdateOrder({
+                                      data: {
+                                        token,
+                                        orderCode: o.orderCode,
+                                        total: Math.max(0, Number(editingOrder.total) || 0),
+                                        area: editingOrder.area.trim() || null,
+                                        note: editingOrder.note.trim() || null,
+                                        staffLabel: staffName || undefined,
+                                      },
+                                    });
+                                    setOrders((prev) =>
+                                      prev.map((x) => (x.orderCode === updated.orderCode ? updated : x)),
+                                    );
+                                    setEditingOrder(null);
+                                    setToast({ msg: `บันทึกการแก้ไขบิล ${o.orderCode} แล้ว` });
+                                    void loadData(true);
+                                  } catch (err) {
+                                    onError(err);
+                                  } finally {
+                                    setBusyCode(null);
+                                  }
+                                }}
+                                className="mt-3 grid gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-2.5 text-xs"
+                              >
+                                <div className="flex items-center justify-between">
+                                  <span className="font-bold">แก้ไขบิล {o.orderCode}</span>
+                                  <button type="button" onClick={() => setEditingOrder(null)}>
+                                    <X size={13} />
+                                  </button>
+                                </div>
+                                <div className="grid grid-cols-2 gap-1.5">
+                                  <label className="grid gap-0.5 text-[10px] text-[var(--fy-fg-m)]">
+                                    ยอดสุทธิ (฿)
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      value={editingOrder.total}
+                                      onChange={(e) => setEditingOrder({ ...editingOrder, total: e.target.value })}
+                                      className="min-h-8 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 font-mono text-xs font-bold"
+                                    />
+                                  </label>
+                                  <label className="grid gap-0.5 text-[10px] text-[var(--fy-fg-m)]">
+                                    ช่องทาง/โซนส่ง
+                                    <input
+                                      type="text"
+                                      value={editingOrder.area}
+                                      onChange={(e) => setEditingOrder({ ...editingOrder, area: e.target.value })}
+                                      className="min-h-8 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 text-xs"
+                                    />
+                                  </label>
+                                </div>
+                                <label className="grid gap-0.5 text-[10px] text-[var(--fy-fg-m)]">
+                                  หมายเหตุ
+                                  <input
+                                    type="text"
+                                    value={editingOrder.note}
+                                    onChange={(e) => setEditingOrder({ ...editingOrder, note: e.target.value })}
+                                    className="min-h-8 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 text-xs"
+                                  />
+                                </label>
+                                <button type="submit" disabled={isBusy} className="fy-pill-btn !min-h-8 !text-xs">
+                                  <Save size={12} /> บันทึกบิล
+                                </button>
+                              </form>
+                            )}
+
+                            {/* Bottom Total + Action Row */}
+                            <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--fy-border)] pt-2.5">
+                              <div>
+                                <span className="text-[11px] text-[var(--fy-fg-m)]">
+                                  {o.items.reduce((s, i) => s + i.qty, 0)} ชิ้น · ยอดรวม
+                                </span>
+                                <p className="font-mono text-base font-black text-emerald-600 dark:text-emerald-400">
+                                  ฿{o.total.toLocaleString("th-TH")}
+                                </p>
+                              </div>
+
+                              {(o.status === "received" || o.status === "delivering") && (
+                                <div className="flex items-center gap-1.5">
+                                  {o.status === "received" && (
+                                    <button
+                                      type="button"
+                                      className="fy-pill-btn !min-h-9 !px-3 !text-xs"
+                                      disabled={isBusy}
+                                      onClick={() => void setOrderStatus(o.orderCode, "delivering")}
+                                      id={`order-ship-${o.orderCode}`}
+                                    >
+                                      {isBusy ? <Loader2 size={13} className="animate-spin" /> : <Bike size={14} />}
+                                      ออกส่ง
+                                    </button>
+                                  )}
+                                  {o.status === "delivering" && (
+                                    <button
+                                      type="button"
+                                      className="fy-pill-btn !min-h-9 !px-3 !text-xs"
+                                      disabled={isBusy}
+                                      onClick={() => void setOrderStatus(o.orderCode, "delivered")}
+                                      id={`order-done-${o.orderCode}`}
+                                    >
+                                      {isBusy ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={14} />}
+                                      ส่งสำเร็จ
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    className="fy-ghost-btn !size-9 !min-h-9 !p-0 text-rose-600"
+                                    disabled={isBusy}
+                                    onClick={() => void setOrderStatus(o.orderCode, "cancelled")}
+                                    aria-label="ยกเลิกออเดอร์"
+                                  >
+                                    <XCircle size={15} />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </article>
+                        );
+                      })}
                   </div>
                 )}
+              </div>
+            )}
 
                 {activeView === "menu" && (
                   <StaffMenuPanel token={token} canEdit={isOwner} onError={onError} setToast={setToast} />
@@ -737,14 +789,24 @@ export function JaguarOwnerDashboard({
                       <div className="mt-4 flex gap-2">
                         <button
                           type="button"
-                          onClick={() => setTheme("dark")}
+                          onClick={() => {
+                            setTheme("dark");
+                            try {
+                              localStorage.setItem("jg-pos-theme", "dark");
+                            } catch {}
+                          }}
                           className={theme === "dark" ? "fy-pill-btn flex-1" : "fy-ghost-btn flex-1"}
                         >
                           <Moon size={14} /> โหมดมืด
                         </button>
                         <button
                           type="button"
-                          onClick={() => setTheme("light")}
+                          onClick={() => {
+                            setTheme("light");
+                            try {
+                              localStorage.setItem("jg-pos-theme", "light");
+                            } catch {}
+                          }}
                           className={theme === "light" ? "fy-pill-btn flex-1" : "fy-ghost-btn flex-1"}
                         >
                           <Sun size={14} /> โหมดสว่าง

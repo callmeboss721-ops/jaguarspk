@@ -279,7 +279,7 @@ export function JaguarShiftClose({
               onClick={() => setShowFastCounter((v) => !v)}
               className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-extrabold transition ${
                 showFastCounter
-                  ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-200"
+                  ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-700 dark:text-emerald-200"
                   : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)]"
               }`}
               id="shift-toggle-fast-counter"
@@ -321,7 +321,11 @@ export function JaguarShiftClose({
               <span className="text-[11px] text-[var(--fy-fg-m)]">ส่วนต่างเงินสด (นับจริง − ระบบ)</span>
               <span
                 className={`price mt-0.5 text-xl font-extrabold ${
-                  diff === 0 ? "text-[var(--fy-600)]" : diff > 0 ? "text-amber-400" : "text-rose-400"
+                  diff === 0
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : diff > 0
+                      ? "text-amber-600 dark:text-amber-400"
+                      : "text-rose-600 dark:text-rose-400"
                 }`}
                 id="shift-cash-diff"
               >
@@ -352,7 +356,7 @@ export function JaguarShiftClose({
               ยืนยันบันทึกปิดกะ
             </button>
             {lastClosed && (
-              <span className="text-xs font-semibold text-[var(--fy-600)]" id="shift-closed-badge">
+              <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400" id="shift-closed-badge">
                 ปิดกะล่าสุด #{lastClosed.id} แล้ว · ยอด ฿{lastClosed.grandTotal}
               </span>
             )}
@@ -370,7 +374,7 @@ export function JaguarShiftClose({
                   <span className="truncate font-medium">
                     {it.name} <span className="text-xs text-[var(--fy-fg-m)]">×{it.qty}</span>
                   </span>
-                  <span className="price text-sm font-bold text-amber-400">฿{it.revenue}</span>
+                  <span className="price text-sm font-bold text-emerald-600 dark:text-amber-400">฿{it.revenue}</span>
                 </li>
               ))}
             </ul>
@@ -394,33 +398,33 @@ export function JaguarShiftClose({
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-black text-emerald-300">
+                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-black text-emerald-700 dark:text-emerald-300">
                       กะ #{c.id}
                     </span>
-                    <span className="font-bold">{fmtDateTime(c.createdAt)}</span>
+                    <span className="font-bold text-[var(--fy-fg)]">{fmtDateTime(c.createdAt)}</span>
                     {c.staffLabel ? <span className="text-[var(--fy-fg-m)]">· พนักงาน: {c.staffLabel}</span> : null}
                   </div>
                   <p className="mt-1 text-[var(--fy-fg-m)]">
                     เงินสดระบบ ฿{c.cashExpected.toLocaleString("th-TH")} · นับจริง{" "}
-                    <b className="text-white">฿{c.cashCounted.toLocaleString("th-TH")}</b> · โอน ฿
+                    <b className="text-[var(--fy-fg)]">฿{c.cashCounted.toLocaleString("th-TH")}</b> · โอน ฿
                     {c.qrTotal.toLocaleString("th-TH")} · ส่งดึก ฿{c.deliveryTotal.toLocaleString("th-TH")} · {c.orderCount} บิล
                   </p>
-                  {c.note && <p className="mt-0.5 text-[11px] text-amber-200/90">📝 {c.note}</p>}
+                  {c.note && <p className="mt-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-200/90">📝 {c.note}</p>}
                   {c.cashCounted > 0 && <ThaiCashBreakdownStrip amount={c.cashCounted} maxChips={5} size="xs" className="mt-1.5" />}
                 </div>
                 <div className="flex items-center gap-2">
                   <span
                     className={`rounded-full px-2.5 py-0.5 font-bold ${
                       c.cashDiff === 0
-                        ? "bg-[var(--fy-soft)] text-[var(--fy-600)]"
+                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                         : c.cashDiff > 0
-                          ? "bg-amber-500/15 text-amber-400"
-                          : "bg-rose-500/15 text-rose-400"
+                          ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                          : "bg-rose-500/15 text-rose-700 dark:text-rose-400"
                     }`}
                   >
                     {c.cashDiff === 0 ? "ตรงเป๊ะ" : c.cashDiff > 0 ? `+฿${c.cashDiff}` : `-฿${Math.abs(c.cashDiff)}`}
                   </span>
-                  <span className="price text-base font-extrabold text-amber-300">
+                  <span className="price text-base font-extrabold text-emerald-700 dark:text-amber-300">
                     ฿{c.grandTotal.toLocaleString("th-TH")}
                   </span>
                   <button

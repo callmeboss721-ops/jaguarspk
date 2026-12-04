@@ -248,18 +248,18 @@ export function StaffLedgerPanel({
 
       {!canEdit ? (
         <div
-          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/35 bg-amber-400/10 px-4 py-3 text-xs text-amber-200"
+          className="fy-card flex flex-wrap items-center justify-between gap-2 border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200"
           id="ledger-readonly-banner"
         >
           <span className="inline-flex items-center gap-1.5 font-extrabold">
             <Lock size={14} /> โหมดพนักงาน: ดูสรุปบัญชีและรายการธุรกรรมได้ครบทุกจุด
           </span>
-          <span className="text-amber-100/80">การเพิ่ม/แก้ไข/ลบรายการบัญชี สงวนสิทธิ์เฉพาะเจ้าของร้าน (Owner PIN)</span>
+          <span className="text-[var(--fy-fg-m)]">การเพิ่ม/แก้ไข/ลบรายการบัญชี สงวนสิทธิ์เฉพาะเจ้าของร้าน (Owner PIN)</span>
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           <section className="led-card">
-            <h3><ScanLine size={16} /> สแกนสลิปลูกค้าโอน (OCR)</h3>
+            <h3><ScanLine size={16} className="text-emerald-600 dark:text-emerald-400" /> สแกนสลิปลูกค้าโอน (OCR)</h3>
             <label className="led-drop">
               {ocrBusy ? <Loader2 className="animate-spin" size={22} /> : <Camera size={22} />}
               <span>{ocrBusy ? `กำลังอ่านสลิป ${Math.round(ocrPct * 100)}%` : "ถ่าย/เลือกรูปสลิป"}</span>
@@ -269,12 +269,12 @@ export function StaffLedgerPanel({
               <div className="led-slip">
                 {preview && <img src={preview} alt="สลิป" className="led-slip-img" />}
                 <div className="grid flex-1 gap-2">
-                  <p className="text-xs text-muted">{slip.bank ?? "ไม่ทราบธนาคาร"}{slip.dateIso ? ` · ${tm(slip.dateIso)}` : ""} — ตรวจและแก้ได้ก่อนบันทึก</p>
+                  <p className="text-xs text-[var(--fy-fg-m)]">{slip.bank ?? "ไม่ทราบธนาคาร"}{slip.dateIso ? ` · ${tm(slip.dateIso)}` : ""} — ตรวจและแก้ได้ก่อนบันทึก</p>
                   <label>ยอดโอน ฿<input inputMode="decimal" value={slipAmt} onChange={(e) => setSlipAmt(e.target.value.replace(/[^\d.]/g, ""))} /></label>
                   <label>เลขอ้างอิง (กันบันทึกซ้ำ)<input value={slipRef} onChange={(e) => setSlipRef(e.target.value.toUpperCase())} /></label>
                   {matches.length > 0 && (
                     <div className="grid gap-1">
-                      <p className="text-xs text-em-hi">พบออเดอร์ยอดตรงกัน — เลือกเพื่อยืนยันการจ่าย</p>
+                      <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">พบออเดอร์ยอดตรงกัน — เลือกเพื่อยืนยันการจ่าย</p>
                       {matches.map((m) => (
                         <button key={m.code} type="button" className={`led-match ${linkOrder === m.code ? "is-on" : ""}`} onClick={() => setLinkOrder(linkOrder === m.code ? "" : m.code)}>
                           {linkOrder === m.code && <CheckCircle2 size={14} />} {m.code} · {baht(m.total)} · {tm(m.at)}
@@ -293,11 +293,11 @@ export function StaffLedgerPanel({
                 </div>
               </div>
             )}
-            <p className="mt-2 text-[11px] text-muted">อ่านบนเครื่องเอง ไม่ส่งรูปออกนอกร้าน · ตรวจยอดให้ตรงกับสลิปทุกครั้ง · สลิปซ้ำจะถูกกันอัตโนมัติ</p>
+            <p className="mt-2 text-[11px] text-[var(--fy-fg-m)]">อ่านบนเครื่องเอง ไม่ส่งรูปออกนอกร้าน · ตรวจยอดให้ตรงกับสลิปทุกครั้ง · สลิปซ้ำจะถูกกันอัตโนมัติ</p>
           </section>
 
           <section className="led-card">
-            <h3><ArrowUpCircle size={16} /> บันทึกรายจ่าย</h3>
+            <h3><ArrowUpCircle size={16} className="text-rose-600 dark:text-rose-400" /> บันทึกรายจ่าย</h3>
             <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); void addExpense(); }}>
               <div className="flex flex-wrap gap-1.5">
                 {EXPENSE_CATS.map((c) => (
@@ -311,7 +311,7 @@ export function StaffLedgerPanel({
                     key={v}
                     type="button"
                     onClick={() => setExAmt(String((Number(exAmt) || 0) + v))}
-                    className="rounded-lg border border-amber-400/35 bg-amber-400/10 px-2 py-1 font-mono text-[11px] font-bold text-amber-200 active:scale-95"
+                    className="rounded-lg border border-amber-500/35 bg-amber-500/12 px-2 py-1 font-mono text-[11px] font-bold text-amber-800 active:scale-95 dark:text-amber-200"
                   >
                     +{v}
                   </button>
@@ -327,7 +327,7 @@ export function StaffLedgerPanel({
       {/* ── NameThatUI 2D Donut Charts: Income by Channel & Expense by Category ── */}
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="led-card">
-          <h3><PieIcon size={16} className="text-emerald-300" /> สัดส่วนรายรับแยกตามช่องทาง</h3>
+          <h3><PieIcon size={16} className="text-emerald-600 dark:text-emerald-400" /> สัดส่วนรายรับแยกตามช่องทาง</h3>
           <div className="mt-2">
             <JaguarDonutChart
               id="ledger-income-donut"
@@ -343,7 +343,7 @@ export function StaffLedgerPanel({
         </section>
 
         <section className="led-card">
-          <h3><PieIcon size={16} className="text-rose-300" /> สัดส่วนรายจ่ายแยกตามหมวด</h3>
+          <h3><PieIcon size={16} className="text-rose-600 dark:text-rose-400" /> สัดส่วนรายจ่ายแยกตามหมวด</h3>
           <div className="mt-2">
             <JaguarDonutChart
               id="ledger-expense-donut"
@@ -373,12 +373,15 @@ export function StaffLedgerPanel({
             </div>
           ))}
         </div>
-        <p className="mt-1 text-[11px] text-muted"><span className="text-em-hi">■</span> รับ <span className="text-[#ff9d6b]">■</span> จ่าย</p>
+        <p className="mt-1 text-[11px] text-[var(--fy-fg-m)]">
+          <span className="font-bold text-emerald-600 dark:text-emerald-400">■</span> รับ{" "}
+          <span className="font-bold text-orange-600 dark:text-[#ff9d6b]">■</span> จ่าย
+        </p>
       </section>
 
       {s && s.incomeByMethod.cash > 0 && (
-        <div className="rounded-2xl border border-emerald-400/20 bg-black/35 px-3.5 py-2.5">
-          <p className="mb-1.5 text-[11px] font-bold text-emerald-300">
+        <div className="fy-card px-4 py-3">
+          <p className="mb-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
             สัดส่วนธนบัตรเงินสดรับรวม ({baht(s.incomeByMethod.cash)})
           </p>
           <ThaiCashBreakdownStrip amount={s.incomeByMethod.cash} maxChips={6} size="sm" />

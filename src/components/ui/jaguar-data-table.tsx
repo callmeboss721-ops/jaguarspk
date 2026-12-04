@@ -35,7 +35,7 @@ function IndeterminateCheckbox({
       checked={checked}
       onChange={onChange}
       aria-label={ariaLabel}
-      className="size-4 cursor-pointer rounded border-white/30 bg-black/50 accent-emerald-500"
+      className="size-4 cursor-pointer rounded border-[var(--fy-border)] bg-[var(--fy-card)] accent-emerald-600"
     />
   );
 }
@@ -113,16 +113,16 @@ export function JaguarDataTable<TData>({
     <div id={id} className="grid gap-2.5">
       {/* Bulk Action Bar when rows are selected */}
       {selectable && selectedRows.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-400/50 bg-emerald-500/15 px-3.5 py-2 text-xs">
-          <span className="font-bold text-emerald-200">
-            เลือกแล้ว <b className="font-mono text-amber-300">{selectedRows.length}</b> รายการ
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-500/45 bg-emerald-500/12 px-3.5 py-2 text-xs">
+          <span className="font-bold text-emerald-800 dark:text-emerald-200">
+            เลือกแล้ว <b className="font-mono text-emerald-700 dark:text-amber-300">{selectedRows.length}</b> รายการ
           </span>
           <div className="flex flex-wrap items-center gap-2">
             {renderBulkBar?.(selectedRows, () => setRowSelection({}))}
             <button
               type="button"
               onClick={() => setRowSelection({})}
-              className="rounded-lg border border-white/15 bg-black/40 px-2.5 py-1 text-[11px] font-semibold text-white/75 hover:text-white"
+              className="rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 py-1 text-[11px] font-semibold text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
             >
               ยกเลิกที่เลือก
             </button>
@@ -131,9 +131,9 @@ export function JaguarDataTable<TData>({
       )}
 
       {/* Horizontal scroll wrapper so narrow phones never break column alignment */}
-      <div className="overflow-x-auto rounded-2xl border border-white/12 bg-[#0b150f]">
-        <table className="w-full min-w-[640px] border-collapse text-left text-xs">
-          <thead className="border-b border-white/12 bg-[#112118] text-[11px] font-extrabold uppercase tracking-wider text-emerald-200/90">
+      <div className="overflow-x-auto rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)]">
+        <table className="w-full min-w-[640px] border-collapse text-left text-xs text-[var(--fy-fg)]">
+          <thead className="border-b border-[var(--fy-border)] bg-[var(--fy-muted)] text-[11px] font-extrabold uppercase tracking-wider text-[var(--fy-fg-m)]">
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
                 {hg.headers.map((header) => {
@@ -156,17 +156,17 @@ export function JaguarDataTable<TData>({
                         <button
                           type="button"
                           onClick={header.column.getToggleSortingHandler()}
-                          className={`inline-flex items-center gap-1 font-extrabold transition hover:text-amber-300 ${
-                            sorted ? "text-amber-300" : ""
+                          className={`inline-flex items-center gap-1 font-extrabold transition hover:text-emerald-600 dark:hover:text-emerald-400 ${
+                            sorted ? "text-emerald-700 dark:text-emerald-400" : ""
                           } ${alignRight ? "ml-auto flex-row-reverse" : ""}`}
                         >
                           <span>{flexRender(header.column.columnDef.header, header.getContext())}</span>
                           {sorted === "asc" ? (
-                            <ArrowUp size={13} className="shrink-0 text-amber-300" />
+                            <ArrowUp size={13} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
                           ) : sorted === "desc" ? (
-                            <ArrowDown size={13} className="shrink-0 text-amber-300" />
+                            <ArrowDown size={13} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
                           ) : (
-                            <ArrowUpDown size={12} className="shrink-0 opacity-40" />
+                            <ArrowUpDown size={12} className="shrink-0 opacity-45" />
                           )}
                         </button>
                       ) : (
@@ -179,10 +179,10 @@ export function JaguarDataTable<TData>({
             ))}
           </thead>
 
-          <tbody className="divide-y divide-white/8 [&>tr:nth-child(even)]:bg-white/[0.025]">
+          <tbody className="divide-y divide-[var(--fy-border)] [&>tr:nth-child(even)]:bg-[var(--fy-muted)]/35">
             {table.getRowModel().rows.length === 0 ? (
               <tr>
-                <td colSpan={allColumns.length} className="py-10 text-center text-xs text-white/50">
+                <td colSpan={allColumns.length} className="py-10 text-center text-xs text-[var(--fy-fg-m)]">
                   {emptyText}
                 </td>
               </tr>
@@ -194,7 +194,9 @@ export function JaguarDataTable<TData>({
                     key={row.id}
                     aria-selected={selectable ? isSelected : undefined}
                     className={`transition ${
-                      isSelected ? "!bg-emerald-500/18 ring-1 ring-inset ring-emerald-400/40" : "hover:bg-white/[0.05]"
+                      isSelected
+                        ? "!bg-emerald-500/12 ring-1 ring-inset ring-emerald-500/40"
+                        : "hover:bg-[var(--fy-muted)]/60"
                     }`}
                   >
                     {row.getVisibleCells().map((cell) => {

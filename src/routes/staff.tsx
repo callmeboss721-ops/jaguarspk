@@ -234,66 +234,70 @@ function Console({
   };
 
   const stampConsole = (
-    <div className="mx-auto grid max-w-lg gap-4">
-      <label className="field">
-        <span className="sr-only">ชื่อพนักงาน</span>
-        <UserRound size={16} className="text-muted" />
-        <input
-          id="staff-name"
-          value={staffName}
-          maxLength={40}
-          placeholder="ชื่อพนักงาน (บันทึกในประวัติ)"
-          onChange={(e) => {
-            setStaffName(e.target.value);
-            sessionStorage.setItem(NAME_KEY, e.target.value);
-          }}
-        />
-      </label>
-
-      {scanning ? (
-        <Scanner
-          onCode={(text) => {
-            setScanning(false);
-            void lookup(text);
-          }}
-          onClose={() => setScanning(false)}
-          onError={(m) => {
-            setScanning(false);
-            setToast({ msg: m, error: true });
-          }}
-        />
-      ) : (
-        <button type="button" className="btn btn-primary w-full" onClick={() => setScanning(true)} id="staff-scan">
-          <Camera size={18} /> สแกน QR ลูกค้า
-        </button>
-      )}
-
-      <form className="flex min-w-0 gap-2" onSubmit={onSubmit}>
-        <label className="field min-w-0 flex-1">
-          <span className="sr-only">ค้นหาสมาชิก</span>
-          <Search size={16} className="shrink-0 text-muted" />
-          <input
-            id="staff-code"
-            className="min-w-0"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder="ชื่อเล่น / เบอร์ / PIN 6 หลัก"
-            autoComplete="off"
-          />
+    <div className="mx-auto grid max-w-xl gap-4">
+      <div className="fy-card grid gap-3 p-4 sm:p-5">
+        <label className="grid gap-1 text-xs font-bold text-[var(--fy-fg-m)]">
+          <span>ชื่อพนักงานผู้ทำรายการ</span>
+          <div className="relative">
+            <UserRound size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]" />
+            <input
+              id="staff-name"
+              value={staffName}
+              maxLength={40}
+              placeholder="ชื่อพนักงาน (บันทึกในประวัติ)"
+              onChange={(e) => {
+                setStaffName(e.target.value);
+                sessionStorage.setItem(NAME_KEY, e.target.value);
+              }}
+              className="min-h-11 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3 text-sm text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
         </label>
-        <button type="submit" className="btn btn-ghost shrink-0 px-4" disabled={busy !== null} id="staff-lookup">
-          {busy === "lookup" ? <Loader2 size={18} className="animate-spin" /> : "ค้นหา"}
-        </button>
-      </form>
+
+        {scanning ? (
+          <Scanner
+            onCode={(text) => {
+              setScanning(false);
+              void lookup(text);
+            }}
+            onClose={() => setScanning(false)}
+            onError={(m) => {
+              setScanning(false);
+              setToast({ msg: m, error: true });
+            }}
+          />
+        ) : (
+          <button type="button" className="fy-pill-btn w-full !min-h-12 !text-sm" onClick={() => setScanning(true)} id="staff-scan">
+            <Camera size={18} /> สแกน QR ลูกค้า
+          </button>
+        )}
+
+        <form className="flex min-w-0 gap-2" onSubmit={onSubmit}>
+          <div className="relative min-w-0 flex-1">
+            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]" />
+            <input
+              id="staff-code"
+              className="min-h-11 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3 text-sm text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="ชื่อเล่น / เบอร์ / PIN 6 หลัก"
+              autoComplete="off"
+            />
+          </div>
+          <button type="submit" className="fy-ghost-btn shrink-0 !min-h-11 !px-4 !text-sm" disabled={busy !== null} id="staff-lookup">
+            {busy === "lookup" ? <Loader2 size={18} className="animate-spin" /> : "ค้นหา"}
+          </button>
+        </form>
+      </div>
 
       {member && (
         <div className="grid gap-3" id="staff-member">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-2.5">
-            <p className="text-sm text-muted">
-              ลูกค้า <b className="font-display text-lg text-ink" id="staff-member-code">{member.memberCode}</b>
+          <div className="fy-card flex flex-wrap items-center justify-between gap-2 border-emerald-500/35 bg-emerald-500/10 px-4 py-3">
+            <p className="text-sm text-[var(--fy-fg-m)]">
+              ลูกค้า <b className="font-display text-lg text-[var(--fy-fg)]" id="staff-member-code">{member.memberCode}</b>
             </p>
             {member.phone && member.nickname && (
-              <span className="font-mono text-xs text-emerald-300">
+              <span className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
                 {member.phone.slice(0, 3)}-{member.phone.slice(3, 6)}-{member.phone.slice(6)}
               </span>
             )}
@@ -302,16 +306,16 @@ function Console({
             <KindPanel key={kind} kind={kind} points={member.balances[kind]} busy={busy} onApply={apply} />
           ))}
           {member.history.length > 0 && (
-            <div className="rounded-2xl border-2 border-black bg-surface p-4">
-              <p className="kicker">ล่าสุด</p>
-              <ul className="mt-2 grid gap-1.5 text-sm" id="staff-history">
+            <div className="fy-card p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">ประวัติปั๊มล่าสุดของลูกค้า</p>
+              <ul className="mt-2 divide-y divide-[var(--fy-border)] text-sm" id="staff-history">
                 {member.history.map((h) => (
-                  <li key={h.id} className="flex justify-between gap-2">
-                    <span>
+                  <li key={h.id} className="flex justify-between gap-2 py-2">
+                    <span className="text-[var(--fy-fg)]">
                       {ACTION_LABEL[h.action]} {h.delta > 0 ? `+${h.delta}` : h.delta} · {KIND_LABEL[h.kind]}
-                      {h.staffLabel ? <span className="text-muted"> · {h.staffLabel}</span> : null}
+                      {h.staffLabel ? <span className="text-[var(--fy-fg-m)]"> · {h.staffLabel}</span> : null}
                     </span>
-                    <span className="shrink-0 text-muted">{h.createdAt.slice(11, 16)}</span>
+                    <span className="shrink-0 font-mono text-xs text-[var(--fy-fg-m)]">{h.createdAt.slice(11, 16)}</span>
                   </li>
                 ))}
               </ul>

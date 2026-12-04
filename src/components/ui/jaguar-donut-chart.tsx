@@ -48,7 +48,7 @@ export function JaguarDonutChart({
     return (
       <div
         id={id}
-        className="grid min-h-40 place-items-center rounded-2xl border border-dashed border-white/10 bg-black/25 p-4 text-center text-xs text-white/50"
+        className="grid min-h-40 place-items-center rounded-2xl border border-dashed border-[var(--fy-border)] bg-[var(--fy-muted)] p-4 text-center text-xs text-[var(--fy-fg-m)]"
       >
         {emptyText}
       </div>
@@ -113,15 +113,15 @@ export function JaguarDonutChart({
 
         {/* Center Hole Label */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
-          <span className="max-w-[96px] truncate text-[10px] font-bold text-white/65">
+          <span className="max-w-[96px] truncate text-[10px] font-bold text-[var(--fy-fg-m)]">
             {active ? active.label : centerTitle}
           </span>
-          <span className="mt-0.5 font-mono text-base font-black text-white">
+          <span className="mt-0.5 font-mono text-base font-black text-[var(--fy-fg)]">
             {unitPrefix}
             {Math.round(active ? active.value : total).toLocaleString("th-TH")}
           </span>
           {active && (
-            <span className="font-mono text-[10px] font-extrabold text-amber-300">{activePct}%</span>
+            <span className="font-mono text-[10px] font-extrabold text-emerald-600 dark:text-amber-300">{activePct}%</span>
           )}
         </div>
       </div>
@@ -140,8 +140,8 @@ export function JaguarDonutChart({
                 onClick={() => setActiveIndex((cur) => (cur === idx ? null : idx))}
                 className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs transition ${
                   isHovered
-                    ? "border-amber-400/60 bg-white/10 text-white"
-                    : "border-white/10 bg-black/30 text-white/85 hover:bg-white/5"
+                    ? "border-emerald-500/60 bg-emerald-500/10 text-[var(--fy-fg)]"
+                    : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg)] hover:bg-[var(--fy-card)]"
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-2">
@@ -153,11 +153,11 @@ export function JaguarDonutChart({
                   <span className="truncate font-bold">{s.label}</span>
                 </span>
                 <span className="shrink-0 font-mono text-[11px] font-extrabold">
-                  <span className="text-white">
+                  <span className="text-[var(--fy-fg)]">
                     {unitPrefix}
                     {Math.round(s.value).toLocaleString("th-TH")}
                   </span>{" "}
-                  <span className="text-amber-300">({pct}%)</span>
+                  <span className="text-emerald-600 dark:text-amber-300">({pct}%)</span>
                 </span>
               </button>
             </li>
