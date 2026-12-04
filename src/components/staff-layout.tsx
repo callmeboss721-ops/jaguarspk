@@ -49,6 +49,7 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
   { id: "stock", label: "คลังสินค้า", short: "คลังสต๊อก", hint: "เช็กสต๊อก & รับของเข้า", img: "/brand/staff/nav-png/stock.png", group: "stock" },
   { id: "menu", label: "รายการเมนู & ราคา", short: "เมนู/ราคา", hint: "เปิด-ปิดของหมด & ราคา", img: "/brand/staff/nav-png/menu.png", group: "stock" },
   { id: "ledger", label: "บัญชีรายรับ-จ่าย", short: "บัญชี", hint: "เดินบัญชี & สลิปโอน", img: "/brand/staff/nav-png/ledger.png", group: "finance" },
+  { id: "vault", label: "ตัดยอดโอนเก็บกำไร", short: "โอนเก็บ", hint: "เช็กเงินเก็บสะสม & กำไรพร้อมดึง", img: "/brand/staff/nav-png/vault.png", group: "finance" },
   { id: "shift", label: "สรุปปิดกะ", short: "ปิดกะ", hint: "นับเงินสดในลิ้นชัก", img: "/brand/staff/nav-png/shift.png", group: "finance" },
   { id: "settings", label: "ตั้งค่าระบบ", short: "ตั้งค่า", hint: "ธีมสี & ชื่อพนักงาน", img: "/brand/staff/nav-png/settings.png", group: "finance" },
 ];
@@ -157,7 +158,7 @@ export function StaffLayout({
             </div>
           </div>
 
-          {/* Center (Desktop xl+): POSNova Horizontal Pill Navigation — All 9 PNG Tabs Fitted Cleanly */}
+          {/* Center (Desktop xl+): POSNova Horizontal Pill Navigation — All 10 PNG Tabs Fitted Cleanly */}
           <nav
             aria-label="เมนูหลักหลังบ้าน"
             className={`hidden min-w-0 items-center gap-0.5 overflow-x-auto rounded-2xl p-1 xl:flex ${
@@ -173,7 +174,7 @@ export function StaffLayout({
                   id={`staff-side-${item.id}`}
                   aria-current={on ? "page" : undefined}
                   onClick={() => onViewChange(item.id)}
-                  className={`relative inline-flex min-h-8.5 items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition ${
+                  className={`relative inline-flex min-h-8.5 items-center gap-1 rounded-xl px-2 py-1 text-[11px] font-bold whitespace-nowrap transition ${
                     on
                       ? "bg-emerald-600 text-white shadow-[0_4px_12px_rgb(5_150_105/0.35)]"
                       : isLight
@@ -280,7 +281,7 @@ export function StaffLayout({
           </div>
         </div>
 
-        {/* Tablet & Mobile (< xl): All 9 PNG Pill Tabs Fitted Cleanly in 2 Crisp Rows — Zero Submenus */}
+        {/* Tablet & Mobile (< xl): All 10 PNG Pill Tabs Fitted Cleanly in Symmetric 5×2 Rows — Zero Submenus */}
         <nav
           id="staff-direct-nav"
           aria-label="แถบนำทางหลังบ้านครบทุกหมวด"
@@ -316,7 +317,7 @@ export function StaffLayout({
             })}
           </div>
 
-          <div className="grid grid-cols-4 gap-1">
+          <div className="grid grid-cols-5 gap-1">
             {STAFF_NAV_ITEMS.slice(5).map((item) => {
               const on = activeView === item.id;
               return (
@@ -326,7 +327,7 @@ export function StaffLayout({
                   id={`staff-tab-${item.id}`}
                   aria-current={on ? "page" : undefined}
                   onClick={() => onViewChange(item.id)}
-                  className={`relative flex min-h-10 items-center justify-center gap-1.5 rounded-xl border px-1.5 py-1 text-[10px] font-extrabold whitespace-nowrap transition active:scale-95 ${
+                  className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-[10px] font-extrabold whitespace-nowrap transition active:scale-95 ${
                     on
                       ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
                       : isLight
@@ -334,7 +335,7 @@ export function StaffLayout({
                         : "border-white/10 bg-white/5 text-white/80"
                   }`}
                 >
-                  <img src={item.img} alt="" width={40} height={40} decoding="async" className="size-4.5 shrink-0 object-contain" />
+                  <img src={item.img} alt="" width={44} height={44} decoding="async" className="size-5 object-contain" />
                   <span>{item.short}</span>
                 </button>
               );

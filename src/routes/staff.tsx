@@ -19,7 +19,18 @@ import { JaguarOwnerDashboard, type OwnerView } from "@/components/ui/jaguar-own
 export const Route = createFileRoute("/staff")({
   validateSearch: (s: Record<string, unknown>): { view?: OwnerView } => {
     const v = typeof s.view === "string" ? s.view : undefined;
-    const allowed: OwnerView[] = ["stamp", "pos", "dash", "orders", "shift", "menu", "stock", "ledger", "settings"];
+    const allowed: OwnerView[] = [
+      "stamp",
+      "pos",
+      "dash",
+      "orders",
+      "shift",
+      "menu",
+      "stock",
+      "ledger",
+      "vault",
+      "settings",
+    ];
     return { view: v && allowed.includes(v as OwnerView) ? (v as OwnerView) : undefined };
   },
   head: () => ({ meta: [{ title: "พนักงาน · ปั๊มแต้ม · JAGUAR SPK" }, { name: "robots", content: "noindex" }] }),

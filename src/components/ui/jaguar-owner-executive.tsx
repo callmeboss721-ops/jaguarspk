@@ -183,7 +183,7 @@ export function JaguarOwnerExecutive({
           </div>
         </div>
 
-        {/* Card 4: Average Ticket & Quick POS */}
+        {/* Card 4: Average Ticket & Profit Vault Shortcut */}
         <div className="fy-card flex flex-col justify-between p-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -194,10 +194,11 @@ export function JaguarOwnerExecutive({
             </div>
             <button
               type="button"
-              onClick={() => onViewChange("stock")}
-              className="text-[11px] font-bold text-violet-600 hover:underline dark:text-violet-400"
+              onClick={() => onViewChange("vault")}
+              className="text-[11px] font-bold text-emerald-600 hover:underline dark:text-emerald-400"
+              id="dash-goto-vault"
             >
-              คลังสต๊อก →
+              โอนเก็บกำไร →
             </button>
           </div>
           <div className="mt-3">

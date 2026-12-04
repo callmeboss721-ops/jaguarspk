@@ -53,13 +53,14 @@ import {
 import { StaffMenuPanel } from "@/components/staff-panels";
 import { StaffStockPanel } from "@/components/stock-panel";
 import { StaffLedgerPanel } from "@/components/ledger-panel";
+import { StaffVaultPanel } from "@/components/vault-panel";
 import { JaguarPosCounter } from "@/components/ui/jaguar-pos-counter";
 import { JaguarShiftClose } from "@/components/ui/jaguar-shift-close";
 import { JaguarShiftMissions } from "@/components/ui/jaguar-shift-missions";
 import { StaffLayout } from "@/components/staff-layout";
 import { JaguarOwnerExecutive } from "@/components/ui/jaguar-owner-executive";
 
-export type OwnerView = "stamp" | "pos" | "dash" | "orders" | "shift" | "menu" | "stock" | "ledger" | "settings";
+export type OwnerView = "stamp" | "pos" | "dash" | "orders" | "shift" | "menu" | "stock" | "ledger" | "vault" | "settings";
 type Theme = "dark" | "light";
 
 export interface JaguarOwnerDashboardProps {
@@ -757,6 +758,16 @@ export function JaguarOwnerDashboard({
 
                 {activeView === "ledger" && (
                   <StaffLedgerPanel
+                    token={token}
+                    staffName={staffName}
+                    canEdit={isOwner}
+                    onError={onError}
+                    setToast={setToast}
+                  />
+                )}
+
+                {activeView === "vault" && (
+                  <StaffVaultPanel
                     token={token}
                     staffName={staffName}
                     canEdit={isOwner}
