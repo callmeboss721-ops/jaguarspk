@@ -163,18 +163,33 @@ function Home() {
       </div>
 
       <div className="wrap">
-        {/* ── NameThatUI Bento Grid Showcase (Color-Coded Compartments) ── */}
+        {/* ── NameThatUI Bento Grid Showcase (Color-Coded Compartments + Octane 3D Assets) ── */}
         <BentoGrid id="storefront-bento" className="mt-7">
           {/* Hero Tile (2x2): Midnight Combo ฿150 Free Delivery */}
           <BentoTile span="hero" tone="emerald" className="border-amber-400/40 justify-between">
-            <div>
-              <img src="/brand/ui/tag-combo-150.webp" alt="" className="h-5 w-auto" width={280} height={60} />
-              <h2 className="mt-2.5 font-display text-2xl font-extrabold leading-tight text-white">
-                เซตคู่หูเที่ยงคืน <span className="text-amber-300">฿{COMBO.price}</span> ส่งฟรี!
-              </h2>
-              <p className="mt-1 text-xs text-emerald-100/80">
-                น้ำสมุนไพรแช่เย็น 1 ลิตร + ดอกคัดเกรด ส่งตรงถึงบ้านในสมุทรปราการ (ครบ ฿{FREE_SHIP} ส่งฟรี)
-              </p>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <img
+                  src="/ui/street-emerald-2026/woven_tags/tag-combo-150.png"
+                  alt="COMBO 150฿"
+                  className="h-6 w-auto drop-shadow"
+                  width={280}
+                  height={60}
+                />
+                <h2 className="mt-2.5 font-display text-2xl font-extrabold leading-tight text-white">
+                  เซตคู่หูเที่ยงคืน <span className="text-amber-300">฿{COMBO.price}</span> ส่งฟรี!
+                </h2>
+                <p className="mt-1 text-xs text-emerald-100/80">
+                  น้ำสมุนไพรแช่เย็น 1 ลิตร + ดอกคัดเกรด ส่งตรงถึงบ้านในสมุทรปราการ (ครบ ฿{FREE_SHIP} ส่งฟรี)
+                </p>
+              </div>
+              <img
+                src="/brand/jaguar-spk-brand-id-2026-emblem.png"
+                alt=""
+                width={512}
+                height={512}
+                className="hidden size-20 shrink-0 object-contain drop-shadow-[0_10px_18px_rgb(0_0_0/0.75)] sm:block"
+              />
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <button
@@ -201,14 +216,23 @@ function Home() {
           {/* Wide Tile (2x1): VIP 10-Free-1 Loyalty Club */}
           <BentoTile span="wide" tone="purple">
             <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <span className="inline-block rounded-full border border-fuchsia-400/45 bg-fuchsia-500/20 px-2.5 py-0.5 text-[10px] font-extrabold text-fuchsia-200">
-                  VIP STAMP CLUB · 10 แถม 1
-                </span>
-                <p className="mt-1.5 font-display text-base font-extrabold text-fuchsia-100">
-                  สะสมแต้มครบ {STAMP_GOAL} รับฟรีทันที 1 ชิ้น
-                </p>
-                <p className="text-xs text-white/65">เข้าสู่ระบบง่าย กรอกแค่ ชื่อเล่น / เบอร์ / หรือ PIN 1 ช่อง</p>
+              <div className="flex min-w-0 items-center gap-3">
+                <img
+                  src="/assets/icons/png/vip-badge.png"
+                  alt=""
+                  width={128}
+                  height={128}
+                  className="size-12 shrink-0 object-contain drop-shadow"
+                />
+                <div className="min-w-0">
+                  <span className="inline-block rounded-full border border-fuchsia-400/45 bg-fuchsia-500/20 px-2.5 py-0.5 text-[10px] font-extrabold text-fuchsia-200">
+                    VIP STAMP CLUB · 10 แถม 1
+                  </span>
+                  <p className="mt-1 font-display text-base font-extrabold text-fuchsia-100">
+                    สะสมแต้มครบ {STAMP_GOAL} รับฟรีทันที 1 ชิ้น
+                  </p>
+                  <p className="truncate text-xs text-white/65">เข้าสู่ระบบง่าย กรอกแค่ ชื่อเล่น / เบอร์ / หรือ PIN 1 ช่อง</p>
+                </div>
               </div>
               <Link
                 to="/card"
@@ -221,27 +245,103 @@ function Home() {
 
           {/* Small Tile 1 (1x1): 24H Live Delivery Speed */}
           <BentoTile span="sm" tone="gold">
-            <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-amber-300">
-              <Clock3 size={13} /> เปิด 24 ชม.
-            </span>
-            <p className="mt-2 font-display text-2xl font-extrabold text-white">~30 นาที</p>
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-amber-300">
+                <Clock3 size={13} /> เปิด 24 ชม.
+              </span>
+              <img src="/assets/icons/png/rider-3d.png" alt="" width={128} height={128} className="size-8 object-contain" />
+            </div>
+            <p className="mt-1.5 font-display text-2xl font-extrabold text-white">~30 นาที</p>
             <p className="mt-0.5 text-[11px] text-amber-100/75">ส่งไวจากบุญศิริ ซอย 6</p>
           </BentoTile>
 
           {/* Small Tile 2 (1x1): Live Order Tracker */}
           <BentoTile span="sm" tone="sky">
-            <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-sky-300">
-              <Package size={13} /> เช็กไรเดอร์สด
-            </span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-sky-300">
+                <Package size={13} /> เช็กไรเดอร์สด
+              </span>
+              <img src="/assets/icons/png/qr-3d.png" alt="" width={128} height={128} className="size-8 object-contain" />
+            </div>
             <Link
               to="/track"
-              className="mt-2 inline-flex items-center gap-1 font-display text-lg font-extrabold text-sky-100 hover:underline"
+              className="mt-1.5 inline-flex items-center gap-1 font-display text-lg font-extrabold text-sky-100 hover:underline"
             >
               ติดตามบิล <ArrowRight size={15} />
             </Link>
             <p className="mt-0.5 text-[11px] text-sky-200/70">กรอกรหัส SPK-XXXX</p>
           </BentoTile>
         </BentoGrid>
+
+        {/* ── Octane 3D Quick Action Strip (8 Studio 3D Icons from Atelier 2026) ── */}
+        <div
+          id="octane-quick-strip"
+          className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-8"
+          aria-label="ทางลัดด่วน JAGUAR SPK"
+        >
+          <a
+            href="#menu"
+            onClick={() => setFilter("bottle")}
+            className="flex flex-col items-center gap-1 rounded-2xl border border-emerald-400/25 bg-[#091c12]/90 px-1.5 py-2.5 text-center transition hover:border-emerald-400/60 active:scale-95"
+          >
+            <img src="/assets/icons/png/bottle-1l.png" alt="" width={128} height={128} className="size-10 object-contain" loading="lazy" />
+            <span className="text-[11px] font-extrabold text-emerald-200">น้ำสมุนไพร</span>
+          </a>
+          <a
+            href="#menu"
+            onClick={() => setFilter("flower")}
+            className="flex flex-col items-center gap-1 rounded-2xl border border-fuchsia-400/25 bg-[#190e22]/90 px-1.5 py-2.5 text-center transition hover:border-fuchsia-400/60 active:scale-95"
+          >
+            <img src="/brand/v4/png/128/cannabis-pass.png" alt="" width={128} height={128} className="size-10 object-contain" loading="lazy" />
+            <span className="text-[11px] font-extrabold text-fuchsia-200">ดอกคัดเกรด</span>
+          </a>
+          <Link
+            to="/card"
+            className="flex flex-col items-center gap-1 rounded-2xl border border-amber-400/25 bg-[#1e1708]/90 px-1.5 py-2.5 text-center transition hover:border-amber-400/60 active:scale-95"
+          >
+            <img src="/assets/icons/png/vip-badge.png" alt="" width={128} height={128} className="size-10 object-contain" loading="lazy" />
+            <span className="text-[11px] font-extrabold text-amber-200">บัตร VIP</span>
+          </Link>
+          <Link
+            to="/card"
+            className="flex flex-col items-center gap-1 rounded-2xl border border-emerald-400/25 bg-[#091c12]/90 px-1.5 py-2.5 text-center transition hover:border-emerald-400/60 active:scale-95"
+          >
+            <img src="/assets/icons/png/qr-3d.png" alt="" width={128} height={128} className="size-10 object-contain" loading="lazy" />
+            <span className="text-[11px] font-extrabold text-emerald-100">สแกน QR</span>
+          </Link>
+          <Link
+            to="/promo"
+            className="flex flex-col items-center gap-1 rounded-2xl border border-amber-400/25 bg-[#1e1708]/90 px-1.5 py-2.5 text-center transition hover:border-amber-400/60 active:scale-95"
+          >
+            <img src="/assets/icons/png/reward-3d.png" alt="" width={128} height={128} className="size-10 object-contain" loading="lazy" />
+            <span className="text-[11px] font-extrabold text-amber-200">10 แถม 1</span>
+          </Link>
+          <Link
+            to="/track"
+            className="flex flex-col items-center gap-1 rounded-2xl border border-sky-400/25 bg-[#0a1824]/90 px-1.5 py-2.5 text-center transition hover:border-sky-400/60 active:scale-95"
+          >
+            <img src="/assets/icons/png/rider-3d.png" alt="" width={128} height={128} className="size-10 object-contain" loading="lazy" />
+            <span className="text-[11px] font-extrabold text-sky-200">เช็กไรเดอร์</span>
+          </Link>
+          <a
+            href={LINE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex flex-col items-center gap-1 rounded-2xl border border-emerald-400/25 bg-[#091c12]/90 px-1.5 py-2.5 text-center transition hover:border-emerald-400/60 active:scale-95"
+          >
+            <img src="/assets/icons/png/line-3d.png" alt="" width={128} height={128} className="size-10 object-contain" loading="lazy" />
+            <span className="text-[11px] font-extrabold text-emerald-200">ทัก LINE</span>
+          </a>
+          <a
+            href="https://www.google.com/maps/search/?api=1&query=13.6078933,100.6027725"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex flex-col items-center gap-1 rounded-2xl border border-white/15 bg-[#101614]/90 px-1.5 py-2.5 text-center transition hover:border-amber-400/50 active:scale-95"
+          >
+            <img src="/brand/v4/png/128/map-pin-spk.png" alt="" width={128} height={128} className="size-10 object-contain" loading="lazy" />
+            <span className="text-[11px] font-extrabold text-white/90">บุญศิริ ซอย 6</span>
+          </a>
+        </div>
 
         {/* ── Menu ── */}
         <section id="menu" className="section wall wall-menu" aria-labelledby="menu-title">

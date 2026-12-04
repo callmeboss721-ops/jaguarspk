@@ -271,7 +271,7 @@ export function StampCard({ kind }: { kind: StampKind }) {
             </Link>
           </div>
 
-          {/* Reward Ticket */}
+          {/* Reward Ticket (Octane 3D Die-Cut Gold/Emerald Voucher) */}
           <div className={`relative overflow-hidden rounded-2xl border p-3 transition ${ready ? "border-amber-400/70 bg-amber-500/10" : "border-white/10 bg-black/25"}`}>
             <div className="flex items-center gap-3">
               <div className={`grid size-11 shrink-0 place-items-center rounded-xl ${ready ? "bg-amber-400 text-black" : "bg-white/5 text-gold"}`}>
@@ -289,6 +289,12 @@ export function StampCard({ kind }: { kind: StampKind }) {
                 {ready ? "READY" : `${points}/${STAMP_GOAL}`}
               </span>
             </div>
+            <img
+              src="/ui/street-emerald-2026/wallet_cards/ticket-free-1-street.png"
+              alt="คูปองแถมฟรี 1"
+              className={`mt-3 w-full rounded-xl object-contain transition ${ready ? "opacity-100 drop-shadow-[0_6px_16px_rgb(250_204_21/0.35)]" : "opacity-55"}`}
+              loading="lazy"
+            />
           </div>
         </div>
 
