@@ -154,7 +154,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
               onClick={toggleSfx}
               aria-label={sfxMuted ? "เปิดเสียงเอฟเฟกต์" : "ปิดเสียงเอฟเฟกต์"}
               title={sfxMuted ? "เปิดเสียงเอฟเฟกต์" : "ปิดเสียงเอฟเฟกต์"}
-              className="grid size-9 place-items-center rounded-full border border-emerald-400/35 bg-black/45 text-emerald-200 transition active:scale-95"
+              className="grid size-11 place-items-center rounded-full border border-emerald-400/35 bg-black/45 text-emerald-200 transition active:scale-95 sm:size-9"
               id="header-sfx-toggle"
             >
               {sfxMuted ? <VolumeX size={15} className="opacity-60" /> : <Volume2 size={15} className="text-em-hi" />}
@@ -163,7 +163,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => setForceInstallOpen(true)}
-                className="inline-flex min-h-9 items-center gap-1 rounded-full border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 text-[11px] font-extrabold text-amber-200 transition active:scale-95"
+                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 text-[11px] font-extrabold text-amber-200 transition active:scale-95 sm:min-h-9"
                 aria-label="ติดตั้งแอปลงหน้าจอ"
                 id="header-install"
               >

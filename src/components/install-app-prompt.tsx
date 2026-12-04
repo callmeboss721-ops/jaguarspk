@@ -190,14 +190,14 @@ export function InstallAppPrompt({
         <div
           role="dialog"
           aria-label="ติดตั้งแอป JAGUAR SPK ลงหน้าจอ"
-          className="pwa-banner fixed inset-x-3 bottom-22 z-50 mx-auto max-w-md rounded-2xl border border-amber-400/60 bg-[#061f12] p-3.5 shadow-[0_18px_40px_rgb(0_0_0/0.82)] sm:bottom-6"
+          className="pwa-banner fixed inset-x-3 bottom-22 z-50 mx-auto max-w-md rounded-2xl border border-amber-400/60 bg-[#061f12] p-3 shadow-[0_18px_40px_rgb(0_0_0/0.82)] sm:bottom-6 sm:p-3.5"
           id="pwa-install-banner"
         >
           <div className="flex items-start gap-3">
             <img
               src="/apple-touch-icon.png"
               alt="JAGUAR SPK App"
-              className="size-12 shrink-0 rounded-xl border border-amber-400/50 object-cover shadow"
+              className="size-10 shrink-0 rounded-xl border border-amber-400/50 object-cover shadow sm:size-12"
             />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
@@ -208,10 +208,10 @@ export function InstallAppPrompt({
                   {inAppName ? "เปิดนอกแอปเพื่อติดตั้ง" : "เปิดไว · ลื่นกว่า"}
                 </span>
               </div>
-              <p className="mt-0.5 font-display text-sm font-extrabold text-ink">
+              <p className="mt-0.5 font-display text-[13px] font-extrabold text-ink sm:text-sm">
                 {inAppName ? `เปิดใน ${ios ? "Safari" : "Chrome"} เพื่อติดตั้งลงหน้าจอ` : "ติดตั้ง JAGUAR SPK ลงหน้าจอ"}
               </p>
-              <p className="text-[11px] leading-snug text-muted">
+              <p className={`text-[11px] leading-snug text-muted ${inAppName ? "" : "hidden sm:block"}`}>
                 {inAppName
                   ? `เบราว์เซอร์ใน ${inAppName} ไม่รองรับปุ่มติดตั้งโดยตรง กดเปิดนอกแอปแล้วติดตั้งได้ทันที`
                   : "เปิดเต็มจอเหมือนแอปจริง เข้าบัตรสะสมแต้ม & สั่งดึกได้ใน 1 แตะ"}
@@ -221,7 +221,7 @@ export function InstallAppPrompt({
               type="button"
               onClick={dismiss}
               aria-label="ปิดหน้าต่างติดตั้ง"
-              className="grid size-7 shrink-0 place-items-center rounded-full bg-white/10 text-ink/80 hover:bg-white/20"
+              className="grid size-6 shrink-0 place-items-center rounded-full bg-white/10 text-ink/80 hover:bg-white/20 sm:size-7"
               id="pwa-install-close"
             >
               <X size={14} />
@@ -229,7 +229,7 @@ export function InstallAppPrompt({
           </div>
 
           {!showGuide ? (
-            <div className="mt-3 flex gap-2">
+            <div className="mt-2.5 flex gap-2 sm:mt-3">
               <button
                 type="button"
                 onClick={() => void handleInstall()}
