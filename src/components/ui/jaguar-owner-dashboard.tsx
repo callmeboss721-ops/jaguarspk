@@ -584,10 +584,10 @@ export function JaguarOwnerDashboard({
                                   };
                         const areaStr = o.area || "เดลิเวอรี่";
                         const payBadge = /qr|โอน/i.test(areaStr)
-                          ? { label: "โอน/QR", cls: "bg-sky-500/15 text-sky-700 dark:text-sky-300" }
+                          ? { label: "โอน/QR", img: "/brand/pos/pos-pay-qr.webp", cls: "bg-sky-500/15 text-sky-700 dark:text-sky-300" }
                           : /เงินสด|cash/i.test(areaStr)
-                            ? { label: "เงินสด", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" }
-                            : { label: "ส่งดึก", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300" };
+                            ? { label: "เงินสด", img: "/brand/pos/pos-pay-cash.webp", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" }
+                            : { label: "ส่งดึก", img: "/brand/staff/nav-png/orders.png", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300" };
                         const statusMeta =
                           o.status === "received"
                             ? {
@@ -628,7 +628,8 @@ export function JaguarOwnerDashboard({
                                       <span className="font-mono text-xs font-black text-[var(--fy-fg)]">
                                         JSPK-{orderIdx + 1}
                                       </span>
-                                      <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${payBadge.cls}`}>
+                                      <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${payBadge.cls}`}>
+                                        <img src={payBadge.img} alt="" className="size-3.5 shrink-0 object-contain" />
                                         {payBadge.label}
                                       </span>
                                     </div>
@@ -667,18 +668,30 @@ export function JaguarOwnerDashboard({
                                 </div>
                               </div>
 
-                              {/* Items List */}
-                              <ul className="mt-3 space-y-1 border-t border-[var(--fy-border)] pt-2.5 text-xs">
-                                {o.items.map((it, idx) => (
-                                  <li key={`${it.id}-${idx}`} className="flex justify-between gap-2">
-                                    <span className="truncate">
-                                      {it.name} <span className="text-[var(--fy-fg-m)]">×{it.qty}</span>
-                                    </span>
-                                    <span className="shrink-0 font-mono font-semibold text-[var(--fy-fg-m)]">
-                                      ฿{it.price * it.qty}
-                                    </span>
-                                  </li>
-                                ))}
+                              {/* Items List with Mini Category 3D PNG Icon right after each item name */}
+                              <ul className="mt-3 space-y-1.5 border-t border-[var(--fy-border)] pt-2.5 text-xs">
+                                {o.items.map((it, idx) => {
+                                  const s = `${it.id} ${it.name}`.toLowerCase();
+                                  const miniImg = /combo|คอมโบ|เซต/.test(s)
+                                    ? "/brand/pos/pos-cat-combo.webp"
+                                    : /king|superboof|mochi|miami|trim|ดอก|กัญชา|1g|3g/.test(s)
+                                      ? "/brand/pos/pos-cat-flower.webp"
+                                      : /smoke|บุหรี่|กรองทิพย์|สายฝน|vess|texas/.test(s)
+                                        ? "/brand/pos/pos-cat-smoke.webp"
+                                        : "/brand/pos/pos-cat-bottle.webp";
+                                  return (
+                                    <li key={`${it.id}-${idx}`} className="flex items-center justify-between gap-2">
+                                      <span className="inline-flex min-w-0 items-center gap-1.5">
+                                        <span className="truncate font-semibold">{it.name}</span>
+                                        <img src={miniImg} alt="" className="size-4 shrink-0 object-contain" />
+                                        <span className="shrink-0 text-[var(--fy-fg-m)]">×{it.qty}</span>
+                                      </span>
+                                      <span className="shrink-0 font-mono font-semibold text-[var(--fy-fg-m)]">
+                                        ฿{it.price * it.qty}
+                                      </span>
+                                    </li>
+                                  );
+                                })}
                               </ul>
                               {o.note && (
                                 <p className="mt-2 rounded-lg bg-[var(--fy-muted)] px-2.5 py-1 text-[11px] text-[var(--fy-fg-m)]">

@@ -487,7 +487,10 @@ export function JaguarPosCounter({
                             loading="lazy"
                           />
                         </div>
-                        <p className="mt-2 truncate font-display text-xs font-extrabold sm:text-sm">{item.name}</p>
+                        <p className="mt-2 flex items-center gap-1 font-display text-xs font-extrabold sm:text-sm">
+                          <span className="truncate">{item.name}</span>
+                          <img src={group.meta.icon} alt="" className="size-4 shrink-0 object-contain" />
+                        </p>
                       </div>
 
                       {/* Clean Card Footer: Price + Circular Plus Button */}
