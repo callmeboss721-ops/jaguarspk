@@ -202,12 +202,33 @@ interface StaffLayoutProps {
   children: ReactNode;
 }
 
+const PRIMARY_MOBILE_IDS: OwnerView[] = ["pos", "orders", "stamp", "stock", "ledger"];
+const PRIMARY_MOBILE_ITEMS: StaffNavItem[] = PRIMARY_MOBILE_IDS.map(
+  (id) => STAFF_NAV_ITEMS.find((i) => i.id === id)!,
+).filter(Boolean);
+const SECONDARY_MOBILE_ITEMS: StaffNavItem[] = STAFF_NAV_ITEMS.filter(
+  (i) => !PRIMARY_MOBILE_IDS.includes(i.id),
+);
+
+function ShiftClock({ running }: { running: boolean }) {
+  const [sec, setSec] = useState(0);
+  useEffect(() => {
+    if (!running) return;
+    const id = window.setInterval(() => setSec((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [running]);
+  const text = [sec / 3600, (sec % 3600) / 60, sec % 60]
+    .map((v) => String(Math.floor(v)).padStart(2, "0"))
+    .join(":");
+  return <span className="font-mono font-bold text-emerald-600">{text}</span>;
+}
+
 export function StaffLayout({
   isOwner,
   activeView,
   onViewChange,
   staffName,
-  shiftTime,
+  shiftRunning,
   search,
   onSearchChange,
   loading,
@@ -227,9 +248,6 @@ export function StaffLayout({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
-  const PRIMARY_MOBILE_IDS: OwnerView[] = ["pos", "orders", "stamp", "stock", "ledger"];
-  const PRIMARY_MOBILE_ITEMS = PRIMARY_MOBILE_IDS.map((id) => STAFF_NAV_ITEMS.find((i) => i.id === id)!).filter(Boolean);
-  const SECONDARY_MOBILE_ITEMS = STAFF_NAV_ITEMS.filter((i) => !PRIMARY_MOBILE_IDS.includes(i.id));
   const isSecondaryActive = SECONDARY_MOBILE_ITEMS.some((i) => i.id === activeView);
 
   // Keep the active pill visible in the mobile swipe row
@@ -494,7 +512,7 @@ export function StaffLayout({
               }`}
             >
               <span className="max-w-[72px] truncate font-semibold">{staffName || "กะนี้"}</span>
-              <span className="font-mono font-bold text-emerald-600">{shiftTime}</span>
+              <ShiftClock running={shiftRunning} />
             </div>
 
             <button

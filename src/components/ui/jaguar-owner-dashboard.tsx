@@ -4,7 +4,7 @@
  * swirl shift timer, interactive 7-day bar chart, Kanban order board, live menu editor)
  * wired directly to JAGUAR SPK's real Postgres database & server functions.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
   ArrowUpRight,
@@ -50,15 +50,15 @@ import {
   type OrderView,
   type StaffDashboardData,
 } from "@/lib/ops-api";
-import { StaffMenuPanel } from "@/components/staff-panels";
-import { StaffStockPanel } from "@/components/stock-panel";
-import { StaffLedgerPanel } from "@/components/ledger-panel";
-import { StaffVaultPanel } from "@/components/vault-panel";
 import { JaguarPosCounter } from "@/components/ui/jaguar-pos-counter";
-import { JaguarShiftClose } from "@/components/ui/jaguar-shift-close";
-import { JaguarShiftMissions } from "@/components/ui/jaguar-shift-missions";
 import { StaffLayout } from "@/components/staff-layout";
 import { JaguarOwnerExecutive } from "@/components/ui/jaguar-owner-executive";
+
+const StaffMenuPanel = lazy(() => import("@/components/staff-panels").then((m) => ({ default: m.StaffMenuPanel })));
+const StaffStockPanel = lazy(() => import("@/components/stock-panel").then((m) => ({ default: m.StaffStockPanel })));
+const StaffLedgerPanel = lazy(() => import("@/components/ledger-panel").then((m) => ({ default: m.StaffLedgerPanel })));
+const StaffVaultPanel = lazy(() => import("@/components/vault-panel").then((m) => ({ default: m.StaffVaultPanel })));
+const JaguarShiftClose = lazy(() => import("@/components/ui/jaguar-shift-close").then((m) => ({ default: m.JaguarShiftClose })));
 
 export type OwnerView = "stamp" | "pos" | "dash" | "orders" | "shift" | "menu" | "stock" | "ledger" | "vault" | "settings";
 type Theme = "dark" | "light";
@@ -270,14 +270,14 @@ export function JaguarOwnerDashboard({
   });
   const [soundOn, setSoundOn] = useState(true);
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
   const [dash, setDash] = useState<StaffDashboardData | null>(null);
   const [orders, setOrders] = useState<OrderView[]>([]);
   const [loading, setLoading] = useState(false);
   const [busyCode, setBusyCode] = useState<string | null>(null);
   const [editingOrder, setEditingOrder] = useState<{ code: string; total: string; area: string; note: string } | null>(null);
   const [shiftRunning, setShiftRunning] = useState(true);
-  const [shiftSec, setShiftSec] = useState(0);
-  const [shiftClosedToday, setShiftClosedToday] = useState(false);
+  const [, setShiftClosedToday] = useState(false);
   const seenOrderIds = useRef<Set<string> | null>(null);
 
   const loadData = useCallback(
@@ -339,12 +339,6 @@ export function JaguarOwnerDashboard({
     setToast({ msg: `ส่งออกไฟล์ CSV (${orders.length} รายการ) แล้ว` });
   };
 
-  useEffect(() => {
-    if (!shiftRunning) return;
-    const id = window.setInterval(() => setShiftSec((s) => s + 1), 1000);
-    return () => window.clearInterval(id);
-  }, [shiftRunning]);
-
   const setOrderStatus = async (orderCode: string, status: OrderStatus) => {
     setBusyCode(orderCode);
     try {
@@ -370,7 +364,7 @@ export function JaguarOwnerDashboard({
   );
 
   const filteredOrders = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     if (!q) return orders;
     return orders.filter(
       (o) =>
@@ -378,7 +372,7 @@ export function JaguarOwnerDashboard({
         (o.area ?? "").toLowerCase().includes(q) ||
         o.items.some((i) => i.name.toLowerCase().includes(q)),
     );
-  }, [orders, search]);
+  }, [orders, deferredSearch]);
 
   const completionPct = useMemo(() => {
     const valid = orders.filter((o) => o.status !== "cancelled");
@@ -405,7 +399,7 @@ export function JaguarOwnerDashboard({
           activeView={activeView}
           onViewChange={onViewChange}
           staffName={staffName}
-          shiftTime={hms(shiftSec)}
+          shiftTime="00:00:00"
           shiftRunning={shiftRunning}
           onToggleShift={() => setShiftRunning((r) => !r)}
           search={search}
@@ -434,21 +428,28 @@ export function JaguarOwnerDashboard({
           todayStamps={dash?.todayStamps}
           onLogout={onLogout}
         >
-          {/* ── Instant View Switcher ── */}
-          <div>
-            {activeView === "stamp" && <div>{stampConsole}</div>}
+          {/* ── Instant View Switcher (with Suspense for lazy-loaded secondary panels) ── */}
+          <Suspense
+            fallback={
+              <div className="flex justify-center py-12 text-[var(--fy-fg-m)]">
+                <Loader2 className="animate-spin" />
+              </div>
+            }
+          >
+            <div>
+              {activeView === "stamp" && <div>{stampConsole}</div>}
 
-            {activeView === "pos" && (
-              <JaguarPosCounter
-                token={token}
-                staffName={staffName}
-                search={search}
-                onSaleRecorded={() => void loadData()}
-                onError={onError}
-                setToast={setToast}
-                onGoStamp={onPickMember}
-              />
-            )}
+              {activeView === "pos" && (
+                <JaguarPosCounter
+                  token={token}
+                  staffName={staffName}
+                  search={deferredSearch}
+                  onSaleRecorded={() => void loadData()}
+                  onError={onError}
+                  setToast={setToast}
+                  onGoStamp={onPickMember}
+                />
+              )}
 
             {activeView === "shift" && (
               <JaguarShiftClose
@@ -936,6 +937,7 @@ export function JaguarOwnerDashboard({
                   </div>
                 )}
           </div>
+          </Suspense>
         </StaffLayout>
       </div>
     </MotionConfig>
