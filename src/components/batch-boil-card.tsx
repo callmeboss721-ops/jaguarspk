@@ -2,24 +2,30 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   Clock,
+  CopyCheck,
   Flame,
   Loader2,
   PackageCheck,
   Pause,
   Play,
   RotateCcw,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import {
   FLAVOR_META,
+  computePocketSplit,
   type BoilBatchItem,
+  type ExpensePocket,
   type FlavorKey,
+  type PocketBalances,
 } from "@/lib/batch-constants";
 import {
   staffBatchOverview,
   staffDeleteBoilBatch,
   staffRecordBoilBatch,
 } from "@/lib/batch-api";
+import { EMPTY_POCKETS, ExpensePocketPicker } from "@/components/expense-pocket-picker";
 import { playSfx } from "@/lib/sfx";
 
 type Toast = { msg: string; error?: boolean } | null;
@@ -43,6 +49,7 @@ export function BatchBoilCard({
   token,
   staffName,
   canEdit = true,
+  balances,
   onSaved,
   onError,
   setToast,
@@ -50,6 +57,7 @@ export function BatchBoilCard({
   token: string;
   staffName: string;
   canEdit?: boolean;
+  balances?: PocketBalances;
   onSaved?: () => void;
   onError: (e: unknown) => void;
   setToast: (t: Toast) => void;
@@ -65,6 +73,9 @@ export function BatchBoilCard({
   const [boilMinutes, setBoilMinutes] = useState(45);
   const [addToStock, setAddToStock] = useState(true);
   const [logExpense, setLogExpense] = useState(false);
+  const [pocket1, setPocket1] = useState<ExpensePocket>("counter_cash");
+  const [pocket2, setPocket2] = useState<ExpensePocket | null>(null);
+  const [customP1, setCustomP1] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [batches, setBatches] = useState<BoilBatchItem[]>([]);
@@ -110,6 +121,15 @@ export function BatchBoilCard({
     const profitPerBottle = Math.round((retailPrice - costPerBottle) * 100) / 100;
     const totalRevenuePot = y * retailPrice;
     const totalProfitPot = Math.round((totalRevenuePot - totalCost) * 100) / 100;
+    const breakEvenBottles = Math.min(y, Math.max(1, Math.ceil(totalCost / Math.max(1, retailPrice))));
+    const freeProfitBottles = Math.max(0, y - breakEvenBottles);
+    const bottlesPerHour = Math.round((y / Math.max(1, boilMinutes)) * 60);
+    const grade =
+      costPerBottle <= 13
+        ? { label: "🟢 ทุนประหยัดเยี่ยม", cls: "border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-200" }
+        : costPerBottle <= 20
+          ? { label: "🟡 ทุนมาตรฐาน", cls: "border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-200" }
+          : { label: "🔴 ทุนสูง ระวังกำไรบาง", cls: "border-rose-500/35 bg-rose-500/12 text-rose-700 dark:text-rose-200" };
     return {
       palmCost,
       dingCost,
@@ -120,11 +140,48 @@ export function BatchBoilCard({
       profitPerBottle,
       totalRevenuePot,
       totalProfitPot,
+      breakEvenBottles,
+      freeProfitBottles,
+      bottlesPerHour,
+      grade,
     };
-  }, [palmQty, dingQty, syrupQty, syrupUnitCost, iceSackQty, leafOtherCost, bottlesYield, flavor]);
+  }, [palmQty, dingQty, syrupQty, syrupUnitCost, iceSackQty, leafOtherCost, bottlesYield, boilMinutes, flavor]);
+
+  const effectiveBalances = balances ?? EMPTY_POCKETS;
+  const pocketSplit = useMemo(
+    () =>
+      computePocketSplit(
+        calc.totalCost,
+        pocket1,
+        pocket2,
+        effectiveBalances,
+        customP1.trim() !== "" ? Number(customP1) : null,
+      ),
+    [calc.totalCost, pocket1, pocket2, effectiveBalances, customP1],
+  );
+
+  const cloneLastBatch = () => {
+    const prev = batches.find((b) => b.flavor === flavor) ?? batches[0];
+    if (!prev) return;
+    setFlavor(prev.flavor);
+    setPalmQty(prev.palmSugarQty);
+    setDingQty(prev.dingfongQty);
+    setSyrupQty(prev.syrupQty);
+    setSyrupUnitCost(prev.syrupUnitCost);
+    setIceSackQty(prev.iceSackQty);
+    setLeafOtherCost(prev.leafOtherCost);
+    setBottlesYield(prev.bottlesYield);
+    setBoilMinutes(prev.boilMinutes);
+    playSfx("tap");
+    setToast({ msg: `ดึงสูตรจากหม้อ ${prev.batchCode} มาตั้งค่าให้แล้ว` });
+  };
 
   const handleSave = async () => {
     if (busy) return;
+    if (logExpense && calc.totalCost > 0 && !pocketSplit.isValid) {
+      setToast({ msg: "ยอดเงินในกระเป๋าที่เลือกไม่พอจ่าย กรุณาเลือกจ่ายผสม 2 ส่วน หรือใช้ สำรองจ่าย", error: true });
+      return;
+    }
     setBusy(true);
     try {
       const res = await staffRecordBoilBatch({
@@ -142,6 +199,10 @@ export function BatchBoilCard({
           boilMinutes,
           addToStock,
           logExpense,
+          pocket: logExpense ? pocketSplit.pocket1 : undefined,
+          pocketAmount: logExpense ? pocketSplit.pocket1Amount : undefined,
+          pocket2: logExpense ? pocketSplit.pocket2 : undefined,
+          pocket2Amount: logExpense ? pocketSplit.pocket2Amount : undefined,
           note: note.trim() || undefined,
           staffLabel: staffName || undefined,
         },
@@ -427,38 +488,82 @@ export function BatchBoilCard({
         </div>
       </div>
 
-      {/* Save Options + Action */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--fy-border)] pt-3">
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          <label className="inline-flex cursor-pointer items-center gap-1.5 font-bold">
-            <input type="checkbox" checked={addToStock} onChange={(e) => setAddToStock(e.target.checked)} className="accent-emerald-600" />
-            <span><PackageCheck size={14} className="inline text-emerald-600" /> เติมเข้าสต๊อก +{bottlesYield} ขวด (อัปเดตทุน ฿{Math.round(calc.costPerBottle)}/ขวด)</span>
-          </label>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 font-bold">
-            <input type="checkbox" checked={logExpense} onChange={(e) => setLogExpense(e.target.checked)} className="accent-rose-600" />
-            <span>ลงบัญชีรายจ่าย {baht(calc.totalCost)}</span>
-          </label>
+      {/* Smart Boil Insights Bar (Break-Even, Efficiency Grade, Speed & Clone Last Pot) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-500/25 bg-emerald-500/8 px-3 py-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${calc.grade.cls}`}>
+            <Sparkles size={11} /> {calc.grade.label}
+          </span>
+          <span className="font-bold text-[var(--fy-fg)]">
+            🎯 จุดคุ้มทุน: ขายแค่ <b className="text-emerald-600 dark:text-emerald-300">{calc.breakEvenBottles} ขวด</b> คืนทุน · ที่เหลืออีก{" "}
+            <b className="text-amber-700 dark:text-amber-300">{calc.freeProfitBottles} ขวด = กำไรล้วน</b>
+          </span>
+          <span className="text-[11px] text-[var(--fy-fg-m)]">· ⚡ อัตราต้ม {calc.bottlesPerHour} ขวด/ชม.</span>
         </div>
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <input
-            type="text"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="หมายเหตุหม้อนี้ (ถ้ามี)"
-            maxLength={100}
-            className="min-h-10 flex-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-xs sm:w-48"
-          />
+        {batches.length > 0 && (
           <button
             type="button"
-            id="boil-save-btn"
-            disabled={busy}
-            onClick={() => void handleSave()}
-            className="fy-pill-btn !min-h-10 shrink-0 disabled:opacity-45"
+            id="boil-clone-btn"
+            onClick={cloneLastBatch}
+            className="inline-flex items-center gap-1 rounded-xl border border-amber-500/35 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-500/25 dark:text-amber-200"
           >
-            {busy ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />}
-            บันทึกหม้อต้มนี้
+            <CopyCheck size={12} /> ดึงสูตรจากหม้อล่าสุด
           </button>
+        )}
+      </div>
+
+      {/* Save Options + Expense Pocket Selector + Action */}
+      <div className="grid gap-3 border-t border-[var(--fy-border)] pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 font-bold">
+              <input type="checkbox" checked={addToStock} onChange={(e) => setAddToStock(e.target.checked)} className="accent-emerald-600" />
+              <span><PackageCheck size={14} className="inline text-emerald-600" /> เติมเข้าสต๊อก +{bottlesYield} ขวด (อัปเดตทุน ฿{Math.round(calc.costPerBottle)}/ขวด)</span>
+            </label>
+            {canEdit && (
+              <label className="inline-flex cursor-pointer items-center gap-1.5 font-bold">
+                <input type="checkbox" checked={logExpense} onChange={(e) => setLogExpense(e.target.checked)} className="accent-rose-600" />
+                <span>ลงบัญชีรายจ่าย {baht(calc.totalCost)}</span>
+              </label>
+            )}
+          </div>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <input
+              type="text"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="หมายเหตุหม้อนี้ (ถ้ามี)"
+              maxLength={100}
+              className="min-h-10 flex-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-xs sm:w-48"
+            />
+            <button
+              type="button"
+              id="boil-save-btn"
+              disabled={busy}
+              onClick={() => void handleSave()}
+              className="fy-pill-btn !min-h-10 shrink-0 disabled:opacity-45"
+            >
+              {busy ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />}
+              บันทึกหม้อต้มนี้
+            </button>
+          </div>
         </div>
+
+        {canEdit && logExpense && calc.totalCost > 0 && (
+          <ExpensePocketPicker
+            compact
+            amount={calc.totalCost}
+            balances={effectiveBalances}
+            pocket1={pocket1}
+            pocket2={pocket2}
+            customP1={customP1}
+            onChange={(next) => {
+              setPocket1(next.pocket1);
+              setPocket2(next.pocket2);
+              setCustomP1(next.customP1);
+            }}
+          />
+        )}
       </div>
 
       {/* Recent Boil Batches History */}

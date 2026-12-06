@@ -210,18 +210,34 @@ export type EntryInput = {
   note: string | null;
   slipRef: string | null;
   staff: string;
+  pocket?: "counter_cash" | "working_capital" | "advance";
+  pocketAmount?: number | null;
+  pocket2?: "counter_cash" | "working_capital" | "advance" | null;
 };
 
 export async function addEntry(sql: Sql, e: EntryInput) {
   const isSlip = !!e.slipRef;
+  const { ensureBatchAndWithdrawalTables, resolveExpensePockets } = await import("@/lib/batch.server");
+  await ensureBatchAndWithdrawalTables(sql);
+  const pocketRes =
+    e.kind === "expense"
+      ? await resolveExpensePockets(sql, e.amount, {
+          pocket: e.pocket ?? "counter_cash",
+          pocketAmount: e.pocketAmount,
+          pocket2: e.pocket2,
+          autoSplit: e.pocket2 == null,
+        })
+      : { pocket: "counter_cash" as const, pocketAmount: null, pocket2: null, pocket2Amount: 0, label: "" };
+
   try {
     const r = await sql<{ id: number }>`
-      insert into ledger_entries (kind, amount, category, method, note, source, slip_ref, staff_label)
-      values (${e.kind}, ${e.amount}, ${e.category}, ${isSlip ? "transfer" : "cash"}, ${e.note}, 'telegram', ${e.slipRef}, ${e.staff})
+      insert into ledger_entries (kind, amount, category, method, note, source, slip_ref, staff_label, pocket, pocket_amount, pocket2, pocket2_amount)
+      values (${e.kind}, ${e.amount}, ${e.category}, ${isSlip ? "transfer" : "cash"}, ${e.note}, 'telegram', ${e.slipRef}, ${e.staff},
+              ${pocketRes.pocket}, ${pocketRes.pocketAmount}, ${pocketRes.pocket2}, ${pocketRes.pocket2Amount})
       returning id::int as id`;
-    return { id: r[0].id, duplicate: false };
+    return { id: r[0].id, duplicate: false, pocketLabel: pocketRes.label };
   } catch (err) {
-    if (e.slipRef && /ledger_slip_ref_uidx|unique|duplicate/i.test(String(err instanceof Error ? err.message : err))) return { id: 0, duplicate: true };
+    if (e.slipRef && /ledger_slip_ref_uidx|unique|duplicate/i.test(String(err instanceof Error ? err.message : err))) return { id: 0, duplicate: true, pocketLabel: "" };
     throw err;
   }
 }

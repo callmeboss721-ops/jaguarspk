@@ -1,6 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
-import type { BatchOverviewData, FlavorKey, MixerPresetKey } from "@/lib/batch-constants";
+import type { BatchOverviewData, ExpensePocket, FlavorKey, MixerPresetKey } from "@/lib/batch-constants";
+
+function cleanPocket(p?: string | null): ExpensePocket | undefined {
+  if (p === "counter_cash" || p === "working_capital" || p === "advance") return p;
+  return undefined;
+}
 
 export const staffBatchOverview = createServerFn({ method: "POST" })
   .validator((i: { token: string }) => ({ token: String(i?.token ?? "") }))
@@ -10,6 +15,44 @@ export const staffBatchOverview = createServerFn({ method: "POST" })
     const { listBatchAndWithdrawalOverview } = await import("@/lib/batch.server");
     const sql = await getSql();
     return listBatchAndWithdrawalOverview(sql);
+  });
+
+export const staffAdjustPocket = createServerFn({ method: "POST" })
+  .validator((i: { token: string; pocket: ExpensePocket; delta: number; note?: string; staffLabel?: string }) => ({
+    token: String(i?.token ?? ""),
+    pocket: cleanPocket(i?.pocket) ?? "working_capital",
+    delta: Math.round(Number(i?.delta) * 100) / 100,
+    note: i?.note ? String(i.note).trim().slice(0, 120) : undefined,
+    staffLabel: i?.staffLabel ? String(i.staffLabel).trim().slice(0, 40) : undefined,
+  }))
+  .handler(async ({ data }) => {
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
+    const { adjustPocketBalance } = await import("@/lib/batch.server");
+    const sql = await getSql();
+    return adjustPocketBalance(sql, {
+      pocket: data.pocket,
+      delta: data.delta,
+      note: data.note,
+      staff: data.staffLabel,
+    });
+  });
+
+export const staffClearAdvance = createServerFn({ method: "POST" })
+  .validator((i: { token: string; payFromPocket: "counter_cash" | "working_capital"; staffLabel?: string }) => ({
+    token: String(i?.token ?? ""),
+    payFromPocket: (i?.payFromPocket === "working_capital" ? "working_capital" : "counter_cash") as "counter_cash" | "working_capital",
+    staffLabel: i?.staffLabel ? String(i.staffLabel).trim().slice(0, 40) : undefined,
+  }))
+  .handler(async ({ data }) => {
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
+    const { clearAdvanceReimbursements } = await import("@/lib/batch.server");
+    const sql = await getSql();
+    return clearAdvanceReimbursements(sql, {
+      payFromPocket: data.payFromPocket,
+      staff: data.staffLabel,
+    });
   });
 
 export const staffRecordBoilBatch = createServerFn({ method: "POST" })
@@ -30,6 +73,10 @@ export const staffRecordBoilBatch = createServerFn({ method: "POST" })
       logExpense?: boolean;
       note?: string;
       staffLabel?: string;
+      pocket?: ExpensePocket;
+      pocketAmount?: number | null;
+      pocket2?: ExpensePocket | null;
+      pocket2Amount?: number | null;
     }) => ({
       token: String(i?.token ?? ""),
       flavor: (i?.flavor === "silver" || i?.flavor === "kai" ? i.flavor : "red") as FlavorKey,
@@ -50,6 +97,10 @@ export const staffRecordBoilBatch = createServerFn({ method: "POST" })
       logExpense: i?.logExpense === true,
       note: i?.note ? String(i.note).trim().slice(0, 140) : undefined,
       staffLabel: i?.staffLabel ? String(i.staffLabel).trim().slice(0, 40) : undefined,
+      pocket: cleanPocket(i?.pocket),
+      pocketAmount: i?.pocketAmount != null ? Number(i.pocketAmount) : undefined,
+      pocket2: cleanPocket(i?.pocket2) ?? null,
+      pocket2Amount: i?.pocket2Amount != null ? Number(i.pocket2Amount) : undefined,
     }),
   )
   .handler(async ({ data }) => {
@@ -72,6 +123,10 @@ export const staffRecordBoilBatch = createServerFn({ method: "POST" })
       logExpense: data.logExpense,
       note: data.note,
       staff: data.staffLabel,
+      pocket: data.pocket,
+      pocketAmount: data.pocketAmount,
+      pocket2: data.pocket2,
+      pocket2Amount: data.pocket2Amount,
     });
     await (await import("@/lib/telegram.server")).refreshLiveBoards();
     return batch;
@@ -90,13 +145,29 @@ export const staffDeleteBoilBatch = createServerFn({ method: "POST" })
   });
 
 export const staffRecordWithdrawal = createServerFn({ method: "POST" })
-  .validator((i: { token: string; employeeName: string; amount: number; note?: string; staffLabel?: string }) => ({
-    token: String(i?.token ?? ""),
-    employeeName: String(i?.employeeName ?? "").trim().slice(0, 40),
-    amount: Math.round(Number(i?.amount) * 100) / 100,
-    note: i?.note ? String(i.note).trim().slice(0, 100) : undefined,
-    staffLabel: i?.staffLabel ? String(i.staffLabel).trim().slice(0, 40) : undefined,
-  }))
+  .validator(
+    (i: {
+      token: string;
+      employeeName: string;
+      amount: number;
+      note?: string;
+      staffLabel?: string;
+      pocket?: ExpensePocket;
+      pocketAmount?: number | null;
+      pocket2?: ExpensePocket | null;
+      pocket2Amount?: number | null;
+    }) => ({
+      token: String(i?.token ?? ""),
+      employeeName: String(i?.employeeName ?? "").trim().slice(0, 40),
+      amount: Math.round(Number(i?.amount) * 100) / 100,
+      note: i?.note ? String(i.note).trim().slice(0, 100) : undefined,
+      staffLabel: i?.staffLabel ? String(i.staffLabel).trim().slice(0, 40) : undefined,
+      pocket: cleanPocket(i?.pocket),
+      pocketAmount: i?.pocketAmount != null ? Number(i.pocketAmount) : undefined,
+      pocket2: cleanPocket(i?.pocket2) ?? null,
+      pocket2Amount: i?.pocket2Amount != null ? Number(i.pocket2Amount) : undefined,
+    }),
+  )
   .handler(async ({ data }) => {
     const { assertOwner } = await import("@/lib/staff.server");
     assertOwner(data.token);
@@ -108,6 +179,11 @@ export const staffRecordWithdrawal = createServerFn({ method: "POST" })
       amount: data.amount,
       note: data.note,
       staff: data.staffLabel,
+      pocket: data.pocket,
+      pocketAmount: data.pocketAmount,
+      pocket2: data.pocket2,
+      pocket2Amount: data.pocket2Amount,
+      autoSplit: false,
     });
     await (await import("@/lib/telegram.server")).refreshLiveBoards();
     return res;
@@ -130,14 +206,31 @@ export const staffDeleteWithdrawal = createServerFn({ method: "POST" })
   });
 
 export const staffQuickMixerExpense = createServerFn({ method: "POST" })
-  .validator((i: { token: string; presetKey: MixerPresetKey; qty: number; customUnitPrice?: number; note?: string; staffLabel?: string }) => ({
-    token: String(i?.token ?? ""),
-    presetKey: String(i?.presetKey ?? "") as MixerPresetKey,
-    qty: Math.max(1, Math.min(500, Math.round(Number(i?.qty) || 1))),
-    customUnitPrice: i?.customUnitPrice != null && Number(i.customUnitPrice) > 0 ? Number(i.customUnitPrice) : undefined,
-    note: i?.note ? String(i.note).trim().slice(0, 80) : undefined,
-    staffLabel: i?.staffLabel ? String(i.staffLabel).trim().slice(0, 40) : undefined,
-  }))
+  .validator(
+    (i: {
+      token: string;
+      presetKey: MixerPresetKey;
+      qty: number;
+      customUnitPrice?: number;
+      note?: string;
+      staffLabel?: string;
+      pocket?: ExpensePocket;
+      pocketAmount?: number | null;
+      pocket2?: ExpensePocket | null;
+      pocket2Amount?: number | null;
+    }) => ({
+      token: String(i?.token ?? ""),
+      presetKey: String(i?.presetKey ?? "") as MixerPresetKey,
+      qty: Math.max(1, Math.min(500, Math.round(Number(i?.qty) || 1))),
+      customUnitPrice: i?.customUnitPrice != null && Number(i.customUnitPrice) > 0 ? Number(i.customUnitPrice) : undefined,
+      note: i?.note ? String(i.note).trim().slice(0, 80) : undefined,
+      staffLabel: i?.staffLabel ? String(i.staffLabel).trim().slice(0, 40) : undefined,
+      pocket: cleanPocket(i?.pocket),
+      pocketAmount: i?.pocketAmount != null ? Number(i.pocketAmount) : undefined,
+      pocket2: cleanPocket(i?.pocket2) ?? null,
+      pocket2Amount: i?.pocket2Amount != null ? Number(i.pocket2Amount) : undefined,
+    }),
+  )
   .handler(async ({ data }) => {
     const { assertOwner } = await import("@/lib/staff.server");
     assertOwner(data.token);
@@ -149,6 +242,11 @@ export const staffQuickMixerExpense = createServerFn({ method: "POST" })
       customUnitPrice: data.customUnitPrice,
       note: data.note,
       staff: data.staffLabel,
+      pocket: data.pocket,
+      pocketAmount: data.pocketAmount,
+      pocket2: data.pocket2,
+      pocket2Amount: data.pocket2Amount,
+      autoSplit: false,
     });
     await (await import("@/lib/telegram.server")).refreshLiveBoards();
     return res;

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
+import { pocketMeta, type ExpensePocket, type PocketBalances } from "@/lib/batch-constants";
 
 export type Range = "today" | "7d" | "30d";
 export const EXPENSE_CATS = ["ค่าน้ำแข็ง", "มิกเซอร์/ไซรัป", "พนักงานเบิก", "ค่าของ/สต๊อก", "ค่าส่ง", "ค่าแรง", "ค่าเช่า", "ค่าน้ำ-ไฟ", "การตลาด", "อื่นๆ"] as const;
@@ -15,6 +16,11 @@ export type FeedItem = {
   sub: string;
   category?: string;
   method?: string;
+  pocket?: ExpensePocket;
+  pocketAmount?: number | null;
+  pocket2?: ExpensePocket | null;
+  pocket2Amount?: number;
+  advanceCleared?: boolean;
   note?: string | null;
   area?: string | null;
   at: string;
@@ -32,6 +38,7 @@ export type LedgerSummary = {
   days: { date: string; income: number; expense: number }[];
   feed: FeedItem[];
   slipsToday: number;
+  pockets: PocketBalances;
   /** Changes whenever anything changes — the client polls and re-renders on difference. */
   version: string;
 };
@@ -46,7 +53,9 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<LedgerSummary> => {
     const { assertStaff } = await import("@/lib/staff.server");
     assertStaff(data.token);
+    const { getPocketBalances } = await import("@/lib/batch.server");
     const sql = await getSql();
+    const pockets = await getPocketBalances(sql);
     const days = rangeDays(data.range);
     // Bangkok-day window start
     const start = (await sql<{ s: string }>`
@@ -92,7 +101,9 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
     const entries = await sql<{
       id: number; kind: "income" | "expense"; amount: number; category: string; method: string; note: string | null;
       source: "manual" | "slip" | "telegram"; slip_bank: string | null; order_code: string | null; counts: boolean; at: string;
-    }>`select id::int as id, kind, amount::float8 as amount, category, method, note, source, slip_bank, order_code, counts, created_at::text as at
+      pocket: string | null; pocket_amount: number | null; pocket2: string | null; pocket2_amount: number | null; advance_cleared: boolean | null;
+    }>`select id::int as id, kind, amount::float8 as amount, category, method, note, source, slip_bank, order_code, counts, created_at::text as at,
+        pocket, pocket_amount::float8 as pocket_amount, pocket2, coalesce(pocket2_amount,0)::float8 as pocket2_amount, advance_cleared
        from ledger_entries where created_at >= ${start}::timestamptz order by created_at desc limit 40`;
 
     const feed: FeedItem[] = [
@@ -132,20 +143,39 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
           counted: true,
         };
       }),
-      ...entries.map<FeedItem>((e) => ({
-        key: `l${e.id}`,
-        id: e.id,
-        kind: e.kind,
-        src: e.source,
-        amount: e.amount,
-        label: e.kind === "expense" ? e.category : e.source === "slip" ? `สลิป${e.slip_bank ? ` ${e.slip_bank}` : ""}` : e.category,
-        sub: [e.note, e.order_code ? `ยืนยัน ${e.order_code}` : null].filter(Boolean).join(" · ") || (e.method === "cash" ? "เงินสด" : "โอน"),
-        category: e.category,
-        method: e.method,
-        note: e.note,
-        at: e.at,
-        counted: e.counts,
-      })),
+      ...entries.map<FeedItem>((e) => {
+        const pocketTag =
+          e.kind === "expense"
+            ? (() => {
+                const p1 = pocketMeta(e.pocket);
+                if (e.pocket2 && (e.pocket2_amount ?? 0) > 0) {
+                  const p2 = pocketMeta(e.pocket2);
+                  return `${p1.icon}${p1.short} ฿${Math.round(e.pocket_amount ?? 0)} + ${p2.icon}${p2.short} ฿${Math.round(e.pocket2_amount ?? 0)}`;
+                }
+                const advNote = e.pocket === "advance" ? (e.advance_cleared ? " (คืนแล้ว)" : " (รอคืน)") : "";
+                return `${p1.icon}${p1.short}${advNote}`;
+              })()
+            : null;
+        return {
+          key: `l${e.id}`,
+          id: e.id,
+          kind: e.kind,
+          src: e.source,
+          amount: e.amount,
+          label: e.kind === "expense" ? e.category : e.source === "slip" ? `สลิป${e.slip_bank ? ` ${e.slip_bank}` : ""}` : e.category,
+          sub: [e.note, pocketTag, e.order_code ? `ยืนยัน ${e.order_code}` : null].filter(Boolean).join(" · ") || (e.method === "cash" ? "เงินสด" : "โอน"),
+          category: e.category,
+          method: e.method,
+          pocket: (e.pocket as ExpensePocket) ?? undefined,
+          pocketAmount: e.pocket_amount,
+          pocket2: (e.pocket2 as ExpensePocket | null) ?? null,
+          pocket2Amount: e.pocket2_amount ?? 0,
+          advanceCleared: Boolean(e.advance_cleared),
+          note: e.note,
+          at: e.at,
+          counted: e.counts,
+        };
+      }),
     ].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 50);
 
     const [sl] = await sql<{ n: number }>`
@@ -164,7 +194,8 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
       days: series.map((s) => ({ date: s.d, income: s.income, expense: s.expense })),
       feed,
       slipsToday: sl.n,
-      version: `${feed[0]?.key ?? "-"}|${feed[0]?.at ?? ""}|${income}|${ex.total}|${feed.length}`,
+      pockets,
+      version: `${feed[0]?.key ?? "-"}|${feed[0]?.at ?? ""}|${income}|${ex.total}|${pockets.counterCash.available}|${pockets.workingCapital.available}|${pockets.advance.pendingReimburse}|${feed.length}`,
     };
   });
 
@@ -307,6 +338,10 @@ export type EntryInput = {
   staffLabel?: string;
   slip?: { ref: string | null; bank: string | null; at: string | null };
   orderCode?: string;
+  pocket?: ExpensePocket;
+  pocketAmount?: number | null;
+  pocket2?: ExpensePocket | null;
+  pocket2Amount?: number | null;
 };
 
 export const staffAddEntry = createServerFn({ method: "POST" })
@@ -316,6 +351,8 @@ export const staffAddEntry = createServerFn({ method: "POST" })
     if (!(amount > 0 && amount <= 10_000_000)) throw new Error("จำนวนเงินไม่ถูกต้อง");
     const method = i.method === "qr" || i.method === "transfer" ? i.method : "cash";
     const slipRef = i.slip?.ref ? String(i.slip.ref).trim().toUpperCase().slice(0, 40) : null;
+    const p1 = i.pocket === "working_capital" || i.pocket === "advance" ? i.pocket : "counter_cash";
+    const p2 = i.pocket2 === "counter_cash" || i.pocket2 === "working_capital" || i.pocket2 === "advance" ? i.pocket2 : null;
     return {
       token: String(i.token ?? ""),
       kind: i.kind,
@@ -328,20 +365,37 @@ export const staffAddEntry = createServerFn({ method: "POST" })
       slipBank: i.slip?.bank ? String(i.slip.bank).slice(0, 30) : null,
       slipAt: i.slip?.at && !Number.isNaN(Date.parse(i.slip.at)) ? i.slip.at : null,
       orderCode: i.orderCode ? String(i.orderCode).trim().toUpperCase().slice(0, 16) : null,
+      pocket: p1 as ExpensePocket,
+      pocketAmount: i.pocketAmount != null ? Number(i.pocketAmount) : undefined,
+      pocket2: p2 as ExpensePocket | null,
     };
   })
   .handler(async ({ data }) => {
     const { assertOwner } = await import("@/lib/staff.server");
     assertOwner(data.token);
+    const { ensureBatchAndWithdrawalTables, resolveExpensePockets } = await import("@/lib/batch.server");
     const sql = await getSql();
+    await ensureBatchAndWithdrawalTables(sql);
     const isSlip = !!(data.slipRef || data.slipBank || data.slipAt);
     // A slip that confirms an existing order must not add income a second time.
     const counts = !(data.orderCode && data.kind === "income");
+
+    const pocketRes =
+      data.kind === "expense"
+        ? await resolveExpensePockets(sql, data.amount, {
+            pocket: data.pocket,
+            pocketAmount: data.pocketAmount,
+            pocket2: data.pocket2,
+            autoSplit: false,
+          })
+        : { pocket: "counter_cash" as ExpensePocket, pocketAmount: null, pocket2: null, pocket2Amount: 0 };
+
     try {
       const r = await sql<{ id: number }>`
-        insert into ledger_entries (kind, amount, category, method, note, source, slip_ref, slip_bank, slip_at, order_code, counts, staff_label)
+        insert into ledger_entries (kind, amount, category, method, note, source, slip_ref, slip_bank, slip_at, order_code, counts, staff_label, pocket, pocket_amount, pocket2, pocket2_amount)
         values (${data.kind}, ${data.amount}, ${data.category}, ${isSlip ? "transfer" : data.method}, ${data.note},
-                ${isSlip ? "slip" : "manual"}, ${data.slipRef}, ${data.slipBank}, ${data.slipAt}, ${data.orderCode}, ${counts}, ${data.staff})
+                ${isSlip ? "slip" : "manual"}, ${data.slipRef}, ${data.slipBank}, ${data.slipAt}, ${data.orderCode}, ${counts}, ${data.staff},
+                ${pocketRes.pocket}, ${pocketRes.pocketAmount}, ${pocketRes.pocket2}, ${pocketRes.pocket2Amount})
         returning id::int as id`;
       await (await import("@/lib/telegram.server")).refreshLiveBoards();
       return { id: r[0].id };

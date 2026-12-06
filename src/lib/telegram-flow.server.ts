@@ -11,12 +11,15 @@ import { listStock, moveStock } from "@/lib/stock.server";
 import { addEntry, addSweepEntry, BOT_CATS, guessCat, ledgerSnapshot, SWEEP_CHANNELS, todayTotals, vaultSnapshot } from "@/lib/ledger.server";
 import { parseSlipText, type SlipInfo } from "@/lib/slip-ocr";
 import {
+  adjustPocketBalance,
+  clearAdvanceReimbursements,
   ensureBatchAndWithdrawalTables,
+  getPocketBalances,
   recordBoilBatch,
   recordMixerPresetExpense,
   recordStaffWithdrawal,
 } from "@/lib/batch.server";
-import { FLAVOR_META, MIXER_PRESETS, type FlavorKey, type MixerPresetKey } from "@/lib/batch-constants";
+import { EXPENSE_POCKETS, FLAVOR_META, MIXER_PRESETS, computePocketSplit, pocketMeta, type ExpensePocket, type FlavorKey, type MixerPresetKey } from "@/lib/batch-constants";
 import {
   buildSaleReceiptData,
   commitSlipSale,
@@ -170,26 +173,73 @@ async function draftView(sql: Sql, d: Draft): Promise<{ text: string; kb: Kb }> 
     };
   }
 
-  // Expense draft flow
+  // Expense draft flow (select Category + Pocket 1 or 2 correlated with available balance)
   const head = d.amount ? `<b>${baht(Number(d.amount))}</b> · 💸 รายจ่าย` : "💸 รายจ่าย · ยังไม่ระบุยอด";
   const note = d.note ? `\n📝 ${esc(d.note)}` : "";
   const slip = d.file_uid ? "\n📷 แนบสลิป/รูปแล้ว (กันบันทึกซ้ำอัตโนมัติ)" : "";
-  const text = `🧾 ${head}${note}${slip}\n\n${d.amount ? "เลือกหมวดเพื่อบันทึก 👇" : "เลือกยอด หรือกด ✏️ แล้วพิมพ์ตัวเลข 👇"}`;
 
   if (!d.amount) {
     const amts = QUICK_EXP_AMOUNTS.map((n) => ({ text: `฿${n}`, callback_data: `x:${d.id}:a:${n}` }));
     return {
-      text,
+      text: `🧾 ${head}${note}${slip}\n\nเลือกยอด หรือกด ✏️ แล้วพิมพ์ตัวเลข 👇`,
       kb: [amts.slice(0, 3), amts.slice(3), [{ text: "✏️ พิมพ์ยอดเอง", callback_data: `x:${d.id}:ask` }], [toggle, cancel]],
     };
   }
+
+  const [balances, pkState] = await Promise.all([getPocketBalances(sql), getDraftPocket(sql, d.id)]);
+  const split = computePocketSplit(Number(d.amount), pkState.p1, pkState.p2, balances);
+  const splitLine = split.pocket2
+    ? `🔀 <b>จ่ายผสม 2 ส่วน:</b> ${pocketMeta(split.pocket1).icon} ${baht(split.pocket1Amount)} + ${pocketMeta(split.pocket2).icon} ${baht(split.pocket2Amount)}`
+    : `${pocketMeta(split.pocket1).icon} จ่ายจาก <b>${pocketMeta(split.pocket1).label}</b>` +
+      (split.shortfall > 0 ? ` ⚠️ <i>(ไม่พอ ขาด ${baht(split.shortfall)} · กดผสม 2 ส่วนได้เลย)</i>` : "");
+
+  const text =
+    `🧾 ${head}${note}${slip}\n` +
+    `${splitLine}\n` +
+    `<i>มีอยู่: 💵 สด ${baht(balances.counterCash.available)} · 🏦 พักทุน ${baht(balances.workingCapital.available)} · 💳 สำรองค้าง ${baht(balances.advance.pendingReimburse)}</i>\n\n` +
+    `เลือกส่วนเงิน & หมวดรายจ่ายเพื่อบันทึก 👇`;
+
+  const pocketBtns = EXPENSE_POCKETS.map((p) => {
+    const on = pkState.p1 === p.key && !pkState.p2;
+    return {
+      text: `${on ? "✅ " : ""}${p.icon}${p.short}`,
+      callback_data: `x:${d.id}:pk:${p.key}`,
+    };
+  });
+  const rows: Kb = [pocketBtns];
+  if (split.shortfall > 0 || pkState.p2) {
+    rows.push([{ text: `${pkState.p2 ? "✅ " : ""}🔀 จ่ายผสม 2 ส่วนให้พอดี (${baht(Number(d.amount))})`, callback_data: `x:${d.id}:pk:split` }]);
+  }
+
   const guess = guessCat(`${d.note ?? ""}`);
   const cats = [...BOT_CATS].sort((a, b) => (a.key === guess ? -1 : b.key === guess ? 1 : 0));
   const btns = cats.map((c) => ({ text: `${c.key === guess ? "⭐ " : ""}${c.icon} ${c.label}`, callback_data: `x:${d.id}:c:${c.key}` }));
-  const rows: Kb = [];
   for (let i = 0; i < btns.length; i += 2) rows.push(btns.slice(i, i + 2));
   rows.push([{ text: "✏️ แก้ยอด", callback_data: `x:${d.id}:ask` }, toggle, cancel]);
   return { text, kb: rows };
+}
+
+async function getDraftPocket(sql: Sql, draftId: number): Promise<{ p1: ExpensePocket; p2: ExpensePocket | null }> {
+  await ensureChatPosTables(sql);
+  const r = await sql<{ value: string }>`select value from bot_config where key = ${`exp_pk:${draftId}`} limit 1`;
+  if (!r[0]) return { p1: "counter_cash", p2: null };
+  try {
+    const v = JSON.parse(r[0].value) as { p1?: ExpensePocket; p2?: ExpensePocket | null };
+    return {
+      p1: v.p1 === "working_capital" || v.p1 === "advance" ? v.p1 : "counter_cash",
+      p2: v.p2 === "counter_cash" || v.p2 === "working_capital" || v.p2 === "advance" ? v.p2 : null,
+    };
+  } catch {
+    return { p1: "counter_cash", p2: null };
+  }
+}
+
+async function setDraftPocket(sql: Sql, draftId: number, state: { p1: ExpensePocket; p2: ExpensePocket | null }) {
+  await ensureChatPosTables(sql);
+  await sql`
+    insert into bot_config (key, value, updated_at)
+    values (${`exp_pk:${draftId}`}, ${JSON.stringify(state)}, now())
+    on conflict (key) do update set value = excluded.value, updated_at = now()`;
 }
 
 async function getDraft(sql: Sql, id: number) {
@@ -260,8 +310,9 @@ async function sendCompletedSaleCard(
   }
 }
 
-/* ---------------- Mixer & Ice Presets Menu (`c:exp`, `mx:*`) ---------------- */
-function expenseAndMixerHub(): { text: string; kb: Kb } {
+/* ---------------- Mixer & Ice Presets + 3-Pocket Wallet Menu (`c:exp`, `mx:*`, `pk:*`) ---------------- */
+async function expenseAndMixerHub(sql: Sql): Promise<{ text: string; kb: Kb }> {
+  const b = await getPocketBalances(sql);
   const mixerRows: Kb = [
     [
       { text: "🥥 น้ำตาลสด 25฿×ขวด", callback_data: "mx:pick:palm_sugar" },
@@ -276,17 +327,63 @@ function expenseAndMixerHub(): { text: string; kb: Kb } {
       { text: "Syrup 🤍 เงิน", callback_data: "mx:pick:syrup_silver" },
       { text: "Syrup 🐔 ไก่", callback_data: "mx:pick:syrup_kai" },
     ],
+    [
+      { text: "💵 เติมเก๊ะ +฿500", callback_data: "pk:top:counter_cash:500" },
+      { text: "🏦 เติมพักทุน +฿1,000", callback_data: "pk:top:working_capital:1000" },
+    ],
+    ...(b.advance.pendingReimburse > 0
+      ? [
+          [
+            { text: `✅ คืนสำรองจากสด (${baht(b.advance.pendingReimburse)})`, callback_data: "pk:clr:counter_cash" },
+            { text: `✅ คืนจากพักทุน`, callback_data: "pk:clr:working_capital" },
+          ],
+        ]
+      : []),
     QUICK_EXP_AMOUNTS.slice(0, 3).map((n) => ({ text: `💸 อื่นๆ ฿${n}`, callback_data: `q:${n}` })),
     QUICK_EXP_AMOUNTS.slice(3).map((n) => ({ text: `💸 อื่นๆ ฿${n}`, callback_data: `q:${n}` })),
   ];
   return {
     text:
-      `🧾 <b>ลงรายจ่ายด่วน & มิกเซอร์/น้ำแข็ง</b>\n` +
-      `• กดเลือกรายการมิกเซอร์/น้ำแข็งด้านล่าง เพื่อเลือกจำนวนและคำนวณยอดทันที\n` +
-      `• หรือส่งรูปบิล / พิมพ์ <code>350 ค่าขวด</code> หรือ <code>เบิก บอย 300</code>\n` +
-      `• รายรับอื่นๆ: <code>/inc 500</code>`,
+      `🧾 <b>ลงรายจ่ายด่วน · มิกเซอร์ · กระเป๋าเงิน 3 ส่วน</b>\n` +
+      `• 💵 สดหน้าเคาน์เตอร์: <b>${baht(b.counterCash.available)}</b>\n` +
+      `• 🏦 เงินพักทุน: <b>${baht(b.workingCapital.available)}</b>\n` +
+      `• 💳 สำรองจ่ายค้างคืน: <b>${baht(b.advance.pendingReimburse)}</b>\n\n` +
+      `<i>ระบบหักเงินและแบ่งจ่าย 2 ส่วนให้อัตโนมัติตามยอดที่มี</i> 👇`,
     kb: mixerRows,
   };
+}
+
+async function handlePocketCallback(cq: NonNullable<TgUpdate["callback_query"]>, dest: number, msgId: number | undefined) {
+  const sql = await getSql();
+  const [, act, p1, amtStr] = (cq.data ?? "").split(":");
+  const by = cq.from.first_name ?? "staff";
+  const edit = (text: string, kb?: Kb) =>
+    msgId ? tgCall("editMessageText", { chat_id: dest, message_id: msgId, text, parse_mode: "HTML", reply_markup: { inline_keyboard: kb ?? [] } }) : sendTelegram(dest, text, kb);
+
+  if (act === "top") {
+    const pocket = p1 === "counter_cash" ? "counter_cash" : "working_capital";
+    const delta = Math.max(1, Math.round(Number(amtStr) || 500));
+    await adjustPocketBalance(sql, {
+      pocket,
+      delta,
+      note: pocket === "counter_cash" ? "เติมเงินทอนหน้าเคาน์เตอร์ (Telegram)" : "เติมเงินพักทุน (Telegram)",
+      staff: `tg:${by}`,
+    });
+    const hub = await expenseAndMixerHub(sql);
+    await edit(`✅ เติม<b>${pocketMeta(pocket).label}</b> +${baht(delta)} แล้ว\n\n${hub.text}`, hub.kb);
+    return;
+  }
+
+  if (act === "clr") {
+    const payFrom = p1 === "working_capital" ? "working_capital" : "counter_cash";
+    try {
+      const res = await clearAdvanceReimbursements(sql, { payFromPocket: payFrom, staff: `tg:${by}` });
+      const hub = await expenseAndMixerHub(sql);
+      await edit(`✅ เคลียร์คืนยอดสำรองจ่าย <b>${baht(res.cleared)}</b> จาก <b>${pocketMeta(payFrom).label}</b> แล้ว\n\n${hub.text}`, hub.kb);
+    } catch (e) {
+      await sendTelegram(dest, `⚠️ ${esc(e instanceof Error ? e.message : "เคลียร์คืนไม่สำเร็จ")}`);
+    }
+  }
 }
 
 async function handleMixerCallback(cq: NonNullable<TgUpdate["callback_query"]>, dest: number, msgId: number | undefined) {
@@ -321,10 +418,10 @@ async function handleMixerCallback(cq: NonNullable<TgUpdate["callback_query"]>, 
       qty,
       staff: `tg:${by}`,
     });
-    await edit(`✅ บันทึกรายจ่าย <b>${esc(r.desc)}</b> = <b>${baht(r.amount)}</b> (${esc(r.category)})`);
+    await edit(`✅ บันทึกรายจ่าย <b>${esc(r.desc)}</b> = <b>${baht(r.amount)}</b> (${esc(r.category)} · ${esc(r.pocketLabel)})`);
     const totals = await todayTotals(sql);
     const cards = await import("@/lib/bot-cards.server");
-    const entry = { kind: "expense" as const, amount: r.amount, category: r.category, note: r.desc, by };
+    const entry = { kind: "expense" as const, amount: r.amount, category: r.category, note: `${r.desc} · ${r.pocketLabel}`, by };
     const cap = `🧾 บันทึกแล้ว <b>-${baht(r.amount)}</b> · ${esc(r.desc)}\n📒 วันนี้ รายรับ <b>${baht(totals.income)}</b> · รายจ่าย <b>${baht(totals.expense)}</b>`;
     await sendCard(dest, () => cards.entryCard(entry, totals), cap, MAIN_KB, undefined, async () => cards.summaryGif(await ledgerSnapshot(sql), entry));
     await refreshLiveBoards();
@@ -640,6 +737,12 @@ async function runCommand(chat: string | number, userId: string, name: string, t
     return;
   }
 
+  if (cmd === "pocket" || cmd === "pockets") {
+    const hub = await expenseAndMixerHub(sql);
+    await sendTelegram(chat, hub.text, hub.kb);
+    return;
+  }
+
   if (cmd === "draw") {
     const rest = text.trim().split(/\s+/).slice(1).join(" ").trim();
     const m = rest.match(/^(\S+)\s+(\d[\d,]*(?:\.\d{1,2})?)\s*(.*)$/);
@@ -714,6 +817,7 @@ async function runCommand(chat: string | number, userId: string, name: string, t
 async function saveDraft(sql: Sql, d: Draft, catKey: string, by: string) {
   const cat = BOT_CATS.find((c) => c.key === catKey) ?? BOT_CATS[BOT_CATS.length - 1];
   const category = d.kind === "income" ? "ลูกค้าโอน" : cat.label;
+  const pkState = d.kind === "expense" ? await getDraftPocket(sql, d.id) : { p1: "counter_cash" as ExpensePocket, p2: null };
   const res = await addEntry(sql, {
     kind: d.kind,
     amount: Number(d.amount),
@@ -721,10 +825,13 @@ async function saveDraft(sql: Sql, d: Draft, catKey: string, by: string) {
     note: d.note,
     slipRef: d.file_uid ? `tg:${d.file_uid}` : null,
     staff: `tg:${by}`.slice(0, 40),
+    pocket: pkState.p1,
+    pocket2: pkState.p2,
   });
-  if (res.duplicate) return { ok: false as const, category };
+  if (res.duplicate) return { ok: false as const, category, pocketLabel: "" };
   await sql`delete from telegram_drafts where id = ${d.id}`;
-  return { ok: true as const, category, cat };
+  await sql`delete from bot_config where key = ${`exp_pk:${d.id}`}`;
+  return { ok: true as const, category, cat, pocketLabel: res.pocketLabel };
 }
 
 async function handleDraftCallback(cq: NonNullable<TgUpdate["callback_query"]>, dest: number, msgId: number | undefined) {
@@ -738,12 +845,25 @@ async function handleDraftCallback(cq: NonNullable<TgUpdate["callback_query"]>, 
 
   if (act === "z") {
     await sql`delete from telegram_drafts where id = ${d.id}`;
+    await sql`delete from bot_config where key = ${`exp_pk:${d.id}`}`;
     return void (await edit("🚫 ยกเลิกแล้ว"));
   }
   if (act === "k") {
     await sql`update telegram_drafts set kind = ${d.kind === "income" ? "expense" : "income"} where id = ${d.id}`;
     const n = (await getDraft(sql, d.id))!;
     const dv = await draftView(sql, n);
+    return void (await edit(dv.text, dv.kb));
+  }
+  if (act === "pk" && val) {
+    const cur = await getDraftPocket(sql, d.id);
+    if (val === "split") {
+      const nextP2: ExpensePocket =
+        cur.p1 === "counter_cash" ? "working_capital" : cur.p1 === "working_capital" ? "advance" : "counter_cash";
+      await setDraftPocket(sql, d.id, { p1: cur.p1, p2: cur.p2 ? null : nextP2 });
+    } else if (val === "counter_cash" || val === "working_capital" || val === "advance") {
+      await setDraftPocket(sql, d.id, { p1: val, p2: null });
+    }
+    const dv = await draftView(sql, d);
     return void (await edit(dv.text, dv.kb));
   }
   if (act === "ask") {
@@ -796,12 +916,17 @@ async function handleDraftCallback(cq: NonNullable<TgUpdate["callback_query"]>, 
       const dv = await draftView(sql, d);
       return void (await edit(dv.text, dv.kb));
     }
-    const r = await saveDraft(sql, d, val, by);
+    let r;
+    try {
+      r = await saveDraft(sql, d, val, by);
+    } catch (e) {
+      return void (await sendTelegram(dest, `⚠️ ${esc(e instanceof Error ? e.message : "บันทึกไม่สำเร็จ")}`));
+    }
     if (!r.ok) {
       await sql`delete from telegram_drafts where id = ${d.id}`;
       return void (await edit("⚠️ สลิป/รูปนี้เคยบันทึกไปแล้ว — กันบันทึกซ้ำ"));
     }
-    await edit(`✅ บันทึก${d.kind === "income" ? "รายรับ" : "รายจ่าย"} <b>${baht(Number(d.amount))}</b> · ${esc(r.category)}`);
+    await edit(`✅ บันทึก${d.kind === "income" ? "รายรับ" : "รายจ่าย"} <b>${baht(Number(d.amount))}</b> · ${esc(r.category)}${r.pocketLabel ? ` (${esc(r.pocketLabel)})` : ""}`);
     const totals = await todayTotals(sql);
     const cards = await import("@/lib/bot-cards.server");
     const cap = `📒 วันนี้ รายรับ <b>${baht(totals.income)}</b> · รายจ่าย <b>${baht(totals.expense)}</b> · คงเหลือ <b>${baht(totals.income - totals.expense)}</b>`;
@@ -934,6 +1059,7 @@ export async function handleUpdate(update: TgUpdate) {
     }
     if (kind === "x") return handleDraftCallback(cq, dest, cq.message.message_id);
     if (kind === "mx") return handleMixerCallback(cq, dest, cq.message.message_id);
+    if (kind === "pk") return handlePocketCallback(cq, dest, cq.message.message_id);
     if (kind === "dw") return handleDrawCallback(cq, dest, cq.message.message_id);
     if (kind === "bl") return handleBoilCallback(cq, dest, cq.message.message_id);
     if (kind === "w") return handleSweepCallback(cq, dest, cq.message.message_id);
@@ -944,7 +1070,7 @@ export async function handleUpdate(update: TgUpdate) {
       return;
     }
     if (cq.data === "c:exp") {
-      const hub = expenseAndMixerHub();
+      const hub = await expenseAndMixerHub(sql);
       await sendTelegram(dest, hub.text, hub.kb);
       return;
     }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDownCircle, ArrowUpCircle, Camera, CheckCircle2, Download, Loader2, Lock, PieChart as PieIcon, ScanLine, Sparkles, Trash2, TrendingUp, UserCheck, X } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, Banknote, Building2, Camera, CheckCircle2, CreditCard, Download, Loader2, Lock, PieChart as PieIcon, Plus, ScanLine, Sparkles, Trash2, TrendingUp, UserCheck, X } from "lucide-react";
 import {
   EXPENSE_CATS,
   staffAddEntry,
@@ -15,8 +15,9 @@ import {
 } from "@/lib/ledger-api";
 import { staffUpdateOrder } from "@/lib/ops-api";
 import { ocrSlip, type SlipInfo } from "@/lib/slip-ocr";
-import { MIXER_PRESETS, type BatchOverviewData, type MixerPresetKey, type SaleReceiptData } from "@/lib/batch-constants";
-import { staffBatchOverview, staffDeleteWithdrawal, staffQuickMixerExpense, staffRecordWithdrawal } from "@/lib/batch-api";
+import { MIXER_PRESETS, computePocketSplit, type BatchOverviewData, type ExpensePocket, type MixerPresetKey, type SaleReceiptData } from "@/lib/batch-constants";
+import { staffAdjustPocket, staffBatchOverview, staffClearAdvance, staffDeleteWithdrawal, staffQuickMixerExpense, staffRecordWithdrawal } from "@/lib/batch-api";
+import { EMPTY_POCKETS, ExpensePocketPicker } from "@/components/expense-pocket-picker";
 import { BatchBoilCard } from "@/components/batch-boil-card";
 import { TransactionHistoryList, type TxEditPayload } from "@/components/ui/transaction-history";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
@@ -94,12 +95,23 @@ export function StaffLedgerPanel({
   const [completedReceipt, setCompletedReceipt] = useState<SaleReceiptData | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
 
+  // expense pocket selection (1 or 2 pockets correlated with ยอดที่มี)
+  const [exPocket1, setExPocket1] = useState<ExpensePocket>("counter_cash");
+  const [exPocket2, setExPocket2] = useState<ExpensePocket | null>(null);
+  const [exCustomP1, setExCustomP1] = useState("");
+  const [topupPocket, setTopupPocket] = useState<"counter_cash" | "working_capital" | null>(null);
+  const [topupAmt, setTopupAmt] = useState("");
+  const [topupNote, setTopupNote] = useState("");
+
   // mixer presets & staff withdrawals (`เมนูพนักงานเบิก / ชื่อ x`)
   const [activeMixer, setActiveMixer] = useState<MixerPresetKey | null>(null);
   const [batchOv, setBatchOv] = useState<BatchOverviewData | null>(null);
   const [drawName, setDrawName] = useState("");
   const [drawAmt, setDrawAmt] = useState("");
   const [drawNote, setDrawNote] = useState("");
+  const [drawPocket1, setDrawPocket1] = useState<ExpensePocket>("counter_cash");
+  const [drawPocket2, setDrawPocket2] = useState<ExpensePocket | null>(null);
+  const [drawCustomP1, setDrawCustomP1] = useState("");
 
   useEffect(() => {
     return () => {
@@ -160,13 +172,82 @@ export function StaffLedgerPanel({
     return () => window.clearTimeout(id);
   }, [slip, slipAmt, token, canEdit]);
 
-  const addExpense = async () => {
+  const pockets = s?.pockets ?? EMPTY_POCKETS;
+
+  const submitTopup = async () => {
+    if (!topupPocket) return;
+    const amt = Number(topupAmt);
+    if (!(amt > 0)) return;
     setBusy(true);
     try {
-      await staffAddEntry({ data: { token, kind: "expense", amount: Number(exAmt), category: exCat, note: exNote, staffLabel: staffName || undefined } });
+      await staffAdjustPocket({
+        data: {
+          token,
+          pocket: topupPocket,
+          delta: amt,
+          note: topupNote.trim() || (topupPocket === "counter_cash" ? "เติมเงินทอนหน้าเคาน์เตอร์" : "เติมเงินพักทุนหมุนเวียน"),
+          staffLabel: staffName || undefined,
+        },
+      });
+      setToast({
+        msg: `เติม${topupPocket === "counter_cash" ? "สดหน้าเคาน์เตอร์" : "เงินพักทุน"} +${baht(amt)} แล้ว`,
+      });
+      setTopupPocket(null);
+      setTopupAmt("");
+      setTopupNote("");
+      await load(true);
+    } catch (e) {
+      onError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const clearAdvanceFrom = async (payFromPocket: "counter_cash" | "working_capital") => {
+    setBusy(true);
+    try {
+      const r = await staffClearAdvance({
+        data: { token, payFromPocket, staffLabel: staffName || undefined },
+      });
+      setToast({
+        msg: `เคลียร์คืนยอดสำรองจ่าย ${baht(r.cleared)} จาก${payFromPocket === "counter_cash" ? "สดหน้าเคาน์เตอร์" : "เงินพักทุน"} แล้ว`,
+      });
+      await load(true);
+    } catch (e) {
+      onError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const addExpense = async () => {
+    const amt = Number(exAmt);
+    const split = computePocketSplit(amt, exPocket1, exPocket2, pockets, exCustomP1.trim() !== "" ? Number(exCustomP1) : null);
+    if (!split.isValid) {
+      setToast({ msg: `ยอดเงินในส่วนที่เลือกไม่พอจ่าย (ขาด ${baht(split.shortfall)}) กรุณาเลือกจ่ายผสม 2 ส่วน หรือใช้ สำรองจ่าย`, error: true });
+      return;
+    }
+    setBusy(true);
+    try {
+      await staffAddEntry({
+        data: {
+          token,
+          kind: "expense",
+          amount: amt,
+          category: exCat,
+          note: exNote,
+          staffLabel: staffName || undefined,
+          pocket: split.pocket1,
+          pocketAmount: split.pocket1Amount,
+          pocket2: split.pocket2,
+          pocket2Amount: split.pocket2Amount,
+        },
+      });
       setExAmt("");
       setExNote("");
-      setToast({ msg: "บันทึกรายจ่ายแล้ว" });
+      setExCustomP1("");
+      setExPocket2(null);
+      setToast({ msg: "บันทึกรายจ่ายและหักยอดตามส่วนที่เลือกแล้ว" });
       await load(true);
     } catch (e) {
       onError(e);
@@ -176,12 +257,30 @@ export function StaffLedgerPanel({
   };
 
   const quickMixer = async (presetKey: MixerPresetKey, qty: number) => {
+    const mp = MIXER_PRESETS.find((x) => x.key === presetKey);
+    const amt = (mp?.unitPrice ?? 0) * qty;
+    const split = computePocketSplit(amt, exPocket1, exPocket2, pockets, exCustomP1.trim() !== "" ? Number(exCustomP1) : null);
+    if (!split.isValid) {
+      setExAmt(String(amt));
+      setExNote(mp ? `${mp.label} ${mp.unitPrice}฿×${qty}${mp.unit}` : "");
+      setToast({ msg: `ยอดในกระเป๋าที่เลือกไม่พอ (ขาด ${baht(split.shortfall)}) — กรุณาเลือกจ่ายผสม 2 ส่วนด้านล่าง`, error: true });
+      return;
+    }
     setBusy(true);
     try {
       const r = await staffQuickMixerExpense({
-        data: { token, presetKey, qty, staffLabel: staffName || undefined },
+        data: {
+          token,
+          presetKey,
+          qty,
+          staffLabel: staffName || undefined,
+          pocket: split.pocket1,
+          pocketAmount: split.pocket1Amount,
+          pocket2: split.pocket2,
+          pocket2Amount: split.pocket2Amount,
+        },
       });
-      setToast({ msg: `บันทึก ${r.desc} (${baht(r.amount)}) หมวด "${r.category}" แล้ว` });
+      setToast({ msg: `บันทึก ${r.desc} (${baht(r.amount)} · ${r.pocketLabel}) แล้ว` });
       setActiveMixer(null);
       await load(true);
     } catch (e) {
@@ -202,16 +301,33 @@ export function StaffLedgerPanel({
       setToast({ msg: "กรุณาระบุยอดเงินเบิก", error: true });
       return;
     }
+    const split = computePocketSplit(amt, drawPocket1, drawPocket2, pockets, drawCustomP1.trim() !== "" ? Number(drawCustomP1) : null);
+    if (!split.isValid) {
+      setToast({ msg: `ยอดเงินในส่วนที่เลือกไม่พอเบิก (ขาด ${baht(split.shortfall)}) กรุณาเลือกจ่ายผสม 2 ส่วน หรือ สำรองจ่าย`, error: true });
+      return;
+    }
     setBusy(true);
     try {
       const res = await staffRecordWithdrawal({
-        data: { token, employeeName: emp, amount: amt, note: drawNote.trim() || undefined, staffLabel: staffName || undefined },
+        data: {
+          token,
+          employeeName: emp,
+          amount: amt,
+          note: drawNote.trim() || undefined,
+          staffLabel: staffName || undefined,
+          pocket: split.pocket1,
+          pocketAmount: split.pocket1Amount,
+          pocket2: split.pocket2,
+          pocket2Amount: split.pocket2Amount,
+        },
       });
       setToast({
-        msg: `บันทึก "${emp}" เบิก ${baht(amt)} แล้ว (วันนี้รวม ${baht(res.todayTotal)} · เดือนนี้ ${baht(res.monthTotal)})`,
+        msg: `บันทึก "${emp}" เบิก ${baht(amt)} (${res.pocketLabel}) แล้ว · เดือนนี้รวม ${baht(res.monthTotal)}`,
       });
       setDrawAmt("");
       setDrawNote("");
+      setDrawCustomP1("");
+      setDrawPocket2(null);
       await load(true);
     } catch (e) {
       onError(e);
@@ -360,6 +476,159 @@ export function StaffLedgerPanel({
         <div className="led-kpi is-out"><ArrowUpCircle size={18} /><span>รายจ่าย</span><b>{baht(s?.expense ?? 0)}</b><small>{s?.expenseByCat[0] ? `สูงสุด ${s.expenseByCat[0].cat}` : "—"}</small></div>
         <div className={`led-kpi is-net ${(s?.net ?? 0) < 0 ? "is-neg" : ""}`}><TrendingUp size={18} /><span>คงเหลือสุทธิ</span><b>{baht(s?.net ?? 0)}</b><small>เงินสด {baht(s?.incomeByMethod.cash ?? 0)} · โอน {baht(s?.incomeByMethod.qr ?? 0)}</small></div>
       </div>
+
+      {/* ── 3-Pocket Live Wallet Bar (`สดหน้าเคาน์เตอร์` / `เงินพักทุน` / `สำรองจ่าย`) ── */}
+      <section className="fy-card grid gap-3 p-4" id="expense-pockets-bar">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-extrabold text-[var(--fy-fg)]">
+            💼 กระเป๋าเงินรายจ่าย 3 ส่วน (สัมพันธ์ตามยอดที่มีจริง)
+          </p>
+          <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">
+            เลือกจ่ายจากกระเป๋าเดียว หรือจ่ายผสม 2 ส่วนในบิลเดียวกัน
+          </span>
+        </div>
+
+        <div className="grid gap-2.5 sm:grid-cols-3">
+          {/* Pocket 1: สดหน้าเคาน์เตอร์ */}
+          <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/8 p-3">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+                <Banknote size={14} /> สดหน้าเคาน์เตอร์
+              </span>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTopupPocket(topupPocket === "counter_cash" ? null : "counter_cash");
+                    setTopupAmt("500");
+                  }}
+                  className="inline-flex items-center gap-0.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-200"
+                >
+                  <Plus size={10} /> เงินทอน/เติมเก๊ะ
+                </button>
+              )}
+            </div>
+            <p className="mt-1 font-mono text-2xl font-black text-emerald-600 dark:text-emerald-300">
+              {baht(pockets.counterCash.available)}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">
+              รับสด {baht(pockets.counterCash.todayCashIn)} · เงินทอน {baht(pockets.counterCash.openingFloat)} · ใช้ไป {baht(pockets.counterCash.todaySpent)}
+            </p>
+          </div>
+
+          {/* Pocket 2: เงินพักทุน */}
+          <div className="rounded-2xl border border-amber-500/35 bg-amber-500/8 p-3">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-800 dark:text-amber-300">
+                <Building2 size={14} /> เงินพักทุน
+              </span>
+              {canEdit && (
+                <button
+                  type="button"
+                  id="topup-working-capital-btn"
+                  onClick={() => {
+                    setTopupPocket(topupPocket === "working_capital" ? null : "working_capital");
+                    setTopupAmt("1000");
+                  }}
+                  className="inline-flex items-center gap-0.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200"
+                >
+                  <Plus size={10} /> เติมเงินพักทุน
+                </button>
+              )}
+            </div>
+            <p className="mt-1 font-mono text-2xl font-black text-amber-700 dark:text-amber-300">
+              {baht(pockets.workingCapital.available)}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">
+              เติมไว้รวม {baht(pockets.workingCapital.totalFunded)} · ใช้ไป {baht(pockets.workingCapital.totalSpent)}
+            </p>
+          </div>
+
+          {/* Pocket 3: สำรองจ่าย */}
+          <div className="rounded-2xl border border-sky-500/35 bg-sky-500/8 p-3">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-sky-700 dark:text-sky-300">
+                <CreditCard size={14} /> สำรองจ่าย (รอคืน)
+              </span>
+              {canEdit && pockets.advance.pendingReimburse > 0 && (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={busy || pockets.counterCash.available < pockets.advance.pendingReimburse}
+                    onClick={() => void clearAdvanceFrom("counter_cash")}
+                    className="rounded-lg bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white disabled:opacity-35"
+                    title="เคลียร์คืนจากสดหน้าเคาน์เตอร์"
+                  >
+                    คืนจากสด
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy || pockets.workingCapital.available < pockets.advance.pendingReimburse}
+                    onClick={() => void clearAdvanceFrom("working_capital")}
+                    className="rounded-lg bg-amber-600 px-1.5 py-0.5 text-[10px] font-bold text-white disabled:opacity-35"
+                    title="เคลียร์คืนจากเงินพักทุน"
+                  >
+                    คืนจากพักทุน
+                  </button>
+                </div>
+              )}
+            </div>
+            <p className="mt-1 font-mono text-2xl font-black text-sky-600 dark:text-sky-300">
+              {baht(pockets.advance.pendingReimburse)}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">
+              วันนี้สำรอง {baht(pockets.advance.todayAdvance)} · เคลียร์คืนแล้ว {baht(pockets.advance.clearedTotal)}
+            </p>
+          </div>
+        </div>
+
+        {/* Inline Top-Up Drawer for เงินพักทุน / เงินทอนหน้าเคาน์เตอร์ */}
+        {canEdit && topupPocket && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submitTopup();
+            }}
+            className="flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-500/35 bg-[var(--fy-muted)] p-3 text-xs"
+          >
+            <span className="font-extrabold">
+              {topupPocket === "counter_cash" ? "💵 เติมเงินทอน/เก๊ะสดหน้าเคาน์เตอร์" : "🏦 เติมเงินพักทุนหมุนเวียน"}:
+            </span>
+            <input
+              type="number"
+              min={1}
+              value={topupAmt}
+              onChange={(e) => setTopupAmt(e.target.value)}
+              placeholder="ยอด ฿"
+              className="min-h-9 w-28 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 font-mono font-bold"
+              required
+            />
+            {[500, 1000, 2000, 5000].map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setTopupAmt(String(v))}
+                className="rounded-lg border border-amber-500/35 bg-amber-500/12 px-2 py-1 font-mono text-[11px] font-bold"
+              >
+                ฿{v.toLocaleString()}
+              </button>
+            ))}
+            <input
+              type="text"
+              value={topupNote}
+              onChange={(e) => setTopupNote(e.target.value)}
+              placeholder="หมายเหตุ"
+              className="min-h-9 flex-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 sm:w-40"
+            />
+            <button type="submit" disabled={busy || !(Number(topupAmt) > 0)} className="fy-pill-btn !min-h-9">
+              ยืนยันเติมยอด
+            </button>
+            <button type="button" onClick={() => setTopupPocket(null)} className="led-chip !min-h-9">
+              ยกเลิก
+            </button>
+          </form>
+        )}
+      </section>
 
       {!canEdit ? (
         <div
@@ -570,13 +839,13 @@ export function StaffLedgerPanel({
               })()}
             </div>
 
-            <form className="mt-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); void addExpense(); }}>
+            <form className="mt-3 grid gap-2.5" onSubmit={(e) => { e.preventDefault(); void addExpense(); }}>
               <div className="flex flex-wrap gap-1.5">
                 {EXPENSE_CATS.map((c) => (
                   <button key={c} type="button" className={`led-chip ${exCat === c ? "is-on" : ""}`} onClick={() => setExCat(c)}>{c}</button>
                 ))}
               </div>
-              <label>จำนวนเงิน ฿<input inputMode="decimal" value={exAmt} onChange={(e) => setExAmt(e.target.value.replace(/[^\d.]/g, ""))} placeholder="0" required /></label>
+              <label>1️⃣ จำนวนเงินที่ใช้จ่าย ฿<input inputMode="decimal" value={exAmt} onChange={(e) => setExAmt(e.target.value.replace(/[^\d.]/g, ""))} placeholder="0" required /></label>
               <div className="flex flex-wrap gap-1">
                 {[50, 100, 300, 500, 1000].map((v) => (
                   <button
@@ -589,6 +858,18 @@ export function StaffLedgerPanel({
                   </button>
                 ))}
               </div>
+              <ExpensePocketPicker
+                amount={Number(exAmt) || 0}
+                balances={pockets}
+                pocket1={exPocket1}
+                pocket2={exPocket2}
+                customP1={exCustomP1}
+                onChange={(next) => {
+                  setExPocket1(next.pocket1);
+                  setExPocket2(next.pocket2);
+                  setExCustomP1(next.customP1);
+                }}
+              />
               <label>รายละเอียด<input value={exNote} onChange={(e) => setExNote(e.target.value)} placeholder="เช่น น้ำแข็ง 2 กระสอบ / ซื้อขวด" maxLength={120} /></label>
               <button type="submit" className="led-save is-out" disabled={busy || !(Number(exAmt) > 0)}>{busy ? <Loader2 size={15} className="animate-spin" /> : null} บันทึกรายจ่าย</button>
             </form>
@@ -601,7 +882,7 @@ export function StaffLedgerPanel({
         <section className="led-card" id="staff-withdrawal-card">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3><UserCheck size={16} className="text-sky-600 dark:text-sky-400" /> เมนูพนักงานเบิก (ระบุชื่อพนักงาน)</h3>
-            <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">ลงบัญชีรายจ่ายหมวด &ldquo;พนักงานเบิก&rdquo; อัตโนมัติ + สรุปยอดเบิกรายคน</span>
+            <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">ลงบัญชีรายจ่ายหมวด &ldquo;พนักงานเบิก&rdquo; + หักตามส่วนเงินที่เลือก</span>
           </div>
           <div className="mt-3 grid gap-4 lg:grid-cols-[1.1fr_1fr]">
             <form
@@ -660,6 +941,19 @@ export function StaffLedgerPanel({
                   </button>
                 ))}
               </div>
+              <ExpensePocketPicker
+                compact
+                amount={Number(drawAmt) || 0}
+                balances={pockets}
+                pocket1={drawPocket1}
+                pocket2={drawPocket2}
+                customP1={drawCustomP1}
+                onChange={(next) => {
+                  setDrawPocket1(next.pocket1);
+                  setDrawPocket2(next.pocket2);
+                  setDrawCustomP1(next.customP1);
+                }}
+              />
               <label>
                 หมายเหตุการเบิก (ถ้ามี)
                 <input
@@ -739,6 +1033,7 @@ export function StaffLedgerPanel({
         token={token}
         staffName={staffName}
         canEdit={canEdit}
+        balances={pockets}
         onSaved={() => void load(true)}
         onError={onError}
         setToast={setToast}

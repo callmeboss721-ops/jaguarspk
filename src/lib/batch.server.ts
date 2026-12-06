@@ -4,13 +4,25 @@ import { moveStock } from "@/lib/stock.server";
 import {
   FLAVOR_META,
   MIXER_PRESETS,
+  computePocketSplit,
+  pocketMeta,
   type BatchOverviewData,
   type BoilBatchItem,
   type EmployeeWithdrawalSummary,
+  type ExpensePocket,
   type FlavorKey,
   type MixerPresetKey,
+  type PocketBalances,
   type StaffWithdrawalItem,
 } from "@/lib/batch-constants";
+
+export type ExpensePocketInput = {
+  pocket?: ExpensePocket;
+  pocketAmount?: number | null;
+  pocket2?: ExpensePocket | null;
+  pocket2Amount?: number | null;
+  autoSplit?: boolean;
+};
 
 export async function ensureBatchAndWithdrawalTables(sql: Sql) {
   await sql`
@@ -47,6 +59,222 @@ export async function ensureBatchAndWithdrawalTables(sql: Sql) {
       created_at    timestamptz not null default now()
     )`;
   await sql`create index if not exists staff_withdrawals_time_idx on staff_withdrawals (created_at desc)`;
+  await sql`alter table ledger_entries add column if not exists pocket text not null default 'counter_cash'`;
+  await sql`alter table ledger_entries add column if not exists pocket_amount numeric(12,2)`;
+  await sql`alter table ledger_entries add column if not exists pocket2 text`;
+  await sql`alter table ledger_entries add column if not exists pocket2_amount numeric(12,2) not null default 0`;
+  await sql`alter table ledger_entries add column if not exists advance_cleared boolean not null default false`;
+  await sql`
+    create table if not exists pocket_adjustments (
+      id          bigserial primary key,
+      pocket      text not null check (pocket in ('counter_cash','working_capital','advance')),
+      delta       numeric(12,2) not null,
+      note        text,
+      staff_label text,
+      created_at  timestamptz not null default now()
+    )`;
+  await sql`create index if not exists pocket_adjustments_time_idx on pocket_adjustments (created_at desc)`;
+  await sql`
+    create table if not exists profit_sweeps (
+      id          bigserial primary key,
+      amount      numeric(12,2) not null check (amount > 0),
+      channel     text not null default 'bank' check (channel in ('bank','cash_safe','promptpay')),
+      destination text not null default 'บัญชีเก็บกำไรหลัก',
+      note        text,
+      staff_label text,
+      created_at  timestamptz not null default now()
+    )`;
+}
+
+/** Live balances across the 3 expense pockets: สดหน้าเคาน์เตอร์, เงินพักทุน, สำรองจ่าย. */
+export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
+  await ensureBatchAndWithdrawalTables(sql);
+
+  const [cashOrd] = await sql<{ v: number }>`
+    select coalesce(sum(total), 0)::float8 as v from orders
+    where status <> 'cancelled'
+      and area ilike '%เงินสด%'
+      and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`;
+
+  const [cashLed] = await sql<{ v: number }>`
+    select coalesce(sum(amount), 0)::float8 as v from ledger_entries
+    where kind = 'income' and counts and method = 'cash'
+      and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`;
+
+  const [adjCounter] = await sql<{ v: number }>`
+    select coalesce(sum(delta), 0)::float8 as v from pocket_adjustments
+    where pocket = 'counter_cash'
+      and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`;
+
+  const [spentCounter] = await sql<{ v: number }>`
+    select coalesce(sum(
+      (case when coalesce(pocket, 'counter_cash') = 'counter_cash' then coalesce(pocket_amount, amount) else 0 end) +
+      (case when pocket2 = 'counter_cash' then coalesce(pocket2_amount, 0) else 0 end)
+    ), 0)::float8 as v
+    from ledger_entries
+    where kind = 'expense'
+      and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`;
+
+  const todayCashIn = Math.round((cashOrd?.v ?? 0) + (cashLed?.v ?? 0));
+  const openingFloat = Math.round(adjCounter?.v ?? 0);
+  const todayCounterSpent = Math.round(spentCounter?.v ?? 0);
+  const counterAvail = Math.max(0, todayCashIn + openingFloat - todayCounterSpent);
+
+  const [adjWork] = await sql<{ v: number }>`
+    select coalesce(sum(delta), 0)::float8 as v from pocket_adjustments where pocket = 'working_capital'`;
+  const [sweepWork] = await sql<{ v: number }>`
+    select coalesce(sum(amount), 0)::float8 as v from profit_sweeps where destination = 'บัญชีสำรองทุนหมุนเวียน'`;
+  const [spentWork] = await sql<{ v: number }>`
+    select coalesce(sum(
+      (case when pocket = 'working_capital' then coalesce(pocket_amount, amount) else 0 end) +
+      (case when pocket2 = 'working_capital' then coalesce(pocket2_amount, 0) else 0 end)
+    ), 0)::float8 as v
+    from ledger_entries where kind = 'expense'`;
+
+  const totalFunded = Math.round((adjWork?.v ?? 0) + (sweepWork?.v ?? 0));
+  const totalWorkSpent = Math.round(spentWork?.v ?? 0);
+  const workAvail = Math.max(0, totalFunded - totalWorkSpent);
+
+  const [advRow] = await sql<{ pending: number; today_adv: number; cleared: number }>`
+    select
+      coalesce(sum(
+        case when not coalesce(advance_cleared, false) then
+          (case when pocket = 'advance' then coalesce(pocket_amount, amount) else 0 end) +
+          (case when pocket2 = 'advance' then coalesce(pocket2_amount, 0) else 0 end)
+        else 0 end
+      ), 0)::float8 as pending,
+      coalesce(sum(
+        case when (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date then
+          (case when pocket = 'advance' then coalesce(pocket_amount, amount) else 0 end) +
+          (case when pocket2 = 'advance' then coalesce(pocket2_amount, 0) else 0 end)
+        else 0 end
+      ), 0)::float8 as today_adv,
+      coalesce(sum(
+        case when coalesce(advance_cleared, false) then
+          (case when pocket = 'advance' then coalesce(pocket_amount, amount) else 0 end) +
+          (case when pocket2 = 'advance' then coalesce(pocket2_amount, 0) else 0 end)
+        else 0 end
+      ), 0)::float8 as cleared
+    from ledger_entries where kind = 'expense'`;
+
+  return {
+    counterCash: {
+      available: counterAvail,
+      todayCashIn,
+      openingFloat,
+      todaySpent: todayCounterSpent,
+    },
+    workingCapital: {
+      available: workAvail,
+      totalFunded,
+      totalSpent: totalWorkSpent,
+    },
+    advance: {
+      pendingReimburse: Math.round(advRow?.pending ?? 0),
+      todayAdvance: Math.round(advRow?.today_adv ?? 0),
+      clearedTotal: Math.round(advRow?.cleared ?? 0),
+    },
+  };
+}
+
+/** Resolve & validate 1 or 2 pockets against live `ยอดที่มี` so totals are strictly consistent. */
+export async function resolveExpensePockets(
+  sql: Sql,
+  amount: number,
+  input?: ExpensePocketInput,
+): Promise<{
+  pocket: ExpensePocket;
+  pocketAmount: number;
+  pocket2: ExpensePocket | null;
+  pocket2Amount: number;
+  label: string;
+}> {
+  const balances = await getPocketBalances(sql);
+  const p1: ExpensePocket = input?.pocket ?? "counter_cash";
+  let p2: ExpensePocket | null = input?.pocket2 && input.pocket2 !== p1 ? input.pocket2 : null;
+  let customP1 = input?.pocketAmount;
+
+  let split = computePocketSplit(amount, p1, p2, balances, customP1);
+
+  // If no explicit pocket2 was chosen but autoSplit is allowed (e.g. Telegram quick expense) and p1 lacks balance,
+  // fill up to p1's available first, then pull remaining from working_capital or advance!
+  if (!split.isValid && input?.autoSplit) {
+    if (!p2) {
+      p2 = p1 === "counter_cash"
+        ? balances.workingCapital.available >= split.shortfall
+          ? "working_capital"
+          : "advance"
+        : balances.counterCash.available >= split.shortfall
+          ? "counter_cash"
+          : "advance";
+      customP1 = undefined;
+      split = computePocketSplit(amount, p1, p2, balances, undefined);
+    }
+    if (!split.isValid && p2 !== "advance") {
+      p2 = "advance";
+      split = computePocketSplit(amount, p1, p2, balances, undefined);
+    }
+  }
+
+  if (!split.isValid) {
+    const pm1 = pocketMeta(p1);
+    const pm2 = p2 ? pocketMeta(p2) : null;
+    if (pm2) {
+      throw new Error(
+        `ยอดใน "${pm2.label}" ไม่พอจ่ายส่วนที่ 2 (ขาดอีก ฿${split.shortfall.toLocaleString("th-TH")}) กรุณาเลือกผสมกับ "สำรองจ่าย" หรือเติมยอดก่อน`,
+      );
+    }
+    throw new Error(
+      `ยอด "${pm1.label}" มีไม่พอ (ขาดอีก ฿${split.shortfall.toLocaleString("th-TH")}) — กรุณาเลือกจ่ายผสม 2 ส่วน หรือใช้ "สำรองจ่าย"`,
+    );
+  }
+
+  const label = split.pocket2
+    ? `${pocketMeta(split.pocket1).icon}${pocketMeta(split.pocket1).short} ฿${Math.round(split.pocket1Amount)} + ${pocketMeta(split.pocket2).icon}${pocketMeta(split.pocket2).short} ฿${Math.round(split.pocket2Amount)}`
+    : `${pocketMeta(split.pocket1).icon}${pocketMeta(split.pocket1).short}`;
+
+  return {
+    pocket: split.pocket1,
+    pocketAmount: split.pocket1Amount,
+    pocket2: split.pocket2,
+    pocket2Amount: split.pocket2Amount,
+    label,
+  };
+}
+
+export async function adjustPocketBalance(
+  sql: Sql,
+  input: { pocket: ExpensePocket; delta: number; note?: string | null; staff?: string | null },
+) {
+  await ensureBatchAndWithdrawalTables(sql);
+  const delta = Math.round(Number(input.delta) * 100) / 100;
+  if (!Number.isFinite(delta) || delta === 0) throw new Error("จำนวนเงินไม่ถูกต้อง");
+  await sql`
+    insert into pocket_adjustments (pocket, delta, note, staff_label)
+    values (${input.pocket}, ${delta}, ${input.note ? input.note.trim().slice(0, 120) : null}, ${input.staff ? input.staff.slice(0, 40) : null})`;
+  return getPocketBalances(sql);
+}
+
+export async function clearAdvanceReimbursements(
+  sql: Sql,
+  input: { payFromPocket: "counter_cash" | "working_capital"; staff?: string | null },
+) {
+  const balances = await getPocketBalances(sql);
+  const pending = balances.advance.pendingReimburse;
+  if (pending <= 0) throw new Error("ไม่มียอดสำรองจ่ายค้างคืน");
+  const avail = input.payFromPocket === "counter_cash" ? balances.counterCash.available : balances.workingCapital.available;
+  if (avail < pending) {
+    const pm = pocketMeta(input.payFromPocket);
+    throw new Error(`"${pm.label}" มียอดไม่พอเคลียร์คืนทั้งหมด (มี ฿${avail.toLocaleString("th-TH")} / ต้องคืน ฿${pending.toLocaleString("th-TH")})`);
+  }
+  await sql`
+    update ledger_entries set advance_cleared = true
+    where kind = 'expense' and not coalesce(advance_cleared, false)
+      and (pocket = 'advance' or pocket2 = 'advance')`;
+  await sql`
+    insert into pocket_adjustments (pocket, delta, note, staff_label)
+    values (${input.payFromPocket}, ${-pending}, ${`เคลียร์คืนยอดสำรองจ่าย ฿${pending}`}, ${input.staff ? input.staff.slice(0, 40) : null})`;
+  return { cleared: pending, balances: await getPocketBalances(sql) };
 }
 
 function makeBatchCode(flavor: FlavorKey) {
@@ -69,6 +297,10 @@ export type RecordBoilBatchInput = {
   logExpense?: boolean;
   note?: string | null;
   staff?: string | null;
+  pocket?: ExpensePocket;
+  pocketAmount?: number | null;
+  pocket2?: ExpensePocket | null;
+  pocket2Amount?: number | null;
 };
 
 export async function recordBoilBatch(sql: Sql, input: RecordBoilBatchInput): Promise<BoilBatchItem> {
@@ -102,6 +334,18 @@ export async function recordBoilBatch(sql: Sql, input: RecordBoilBatchInput): Pr
   const batchCode = makeBatchCode(flavor);
   const staffLabel = input.staff ? input.staff.slice(0, 40) : null;
   const noteClean = input.note ? input.note.trim().slice(0, 140) || null : null;
+
+  // Validate pocket balance BEFORE inserting boil batch if logExpense is checked
+  const pocketRes =
+    logExpense && totalCost > 0
+      ? await resolveExpensePockets(sql, totalCost, {
+          pocket: input.pocket ?? "counter_cash",
+          pocketAmount: input.pocketAmount,
+          pocket2: input.pocket2,
+          pocket2Amount: input.pocket2Amount,
+          autoSplit: input.pocket == null,
+        })
+      : null;
 
   const [row] = await sql<{
     id: number;
@@ -154,7 +398,7 @@ export async function recordBoilBatch(sql: Sql, input: RecordBoilBatchInput): Pr
     });
   }
 
-  if (logExpense && totalCost > 0) {
+  if (pocketRes && totalCost > 0) {
     const parts = [
       palmSugarQty > 0 ? `น้ำตาลสด×${palmSugarQty}` : null,
       dingfongQty > 0 ? `ติ่งฟง×${dingfongQty}` : null,
@@ -163,15 +407,19 @@ export async function recordBoilBatch(sql: Sql, input: RecordBoilBatchInput): Pr
       leafOtherCost > 0 ? `ใบ/อื่นๆ ฿${leafOtherCost}` : null,
     ].filter(Boolean);
     await sql`
-      insert into ledger_entries (kind, amount, category, method, note, source, staff_label)
+      insert into ledger_entries (kind, amount, category, method, note, source, staff_label, pocket, pocket_amount, pocket2, pocket2_amount)
       values (
         'expense',
         ${totalCost},
         'มิกเซอร์/ไซรัป',
         'cash',
-        ${`ต้นทุนหม้อ ${batchCode} (${meta.label} · ${bottlesYield}ขวด · ${boilMinutes}นาที): ${parts.join(", ")}`.slice(0, 120)},
+        ${`ต้นทุนหม้อ ${batchCode} (${meta.label} · ${bottlesYield}ขวด): ${parts.join(", ")}`.slice(0, 120)},
         ${staffLabel?.startsWith("tg:") ? "telegram" : "manual"},
-        ${staffLabel}
+        ${staffLabel},
+        ${pocketRes.pocket},
+        ${pocketRes.pocketAmount},
+        ${pocketRes.pocket2},
+        ${pocketRes.pocket2Amount}
       )`;
   }
 
@@ -200,19 +448,42 @@ export async function recordBoilBatch(sql: Sql, input: RecordBoilBatchInput): Pr
 
 export async function recordStaffWithdrawal(
   sql: Sql,
-  input: { employeeName: string; amount: number; note?: string | null; staff?: string | null },
-): Promise<{ withdrawal: StaffWithdrawalItem; todayTotal: number; monthTotal: number }> {
+  input: {
+    employeeName: string;
+    amount: number;
+    note?: string | null;
+    staff?: string | null;
+    pocket?: ExpensePocket;
+    pocketAmount?: number | null;
+    pocket2?: ExpensePocket | null;
+    pocket2Amount?: number | null;
+    autoSplit?: boolean;
+  },
+): Promise<{ withdrawal: StaffWithdrawalItem; todayTotal: number; monthTotal: number; pocketLabel: string }> {
   await ensureBatchAndWithdrawalTables(sql);
   const employeeName = input.employeeName.trim().slice(0, 40) || "พนักงาน";
   const amount = Math.round(Number(input.amount) * 100) / 100;
   if (!(amount > 0 && amount <= 10_000_000)) throw new Error("จำนวนเงินเบิกไม่ถูกต้อง");
+
+  const pocketRes = await resolveExpensePockets(sql, amount, {
+    pocket: input.pocket ?? "counter_cash",
+    pocketAmount: input.pocketAmount,
+    pocket2: input.pocket2,
+    pocket2Amount: input.pocket2Amount,
+    autoSplit: input.autoSplit ?? input.pocket == null,
+  });
+
   const noteClean = input.note ? input.note.trim().slice(0, 100) || null : null;
   const staffLabel = input.staff ? input.staff.slice(0, 40) : null;
   const ledgerNote = `เบิก: ${employeeName}${noteClean ? ` · ${noteClean}` : ""}`.slice(0, 120);
 
   const [le] = await sql<{ id: number }>`
-    insert into ledger_entries (kind, amount, category, method, note, source, staff_label)
-    values ('expense', ${amount}, 'พนักงานเบิก', 'cash', ${ledgerNote}, ${staffLabel?.startsWith("tg:") ? "telegram" : "manual"}, ${staffLabel})
+    insert into ledger_entries (kind, amount, category, method, note, source, staff_label, pocket, pocket_amount, pocket2, pocket2_amount)
+    values (
+      'expense', ${amount}, 'พนักงานเบิก', 'cash', ${ledgerNote},
+      ${staffLabel?.startsWith("tg:") ? "telegram" : "manual"}, ${staffLabel},
+      ${pocketRes.pocket}, ${pocketRes.pocketAmount}, ${pocketRes.pocket2}, ${pocketRes.pocket2Amount}
+    )
     returning id::int as id`;
 
   const [sw] = await sql<{
@@ -247,12 +518,24 @@ export async function recordStaffWithdrawal(
     },
     todayTotal: totals?.today_total ?? amount,
     monthTotal: totals?.month_total ?? amount,
+    pocketLabel: pocketRes.label,
   };
 }
 
 export async function recordMixerPresetExpense(
   sql: Sql,
-  input: { presetKey: MixerPresetKey; qty: number; customUnitPrice?: number; note?: string | null; staff?: string | null },
+  input: {
+    presetKey: MixerPresetKey;
+    qty: number;
+    customUnitPrice?: number;
+    note?: string | null;
+    staff?: string | null;
+    pocket?: ExpensePocket;
+    pocketAmount?: number | null;
+    pocket2?: ExpensePocket | null;
+    pocket2Amount?: number | null;
+    autoSplit?: boolean;
+  },
 ) {
   const preset = MIXER_PRESETS.find((m) => m.key === input.presetKey);
   if (!preset) throw new Error("ไม่พบรายการมิกเซอร์นี้");
@@ -262,12 +545,24 @@ export async function recordMixerPresetExpense(
   const staffLabel = input.staff ? input.staff.slice(0, 40) : null;
   const desc = `${preset.label} ${unitPrice}฿×${qty}${preset.unit}${input.note ? ` · ${input.note.trim()}` : ""}`.slice(0, 120);
 
+  const pocketRes = await resolveExpensePockets(sql, amount, {
+    pocket: input.pocket ?? "counter_cash",
+    pocketAmount: input.pocketAmount,
+    pocket2: input.pocket2,
+    pocket2Amount: input.pocket2Amount,
+    autoSplit: input.autoSplit ?? input.pocket == null,
+  });
+
   const [le] = await sql<{ id: number }>`
-    insert into ledger_entries (kind, amount, category, method, note, source, staff_label)
-    values ('expense', ${amount}, ${preset.category}, 'cash', ${desc}, ${staffLabel?.startsWith("tg:") ? "telegram" : "manual"}, ${staffLabel})
+    insert into ledger_entries (kind, amount, category, method, note, source, staff_label, pocket, pocket_amount, pocket2, pocket2_amount)
+    values (
+      'expense', ${amount}, ${preset.category}, 'cash', ${desc},
+      ${staffLabel?.startsWith("tg:") ? "telegram" : "manual"}, ${staffLabel},
+      ${pocketRes.pocket}, ${pocketRes.pocketAmount}, ${pocketRes.pocket2}, ${pocketRes.pocket2Amount}
+    )
     returning id::int as id`;
 
-  return { id: le.id, amount, category: preset.category, label: preset.label, qty, unit: preset.unit, unitPrice, desc };
+  return { id: le.id, amount, category: preset.category, label: preset.label, qty, unit: preset.unit, unitPrice, desc, pocketLabel: pocketRes.label };
 }
 
 export async function listBatchAndWithdrawalOverview(sql: Sql): Promise<BatchOverviewData> {
