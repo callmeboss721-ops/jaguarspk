@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   LogOut,
   Moon,
+  MoreHorizontal,
   Plus,
   RefreshCw,
   Search,
@@ -13,6 +14,7 @@ import {
   Sun,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import type { OrderView } from "@/lib/ops-api";
 import type { OwnerView } from "@/components/ui/jaguar-owner-dashboard";
@@ -222,6 +224,13 @@ export function StaffLayout({
   const showSearch = SHOW_SEARCH_VIEWS.includes(activeView);
   const isLight = theme === "light";
   const mobileNavRef = useRef<HTMLDivElement>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  const PRIMARY_MOBILE_IDS: OwnerView[] = ["pos", "orders", "stamp", "stock", "ledger"];
+  const PRIMARY_MOBILE_ITEMS = PRIMARY_MOBILE_IDS.map((id) => STAFF_NAV_ITEMS.find((i) => i.id === id)!).filter(Boolean);
+  const SECONDARY_MOBILE_ITEMS = STAFF_NAV_ITEMS.filter((i) => !PRIMARY_MOBILE_IDS.includes(i.id));
+  const isSecondaryActive = SECONDARY_MOBILE_ITEMS.some((i) => i.id === activeView);
 
   // Keep the active pill visible in the mobile swipe row
   useEffect(() => {
@@ -231,10 +240,10 @@ export function StaffLayout({
   }, [activeView]);
 
   return (
-    <div className="min-h-[86vh]">
+    <div className="min-h-[86vh] min-w-0 overflow-x-clip">
       {/* ── POSNova-Style Top Navigation Bar with Subtle Chromatic Top Accent ── */}
       <header
-        className={`sticky top-0 z-30 border-b px-3 py-2.5 backdrop-blur-md sm:px-5 ${
+        className={`sticky top-0 z-30 border-b px-3 py-1.5 backdrop-blur-md md:px-5 md:py-2.5 ${
           isLight
             ? "border-slate-200/90 bg-white/95 text-slate-900 shadow-[0_2px_12px_rgb(15_23_42/0.04)]"
             : "border-[var(--fy-border)] bg-[#0b120e]/95 text-white"
@@ -327,24 +336,105 @@ export function StaffLayout({
             })}
           </nav>
 
-          {/* Right: Theme Switcher (Light/Dark POSNova Toggle) + Refresh + Sound + Profile/Logout */}
-          <div className="flex shrink-0 items-center gap-1">
+          {/* Right: Mobile (+ เปิดบิล & ⋯ Menu) + Desktop Action Cluster */}
+          <div className="relative flex shrink-0 items-center gap-1.5 md:gap-1">
             {activeView !== "pos" && (
               <button
                 type="button"
                 onClick={() => onViewChange("pos")}
-                className="hidden min-h-8.5 items-center gap-1 rounded-xl bg-emerald-600 px-2.5 text-[11px] font-bold text-white shadow-sm hover:bg-emerald-700 active:scale-95 sm:inline-flex"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 active:scale-95 md:min-h-8.5 md:px-2.5 md:text-[11px]"
                 id="header-quick-new-order"
               >
-                <Plus size={13} /> เปิดบิล
+                <Plus size={14} /> เปิดบิล
               </button>
+            )}
+
+            {/* Mobile ⋯ Popover Trigger (< md) */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label="เมนูเพิ่มเติม"
+              aria-expanded={mobileMenuOpen}
+              id="mobile-header-more"
+              className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border transition md:hidden ${
+                isLight
+                  ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                  : "border-white/10 bg-white/5 text-white/85 hover:bg-white/10"
+              }`}
+            >
+              {mobileMenuOpen ? <X size={18} /> : <MoreHorizontal size={18} />}
+            </button>
+
+            {/* Mobile ⋯ Popover Menu */}
+            {mobileMenuOpen && (
+              <div
+                className={`absolute right-0 top-13 z-50 w-56 rounded-2xl border p-2 shadow-xl md:hidden ${
+                  isLight ? "border-slate-200 bg-white text-slate-900" : "border-[var(--fy-border)] bg-[#151f1a] text-white"
+                }`}
+                id="mobile-header-popover"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    onRefresh();
+                    setMobileMenuOpen(false);
+                  }}
+                  disabled={loading}
+                  className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-xs font-bold hover:bg-emerald-500/10"
+                >
+                  <RefreshCw size={15} className={loading ? "animate-spin text-emerald-600" : ""} />
+                  รีเฟรชข้อมูล
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleTheme();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-xs font-bold hover:bg-emerald-500/10"
+                >
+                  {isLight ? <Moon size={15} /> : <Sun size={15} className="text-amber-300" />}
+                  {isLight ? "สลับเป็นโหมดมืด" : "สลับเป็นโหมดสว่าง"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleSound();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-xs font-bold hover:bg-emerald-500/10"
+                >
+                  {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} className="opacity-50" />}
+                  {soundOn ? "ปิดเสียงแจ้งเตือน" : "เปิดเสียงแจ้งเตือน"}
+                </button>
+                <Link
+                  to="/dashboard"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-xs font-bold no-underline hover:bg-emerald-500/10"
+                >
+                  <LayoutDashboard size={15} />
+                  ศูนย์จัดการร้าน
+                </Link>
+                <div className="my-1 border-t border-[var(--fy-border)]" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onLogout();
+                  }}
+                  className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-xs font-bold text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+                >
+                  <LogOut size={15} />
+                  ออกจากระบบ
+                </button>
+              </div>
             )}
 
             <Link
               to="/dashboard"
               aria-label="ศูนย์จัดการร้าน"
               title="ศูนย์จัดการร้าน"
-              className={`inline-flex size-8 items-center justify-center rounded-xl border transition ${
+              className={`hidden size-8 items-center justify-center rounded-xl border transition md:inline-flex ${
                 isLight
                   ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                   : "border-white/10 bg-white/5 text-white/80 hover:bg-white/10"
@@ -359,7 +449,7 @@ export function StaffLayout({
               onClick={onToggleTheme}
               aria-label={isLight ? "สลับเป็นโหมดมืด" : "สลับเป็นโหมดสว่าง"}
               title={isLight ? "โหมดมืด" : "โหมดสว่าง"}
-              className={`inline-flex size-8 items-center justify-center rounded-xl border transition ${
+              className={`hidden size-8 items-center justify-center rounded-xl border transition md:inline-flex ${
                 isLight
                   ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                   : "border-white/10 bg-white/5 text-amber-300 hover:bg-white/10"
@@ -374,7 +464,7 @@ export function StaffLayout({
               onClick={onRefresh}
               disabled={loading}
               aria-label="รีเฟรชข้อมูล"
-              className={`inline-flex size-8 items-center justify-center rounded-xl border transition ${
+              className={`hidden size-8 items-center justify-center rounded-xl border transition md:inline-flex ${
                 isLight
                   ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                   : "border-white/10 bg-white/5 text-white/80 hover:bg-white/10"
@@ -388,7 +478,7 @@ export function StaffLayout({
               type="button"
               onClick={onToggleSound}
               aria-label={soundOn ? "ปิดเสียงแจ้งเตือน" : "เปิดเสียงแจ้งเตือน"}
-              className={`inline-flex size-8 items-center justify-center rounded-xl border transition ${
+              className={`hidden size-8 items-center justify-center rounded-xl border transition md:inline-flex ${
                 isLight
                   ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                   : "border-white/10 bg-white/5 text-white/80 hover:bg-white/10"
@@ -410,7 +500,7 @@ export function StaffLayout({
             <button
               type="button"
               onClick={onLogout}
-              className={`inline-flex size-8 items-center justify-center rounded-xl border text-xs font-bold transition sm:w-auto sm:gap-1 sm:px-2.5 ${
+              className={`hidden size-8 items-center justify-center rounded-xl border text-xs font-bold transition md:inline-flex md:w-auto md:gap-1 md:px-2.5 ${
                 isLight
                   ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-rose-50 hover:text-rose-700"
                   : "border-white/10 bg-white/5 text-white/85 hover:bg-rose-500/20 hover:text-rose-200"
@@ -424,8 +514,8 @@ export function StaffLayout({
           </div>
         </div>
 
-        {/* Tablet & Mobile (< xl): One swipeable pill row — compact, no tab grid */}
-        <nav id="staff-direct-nav" aria-label="แถบนำทางหลังบ้านครบทุกหมวด" className="mt-2 xl:hidden">
+        {/* Tablet (md..lg): One swipeable pill row (hidden on mobile < md where Bottom Nav lives) */}
+        <nav id="staff-direct-nav" aria-label="แถบนำทางหลังบ้านครบทุกหมวด" className="mt-2 hidden md:block xl:hidden">
           <div ref={mobileNavRef} className="-mx-3 flex gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {STAFF_NAV_ITEMS.map((item) => {
               const on = activeView === item.id;
@@ -478,13 +568,13 @@ export function StaffLayout({
 
           {showSearch && (
             <div className="relative w-full sm:w-64">
-              <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]" />
+              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="ค้นหาสินค้า หรือรหัสออเดอร์..."
-                className={`min-h-8 w-full rounded-lg border pl-8 pr-3 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+                className={`min-h-[44px] w-full rounded-xl border pl-9 pr-3 text-base focus:outline-none focus:ring-2 focus:ring-emerald-500 md:min-h-9 md:text-xs ${
                   isLight
                     ? "border-slate-200 bg-white text-slate-900 placeholder:text-slate-400"
                     : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)]"
@@ -495,9 +585,118 @@ export function StaffLayout({
           )}
         </div>
 
-        {/* Active View Content */}
-        <div className="pb-5">{children}</div>
+        {/* Active View Content — padded at bottom on mobile so Fixed Bottom Bar never covers content */}
+        <div className="min-w-0 pb-24 md:pb-8">{children}</div>
       </div>
+
+      {/* ── Mobile Secondary Menu Drawer ("เพิ่มเติม") ── */}
+      {moreOpen && (
+        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/50 backdrop-blur-xs md:hidden" onClick={() => setMoreOpen(false)}>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`rounded-t-3xl border-t p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl ${
+              isLight ? "border-slate-200 bg-white text-slate-900" : "border-[var(--fy-border)] bg-[#0b120e] text-white"
+            }`}
+            id="mobile-more-drawer"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <span className="font-display text-sm font-extrabold">เมนูเพิ่มเติม</span>
+              <button
+                type="button"
+                onClick={() => setMoreOpen(false)}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--fy-border)]"
+                aria-label="ปิดเมนูเพิ่มเติม"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {SECONDARY_MOBILE_ITEMS.map((item) => {
+                const on = activeView === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      onViewChange(item.id);
+                      setMoreOpen(false);
+                    }}
+                    className={`flex min-h-[48px] items-center gap-2.5 rounded-2xl border px-3 py-2 text-left text-xs font-extrabold transition active:scale-95 ${
+                      on
+                        ? item.activeCls
+                        : isLight
+                          ? "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"
+                          : "border-white/10 bg-white/5 text-white/90"
+                    }`}
+                  >
+                    <img src={item.img} alt="" width={28} height={28} className="size-6 shrink-0 object-contain" />
+                    <span className="truncate">{item.short}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Mobile Fixed Bottom Navigation Bar (< md) ── */}
+      <nav
+        aria-label="แถบนำทางหลักมือถือ"
+        id="mobile-bottom-nav"
+        className={`fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t px-1 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] backdrop-blur-md md:hidden ${
+          isLight
+            ? "border-slate-200/90 bg-white/95 text-slate-600 shadow-[0_-4px_16px_rgb(15_23_42/0.06)]"
+            : "border-[var(--fy-border)] bg-[#0b120e]/95 text-white/75 shadow-[0_-4px_20px_rgb(0_0_0/0.45)]"
+        }`}
+      >
+        {PRIMARY_MOBILE_ITEMS.map((item) => {
+          const on = activeView === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              id={`staff-bottom-${item.id}`}
+              aria-current={on ? "page" : undefined}
+              onClick={() => {
+                onViewChange(item.id);
+                setMoreOpen(false);
+              }}
+              className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[10px] font-extrabold transition active:scale-95 ${
+                on
+                  ? isLight
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-emerald-500/15 text-emerald-300"
+                  : ""
+              }`}
+            >
+              <img src={item.img} alt="" width={24} height={24} className="size-5 shrink-0 object-contain" />
+              <span className="max-w-full truncate">{item.short}</span>
+              {item.id === "orders" && activeOrders.length > 0 && (
+                <span className="absolute right-1.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-amber-400 px-1 text-[9px] font-black text-slate-950">
+                  {activeOrders.length}
+                </span>
+              )}
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          id="staff-bottom-more"
+          onClick={() => setMoreOpen((v) => !v)}
+          aria-expanded={moreOpen}
+          className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[10px] font-extrabold transition active:scale-95 ${
+            isSecondaryActive || moreOpen
+              ? isLight
+                ? "bg-indigo-50 text-indigo-700"
+                : "bg-indigo-500/15 text-indigo-300"
+              : ""
+          }`}
+        >
+          <MoreHorizontal size={20} />
+          <span>เพิ่มเติม</span>
+        </button>
+      </nav>
     </div>
   );
 }

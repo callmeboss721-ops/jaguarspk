@@ -69,7 +69,7 @@ export function JaguarOwnerExecutive({
   const activeBar = hoverBar != null ? dash?.weeklyBars?.[hoverBar] : dash?.weeklyBars?.[dash.weeklyBars.length - 1];
 
   return (
-    <div className="grid gap-4" id="staff-dash-panel">
+    <div className="grid min-w-0 gap-4" id="staff-dash-panel">
       {/* Staff Read-Only Notice */}
       {!isOwner && (
         <div
@@ -228,9 +228,9 @@ export function JaguarOwnerExecutive({
       </div>
 
       {/* ── 2. POSNova Split Row: Report Analytics Pill-Bar Chart (Left) + Favorite Products Table (Right) ── */}
-      <div className="grid gap-4 lg:grid-cols-12">
+      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left (7 cols): Report Analytics Pill Chart */}
-        <section className="fy-card flex flex-col justify-between p-4 sm:p-5 lg:col-span-7">
+        <section className="fy-card flex min-w-0 flex-col justify-between p-4 sm:p-5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-base font-extrabold">สถิติยอดขาย 7 วันย้อนหลัง</h2>
