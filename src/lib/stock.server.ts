@@ -5,6 +5,7 @@ import { MENU } from "@/lib/catalog";
 export type MoveKind = "receive" | "sale" | "adjust" | "waste" | "restore";
 export type StockRow = {
   id: string;
+  shortCode: string;
   name: string;
   cat: string;
   image: string;
@@ -34,13 +35,27 @@ export async function listStock(sql?: Sql): Promise<StockRow[]> {
   const levels = await q<{ item_id: string; qty: number; low_threshold: number; cost: number }>`
     select item_id, qty, low_threshold, cost from stock_levels`;
   const lv = new Map(levels.map((l) => [l.item_id, l]));
-  const map = new Map<string, Omit<StockRow, "qty" | "low" | "cost" | "tracked">>();
+  const map = new Map<string, Omit<StockRow, "shortCode" | "qty" | "low" | "cost" | "tracked">>();
   for (const m of MENU) map.set(m.id, { id: m.id, name: m.name, cat: m.cat, image: m.image, price: m.price });
   for (const c of custom) map.set(c.id, { id: c.id, name: c.name, cat: c.cat, image: c.image, price: c.price });
-  return [...map.values()].map((m) => {
+  return [...map.values()].map((m, idx) => {
     const l = lv.get(m.id);
-    return { ...m, qty: l?.qty ?? 0, low: l?.low_threshold ?? 5, cost: l?.cost ?? 0, tracked: !!l };
+    return { ...m, shortCode: `JSPK-${idx + 1}`, qty: l?.qty ?? 0, low: l?.low_threshold ?? 5, cost: l?.cost ?? 0, tracked: !!l };
   });
+}
+
+/** Match by exact item id, JSPK-N / jspkN / #N / plain 1..N index. */
+export function resolveStockRow(rows: StockRow[], raw: string): StockRow | undefined {
+  const q = raw.trim().toLowerCase();
+  if (!q) return undefined;
+  const direct = rows.find((r) => r.id.toLowerCase() === q || r.shortCode.toLowerCase() === q);
+  if (direct) return direct;
+  const m = q.match(/^(?:jspk-?|#)?(\d{1,3})$/);
+  if (m) {
+    const idx = Number(m[1]) - 1;
+    if (idx >= 0 && idx < rows.length) return rows[idx];
+  }
+  return undefined;
 }
 
 export async function findStockName(sql: Sql, id: string): Promise<string | null> {

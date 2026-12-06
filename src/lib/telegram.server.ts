@@ -5,7 +5,7 @@
  */
 import { getSql, type Sql } from "@/lib/db";
 import { assertStaff, loginStaff, staffPin } from "@/lib/staff.server";
-import { listStock, moveStock, recentMoves } from "@/lib/stock.server";
+import { listStock, moveStock, recentMoves, resolveStockRow } from "@/lib/stock.server";
 
 const API = process.env.TELEGRAM_API_BASE?.trim() || "https://api.telegram.org";
 const baht = (n: number) => `฿${n.toLocaleString("th-TH")}`;
@@ -293,10 +293,10 @@ export async function isLinked(sql: Sql, chatId: string) {
   return (await sql`select 1 from telegram_chats where chat_id = ${chatId}`).length > 0;
 }
 
-function stockLine(r: { name: string; id: string; qty: number; low: number; tracked: boolean }) {
-  if (!r.tracked) return `⚪ ${esc(r.name)} <code>${r.id}</code> — ไม่ติดตาม`;
+function stockLine(r: { shortCode: string; name: string; id: string; qty: number; low: number; tracked: boolean }) {
+  if (!r.tracked) return `⚪ <code>${r.shortCode}</code> ${esc(r.name)} — ไม่ติดตาม`;
   const icon = r.qty <= 0 ? "🔴" : r.qty <= r.low ? "🟠" : "🟢";
-  return `${icon} ${esc(r.name)} <code>${r.id}</code> — <b>${r.qty}</b>`;
+  return `${icon} <code>${r.shortCode}</code> ${esc(r.name)} — <b>${r.qty}</b>`;
 }
 
 export async function handleTelegramMessage(chatId: string, name: string, textRaw: string): Promise<string> {
@@ -335,13 +335,14 @@ export async function handleTelegramMessage(chatId: string, name: string, textRa
     case "/add":
     case "/sell":
     case "/set": {
-      const id = (args[0] ?? "").toLowerCase();
+      const qCode = args[0] ?? "";
       const n = Math.floor(Number(args[1]));
-      const row = (await listStock(sql)).find((r) => r.id === id);
-      if (!row) return `ไม่พบรหัส <code>${esc(id)}</code> — ดูรหัสจาก /stock`;
-      if (!Number.isFinite(n) || n < (cmd === "/set" ? 0 : 1) || n > 100000) return `จำนวนไม่ถูกต้อง เช่น <code>${cmd} ${id} 10</code>`;
+      const rows = await listStock(sql);
+      const row = resolveStockRow(rows, qCode);
+      if (!row) return `ไม่พบรหัส <code>${esc(qCode)}</code> — ใช้รหัสย่อเช่น <code>${cmd} JSPK-1 10</code> หรือดูรหัสบนการ์ด /stock`;
+      if (!Number.isFinite(n) || n < (cmd === "/set" ? 0 : 1) || n > 100000) return `จำนวนไม่ถูกต้อง เช่น <code>${cmd} ${row.shortCode} 10</code>`;
       const r = await moveStock(sql, {
-        itemId: id,
+        itemId: row.id,
         kind: cmd === "/add" ? "receive" : cmd === "/sell" ? "sale" : "adjust",
         amount: cmd === "/sell" ? -n : n,
         mode: cmd === "/set" ? "set" : "delta",
@@ -349,7 +350,7 @@ export async function handleTelegramMessage(chatId: string, name: string, textRa
         ref: "telegram",
       });
       const verb = cmd === "/add" ? "รับเข้า" : cmd === "/sell" ? "ตัดขาย" : "นับใหม่";
-      return `✅ ${verb} ${esc(row.name)} ${cmd === "/set" ? "" : n}\nคงเหลือ <b>${r.qty}</b>${r.qty <= row.low ? " ⚠️ ใกล้หมด" : ""}`;
+      return `✅ ${verb} <code>${row.shortCode}</code> ${esc(row.name)} ${cmd === "/set" ? "" : n}\nคงเหลือ <b>${r.qty}</b>${r.qty <= row.low ? " ⚠️ ใกล้หมด" : ""}`;
     }
     case "/today":
       return dailySummary(sql);

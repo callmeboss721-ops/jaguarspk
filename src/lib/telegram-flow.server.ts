@@ -100,8 +100,11 @@ async function newDraft(sql: Sql, p: { chat: string; user: string; amount: numbe
 }
 
 async function recvPicker(): Promise<{ text: string; kb: Kb }> {
-  const rows = (await listStock()).slice(0, 12);
-  const btns = rows.map((r) => ({ text: `${r.tracked ? (r.qty <= 0 ? "🔴" : r.qty <= r.low ? "🟠" : "🟢") : "⚪"} ${r.name} (${r.tracked ? r.qty : "-"})`, callback_data: `r:${r.id}` }));
+  const rows = (await listStock()).slice(0, 16);
+  const btns = rows.map((r) => ({
+    text: `${r.tracked ? (r.qty <= 0 ? "🔴" : r.qty <= r.low ? "🟠" : "🟢") : "⚪"} ${r.shortCode.replace("JSPK-", "#")} ${r.name.slice(0, 14)} (${r.tracked ? r.qty : "∞"})`,
+    callback_data: `r:${r.id}`,
+  }));
   const kb: Kb = [];
   for (let i = 0; i < btns.length; i += 2) kb.push(btns.slice(i, i + 2));
   return { text: "📦 <b>รับของเข้าสต๊อก</b>\nเลือกสินค้าที่ได้รับ 👇", kb };

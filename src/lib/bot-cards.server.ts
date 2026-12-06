@@ -383,14 +383,23 @@ function stockTree(rows: StockRow[], title: string, p: number) {
           ? img(t, imgS, imgS, { borderRadius: 20, border: "1.5px solid rgba(255,196,0,.28)" })
           : h("div", { width: imgS, height: imgS, borderRadius: 20, background: "rgba(255,255,255,.07)" }),
       ),
-      // Bottom name + live count
+      // Bottom shortCode + name + live count
       h(
         "div",
-        { justifyContent: "space-between", alignItems: "center", width: "100%", paddingTop: 4, borderTop: "1px solid rgba(255,255,255,.09)" },
-        h("div", { fontSize: cols === 5 ? 16 : 20, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.15 }, r.name.slice(0, cols === 5 ? 22 : 20)),
-        r.tracked
-          ? h("div", { fontSize: cols === 5 ? 22 : 26, fontWeight: 700, color: tag.color, lineHeight: 1 }, `${Math.round(r.qty * k)}`)
-          : h("div", { fontSize: 15, fontWeight: 700, color: GOLD_HI }, "∞"),
+        { flexDirection: "column", width: "100%", paddingTop: 4, borderTop: "1px solid rgba(255,255,255,.09)" },
+        h(
+          "div",
+          { justifyContent: "space-between", alignItems: "center", width: "100%" },
+          h(
+            "div",
+            { flexDirection: "column" },
+            r.shortCode ? h("div", { fontSize: 11, fontWeight: 700, color: GOLD_HI, letterSpacing: 0.6, lineHeight: 1.1 }, r.shortCode) : h("div", {}),
+            h("div", { fontSize: cols === 5 ? 16 : 19, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.15 }, r.name.slice(0, cols === 5 ? 22 : 20)),
+          ),
+          r.tracked
+            ? h("div", { fontSize: cols === 5 ? 22 : 26, fontWeight: 700, color: tag.color, lineHeight: 1 }, `${Math.round(r.qty * k)}`)
+            : h("div", { fontSize: 15, fontWeight: 700, color: GOLD_HI }, "∞"),
+        ),
       ),
     );
   });
