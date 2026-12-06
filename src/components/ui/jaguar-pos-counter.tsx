@@ -388,11 +388,57 @@ export function JaguarPosCounter({
     win.document.close();
   };
 
+  const quickTop3 = useMemo(() => {
+    const preferredIds = ["red", "superboof", "kruengthip"];
+    const picked = preferredIds
+      .map((id) => catalog.find((p) => p.id === id && p.inStock))
+      .filter((p): p is PosProduct => Boolean(p));
+    if (picked.length >= 3) return picked.slice(0, 3);
+    const rest = catalog.filter((p) => p.inStock && !picked.some((x) => x.id === p.id));
+    return [...picked, ...rest].slice(0, 3);
+  }, [catalog]);
+
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]" id="staff-pos-panel">
       {/* ── Left: Categorized Counter Menu ── */}
-      <div className="min-w-0 grid gap-4">
-        {/* Category Pills with Dimensional SVG Icons — clean & zero overlap */}
+      <div className="min-w-0 grid gap-3.5">
+        {/* 1-Tap Quick-Sell Top 3 Strip */}
+        {quickTop3.length > 0 && (
+          <div className="grid grid-cols-3 gap-2" id="pos-quick-top3" aria-label="ปุ่มลัดสินค้าขายดี 3 อันดับ">
+            {quickTop3.map((item) => {
+              const qty = ticket.get(item.id)?.qty ?? 0;
+              return (
+                <button
+                  key={`quick-${item.id}`}
+                  type="button"
+                  onClick={() => addItem(item)}
+                  className={`fy-card relative flex min-h-[56px] items-center gap-2 overflow-hidden p-2 text-left transition active:scale-95 ${
+                    qty > 0 ? "!border-emerald-600 ring-1 ring-emerald-500/40" : "hover:border-emerald-500/50"
+                  }`}
+                >
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="size-10 shrink-0 rounded-lg bg-[var(--fy-muted)] p-0.5 object-contain"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-display text-[11px] font-extrabold leading-tight sm:text-xs">{item.name}</p>
+                    <p className="mt-0.5 font-mono text-xs font-black text-emerald-700 dark:text-emerald-400">
+                      ฿{item.price}
+                    </p>
+                  </div>
+                  {qty > 0 && (
+                    <span className="absolute right-1.5 top-1.5 grid min-w-5 place-items-center rounded-full bg-emerald-600 px-1 text-[10px] font-black text-white">
+                      ×{qty}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Category Pills with 3D Brand PNG Icons — clean & zero overlap */}
         <div
           className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
           role="tablist"

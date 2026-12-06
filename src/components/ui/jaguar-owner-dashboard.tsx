@@ -255,11 +255,18 @@ export function JaguarOwnerDashboard({
   const [theme, setTheme] = useState<Theme>(() => {
     try {
       const saved = localStorage.getItem("jg-pos-theme");
-      return saved === "dark" || saved === "light" ? saved : "light";
+      if (saved === "dark" || saved === "light") return saved;
+      const bkkHour = Number(
+        new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: "Asia/Bangkok" }).format(
+          new Date(),
+        ),
+      );
+      return bkkHour >= 22 || bkkHour < 6 ? "dark" : "light";
     } catch {
       return "light";
     }
   });
+  const [orderFilter, setOrderFilter] = useState<"all" | "cash" | "qr" | "bottle" | "flower" | "smoke">("all");
   const [accent, setAccent] = useState<string>(() => {
     try {
       const saved = localStorage.getItem("jg-pos-accent");
@@ -501,35 +508,96 @@ export function JaguarOwnerDashboard({
             )}
 
             {activeView === "orders" && (
-              <div className="grid gap-4" id="staff-orders-panel">
-                {/* POSNova Order Header Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-display text-base font-extrabold">
-                      ออเดอร์ทั้งหมด ({filteredOrders.filter((o) => o.status !== "cancelled").length})
-                    </span>
-                    <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-300">
-                      รอส่ง {filteredOrders.filter((o) => o.status === "received").length}
-                    </span>
-                    <span className="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-xs font-bold text-sky-700 dark:text-sky-300">
-                      กำลังส่ง {filteredOrders.filter((o) => o.status === "delivering").length}
-                    </span>
-                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                      สำเร็จ {filteredOrders.filter((o) => o.status === "delivered").length}
-                    </span>
+              <div className="grid gap-3.5" id="staff-orders-panel">
+                {/* Live Cash vs QR vs Total Strip */}
+                {(() => {
+                  const nonCancelled = filteredOrders.filter((o) => o.status !== "cancelled");
+                  let cashSum = 0;
+                  let qrSum = 0;
+                  let otherSum = 0;
+                  for (const o of nonCancelled) {
+                    const a = o.area || "";
+                    if (/qr|โอน/i.test(a)) qrSum += o.total;
+                    else if (/เงินสด|cash/i.test(a)) cashSum += o.total;
+                    else otherSum += o.total;
+                  }
+                  const totalSum = cashSum + qrSum + otherSum;
+                  return (
+                    <div className="grid grid-cols-3 gap-2" id="orders-live-cash-strip">
+                      <div className="fy-card flex items-center gap-2 p-2.5 sm:p-3">
+                        <img src="/brand/pos/pos-pay-cash.webp" alt="" className="size-8 shrink-0 object-contain" />
+                        <div className="min-w-0">
+                          <p className="truncate text-[10px] font-bold text-[var(--fy-fg-m)]">เงินสด</p>
+                          <p className="truncate font-mono text-sm font-black text-emerald-600 dark:text-emerald-400 sm:text-base">
+                            ฿{cashSum.toLocaleString("th-TH")}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="fy-card flex items-center gap-2 p-2.5 sm:p-3">
+                        <img src="/brand/pos/pos-pay-qr.webp" alt="" className="size-8 shrink-0 object-contain" />
+                        <div className="min-w-0">
+                          <p className="truncate text-[10px] font-bold text-[var(--fy-fg-m)]">โอน / QR</p>
+                          <p className="truncate font-mono text-sm font-black text-sky-600 dark:text-sky-400 sm:text-base">
+                            ฿{qrSum.toLocaleString("th-TH")}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="fy-card flex items-center gap-2 p-2.5 sm:p-3">
+                        <img src="/brand/staff/nav-png/dash.png" alt="" className="size-8 shrink-0 object-contain" />
+                        <div className="min-w-0">
+                          <p className="truncate text-[10px] font-bold text-[var(--fy-fg-m)]">รวม ({nonCancelled.length})</p>
+                          <p className="truncate font-mono text-sm font-black text-[var(--fy-fg)] sm:text-base">
+                            ฿{totalSum.toLocaleString("th-TH")}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* 1-Row 3D PNG Order Filter Bar + Refresh */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 flex-1 snap-x gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {(
+                      [
+                        { id: "all", label: "ทั้งหมด", img: "/brand/pos/pos-counter-badge.webp" },
+                        { id: "cash", label: "เงินสด", img: "/brand/pos/pos-pay-cash.webp" },
+                        { id: "qr", label: "โอน/QR", img: "/brand/pos/pos-pay-qr.webp" },
+                        { id: "bottle", label: "น้ำ 1L", img: "/brand/pos/pos-cat-bottle.webp" },
+                        { id: "flower", label: "ดอก", img: "/brand/pos/pos-cat-flower.webp" },
+                        { id: "smoke", label: "บุหรี่", img: "/brand/pos/pos-cat-smoke.webp" },
+                      ] as const
+                    ).map((f) => {
+                      const on = orderFilter === f.id;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => setOrderFilter(f.id)}
+                          className={`inline-flex min-h-[44px] shrink-0 snap-start items-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold transition ${
+                            on
+                              ? "border-emerald-600 bg-emerald-600 text-white shadow-xs"
+                              : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] hover:bg-[var(--fy-muted)]"
+                          }`}
+                        >
+                          <img src={f.img} alt="" className="size-4.5 shrink-0 object-contain" />
+                          <span>{f.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                   <button
                     type="button"
-                    className="fy-ghost-btn !min-h-9 !px-3.5 !text-xs"
+                    className="fy-ghost-btn shrink-0 !min-h-[44px] !px-3 !text-xs"
                     onClick={() => void loadData()}
                     disabled={loading}
                     id="staff-orders-refresh"
                   >
-                    <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> รีเฟรช
+                    <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
                   </button>
                 </div>
 
-                {/* POSNova Order Card Grid (Clean 3-Column Card Grid with Code Badge + Status Pill + Total) */}
+                {/* POSNova Order Card Grid (Clean 3-Column Card Grid with Brand 3D PNG Icon + Payment Pill + Total) */}
                 {loading && orders.length === 0 ? (
                   <div className="flex justify-center py-10 text-[var(--fy-fg-m)]">
                     <Loader2 className="animate-spin" />
@@ -541,7 +609,18 @@ export function JaguarOwnerDashboard({
                 ) : (
                   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     {filteredOrders
-                      .filter((o) => o.status !== "cancelled")
+                      .filter((o) => {
+                        if (o.status === "cancelled") return false;
+                        if (orderFilter === "all") return true;
+                        const a = o.area || "";
+                        const n = o.items.map((i) => `${i.id} ${i.name}`.toLowerCase()).join(" ");
+                        if (orderFilter === "cash") return /เงินสด|cash/i.test(a);
+                        if (orderFilter === "qr") return /qr|โอน/i.test(a);
+                        if (orderFilter === "bottle") return /red|silver|kai|สูตร|1l|กระท่อม|น้ำ/.test(n);
+                        if (orderFilter === "flower") return /king|superboof|mochi|miami|trim|ดอก|กัญชา|1g|3g/.test(n);
+                        if (orderFilter === "smoke") return /smoke|บุหรี่|กรองทิพย์|สายฝน|vess|texas/.test(n);
+                        return true;
+                      })
                       .map((o, orderIdx) => {
                         const isBusy = busyCode === o.orderCode;
                         const isEditingThis = editingOrder?.code === o.orderCode;
