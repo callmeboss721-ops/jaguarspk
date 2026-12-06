@@ -13,18 +13,16 @@ export const Route = createFileRoute("/api/cron/setup")({
         if (!secret || url.searchParams.get("key") !== secret) return new Response("forbidden", { status: 403 });
         const { tgCall } = await import("@/lib/telegram.server");
         const commands = [
-          { command: "menu", description: "เมนูร้าน การ์ดสต๊อก + ปุ่มลัด" },
-          { command: "exp", description: "ลงรายจ่าย เช่น /exp 350 ค่าขวด" },
-          { command: "inc", description: "ลงรายรับ เช่น /inc 500 โอนหน้าร้าน" },
+          { command: "pos", description: "⚡ ขายด่วน (พิมพ์ น้ำ1, แดง2, คิง1 ได้เลย)" },
           { command: "today", description: "สรุปยอดวันนี้ (การ์ดอนิเมชัน)" },
           { command: "vault", description: "เซฟเก็บกำไร & ยอดรอตัดโอน (การ์ด 3D)" },
           { command: "sweep", description: "ตัดยอดโอนเก็บกำไร เช่น /sweep 1000" },
           { command: "live", description: "ปักหมุดการ์ดยอด LIVE อัปเดตอัตโนมัติ" },
           { command: "stock", description: "สต๊อกสินค้า (การ์ด)" },
           { command: "low", description: "สินค้าใกล้หมด" },
-          { command: "orders", description: "ออเดอร์ค้างส่ง" },
-          { command: "add", description: "รับของเข้า /add รหัส จำนวน" },
-          { command: "log", description: "ความเคลื่อนไหวล่าสุด" },
+          { command: "exp", description: "ลงรายจ่าย เช่น /exp 350 ค่าขวด" },
+          { command: "undo", description: "ยกเลิกบิลขายแชทล่าสุด & คืนสต๊อก" },
+          { command: "menu", description: "เมนูร้าน + ปุ่มลัดทั้งหมด" },
           { command: "login", description: "เชื่อมต่อด้วย PIN พนักงาน" },
         ];
         const out: Record<string, boolean> = {

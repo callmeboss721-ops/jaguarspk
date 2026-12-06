@@ -222,6 +222,13 @@ export type BotStatus = {
     notifyOn: number;
     recent: { chatId: string; name: string | null; notify: boolean; createdAt: string }[];
   };
+  messenger: {
+    configured: boolean;
+    verifyToken: string;
+    appSecretSet: boolean;
+    chatsCount: number;
+    chats: { psid: string; name: string | null; createdAt: string }[];
+  };
   liveBoards: { count: number; lastUpdatedAt: string | null };
   draftsAwaiting: number;
   automations: BotAutomation[];
@@ -299,6 +306,11 @@ export const staffBotStatus = createServerFn({ method: "POST" })
       },
     ];
 
+    const { getMessengerConfig } = await import("@/lib/messenger.server");
+    const fbCfg = await getMessengerConfig(sql);
+    const fbChats = await sql<{ psid: string; name: string | null; created_at: string }>`
+      select psid, name, created_at::text as created_at from messenger_chats order by created_at desc limit 20`;
+
     return {
       configured,
       webhookSecretSet: Boolean(process.env.TELEGRAM_WEBHOOK_SECRET?.trim()),
@@ -326,10 +338,43 @@ export const staffBotStatus = createServerFn({ method: "POST" })
           createdAt: c.created_at,
         })),
       },
+      messenger: {
+        configured: Boolean(fbCfg.pageAccessToken),
+        verifyToken: fbCfg.verifyToken,
+        appSecretSet: Boolean(fbCfg.appSecret),
+        chatsCount: fbChats.length,
+        chats: fbChats.map((c) => ({ psid: c.psid, name: c.name, createdAt: c.created_at })),
+      },
       liveBoards: { count: liveCount, lastUpdatedAt: liveLast },
       draftsAwaiting: Number(draftRows[0]?.n ?? 0),
       automations,
     };
+  });
+
+export const staffMessengerSaveConfig = createServerFn({ method: "POST" })
+  .validator((input: { token: string; pageAccessToken?: string; verifyToken?: string; appSecret?: string }) => ({
+    token: String(input?.token ?? ""),
+    pageAccessToken: String(input?.pageAccessToken ?? "").trim().slice(0, 600),
+    verifyToken: String(input?.verifyToken ?? "").trim().slice(0, 120),
+    appSecret: String(input?.appSecret ?? "").trim().slice(0, 120),
+  }))
+  .handler(async ({ data }): Promise<{ ok: true }> => {
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
+    const sql = await getSql();
+    const { ensureChatPosTables } = await import("@/lib/chat-pos.server");
+    await ensureChatPosTables(sql);
+    const upsert = async (k: string, v: string) => {
+      if (!v) return;
+      await sql`
+        insert into bot_config (key, value, updated_at)
+        values (${k}, ${v}, now())
+        on conflict (key) do update set value = excluded.value, updated_at = now()`;
+    };
+    await upsert("fb_page_token", data.pageAccessToken);
+    await upsert("fb_verify_token", data.verifyToken);
+    await upsert("fb_app_secret", data.appSecret);
+    return { ok: true };
   });
 
 export const staffTelegramSetWebhook = createServerFn({ method: "POST" })

@@ -32,6 +32,7 @@ import {
 import { readStaffSession } from "@/components/staff-gate";
 import {
   staffBotStatus,
+  staffMessengerSaveConfig,
   staffTelegramDeleteWebhook,
   staffTelegramSetWebhook,
   staffTelegramTest,
@@ -40,21 +41,19 @@ import {
 } from "@/lib/admin-api";
 
 export const Route = createFileRoute("/bot-settings")({
-  head: () => ({ meta: [{ title: "ตั้งค่าบอท Telegram · JAGUAR SPK" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "ตั้งค่าบอท Telegram & Facebook · JAGUAR SPK" }, { name: "robots", content: "noindex" }] }),
   component: BotSettingsPage,
 });
 
 const COMMANDS = [
-  { cmd: "/stock", desc: "การ์ดสต๊อกคงเหลือทั้งหมด" },
-  { cmd: "/low", desc: "รายการสินค้าใกล้หมด" },
-  { cmd: "/today", desc: "สรุปยอดขายและแต้มของวัน (การ์ด 3D)" },
-  { cmd: "/vault", desc: "การ์ดเซฟเก็บกำไร & ยอดกำไรรอตัดโอน" },
-  { cmd: "/sweep 1500", desc: "ตัดยอดโอนเก็บกำไรเข้าเซฟ/ธนาคาร" },
-  { cmd: "/orders", desc: "ออเดอร์ที่ยังค้างจัดส่ง" },
-  { cmd: "/live", desc: "ปักหมุดการ์ดสรุปยอด LIVE" },
-  { cmd: "/exp 350 ค่าขวด", desc: "บันทึกรายจ่ายด่วน" },
-  { cmd: "/inc 500 โอนหน้าร้าน", desc: "บันทึกรายรับด่วน" },
-  { cmd: "/done SPK-XXXX", desc: "ปิดออเดอร์ว่าส่งแล้ว" },
+  { cmd: "น้ำ1 · ดอก1 · บุหรี่1", desc: "เด้งปุ่มเลือกสูตร/สายพันธุ์เพื่อลงขายทันที" },
+  { cmd: "แดง2 · คิง1 · เวสแดง1", desc: "เพิ่มสินค้าลงบิลขายด่วนทันที" },
+  { cmd: "แดง2 คิง1 โอน", desc: "ลงขาย + ตัดสต๊อก + ปิดบิลโอนในบรรทัดเดียว" },
+  { cmd: "ยกเลิกบิล หรือ /undo", desc: "ยกเลิกบิลขายแชทล่าสุด & คืนสต๊อก" },
+  { cmd: "350 ค่าขวด", desc: "บันทึกรายจ่ายด่วน (หรือส่งรูปสลิป)" },
+  { cmd: "/today", desc: "สรุปยอดขายวันนี้ (การ์ด 3D อนิเมชัน)" },
+  { cmd: "/vault · /sweep 1500", desc: "ดูเซฟเก็บกำไร & ตัดยอดโอนเก็บ" },
+  { cmd: "/stock · /live", desc: "เช็กสต๊อกทั้งหมด · ปักหมุดการ์ดยอดสด" },
 ];
 
 function BotSettingsPage() {
@@ -67,6 +66,9 @@ function BotSettingsPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; msg: string } | null>(null);
   const [webhookUrl, setWebhookUrl] = useState("");
+  const [fbPageToken, setFbPageToken] = useState("");
+  const [fbVerifyToken, setFbVerifyToken] = useState("");
+  const [fbAppSecret, setFbAppSecret] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -77,6 +79,7 @@ function BotSettingsPage() {
       const s = await staffBotStatus({ data: { token, probe: true } });
       setStatus(s);
       setWebhookUrl((prev) => prev || s.webhook?.url || "");
+      setFbVerifyToken((prev) => prev || s.messenger?.verifyToken || "jaguarspk-fb-verify");
     } catch (e) {
       setError(e instanceof Error ? e.message : "โหลดสถานะบอทไม่สำเร็จ");
     } finally {
@@ -99,6 +102,22 @@ function BotSettingsPage() {
       setBusy(null);
     }
   };
+
+  const saveFbConfig = () =>
+    run("fb", async () => {
+      await staffMessengerSaveConfig({
+        data: {
+          token,
+          pageAccessToken: fbPageToken.trim(),
+          verifyToken: fbVerifyToken.trim(),
+          appSecret: fbAppSecret.trim(),
+        },
+      });
+      setFbPageToken("");
+      setFbAppSecret("");
+      await load();
+      return "บันทึกการตั้งค่า Facebook Messenger เรียบร้อย";
+    });
 
   const saveWebhook = () =>
     run("webhook", async () => {
@@ -378,13 +397,75 @@ function BotSettingsPage() {
           </div>
 
           <AdminCard className="p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="grid size-8 place-items-center rounded-lg bg-blue-500/15 text-blue-300">
+                  <MessageSquare size={15} />
+                </span>
+                <div>
+                  <h2 className="font-display text-sm font-extrabold text-ink">แชท Facebook Messenger (Smart POS)</h2>
+                  <p className="text-[11px] text-muted">ให้ลูกน้องลงขายสินค้าและรายจ่ายในแชทเพจเฟซบุ๊กด้วยคำสั่งเดียวกัน (เช่น น้ำ1, แดง2)</p>
+                </div>
+              </div>
+              <Pill tone={status.messenger?.configured ? "emerald" : "gold"}>
+                {status.messenger?.configured ? "พร้อมใช้งาน" : "รอใส่ Page Token"}
+              </Pill>
+            </div>
+
+            <div className="grid gap-1 sm:grid-cols-2">
+              <KeyValue label="Callback URL (ใส่ใน Meta App)" value="https://jaguarspk.vercel.app/api/messenger" />
+              <KeyValue label="Verify Token" value={status.messenger?.verifyToken || "jaguarspk-fb-verify"} />
+              <KeyValue label="Page Access Token" value={status.messenger?.configured ? "ตั้งค่าแล้ว ✅" : "ยังไม่ตั้งค่า"} />
+              <KeyValue label="พนักงานที่ผูกแชทเฟสแล้ว" value={`${formatNumber(status.messenger?.chatsCount ?? 0)} คน`} />
+            </div>
+
+            {isOwner && (
+              <div className="mt-3 grid gap-2 border-t border-white/5 pt-3 sm:grid-cols-3">
+                <label className="grid gap-1 text-[11px] font-semibold text-muted sm:col-span-2">
+                  Page Access Token (จาก Meta Developer → Messenger Settings)
+                  <input
+                    type="password"
+                    value={fbPageToken}
+                    onChange={(e) => setFbPageToken(e.target.value)}
+                    placeholder={status.messenger?.configured ? "•••••••• (ใส่ใหม่เมื่อต้องการเปลี่ยน)" : "EAA..."}
+                    className="min-h-9 w-full rounded-xl border border-white/10 bg-black/25 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                  />
+                </label>
+                <label className="grid gap-1 text-[11px] font-semibold text-muted">
+                  Verify Token
+                  <input
+                    type="text"
+                    value={fbVerifyToken}
+                    onChange={(e) => setFbVerifyToken(e.target.value)}
+                    placeholder="jaguarspk-fb-verify"
+                    className="min-h-9 w-full rounded-xl border border-white/10 bg-black/25 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                  />
+                </label>
+                <div className="sm:col-span-3 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[10px] text-muted">
+                    วิธีเชื่อมลูกน้อง: ทักแชทเพจแล้วพิมพ์ <code className="text-em-hi">รหัส &lt;PIN&gt; ชื่อเล่น</code> (ลูกค้าทั่วไปที่ทักเพจจะไม่ถูกบอทกวน)
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void saveFbConfig()}
+                    disabled={busy !== null || (!fbPageToken.trim() && !fbVerifyToken.trim())}
+                    className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-3 text-[11px] font-bold text-em-hi transition hover:bg-emerald-500/25 disabled:opacity-50"
+                  >
+                    {busy === "fb" ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />} บันทึกค่า Messenger
+                  </button>
+                </div>
+              </div>
+            )}
+          </AdminCard>
+
+          <AdminCard className="p-4">
             <div className="mb-2.5 flex items-center gap-2">
               <span className="grid size-8 place-items-center rounded-lg bg-white/5 text-muted">
                 <Settings2 size={15} />
               </span>
               <div>
-                <h2 className="font-display text-sm font-extrabold text-ink">คำสั่งบอทที่ใช้บ่อย</h2>
-                <p className="text-[11px] text-muted">พิมพ์ในแชท Telegram ที่ผูกไว้</p>
+                <h2 className="font-display text-sm font-extrabold text-ink">คำสั่งลัดอัจฉริยะ (ใช้ได้ทั้ง Telegram & แชทเฟส)</h2>
+                <p className="text-[11px] text-muted">พิมพ์สั้นๆ ได้เลย ไม่ต้องจำคำสั่งยาว</p>
               </div>
             </div>
             <ul className="grid gap-1.5 sm:grid-cols-2">

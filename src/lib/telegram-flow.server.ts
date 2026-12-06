@@ -6,12 +6,21 @@ import { getSql, type Sql } from "@/lib/db";
 import { listStock, moveStock } from "@/lib/stock.server";
 import { addEntry, addSweepEntry, BOT_CATS, guessCat, ledgerSnapshot, SWEEP_CHANNELS, todayTotals, vaultSnapshot } from "@/lib/ledger.server";
 import {
+  handleSmartPosCallback,
+  handleSmartPosText,
+  openQuickPosMenu,
+  undoLastChatSale,
+  type PosBtn,
+  type SmartPosReply,
+} from "@/lib/chat-pos.server";
+import {
   HELP,
   MAIN_KB,
   esc,
   handleCallback,
   handleTelegramMessage,
   isLinked,
+  notifyLowStock,
   refreshLiveBoards,
   sendAnimationTg,
   sendPhotoTg,
@@ -367,6 +376,60 @@ async function handleSweepCallback(cq: NonNullable<TgUpdate["callback_query"]>, 
   }
 }
 
+function toTgKb(btns?: PosBtn[][]): Kb | undefined {
+  if (!btns?.length) return undefined;
+  return btns.map((row) => row.map((b) => ({ text: b.text, callback_data: b.data })));
+}
+
+async function deliverSmartPosReply(sql: Sql, chat: string | number, by: string, res: SmartPosReply, editMsgId?: number) {
+  const kb = toTgKb(res.buttons);
+  if (res.saleCompleted) {
+    const s = res.saleCompleted;
+    if (editMsgId) {
+      await tgCall("editMessageText", {
+        chat_id: chat,
+        message_id: editMsgId,
+        text: res.text ?? `✅ บันทึกขาย ${s.orderCode}`,
+        parse_mode: "HTML",
+        reply_markup: { inline_keyboard: kb ?? [] },
+      });
+    } else if (res.text) {
+      await sendTelegram(chat, res.text, kb);
+    }
+    try {
+      const cards = await import("@/lib/bot-cards.server");
+      const snap = await ledgerSnapshot(sql);
+      const itemSummary = s.items.map((i) => `${i.name}×${i.qty}`).join(" ");
+      const entry = {
+        kind: "income" as const,
+        amount: s.total,
+        category: s.method === "cash" ? "ขายสด (แชท)" : "ขายโอน (แชท)",
+        note: `${s.orderCode} · ${itemSummary}`.slice(0, 42),
+        by,
+      };
+      const cap = `📒 <b>อัปเดตยอดวันนี้</b> · รายรับ <b>${baht(snap.income)}</b> · รายจ่าย <b>${baht(snap.expense)}</b> · คงเหลือ <b>${baht(snap.income - snap.expense)}</b>`;
+      await sendCard(chat, () => cards.summaryCard(snap), cap, MAIN_KB, undefined, async () => cards.summaryGif(snap, entry));
+    } catch (e) {
+      console.error("pos sale card failed", e);
+    }
+    if (s.lowStock.length > 0) await notifyLowStock(s.lowStock);
+    await refreshLiveBoards();
+    return;
+  }
+
+  if (editMsgId && res.text) {
+    await tgCall("editMessageText", {
+      chat_id: chat,
+      message_id: editMsgId,
+      text: res.text,
+      parse_mode: "HTML",
+      reply_markup: { inline_keyboard: kb ?? [] },
+    });
+  } else if (res.text) {
+    await sendTelegram(chat, res.text, kb);
+  }
+}
+
 export async function handleUpdate(update: TgUpdate) {
   const sql = await getSql();
 
@@ -376,14 +439,25 @@ export async function handleUpdate(update: TgUpdate) {
     void tgCall("answerCallbackQuery", { callback_query_id: cq.id });
     const dest = cq.message.chat.id;
     const uid = String(cq.from.id);
+    const by = cq.from.first_name ?? "staff";
     if (!(await isLinked(sql, uid))) {
       await sendTelegram(dest, "🔐 ส่ง <code>/login PIN</code> ในแชทส่วนตัวกับบอทก่อน");
       return;
     }
     const kind = cq.data.split(":")[0];
+    if (kind === "p") {
+      const posRes = await handleSmartPosCallback(sql, "tg", String(dest), uid, by, cq.data);
+      if (posRes.handled) await deliverSmartPosReply(sql, dest, by, posRes, cq.message.message_id);
+      return;
+    }
     if (kind === "x") return handleDraftCallback(cq, dest, cq.message.message_id);
     if (kind === "w") return handleSweepCallback(cq, dest, cq.message.message_id);
     if (kind === "r") return handleRecvCallback(cq, dest);
+    if (cq.data === "c:pos") {
+      const posRes = await openQuickPosMenu(sql, "tg", String(dest), uid);
+      await deliverSmartPosReply(sql, dest, by, posRes);
+      return;
+    }
     if (cq.data === "c:exp") {
       await sendTelegram(dest, "🧾 <b>ลงรายจ่ายเร็ว</b>\n• ส่งรูปสลิป/ใบเสร็จ (ใส่ยอดในแคปชั่นได้)\n• หรือพิมพ์ <code>350 ค่าขวด</code>\n• รายรับ: <code>/inc 500 โอนหน้าร้าน</code>\n\nหรือเริ่มเลย 👇", [QUICK_AMOUNTS.slice(0, 3).map((n) => ({ text: `฿${n}`, callback_data: `q:${n}` })), QUICK_AMOUNTS.slice(3).map((n) => ({ text: `฿${n}`, callback_data: `q:${n}` }))]);
       return;
@@ -399,7 +473,7 @@ export async function handleUpdate(update: TgUpdate) {
       return;
     }
     if (kind === "c" && (await cardCommand(cq.data.split(":")[1], dest))) return;
-    const res = await handleCallback(uid, cq.from.first_name ?? "staff", cq.data);
+    const res = await handleCallback(uid, by, cq.data);
     if (res) await sendTelegram(dest, res.text, res.kb);
     if (/^[os]:/.test(cq.data)) await refreshLiveBoards();
     return;
@@ -425,9 +499,17 @@ export async function handleUpdate(update: TgUpdate) {
     return;
   }
 
-  // Photo (slip / receipt / goods) → draft with quick buttons
+  // Photo (slip / receipt / goods) → if caption is Smart POS shorthand e.g. "แดง2", auto-sell as QR! Else draft expense/income.
   if (m.photo?.length) {
     const ph = m.photo[m.photo.length - 1];
+    if (m.caption) {
+      const capClean = m.caption.trim();
+      const posPhoto = await handleSmartPosText(sql, "tg", String(chat), uid, name, `${capClean} โอน`);
+      if (posPhoto.handled) {
+        await deliverSmartPosReply(sql, chat, name, posPhoto);
+        return;
+      }
+    }
     const parsed = m.caption ? parseAmountText(m.caption.replace(/^\/(exp|inc)\s*/i, "")) : null;
     const isInc = /^\/inc/i.test(m.caption ?? "");
     const d = await newDraft(sql, { chat: String(chat), user: uid, amount: parsed?.amount ?? null, note: parsed?.note ?? (m.caption && !parsed ? m.caption : null), fileId: ph.file_id, fileUid: ph.file_unique_id, kind: isInc ? "income" : "expense" });
@@ -451,16 +533,39 @@ export async function handleUpdate(update: TgUpdate) {
     }
   }
 
+  if (cmd === "/pos") {
+    const posRes = await openQuickPosMenu(sql, "tg", String(chat), uid);
+    await deliverSmartPosReply(sql, chat, name, posRes);
+    return;
+  }
+  if (cmd === "/undo") {
+    const u = await undoLastChatSale(sql, name, "tg");
+    await sendTelegram(chat, u.text, MAIN_KB);
+    if (u.ok) await refreshLiveBoards();
+    return;
+  }
+
   if (cmd) return runCommand(chat, uid, name, text, m.message_id);
 
-  // Private chat: "350 ค่าขวด" → quick expense
+  // Smart POS shorthand works in BOTH private chat AND staff group (e.g. "น้ำ1", "แดง2", "คิง1 โอน")!
+  const posRes = await handleSmartPosText(sql, "tg", String(chat), uid, name, text);
+  if (posRes.handled) {
+    await deliverSmartPosReply(sql, chat, name, posRes);
+    return;
+  }
+
+  // Plain expense shorthand: "350 ค่าขวด" → quick expense
+  const p = parseAmountText(text);
+  if (p && (isPrivate || p.note)) {
+    const d = await newDraft(sql, { chat: String(chat), user: uid, amount: p.amount, note: p.note });
+    await sendTelegram(chat, draftText(d), draftKb(d));
+    return;
+  }
   if (isPrivate) {
-    const p = parseAmountText(text);
-    if (p) {
-      const d = await newDraft(sql, { chat: String(chat), user: uid, amount: p.amount, note: p.note });
-      await sendTelegram(chat, draftText(d), draftKb(d));
-      return;
-    }
-    await sendTelegram(chat, "พิมพ์ยอด เช่น <code>350 ค่าขวด</code> หรือส่งรูปสลิป · เมนูด้านล่าง 👇", MAIN_KB);
+    await sendTelegram(
+      chat,
+      "⚡ พิมพ์ขายสั้นๆ ได้เลย เช่น <code>น้ำ1</code>, <code>แดง2</code>, <code>คิง1 โอน</code>\nหรือพิมพ์รายจ่าย เช่น <code>350 ค่าขวด</code> · เมนูด้านล่าง 👇",
+      MAIN_KB,
+    );
   }
 }

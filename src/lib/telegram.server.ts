@@ -207,12 +207,12 @@ function chunk<T>(a: T[], n = 2): T[][] {
 
 export const MAIN_KB: Kb = [
   [
-    { text: "📦 สต๊อก", callback_data: "c:stock" },
-    { text: "⚠️ ใกล้หมด", callback_data: "c:low" },
+    { text: "⚡ ขายด่วน", callback_data: "c:pos" },
+    { text: "💰 ยอดวันนี้", callback_data: "c:today" },
   ],
   [
-    { text: "🛵 ออเดอร์ค้าง", callback_data: "c:orders" },
-    { text: "💰 ยอดวันนี้", callback_data: "c:today" },
+    { text: "📦 สต๊อก", callback_data: "c:stock" },
+    { text: "⚠️ ใกล้หมด", callback_data: "c:low" },
   ],
   [
     { text: "🧾 ลงรายจ่าย", callback_data: "c:exp" },
@@ -220,7 +220,7 @@ export const MAIN_KB: Kb = [
   ],
   [
     { text: "🔐 เซฟกำไร", callback_data: "c:vault" },
-    { text: "🕘 ล่าสุด", callback_data: "c:log" },
+    { text: "🛵 ออเดอร์ค้าง", callback_data: "c:orders" },
   ],
 ];
 
@@ -272,22 +272,21 @@ export async function notifyLowStock(low: { id: string; qty: number }[]) {
   );
 }
 
-export const HELP = `🐆 <b>JAGUAR SPK Ops Bot</b>
+export const HELP = `🐆 <b>JAGUAR SPK · บอทอัจฉริยะ</b>
 
-<b>ลงรายจ่ายเร็ว</b>
-📷 ส่งรูปสลิป/ใบเสร็จ (พิมพ์ยอดในแคปชั่นได้ เช่น <code>350 ค่าขวด</code>) → กดหมวด จบ
-✍️ พิมพ์ <code>/exp 350 ค่าขวด</code> หรือแค่ <code>350 ค่าขวด</code>
-💰 รายรับ: <code>/inc 500 โอนหน้าร้าน</code>
+<b>⚡ ขายสินค้าด่วน (พิมพ์สั้นๆ ไม่ต้องใส่ /)</b>
+• <code>น้ำ1</code> · <code>ดอก1</code> · <code>บุหรี่1</code> → เด้งปุ่มเลือกสูตรทันที
+• <code>แดง2</code> · <code>คิง1</code> · <code>เวสแดง1</code> → ใส่บิลทันที
+• <code>แดง2 คิง1 โอน</code> → ปิดบิลโอน & ตัดสต๊อกในบรรทัดเดียว!
+• 📷 ส่งรูปสลิปพร้อมแคปชั่น <code>แดง2</code> → ลงขายโอนอัตโนมัติ
+• พิมพ์ <code>ยกเลิกบิล</code> หรือ /undo เพื่อยกเลิกบิลล่าสุด
 
-<b>สต๊อก</b>
-/stock — การ์ดสต๊อก · /low — ใกล้หมด
-/add &lt;รหัส&gt; &lt;จำนวน&gt; · /sell · /set
+<b>💸 ลงรายจ่ายด่วน</b>
+• พิมพ์ยอด+ของ เช่น <code>350 ค่าขวด</code> หรือส่งรูปบิล → กดหมวดจบ
 
-<b>เซฟเก็บกำไร & สรุปยอด</b>
-/today — สรุปยอดวันนี้ · /vault — การ์ดเซฟกำไร & ยอดรอตัดโอน
-/sweep &lt;ยอด&gt; — ตัดยอดโอนเก็บกำไรเข้าเซฟ/ธนาคาร
-/live — ปักหมุดการ์ดสรุปยอด LIVE (อัปเดตเองทุกครั้งที่ยอดเปลี่ยน) · /unlive
-/orders — ออเดอร์ค้าง · /done &lt;SPK-XXXX&gt; · /log · /menu · /logout`;
+<b>📊 คำสั่งลัด</b>
+/pos ขายด่วน · /today สรุปยอด · /vault เซฟกำไร · /sweep โอนเก็บ
+/stock สต๊อก · /low ใกล้หมด · /live ปักหมุดยอดสด · /menu`;
 
 export async function isLinked(sql: Sql, chatId: string) {
   return (await sql`select 1 from telegram_chats where chat_id = ${chatId}`).length > 0;
