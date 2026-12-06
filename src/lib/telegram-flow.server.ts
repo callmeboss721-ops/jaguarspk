@@ -4,7 +4,7 @@
  */
 import { getSql, type Sql } from "@/lib/db";
 import { listStock, moveStock } from "@/lib/stock.server";
-import { addEntry, BOT_CATS, guessCat, ledgerSnapshot, todayTotals } from "@/lib/ledger.server";
+import { addEntry, addSweepEntry, BOT_CATS, guessCat, ledgerSnapshot, SWEEP_CHANNELS, todayTotals, vaultSnapshot } from "@/lib/ledger.server";
 import {
   HELP,
   MAIN_KB,
@@ -160,12 +160,69 @@ async function cardCommand(cmd: string, chat: string | number, replyTo?: number)
     await sendCard(chat, () => cards.summaryCard(snap), `💰 รายรับ <b>${baht(snap.income)}</b> · รายจ่าย <b>${baht(snap.expense)}</b>\nคงเหลือ <b>${baht(snap.income - snap.expense)}</b>`, MAIN_KB, replyTo);
     return true;
   }
+  if (cmd === "vault") {
+    const v = await vaultSnapshot(sql);
+    const cap = `🔐 <b>เซฟเก็บกำไร · Profit Vault</b>\n💰 กำไรสุทธิสะสม <b>${baht(v.netProfit)}</b>\n🏦 โอนเก็บแล้ว <b>${baht(v.sweptTotal)}</b> · รอตัดโอน <b>${baht(v.unsweptAvailable)}</b>`;
+    const sweepKb: Kb = [
+      ...(v.unsweptAvailable > 0
+        ? [[{ text: `✨ โอนเก็บยอดคงเหลือ (${baht(v.unsweptAvailable)})`, callback_data: `w:amt:${Math.round(v.unsweptAvailable)}` }]]
+        : []),
+      [
+        { text: "🔐 ตัดโอน ฿500", callback_data: "w:amt:500" },
+        { text: "🔐 ตัดโอน ฿1,000", callback_data: "w:amt:1000" },
+        { text: "🔐 ตัดโอน ฿2,000", callback_data: "w:amt:2000" },
+      ],
+      ...MAIN_KB.slice(-1),
+    ];
+    await sendCard(chat, () => cards.vaultCard(v), cap, sweepKb, replyTo, () => cards.vaultGif(v));
+    return true;
+  }
   return false;
+}
+
+function sweepChannelKb(amount: number): Kb {
+  return [
+    ...SWEEP_CHANNELS.map((c) => [{ text: `${c.icon} ${c.label} (${c.dest})`, callback_data: `w:do:${amount}:${c.key}` }]),
+    [{ text: "🚫 ยกเลิก", callback_data: "w:cancel" }],
+  ];
 }
 
 async function runCommand(chat: string | number, userId: string, name: string, text: string, replyTo?: number) {
   const cmd = text.trim().split(/\s+/)[0].toLowerCase().replace(/@.*$/, "").replace(/^\//, "");
-  if (["stock", "low", "today", "menu"].includes(cmd) && (await cardCommand(cmd, chat, replyTo))) return;
+  if (["stock", "low", "today", "menu", "vault"].includes(cmd) && (await cardCommand(cmd, chat, replyTo))) return;
+  if (cmd === "sweep") {
+    const body = text.trim().split(/\s+/).slice(1).join(" ");
+    const parsed = parseAmountText(body);
+    if (!parsed) {
+      const sql = await getSql();
+      const v = await vaultSnapshot(sql);
+      const btns: Kb = [
+        ...(v.unsweptAvailable > 0 ? [[{ text: `✨ โอนเก็บทั้งหมด (${baht(v.unsweptAvailable)})`, callback_data: `w:amt:${Math.round(v.unsweptAvailable)}` }]] : []),
+        [
+          { text: "฿500", callback_data: "w:amt:500" },
+          { text: "฿1,000", callback_data: "w:amt:1000" },
+          { text: "฿2,000", callback_data: "w:amt:2000" },
+        ],
+        [
+          { text: "฿3,000", callback_data: "w:amt:3000" },
+          { text: "฿5,000", callback_data: "w:amt:5000" },
+          { text: "🚫 ยกเลิก", callback_data: "w:cancel" },
+        ],
+      ];
+      await sendTelegram(
+        chat,
+        `🔐 <b>ตัดยอดโอนเก็บกำไรเข้าเซฟ</b>\nกำไรรอตัดโอนตอนนี้: <b>${baht(v.unsweptAvailable)}</b>\n\nเลือกยอดด้านล่าง หรือพิมพ์ <code>/sweep 1500 ฝากกสิกร</code> 👇`,
+        btns,
+      );
+      return;
+    }
+    await sendTelegram(
+      chat,
+      `🔐 ตัดยอดโอนเก็บกำไร <b>${baht(parsed.amount)}</b>${parsed.note ? `\n📝 ${esc(parsed.note)}` : ""}\n\nเลือกช่องทางเก็บ 👇`,
+      sweepChannelKb(Math.round(parsed.amount)),
+    );
+    return;
+  }
   if (cmd === "live") {
     const ok = await startLiveBoard(chat);
     await sendTelegram(chat, ok ? "📡 <b>เปิด LIVE แล้ว</b> — ปักหมุดการ์ดสรุปยอดไว้ด้านบน ตัวเลขจะอัปเดตเองทุกครั้งที่มีรายรับ/รายจ่าย/ออเดอร์/สต๊อกเปลี่ยน\nปิดด้วย /unlive" : "ส่งการ์ด LIVE ไม่สำเร็จ ลองใหม่อีกครั้ง");
@@ -268,6 +325,45 @@ async function handleRecvCallback(cq: NonNullable<TgUpdate["callback_query"]>, d
   await refreshLiveBoards();
 }
 
+async function handleSweepCallback(cq: NonNullable<TgUpdate["callback_query"]>, dest: number, msgId: number | undefined) {
+  const sql = await getSql();
+  const parts = (cq.data ?? "").split(":");
+  const act = parts[1];
+  const by = cq.from.first_name ?? "owner";
+  const edit = (text: string, kb?: Kb) =>
+    msgId ? tgCall("editMessageText", { chat_id: dest, message_id: msgId, text, parse_mode: "HTML", reply_markup: { inline_keyboard: kb ?? [] } }) : sendTelegram(dest, text, kb);
+
+  if (act === "cancel") {
+    return void (await edit("🚫 ยกเลิกรายการตัดโอนแล้ว"));
+  }
+  if (act === "amt") {
+    const amount = Math.round(Number(parts[2]));
+    if (!(amount > 0 && amount <= 50_000_000)) return;
+    await sendTelegram(dest, `🔐 ตัดยอดโอนเก็บกำไร <b>${baht(amount)}</b>\nเลือกช่องทางเก็บ 👇`, sweepChannelKb(amount));
+    return;
+  }
+  if (act === "do") {
+    const amount = Math.round(Number(parts[2]));
+    const chKey = (parts[3] === "cash_safe" || parts[3] === "promptpay" ? parts[3] : "bank") as "bank" | "cash_safe" | "promptpay";
+    if (!(amount > 0 && amount <= 50_000_000)) return;
+    const chMeta = SWEEP_CHANNELS.find((c) => c.key === chKey) ?? SWEEP_CHANNELS[0];
+    await addSweepEntry(sql, {
+      amount,
+      channel: chKey,
+      destination: chMeta.dest,
+      note: null,
+      staff: `tg:${by}`.slice(0, 40),
+    });
+    await edit(`✅ บันทึกโอนเก็บกำไร <b>${baht(amount)}</b> → ${esc(chMeta.dest)}`);
+    const cards = await import("@/lib/bot-cards.server");
+    const v = await vaultSnapshot(sql);
+    const cap = `🔐 <b>โอนเก็บแล้ว +${baht(amount)}</b> → ${esc(chMeta.dest)}\n🏦 สะสมในเซฟ <b>${baht(v.sweptTotal)}</b> · กำไรรอตัดโอน <b>${baht(v.unsweptAvailable)}</b>`;
+    const badge = { amount, destination: chMeta.dest, by };
+    await sendCard(dest, () => cards.vaultCard(v, badge), cap, MAIN_KB, undefined, () => cards.vaultGif(v, badge));
+    await refreshLiveBoards();
+  }
+}
+
 export async function handleUpdate(update: TgUpdate) {
   const sql = await getSql();
 
@@ -283,6 +379,7 @@ export async function handleUpdate(update: TgUpdate) {
     }
     const kind = cq.data.split(":")[0];
     if (kind === "x") return handleDraftCallback(cq, dest, cq.message.message_id);
+    if (kind === "w") return handleSweepCallback(cq, dest, cq.message.message_id);
     if (kind === "r") return handleRecvCallback(cq, dest);
     if (cq.data === "c:exp") {
       await sendTelegram(dest, "🧾 <b>ลงรายจ่ายเร็ว</b>\n• ส่งรูปสลิป/ใบเสร็จ (ใส่ยอดในแคปชั่นได้)\n• หรือพิมพ์ <code>350 ค่าขวด</code>\n• รายรับ: <code>/inc 500 โอนหน้าร้าน</code>\n\nหรือเริ่มเลย 👇", [QUICK_AMOUNTS.slice(0, 3).map((n) => ({ text: `฿${n}`, callback_data: `q:${n}` })), QUICK_AMOUNTS.slice(3).map((n) => ({ text: `฿${n}`, callback_data: `q:${n}` }))]);

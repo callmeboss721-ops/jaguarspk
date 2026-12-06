@@ -14,6 +14,7 @@ import bgUrl from "@/assets/bot/ui/bg.jpg?inline";
 import emblemUrl from "@/assets/bot/ui/emblem.png?inline";
 import rewardUrl from "@/assets/bot/ui/reward.png?inline";
 import riderUrl from "@/assets/bot/ui/rider.png?inline";
+import vaultUrl from "@/assets/bot/ui/vault.png?inline";
 import vipUrl from "@/assets/bot/ui/vip.png?inline";
 import type { StockRow } from "@/lib/stock.server";
 
@@ -770,3 +771,200 @@ export async function entryCard(e: EntryIn, today: { income: number; expense: nu
   return toPng(t.tree, t.w, t.h);
 }
 export const entryGif = (e: EntryIn, today: { income: number; expense: number }) => toGif((p) => entryTree(e, today, p), 960);
+
+/* ---------------- 5. Profit Vault & Sweep Card (3D Safe Edition) ---------------- */
+export type VaultCardData = {
+  netProfit: number;
+  sweptTotal: number;
+  unsweptAvailable: number;
+  sweptToday: number;
+  channels: { bank: number; cash_safe: number; promptpay: number };
+  recent: { amount: number; destination: string; channel: string; by: string | null }[];
+  days: { date: string; netProfit: number; swept: number }[];
+};
+
+export type SweepBadge = { amount: number; destination: string; by: string };
+
+function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
+  const W = 1280;
+  const H = 720;
+  const k = ease(p);
+  const net = Math.round(v.netProfit * k);
+  const swept = Math.round(v.sweptTotal * k);
+  const avail = Math.round(v.unsweptAvailable * k);
+  const chMax = Math.max(1, v.channels.bank, v.channels.cash_safe, v.channels.promptpay);
+  const dmax = Math.max(1, ...v.days.map((d) => Math.max(Math.abs(d.netProfit), d.swept)));
+  const dayName = (s: string) => ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"][new Date(s + "T12:00:00").getDay()];
+
+  const badge = justSwept ? `โอนเก็บ +${bahtF(justSwept.amount)}` : "PROFIT VAULT";
+  const sub = justSwept ? `${justSwept.destination} · โดย ${justSwept.by} · ${nowTh()}` : nowTh();
+
+  const recentRows = (v.recent.length ? v.recent : [{ amount: 0, destination: "ยังไม่มีรายการโอนเก็บ", channel: "bank", by: null }])
+    .slice(0, 4)
+    .map((r, i) => {
+      const a = ANIM.on ? appear(p, i, 0.1) : 1;
+      return h(
+        "div",
+        {
+          justifyContent: "space-between",
+          alignItems: "center",
+          padding: "8px 14px",
+          borderRadius: 14,
+          marginBottom: 8,
+          background: "rgba(255,255,255,.045)",
+          border: "1px solid rgba(255,196,0,.16)",
+          opacity: a,
+          marginLeft: Math.round((1 - a) * 24),
+        },
+        h(
+          "div",
+          { flexDirection: "column" },
+          h("div", { fontSize: 18, fontWeight: 700, color: r.amount ? "#FFFFFF" : TEXT_SUB }, r.destination.slice(0, 22)),
+          r.by ? h("div", { fontSize: 13, color: TEXT_SUB }, `โดย ${r.by}`) : h("div", {}),
+        ),
+        h("div", { fontSize: 21, fontWeight: 700, color: GOLD_HI }, r.amount ? bahtF(r.amount * k) : "—"),
+      );
+    });
+
+  const bars = v.days.map((x, i) => {
+    const isToday = i === v.days.length - 1;
+    const hProf = Math.max(6, Math.round((Math.max(0, x.netProfit) / dmax) * 124 * k));
+    const hSwept = Math.max(6, Math.round((x.swept / dmax) * 124 * k));
+    return h(
+      "div",
+      { flexDirection: "column", alignItems: "center", justifyContent: "flex-end", flex: 1, height: 170 },
+      h(
+        "div",
+        { alignItems: "flex-end", justifyContent: "center" },
+        h("div", { width: 16, height: hProf, borderRadius: 6, background: `linear-gradient(180deg, ${EM}, ${EM_LO})`, marginRight: 4 }),
+        h("div", { width: 16, height: hSwept, borderRadius: 6, background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD_LO})` }),
+      ),
+      h("div", { fontSize: 16, fontWeight: isToday ? 700 : 400, color: isToday ? GOLD_HI : TEXT_SUB, marginTop: 6 }, dayName(x.date)),
+    );
+  });
+
+  return {
+    tree: frame(
+      W,
+      H,
+      [
+        header("เซฟเก็บกำไรร้าน", sub, badge, p, vaultUrl),
+        h(
+          "div",
+          { marginBottom: 18 },
+          kpiCard("กำไรสุทธิสะสม", "NET PROFIT", bahtF(net), EM, 16),
+          kpiCard("โอนเก็บเข้าเซฟแล้ว", "SAVED IN VAULT", bahtF(swept), GOLD, 16),
+          kpiCard("กำไรรอตัดโอนเก็บ", "AVAILABLE TO SWEEP", bahtF(avail), avail >= 0 ? "#5CE1E6" : ORANGE, 0),
+        ),
+        h(
+          "div",
+          { flex: 1 },
+          // Col 1: Recent sweeps
+          h(
+            "div",
+            {
+              flex: 1.15,
+              flexDirection: "column",
+              padding: "16px 20px",
+              borderRadius: 24,
+              border: "1.5px solid rgba(255,196,0,.28)",
+              background: "rgba(6,14,10,.78)",
+              marginRight: 16,
+            },
+            h(
+              "div",
+              { justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
+              h("div", { fontSize: 19, fontWeight: 700, color: GOLD_HI }, "รายการโอนเก็บล่าสุด"),
+              pill(`วันนี้ ${bahtF(v.sweptToday * k)}`, GOLD),
+            ),
+            ...recentRows,
+          ),
+          // Col 2: Channel breakdown
+          h(
+            "div",
+            {
+              flex: 0.95,
+              flexDirection: "column",
+              justifyContent: "space-between",
+              padding: "16px 20px",
+              borderRadius: 24,
+              border: "1.5px solid rgba(255,196,0,.28)",
+              background: "rgba(6,14,10,.78)",
+              marginRight: 16,
+            },
+            h(
+              "div",
+              { flexDirection: "column" },
+              h("div", { fontSize: 20, fontWeight: 700, color: GOLD_HI, marginBottom: 10 }, "แยกตามช่องทางเก็บ"),
+              ...[
+                ["บัญชีธนาคาร", v.channels.bank, GOLD],
+                ["เซฟเงินสดเจ้าของ", v.channels.cash_safe, EM],
+                ["พร้อมเพย์ส่วนตัว", v.channels.promptpay, "#5CE1E6"],
+              ].map(([l, val, c]) =>
+                h(
+                  "div",
+                  { flexDirection: "column", marginBottom: 10 },
+                  h(
+                    "div",
+                    { justifyContent: "space-between", fontSize: 17, marginBottom: 4 },
+                    h("div", { color: "#E7F2EB" }, String(l)),
+                    h("div", { fontWeight: 700, color: String(c) }, bahtF(Number(val) * k)),
+                  ),
+                  h(
+                    "div",
+                    { height: 10, borderRadius: 6, background: "rgba(255,255,255,.09)", overflow: "hidden" },
+                    h("div", {
+                      height: 10,
+                      borderRadius: 6,
+                      width: Math.max(6, Math.round((Number(val) / chMax) * 280 * k)),
+                      background: String(c),
+                    }),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Col 3: 7-day Profit vs Swept
+          h(
+            "div",
+            {
+              flex: 1.05,
+              flexDirection: "column",
+              justifyContent: "space-between",
+              padding: "16px 20px",
+              borderRadius: 24,
+              border: "1.5px solid rgba(255,196,0,.28)",
+              background: "rgba(6,14,10,.78)",
+            },
+            h(
+              "div",
+              { justifyContent: "space-between", alignItems: "center" },
+              h("div", { fontSize: 19, fontWeight: 700, color: GOLD_HI }, "กำไร vs โอนเก็บ 7 วัน"),
+              h(
+                "div",
+                { alignItems: "center" },
+                h("div", { width: 10, height: 10, borderRadius: 3, background: EM, marginRight: 5 }),
+                h("div", { fontSize: 13, color: TEXT_SUB, marginRight: 10 }, "กำไร"),
+                h("div", { width: 10, height: 10, borderRadius: 3, background: GOLD, marginRight: 5 }),
+                h("div", { fontSize: 13, color: TEXT_SUB }, "เก็บ"),
+              ),
+            ),
+            h("div", { alignItems: "flex-end", justifyContent: "space-between" }, ...bars),
+          ),
+        ),
+      ],
+      p,
+      true,
+    ),
+    w: W,
+    h: H,
+  };
+}
+
+export async function vaultCard(v: VaultCardData, justSwept: SweepBadge | null = null): Promise<Buffer> {
+  const t = vaultTree(v, justSwept, 1);
+  return toPng(t.tree, t.w, t.h);
+}
+export const vaultGif = (v: VaultCardData, justSwept: SweepBadge | null = null): Promise<Gif> =>
+  toGif((p) => vaultTree(v, justSwept, p), 960, 10, 4200);
+

@@ -47,7 +47,9 @@ export const Route = createFileRoute("/bot-settings")({
 const COMMANDS = [
   { cmd: "/stock", desc: "การ์ดสต๊อกคงเหลือทั้งหมด" },
   { cmd: "/low", desc: "รายการสินค้าใกล้หมด" },
-  { cmd: "/today", desc: "สรุปยอดขายและแต้มของวัน" },
+  { cmd: "/today", desc: "สรุปยอดขายและแต้มของวัน (การ์ด 3D)" },
+  { cmd: "/vault", desc: "การ์ดเซฟเก็บกำไร & ยอดกำไรรอตัดโอน" },
+  { cmd: "/sweep 1500", desc: "ตัดยอดโอนเก็บกำไรเข้าเซฟ/ธนาคาร" },
   { cmd: "/orders", desc: "ออเดอร์ที่ยังค้างจัดส่ง" },
   { cmd: "/live", desc: "ปักหมุดการ์ดสรุปยอด LIVE" },
   { cmd: "/exp 350 ค่าขวด", desc: "บันทึกรายจ่ายด่วน" },

@@ -218,7 +218,10 @@ export const MAIN_KB: Kb = [
     { text: "🧾 ลงรายจ่าย", callback_data: "c:exp" },
     { text: "➕ รับของเข้า", callback_data: "c:recv" },
   ],
-  [{ text: "🕘 ล่าสุด", callback_data: "c:log" }],
+  [
+    { text: "🔐 เซฟกำไร", callback_data: "c:vault" },
+    { text: "🕘 ล่าสุด", callback_data: "c:log" },
+  ],
 ];
 
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -280,10 +283,11 @@ export const HELP = `🐆 <b>JAGUAR SPK Ops Bot</b>
 /stock — การ์ดสต๊อก · /low — ใกล้หมด
 /add &lt;รหัส&gt; &lt;จำนวน&gt; · /sell · /set
 
-<b>อื่นๆ</b>
-/today — สรุปยอด · /orders — ออเดอร์ค้าง
+<b>เซฟเก็บกำไร & สรุปยอด</b>
+/today — สรุปยอดวันนี้ · /vault — การ์ดเซฟกำไร & ยอดรอตัดโอน
+/sweep &lt;ยอด&gt; — ตัดยอดโอนเก็บกำไรเข้าเซฟ/ธนาคาร
 /live — ปักหมุดการ์ดสรุปยอด LIVE (อัปเดตเองทุกครั้งที่ยอดเปลี่ยน) · /unlive
-/done &lt;SPK-XXXX&gt; · /log · /menu · /logout`;
+/orders — ออเดอร์ค้าง · /done &lt;SPK-XXXX&gt; · /log · /menu · /logout`;
 
 export async function isLinked(sql: Sql, chatId: string) {
   return (await sql`select 1 from telegram_chats where chat_id = ${chatId}`).length > 0;

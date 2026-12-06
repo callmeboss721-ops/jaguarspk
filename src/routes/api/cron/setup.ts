@@ -17,6 +17,8 @@ export const Route = createFileRoute("/api/cron/setup")({
           { command: "exp", description: "ลงรายจ่าย เช่น /exp 350 ค่าขวด" },
           { command: "inc", description: "ลงรายรับ เช่น /inc 500 โอนหน้าร้าน" },
           { command: "today", description: "สรุปยอดวันนี้ (การ์ดอนิเมชัน)" },
+          { command: "vault", description: "เซฟเก็บกำไร & ยอดรอตัดโอน (การ์ด 3D)" },
+          { command: "sweep", description: "ตัดยอดโอนเก็บกำไร เช่น /sweep 1000" },
           { command: "live", description: "ปักหมุดการ์ดยอด LIVE อัปเดตอัตโนมัติ" },
           { command: "stock", description: "สต๊อกสินค้า (การ์ด)" },
           { command: "low", description: "สินค้าใกล้หมด" },

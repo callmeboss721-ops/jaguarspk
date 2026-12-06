@@ -329,6 +329,19 @@ export const staffAddProfitSweep = createServerFn({ method: "POST" })
       insert into profit_sweeps (amount, channel, destination, note, staff_label)
       values (${data.amount}, ${data.channel}, ${data.destination}, ${data.note}, ${data.staffLabel})
       returning id::int as id`;
+    try {
+      const { notifyStaffCard, refreshLiveBoards, esc, MAIN_KB } = await import("@/lib/telegram.server");
+      const { vaultSnapshot } = await import("@/lib/ledger.server");
+      const cards = await import("@/lib/bot-cards.server");
+      const v = await vaultSnapshot(sql);
+      const by = data.staffLabel || "Owner";
+      const badge = { amount: data.amount, destination: data.destination, by };
+      const cap = `🔐 <b>ตัดยอดโอนเก็บกำไร +฿${Math.round(data.amount).toLocaleString("en-US")}</b> → ${esc(data.destination)}\n🏦 สะสมในเซฟ <b>฿${v.sweptTotal.toLocaleString("en-US")}</b> · รอตัดโอน <b>฿${v.unsweptAvailable.toLocaleString("en-US")}</b>`;
+      await notifyStaffCard(() => cards.vaultCard(v, badge), cap, MAIN_KB, () => cards.vaultGif(v, badge));
+      await refreshLiveBoards();
+    } catch (e) {
+      console.error("vault telegram notify", e);
+    }
     return { id: row.id };
   });
 

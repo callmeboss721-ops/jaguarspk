@@ -1,6 +1,6 @@
-/** Ledger snapshot + entry helpers shared by the Telegram bot (server-only). */
+/** Ledger snapshot + Profit Vault snapshot + entry helpers shared by the Telegram bot (server-only). */
 import type { Sql } from "@/lib/db";
-import type { SummaryData } from "@/lib/bot-cards.server";
+import type { SummaryData, VaultCardData } from "@/lib/bot-cards.server";
 
 export const BOT_CATS = [
   { key: "stock", label: "ค่าของ/สต๊อก", icon: "📦" },
@@ -10,6 +10,12 @@ export const BOT_CATS = [
   { key: "util", label: "ค่าน้ำ-ไฟ", icon: "💡" },
   { key: "mkt", label: "การตลาด", icon: "📣" },
   { key: "other", label: "อื่นๆ", icon: "➕" },
+] as const;
+
+export const SWEEP_CHANNELS = [
+  { key: "bank" as const, label: "โอนเข้าธนาคาร", dest: "บัญชีเก็บกำไรหลัก", icon: "🏦" },
+  { key: "cash_safe" as const, label: "เข้าเซฟเงินสด", dest: "เซฟเงินสดเจ้าของ", icon: "🔐" },
+  { key: "promptpay" as const, label: "พร้อมเพย์เก็บ", dest: "พร้อมเพย์ส่วนตัว", icon: "📲" },
 ] as const;
 
 /** Guess a category from free text, e.g. "ค่าขวด" → stock. */
@@ -76,6 +82,119 @@ export async function ledgerSnapshot(sql: Sql): Promise<SummaryData> {
     days: series.map((s) => ({ date: s.d, income: s.income })),
     topCats: cats,
   };
+}
+
+export async function ensureProfitSweepsTable(sql: Sql) {
+  await sql`
+    create table if not exists profit_sweeps (
+      id          bigserial primary key,
+      amount      numeric(12,2) not null check (amount > 0),
+      channel     text not null default 'bank' check (channel in ('bank','cash_safe','promptpay')),
+      destination text not null default 'บัญชีเก็บกำไรหลัก',
+      note        text,
+      staff_label text,
+      created_at  timestamptz not null default now()
+    )`;
+}
+
+/** Snapshot of cumulative Profit Vault (net profit, total swept into safe/bank, unswept available, 7-day sweep vs profit). */
+export async function vaultSnapshot(sql: Sql): Promise<VaultCardData> {
+  await ensureProfitSweepsTable(sql);
+  const stockRows = await sql<{ item_id: string; cost: number }>`
+    select item_id, cost::float8 as cost from stock_levels where cost > 0`;
+  const costMap = new Map<string, number>(stockRows.map((r) => [r.item_id, Number(r.cost) || 0]));
+
+  const allOrders = await sql<{ total: number; items_json: string; bkk_date: string }>`
+    select total::float8 as total, items_json, (created_at at time zone 'Asia/Bangkok')::date::text as bkk_date
+    from orders where status <> 'cancelled'`;
+
+  let allOrderRev = 0;
+  let allCogs = 0;
+  const dailyOrderNet = new Map<string, number>();
+  for (const o of allOrders) {
+    let orderCost = 0;
+    try {
+      const parsed = JSON.parse(String(o.items_json || "[]")) as { id?: string; qty?: number }[];
+      if (Array.isArray(parsed)) {
+        for (const it of parsed) orderCost += (costMap.get(String(it?.id ?? "")) ?? 0) * (Number(it?.qty) || 0);
+      }
+    } catch {
+      /* ignore */
+    }
+    allOrderRev += o.total;
+    allCogs += orderCost;
+    dailyOrderNet.set(o.bkk_date, (dailyOrderNet.get(o.bkk_date) ?? 0) + (o.total - orderCost));
+  }
+
+  const [allLedger] = await sql<{ inc: number; exp_ops: number; exp_stock: number }>`
+    select
+      coalesce(sum(amount) filter (where kind = 'income' and counts), 0)::float8 as inc,
+      coalesce(sum(amount) filter (where kind = 'expense' and category <> 'ค่าของ/สต๊อก'), 0)::float8 as exp_ops,
+      coalesce(sum(amount) filter (where kind = 'expense' and category = 'ค่าของ/สต๊อก'), 0)::float8 as exp_stock
+    from ledger_entries`;
+
+  const effectiveStockCost = costMap.size > 0 ? allCogs + allLedger.exp_stock : allLedger.exp_stock;
+  const netProfit = Math.round(allOrderRev + allLedger.inc - effectiveStockCost - allLedger.exp_ops);
+
+  const [sweepTotals] = await sql<{ total: number; bank: number; cash_safe: number; promptpay: number; today: number }>`
+    select
+      coalesce(sum(amount), 0)::float8 as total,
+      coalesce(sum(amount) filter (where channel = 'bank'), 0)::float8 as bank,
+      coalesce(sum(amount) filter (where channel = 'cash_safe'), 0)::float8 as cash_safe,
+      coalesce(sum(amount) filter (where channel = 'promptpay'), 0)::float8 as promptpay,
+      coalesce(sum(amount) filter (where (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date), 0)::float8 as today
+    from profit_sweeps`;
+
+  const recent = await sql<{ amount: number; destination: string; channel: string; staff_label: string | null }>`
+    select amount::float8 as amount, destination, channel, staff_label
+    from profit_sweeps order by created_at desc limit 4`;
+
+  const last7 = await sql<{ d: string; l_inc: number; l_exp: number; swept: number }>`
+    with d as (
+      select generate_series((now() at time zone 'Asia/Bangkok')::date - 6, (now() at time zone 'Asia/Bangkok')::date, interval '1 day')::date as d
+    )
+    select
+      d.d::text as d,
+      coalesce((select sum(amount) from ledger_entries l where l.kind = 'income' and l.counts and (l.created_at at time zone 'Asia/Bangkok')::date = d.d), 0)::float8 as l_inc,
+      coalesce((select sum(amount) from ledger_entries l where l.kind = 'expense' and (l.created_at at time zone 'Asia/Bangkok')::date = d.d), 0)::float8 as l_exp,
+      coalesce((select sum(amount) from profit_sweeps p where (p.created_at at time zone 'Asia/Bangkok')::date = d.d), 0)::float8 as swept
+    from d order by d.d`;
+
+  const sweptTotal = Math.round(sweepTotals.total);
+  return {
+    netProfit,
+    sweptTotal,
+    unsweptAvailable: netProfit - sweptTotal,
+    sweptToday: Math.round(sweepTotals.today),
+    channels: {
+      bank: Math.round(sweepTotals.bank),
+      cash_safe: Math.round(sweepTotals.cash_safe),
+      promptpay: Math.round(sweepTotals.promptpay),
+    },
+    recent: recent.map((r) => ({
+      amount: Math.round(r.amount),
+      destination: r.destination,
+      channel: r.channel,
+      by: r.staff_label,
+    })),
+    days: last7.map((r) => ({
+      date: r.d,
+      netProfit: Math.round((dailyOrderNet.get(r.d) ?? 0) + r.l_inc - r.l_exp),
+      swept: Math.round(r.swept),
+    })),
+  };
+}
+
+export async function addSweepEntry(
+  sql: Sql,
+  s: { amount: number; channel: "bank" | "cash_safe" | "promptpay"; destination: string; note: string | null; staff: string },
+) {
+  await ensureProfitSweepsTable(sql);
+  const [row] = await sql<{ id: number }>`
+    insert into profit_sweeps (amount, channel, destination, note, staff_label)
+    values (${s.amount}, ${s.channel}, ${s.destination}, ${s.note}, ${s.staff})
+    returning id::int as id`;
+  return { id: row.id };
 }
 
 export type EntryInput = {
