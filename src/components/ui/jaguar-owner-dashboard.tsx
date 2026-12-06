@@ -151,21 +151,35 @@ const FERNLY_STYLE = `
   --fy-950:color-mix(in srgb,var(--fy-a) 46%,#000);--fy-800:color-mix(in srgb,var(--fy-a) 76%,#000);
   --fy-700:var(--fy-a);--fy-600:color-mix(in oklab,var(--fy-a) 86%,#fff);
   --fy-400:color-mix(in oklab,var(--fy-a) 60%,#fff);--fy-100:color-mix(in oklab,var(--fy-a) 10%,#fff);
-  --fy-bg:#f4f6f8;--fy-muted:#eef2f5;--fy-card:#ffffff;--fy-fg:#0f172a;
-  --fy-fg-m:#64748b;--fy-border:#e2e8f0;--fy-hatch:#94a3b8;
+  --fy-bg:#f4f7f5;--fy-muted:#ecf2ef;--fy-card:#ffffff;--fy-fg:#0b1310;
+  --fy-fg-m:#52655d;--fy-border:#d7e3dd;--fy-hatch:#94a3b8;
   --fy-soft:var(--fy-100);--fy-deep:color-mix(in srgb,var(--fy-950) 58%,#000);
   --fy-swirl:color-mix(in srgb,var(--fy-400) 24%,transparent);
-  --fy-shadow:0 1px 3px rgb(15 23 42/.04),0 8px 24px -12px rgb(15 23 42/.08);
-  color:var(--fy-fg);background:var(--fy-bg);border-radius:1.35rem;
+  --fy-shadow:0 1px 2px rgb(6 24 16/.06),0 10px 24px -14px rgb(6 24 16/.12);
+  color:var(--fy-fg);
+  background:
+    radial-gradient(65% 32% at 8% 0%,rgb(16 185 129/.10),transparent 65%),
+    radial-gradient(55% 28% at 92% 0%,rgb(245 158 11/.09),transparent 65%),
+    var(--fy-bg);
+  border-radius:1.35rem;
   border:1px solid var(--fy-border);box-shadow:var(--fy-shadow);
 }
 .fy-root.fy-dark{
-  --fy-bg:#0a0f0d;--fy-muted:#111915;--fy-card:#151f1a;--fy-fg:#f1f5f9;
-  --fy-fg-m:#94a3b8;--fy-border:#223029;--fy-hatch:#55665c;
-  --fy-soft:color-mix(in oklab,var(--fy-a) 22%,#151f1a);
-  --fy-shadow:0 1px 2px rgb(0 0 0/.35),0 16px 32px -16px rgb(0 0 0/.75);
+  --fy-bg:#070d0a;--fy-muted:#101a15;--fy-card:#131f19;--fy-fg:#f4f8f6;
+  --fy-fg-m:#96aba1;--fy-border:#23362c;--fy-hatch:#55665c;
+  --fy-soft:color-mix(in oklab,var(--fy-a) 22%,#131f19);
+  --fy-shadow:0 1px 2px rgb(0 0 0/.45),0 18px 36px -18px rgb(0 0 0/.82);
+  background:
+    radial-gradient(60% 35% at 10% 0%,rgb(16 185 129/.16),transparent 65%),
+    radial-gradient(50% 30% at 90% 0%,rgb(245 158 11/.12),transparent 65%),
+    var(--fy-bg);
 }
-.fy-card{background:var(--fy-card);border:1px solid var(--fy-border);border-radius:1rem;box-shadow:var(--fy-shadow)}
+.fy-card{
+  background:var(--fy-card);
+  border:1px solid var(--fy-border);
+  border-radius:1rem;
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.12),var(--fy-shadow);
+}
 .fy-hero{position:relative;overflow:hidden;color:#f1f8f3;border-radius:1rem;
   background:linear-gradient(135deg,var(--fy-800) 0%,var(--fy-950) 100%);
   box-shadow:0 14px 30px -16px color-mix(in srgb,var(--fy-950) 75%,transparent)}
