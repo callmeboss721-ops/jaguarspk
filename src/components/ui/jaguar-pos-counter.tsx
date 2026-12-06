@@ -58,7 +58,7 @@ const CAT_TABS: {
     id: "smoke",
     label: "บุหรี่",
     cue: "ฟ้าคูลมิ้นต์ · แยกชัด",
-    icon: "/brand/pos/pos-counter-badge.webp",
+    icon: "/brand/pos/pos-cat-smoke.webp",
     activeCls: "border-sky-600 bg-gradient-to-br from-sky-600 to-cyan-700 text-white shadow-md shadow-sky-600/25",
     dotCls: "bg-sky-500",
   },
@@ -110,7 +110,7 @@ const SECTION_META: Record<
   },
   smoke: {
     title: "หมวดบุหรี่ซอง",
-    icon: "/brand/pos/pos-counter-badge.webp",
+    icon: "/brand/pos/pos-cat-smoke.webp",
     badge: "TOBACCO 20+ · คูลชัดจำง่าย",
     badgeCls: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
     topBarCls: "from-sky-500 to-cyan-400",
