@@ -5,11 +5,13 @@ import { useShop } from "@/lib/loyalty";
 import { staffCreatePosSale, type OrderLine, type OrderView, type PosPaymentMethod } from "@/lib/ops-api";
 import { playSfx } from "@/lib/sfx";
 import { THAI_DENOMS, ThaiCashBreakdownStrip, ThaiMoneyIcon } from "@/components/ui/thai-cash";
+import { CategorySvgIcon, formatShortCode } from "@/components/ui/item-svg-icons";
 
 type PosCat = "all" | "bottle" | "flower" | "smoke" | "combo";
 
 type PosProduct = {
   id: string;
+  shortCode: string;
   name: string;
   sub: string;
   price: number;
@@ -166,7 +168,7 @@ export function JaguarPosCounter({
   const [receipt, setReceipt] = useState<ReceiptState>(null);
 
   const catalog = useMemo<PosProduct[]>(() => {
-    const liveItems: PosProduct[] = shop.menu.map((m) => ({
+    const liveItems: Omit<PosProduct, "shortCode">[] = shop.menu.map((m) => ({
       id: m.id,
       name: m.name,
       sub: m.tag,
@@ -180,11 +182,11 @@ export function JaguarPosCounter({
     const silver = shop.menu.find((m) => m.id === "silver");
     const kai = shop.menu.find((m) => m.id === "kai");
 
-    const combos: PosProduct[] = [
+    const combos: Omit<PosProduct, "shortCode">[] = [
       {
         id: COMBO.id,
         name: COMBO.name,
-        sub: "น้ำสมุนไพร + ดอก (เลือกสูตร)",
+        sub: "น้ำสมุนไพร + ดอก",
         price: COMBO.price,
         cat: "combo",
         image: "/brand/pos/pos-cat-combo.webp",
@@ -194,8 +196,8 @@ export function JaguarPosCounter({
         ? [
             {
               id: "pos-trio-red",
-              name: "เซต 3 ขวด สูตรแดง",
-              sub: "3 × 1L คุ้มส่งฟรี",
+              name: "เซต 3 ขวด แดง",
+              sub: "3 × 1L",
               price: red.price * 3,
               cat: "combo" as const,
               image: cutImageFor(red.image),
@@ -208,8 +210,8 @@ export function JaguarPosCounter({
         ? [
             {
               id: "pos-trio-silver",
-              name: "เซต 3 ขวด สูตรเงิน",
-              sub: "3 × 1L รสนุ่ม",
+              name: "เซต 3 ขวด เงิน",
+              sub: "3 × 1L",
               price: silver.price * 3,
               cat: "combo" as const,
               image: cutImageFor(silver.image),
@@ -222,8 +224,8 @@ export function JaguarPosCounter({
         ? [
             {
               id: "pos-trio-kai",
-              name: "เซต 3 ขวด สูตรไก่",
-              sub: "3 × 1L เข้มจัดเต็ม",
+              name: "เซต 3 ขวด ไก่",
+              sub: "3 × 1L",
               price: kai.price * 3,
               cat: "combo" as const,
               image: cutImageFor(kai.image),
@@ -234,7 +236,10 @@ export function JaguarPosCounter({
         : []),
     ];
 
-    return [...liveItems, ...combos];
+    return [...liveItems, ...combos].map((item, idx) => ({
+      ...item,
+      shortCode: formatShortCode(idx),
+    }));
   }, [shop.menu]);
 
   const filtered = useMemo(() => {
@@ -242,7 +247,11 @@ export function JaguarPosCounter({
     return catalog.filter((p) => {
       if (cat !== "all" && p.cat !== cat) return false;
       if (!q) return true;
-      return p.name.toLowerCase().includes(q) || p.sub.toLowerCase().includes(q) || p.id.toLowerCase().includes(q);
+      return (
+        p.shortCode.toLowerCase().includes(q) ||
+        p.name.toLowerCase().includes(q) ||
+        p.id.toLowerCase().includes(q)
+      );
     });
   }, [catalog, cat, search]);
 
@@ -383,9 +392,9 @@ export function JaguarPosCounter({
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]" id="staff-pos-panel">
       {/* ── Left: Categorized Counter Menu ── */}
       <div className="min-w-0 grid gap-4">
-        {/* Category Pills with 3D Brand PNG Icons & Sensory Color Psychology */}
+        {/* Category Pills with Dimensional SVG Icons — clean & zero overlap */}
         <div
-          className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
+          className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
           role="tablist"
           aria-label="หมวดสินค้าเคาน์เตอร์"
         >
@@ -400,18 +409,17 @@ export function JaguarPosCounter({
                 aria-selected={on}
                 onClick={() => setCat(t.id)}
                 id={`pos-cat-${t.id}`}
-                className={`relative flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left transition sm:min-h-14 sm:rounded-2xl sm:py-2 ${
+                className={`flex min-h-[48px] shrink-0 snap-start items-center gap-2 rounded-2xl border px-3 py-1.5 text-left transition ${
                   on
                     ? t.activeCls
                     : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] hover:bg-[var(--fy-muted)]"
                 }`}
               >
-                {!on && <span className={`absolute right-2.5 top-2.5 size-2 rounded-full ${t.dotCls}`} aria-hidden="true" />}
-                <img src={t.icon} alt="" className="size-6 shrink-0 object-contain drop-shadow-[0_3px_4px_rgb(0_0_0/0.4)] sm:size-8" />
+                <CategorySvgIcon kind={t.id} className="size-7 shrink-0 drop-shadow-xs sm:size-8" />
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-extrabold">{t.label}</p>
-                  <p className={`truncate text-[10px] font-medium ${on ? "text-white/85" : "text-[var(--fy-fg-m)]"}`}>
-                    {count} รายการ
+                  <p className="whitespace-nowrap text-xs font-extrabold">{t.label}</p>
+                  <p className={`font-mono text-[10px] font-bold ${on ? "text-white/85" : "text-[var(--fy-fg-m)]"}`}>
+                    {count}
                   </p>
                 </div>
               </button>
@@ -426,12 +434,12 @@ export function JaguarPosCounter({
           grouped.map((group) => (
             <section key={group.key} className="grid gap-2.5" aria-label={group.meta.title}>
               <div className="flex items-center justify-between gap-2 px-1">
-                <div className="flex items-center gap-2">
-                  <img src={group.meta.icon} alt="" className="size-6 object-contain" />
-                  <h2 className="font-display text-sm font-extrabold tracking-wide">{group.meta.title}</h2>
+                <div className="flex min-w-0 items-center gap-2">
+                  <CategorySvgIcon kind={group.key} className="size-6 shrink-0" />
+                  <h2 className="truncate font-display text-sm font-extrabold">{group.meta.title}</h2>
                 </div>
-                <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider ${group.meta.badgeCls}`}>
-                  {group.meta.badge} · {group.items.length}
+                <span className={`shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-extrabold ${group.meta.badgeCls}`}>
+                  {group.items.length}
                 </span>
               </div>
 
@@ -445,7 +453,7 @@ export function JaguarPosCounter({
                       disabled={!item.inStock}
                       onClick={() => addItem(item)}
                       id={`pos-item-${item.id}`}
-                      className={`fy-card group relative flex flex-col justify-between overflow-hidden p-3 text-left transition ${
+                      className={`fy-card group relative flex flex-col justify-between overflow-hidden p-2.5 text-left transition ${
                         !item.inStock
                           ? "cursor-not-allowed opacity-50"
                           : qty > 0
@@ -457,13 +465,16 @@ export function JaguarPosCounter({
                         aria-hidden="true"
                         className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${group.meta.topBarCls}`}
                       />
+                      <span className={`absolute left-2 top-2.5 z-10 rounded-lg px-1.5 py-0.5 font-mono text-[10px] font-black tracking-tight ${group.meta.badgeCls}`}>
+                        {item.shortCode}
+                      </span>
                       {qty > 0 && (
-                        <span className="absolute right-2.5 top-2.5 z-10 grid min-w-6 place-items-center rounded-full bg-emerald-600 px-1.5 py-0.5 text-xs font-extrabold text-white shadow">
+                        <span className="absolute right-2 top-2.5 z-10 grid min-w-6 place-items-center rounded-full bg-emerald-600 px-1.5 py-0.5 text-xs font-extrabold text-white shadow">
                           ×{qty}
                         </span>
                       )}
                       {!item.inStock && (
-                        <span className="absolute left-2.5 top-2.5 z-10 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                        <span className="absolute right-2 top-2.5 z-10 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white">
                           หมด
                         </span>
                       )}
@@ -471,22 +482,21 @@ export function JaguarPosCounter({
                         <div className={`grid h-24 w-full place-items-center rounded-xl p-2 ${group.meta.thumbCls}`}>
                           <img
                             src={item.image}
-                            alt={item.name}
+                            alt={item.shortCode}
                             className="h-20 w-20 object-contain transition-transform duration-200 group-hover:scale-105"
                             loading="lazy"
                           />
                         </div>
-                        <p className="mt-2.5 line-clamp-1 font-display text-sm font-extrabold">{item.name}</p>
-                        <p className="line-clamp-1 text-[11px] text-[var(--fy-fg-m)]">{item.sub}</p>
+                        <p className="mt-2 truncate font-display text-xs font-extrabold sm:text-sm">{item.name}</p>
                       </div>
 
-                      {/* POSNova Card Footer: Sensory Price + Circular Plus Button */}
-                      <div className="mt-2.5 flex w-full items-center justify-between pt-1">
+                      {/* Clean Card Footer: Price + Circular Plus Button */}
+                      <div className="mt-2 flex w-full items-center justify-between pt-0.5">
                         <span className={`font-mono text-base font-black ${group.meta.priceCls}`}>
                           ฿{item.price}
                         </span>
-                        <span className={`grid size-7 place-items-center rounded-full text-white shadow-xs transition ${group.meta.plusCls}`}>
-                          <Plus size={14} />
+                        <span className={`grid size-8 place-items-center rounded-full text-white shadow-xs transition ${group.meta.plusCls}`}>
+                          <Plus size={15} />
                         </span>
                       </div>
                     </button>
