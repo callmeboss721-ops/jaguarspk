@@ -525,7 +525,7 @@ export function JaguarOwnerDashboard({
                   return (
                     <div className="grid grid-cols-3 gap-2" id="orders-live-cash-strip">
                       <div className="fy-card flex items-center gap-2 p-2.5 sm:p-3">
-                        <img src="/brand/pos/pos-pay-cash.webp" alt="" className="size-8 shrink-0 object-contain" />
+                        <img src="/brand/pos/pos-pay-cash-2026.webp" alt="" className="size-8 shrink-0 object-contain" />
                         <div className="min-w-0">
                           <p className="truncate text-[10px] font-bold text-[var(--fy-fg-m)]">เงินสด</p>
                           <p className="truncate font-mono text-sm font-black text-emerald-600 dark:text-emerald-400 sm:text-base">
@@ -534,7 +534,7 @@ export function JaguarOwnerDashboard({
                         </div>
                       </div>
                       <div className="fy-card flex items-center gap-2 p-2.5 sm:p-3">
-                        <img src="/brand/pos/pos-pay-qr.webp" alt="" className="size-8 shrink-0 object-contain" />
+                        <img src="/brand/pos/pos-pay-qr-2026.webp" alt="" className="size-8 shrink-0 object-contain" />
                         <div className="min-w-0">
                           <p className="truncate text-[10px] font-bold text-[var(--fy-fg-m)]">โอน / QR</p>
                           <p className="truncate font-mono text-sm font-black text-sky-600 dark:text-sky-400 sm:text-base">
@@ -543,7 +543,7 @@ export function JaguarOwnerDashboard({
                         </div>
                       </div>
                       <div className="fy-card flex items-center gap-2 p-2.5 sm:p-3">
-                        <img src="/brand/staff/nav-png/dash.png" alt="" className="size-8 shrink-0 object-contain" />
+                        <img src="/brand/pos/pos-total-2026.webp" alt="" className="size-8 shrink-0 object-contain" />
                         <div className="min-w-0">
                           <p className="truncate text-[10px] font-bold text-[var(--fy-fg-m)]">รวม ({nonCancelled.length})</p>
                           <p className="truncate font-mono text-sm font-black text-[var(--fy-fg)] sm:text-base">
@@ -560,9 +560,9 @@ export function JaguarOwnerDashboard({
                   <div className="flex min-w-0 flex-1 snap-x gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {(
                       [
-                        { id: "all", label: "ทั้งหมด", img: "/brand/pos/pos-counter-badge.webp" },
-                        { id: "cash", label: "เงินสด", img: "/brand/pos/pos-pay-cash.webp" },
-                        { id: "qr", label: "โอน/QR", img: "/brand/pos/pos-pay-qr.webp" },
+                        { id: "all", label: "ทั้งหมด", img: "/brand/pos/pos-cat-all.webp" },
+                        { id: "cash", label: "เงินสด", img: "/brand/pos/pos-pay-cash-2026.webp" },
+                        { id: "qr", label: "โอน/QR", img: "/brand/pos/pos-pay-qr-2026.webp" },
                         { id: "bottle", label: "น้ำ 1L", img: "/brand/pos/pos-cat-bottle.webp" },
                         { id: "flower", label: "ดอก", img: "/brand/pos/pos-cat-flower.webp" },
                         { id: "smoke", label: "บุหรี่", img: "/brand/pos/pos-cat-smoke.webp" },

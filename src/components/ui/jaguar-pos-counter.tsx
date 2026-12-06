@@ -34,7 +34,7 @@ const CAT_TABS: {
     id: "all",
     label: "ทั้งหมด",
     cue: "รวมทุกหมวด",
-    icon: "/brand/pos/pos-counter-badge.webp",
+    icon: "/brand/pos/pos-cat-all.webp",
     activeCls: "border-slate-700 bg-gradient-to-br from-slate-800 to-slate-950 text-white shadow-md shadow-slate-900/20",
     dotCls: "bg-slate-400",
   },
@@ -677,7 +677,7 @@ export function JaguarPosCounter({
                 : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)] opacity-80 hover:opacity-100"
             }`}
           >
-            <img src="/brand/pos/pos-pay-cash.webp" alt="" className="size-7 object-contain" />
+            <img src="/brand/pos/pos-pay-cash-2026.webp" alt="" className="size-7 object-contain" />
             เงินสด
           </button>
           <button
@@ -690,7 +690,7 @@ export function JaguarPosCounter({
                 : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)] opacity-80 hover:opacity-100"
             }`}
           >
-            <img src="/brand/pos/pos-pay-qr.webp" alt="" className="size-7 object-contain" />
+            <img src="/brand/pos/pos-pay-qr-2026.webp" alt="" className="size-7 object-contain" />
             โอน / QR
           </button>
         </div>
