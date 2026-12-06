@@ -543,57 +543,82 @@ export function JaguarOwnerDashboard({
                   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     {filteredOrders
                       .filter((o) => o.status !== "cancelled")
-                      .map((o) => {
+                      .map((o, orderIdx) => {
                         const isBusy = busyCode === o.orderCode;
                         const isEditingThis = editingOrder?.code === o.orderCode;
-                        const shortTag = o.orderCode.replace(/^SPK-/, "");
+                        const names = o.items.map((i) => `${i.id} ${i.name}`.toLowerCase()).join(" ");
+                        const hasBottle = /red|silver|kai|สูตร|1l|กระท่อม|น้ำ/.test(names);
+                        const hasFlower = /king|superboof|mochi|miami|trim|ดอก|กัญชา|1g|3g/.test(names);
+                        const hasSmoke = /smoke|บุหรี่|กรองทิพย์|สายฝน|มารl|marlboro|lm|winston/.test(names);
+                        const catCount = Number(hasBottle) + Number(hasFlower) + Number(hasSmoke);
+                        const orderCat: ItemIconKind =
+                          catCount > 1 || /combo|คอมโบ|เซต/.test(names)
+                            ? "combo"
+                            : hasFlower
+                              ? "flower"
+                              : hasSmoke
+                                ? "smoke"
+                                : "bottle";
+                        const catStyle =
+                          orderCat === "flower"
+                            ? { bar: "from-purple-500 to-fuchsia-500", box: "bg-purple-500/15 ring-1 ring-purple-500/30" }
+                            : orderCat === "smoke"
+                              ? { bar: "from-sky-500 to-cyan-400", box: "bg-sky-500/15 ring-1 ring-sky-500/30" }
+                              : orderCat === "combo"
+                                ? { bar: "from-amber-500 to-orange-500", box: "bg-amber-500/15 ring-1 ring-amber-500/30" }
+                                : { bar: "from-emerald-500 to-teal-400", box: "bg-emerald-500/15 ring-1 ring-emerald-500/30" };
+                        const areaStr = o.area || "เดลิเวอรี่";
+                        const payBadge = /qr|โอน/i.test(areaStr)
+                          ? { label: "โอน/QR", cls: "bg-sky-500/15 text-sky-700 dark:text-sky-300" }
+                          : /เงินสด|cash/i.test(areaStr)
+                            ? { label: "เงินสด", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" }
+                            : { label: "ส่งดึก", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300" };
                         const statusMeta =
                           o.status === "received"
                             ? {
-                                bar: "from-amber-500 to-orange-500",
                                 pill: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-                                badge: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-                                text: "รอจัดส่ง",
+                                text: "รอส่ง",
                               }
                             : o.status === "delivering"
                               ? {
-                                  bar: "from-sky-500 to-cyan-400",
                                   pill: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-                                  badge: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
                                   text: "กำลังส่ง",
                                 }
                               : {
-                                  bar: "from-emerald-500 to-teal-400",
                                   pill: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-                                  badge: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-                                  text: "สำเร็จแล้ว",
+                                  text: "สำเร็จ",
                                 };
 
                         return (
                           <article
                             key={o.orderCode}
-                            className="fy-card relative flex flex-col justify-between overflow-hidden p-4"
+                            className="fy-card relative flex flex-col justify-between overflow-hidden p-3.5 sm:p-4"
                             id={`staff-order-${o.orderCode}`}
                           >
                             <span
                               aria-hidden="true"
-                              className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${statusMeta.bar}`}
+                              className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${catStyle.bar}`}
                             />
                             <div>
-                              {/* Top Row: Square Code Badge + Order Info + Status Pill */}
-                              <div className="flex items-start justify-between gap-2.5">
+                              {/* Top Row: Brand Category SVG Icon + Single-Row Channel/Code + Status Pill */}
+                              <div className="flex items-center justify-between gap-2">
                                 <div className="flex min-w-0 items-center gap-2.5">
                                   <span
-                                    className={`grid size-10 shrink-0 place-items-center rounded-xl font-mono text-xs font-black ${statusMeta.badge}`}
+                                    className={`grid size-11 shrink-0 place-items-center rounded-2xl ${catStyle.box}`}
                                   >
-                                    {shortTag}
+                                    <CategorySvgIcon kind={orderCat} className="size-8" />
                                   </span>
                                   <div className="min-w-0">
-                                    <p className="truncate font-display text-sm font-extrabold">
-                                      {o.area || "เดลิเวอรี่หน้าร้าน"}
-                                    </p>
-                                    <p className="font-mono text-[11px] text-[var(--fy-fg-m)]">
-                                      #{o.orderCode} · {fmtTime(o.createdAt)}
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="font-mono text-xs font-black text-[var(--fy-fg)]">
+                                        JSPK-{orderIdx + 1}
+                                      </span>
+                                      <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${payBadge.cls}`}>
+                                        {payBadge.label}
+                                      </span>
+                                    </div>
+                                    <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--fy-fg-m)]">
+                                      {fmtTime(o.createdAt)} · #{o.orderCode}
                                     </p>
                                   </div>
                                 </div>
