@@ -415,7 +415,7 @@ export function JaguarPosCounter({
                     : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] hover:bg-[var(--fy-muted)]"
                 }`}
               >
-                <CategorySvgIcon kind={t.id} className="size-7 shrink-0 drop-shadow-xs sm:size-8" />
+                <CategorySvgIcon kind={t.id} active={on} className="size-7 shrink-0 drop-shadow-xs sm:size-8" />
                 <div className="min-w-0">
                   <p className="whitespace-nowrap text-xs font-extrabold">{t.label}</p>
                   <p className={`font-mono text-[10px] font-bold ${on ? "text-white/85" : "text-[var(--fy-fg-m)]"}`}>
