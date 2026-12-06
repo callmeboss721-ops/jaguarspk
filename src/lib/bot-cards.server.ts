@@ -49,8 +49,6 @@ const img = (src: string, w: number, hgt: number, style: Record<string, any> = {
   props: { src, width: w, height: hgt, style },
 });
 
-const ease = (t: number) => 1 - Math.pow(1 - t, 3);
-const appear = (p: number, i: number, step = 0.08) => Math.min(1, Math.max(0, (p - i * step) * 2.4));
 const ANIM = { on: false };
 
 /** Corner gold bracket ornament. */
@@ -321,12 +319,10 @@ function stockTree(rows: StockRow[], title: string, p: number) {
   const cellH = cols === 5 ? 256 : 272;
   const imgS = cols === 5 ? 142 : 156;
   const H = 32 + 126 + 18 + nRows * cellH + (nRows - 1) * gap + 64;
-  const k = ease(p);
 
   const cells = items.map((r, i) => {
     const tag = stockTag(r);
     const t = thumbOf(r);
-    const a = ANIM.on ? appear(p, i, 0.045) : 1;
     const isAlert = r.tracked && r.qty <= r.low;
     const borderCol = isAlert ? tag.color : "rgba(255,196,0,.45)";
     const priceTxt = r.price ? `฿${r.price}` : "";
@@ -346,8 +342,6 @@ function stockTree(rows: StockRow[], title: string, p: number) {
         background: isAlert
           ? "linear-gradient(170deg, rgba(58,24,12,.92) 0%, rgba(16,7,5,.96) 100%)"
           : "linear-gradient(170deg, rgba(15,40,26,.9) 0%, rgba(6,13,10,.96) 100%)",
-        opacity: a,
-        marginTop: Math.round((1 - a) * 18),
         position: "relative",
         overflow: "hidden",
       },
@@ -379,7 +373,7 @@ function stockTree(rows: StockRow[], title: string, p: number) {
           ? img(t, imgS, imgS, { borderRadius: 20, border: "1.5px solid rgba(255,196,0,.28)" })
           : h("div", { width: imgS, height: imgS, borderRadius: 20, background: "rgba(255,255,255,.07)" }),
       ),
-      // Bottom shortCode + name + live count
+      // Bottom shortCode + name + live count (steady)
       h(
         "div",
         { flexDirection: "column", width: "100%", paddingTop: 4, borderTop: "1px solid rgba(255,255,255,.09)" },
@@ -393,7 +387,7 @@ function stockTree(rows: StockRow[], title: string, p: number) {
             h("div", { fontSize: cols === 5 ? 16 : 19, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.15 }, r.name.slice(0, cols === 5 ? 22 : 20)),
           ),
           r.tracked
-            ? h("div", { fontSize: cols === 5 ? 22 : 26, fontWeight: 700, color: tag.color, lineHeight: 1 }, `${Math.round(r.qty * k)}`)
+            ? h("div", { fontSize: cols === 5 ? 22 : 26, fontWeight: 700, color: tag.color, lineHeight: 1 }, `${Math.round(r.qty)}`)
             : h("div", { fontSize: 15, fontWeight: 700, color: GOLD_HI }, "∞"),
         ),
       ),
@@ -409,7 +403,7 @@ function stockTree(rows: StockRow[], title: string, p: number) {
     tree: frame(
       W,
       H,
-      [header(title, nowTh(), low ? `ใกล้หมด ${low} รายการ` : "LIVE MENU", p, vipUrl), h("div", { flexDirection: "column" }, ...grid)],
+      [header(title, nowTh(), low ? `LIVE · ใกล้หมด ${low}` : "LIVE MENU", p, vipUrl), h("div", { flexDirection: "column" }, ...grid)],
       p,
       false,
     ),
@@ -421,7 +415,7 @@ export async function stockCard(rows: StockRow[], title = "สต๊อกสิ
   const t = stockTree(rows, title, 1);
   return toPng(t.tree, t.w, t.h);
 }
-export const stockGif = (rows: StockRow[], title = "สต๊อกสินค้า") => toGif((p) => stockTree(rows, title, p), 960);
+export const stockGif = (rows: StockRow[], title = "สต๊อกสินค้า") => toGif((p) => stockTree(rows, title, p), 960, 8, 2800);
 
 /* ---------------- 2. Executive Summary & Animated Banner ---------------- */
 export type SummaryData = {
@@ -645,10 +639,8 @@ function orderTree(o: OrderIn, p: number) {
   const W = 1280;
   const shown = o.items.slice(0, 5);
   const H = Math.max(540, 32 + 126 + 20 + shown.length * 92 + 150);
-  const k = ease(p);
-  const rows = shown.map((i, n) => {
+  const rows = shown.map((i) => {
     const t = i.image ? THUMB[(i.image.split("/").pop() ?? "").replace(/-cut$/, "").replace(/\.\w+$/, "")] : undefined;
-    const a = ANIM.on ? appear(p, n, 0.09) : 1;
     return h(
       "div",
       {
@@ -659,8 +651,6 @@ function orderTree(o: OrderIn, p: number) {
         marginBottom: 10,
         background: "linear-gradient(90deg, rgba(16,42,27,.85), rgba(6,14,10,.9))",
         border: "1.5px solid rgba(255,196,0,.35)",
-        opacity: a,
-        marginLeft: Math.round((1 - a) * 48),
       },
       h(
         "div",
@@ -691,7 +681,7 @@ function orderTree(o: OrderIn, p: number) {
       W,
       H,
       [
-        header(`ออเดอร์ใหม่ ${o.code}`, nowTh(), "NEW", p, riderUrl),
+        header(`ออเดอร์ใหม่ ${o.code}`, nowTh(), "LIVE · NEW", p, riderUrl),
         h("div", { flexDirection: "column" }, ...rows),
         h(
           "div",
@@ -705,7 +695,7 @@ function orderTree(o: OrderIn, p: number) {
             border: `1.5px solid ${GOLD}`,
           },
           h("div", { fontSize: 26, fontWeight: 700, color: "#E7F2EB" }, o.area ? `จัดส่ง: ${o.area.slice(0, 42)}` : "รับหน้าร้าน · ซอยบุญศิริ 6"),
-          h("div", { alignItems: "baseline" }, h("div", { fontSize: 22, color: GOLD_HI, marginRight: 12 }, "ยอดสุทธิ"), h("div", { fontSize: 60, fontWeight: 700, color: GOLD_HI, lineHeight: 1 }, bahtF(o.total * k))),
+          h("div", { alignItems: "baseline" }, h("div", { fontSize: 22, color: GOLD_HI, marginRight: 12 }, "ยอดสุทธิ"), h("div", { fontSize: 60, fontWeight: 700, color: GOLD_HI, lineHeight: 1 }, bahtF(o.total))),
         ),
       ],
       p,
@@ -719,7 +709,7 @@ export async function orderCard(o: OrderIn): Promise<Buffer> {
   const t = orderTree(o, 1);
   return toPng(t.tree, t.w, t.h);
 }
-export const orderGif = (o: OrderIn) => toGif((p) => orderTree(o, p), 960);
+export const orderGif = (o: OrderIn) => toGif((p) => orderTree(o, p), 960, 8, 2800);
 
 /* ---------------- 4. Entry Confirmation Voucher (Gold Ticket Style) ---------------- */
 type EntryIn = { kind: "income" | "expense"; amount: number; category: string; note: string | null; by: string };
@@ -728,7 +718,6 @@ function entryTree(e: EntryIn, today: { income: number; expense: number }, p: nu
   const H = 540;
   const isExp = e.kind === "expense";
   const accent = isExp ? ORANGE : EM;
-  const k = ease(p);
   const net = today.income - today.expense;
 
   return {
@@ -736,7 +725,7 @@ function entryTree(e: EntryIn, today: { income: number; expense: number }, p: nu
       W,
       H,
       [
-        header(isExp ? "บันทึกรายจ่ายสำเร็จ" : "บันทึกรายรับสำเร็จ", nowTh(), isExp ? "EXPENSE LOGGED" : "INCOME LOGGED", p, rewardUrl),
+        header(isExp ? "บันทึกรายจ่ายสำเร็จ" : "บันทึกรายรับสำเร็จ", nowTh(), isExp ? "LIVE · EXPENSE" : "LIVE · INCOME", p, rewardUrl),
         h(
           "div",
           { flex: 1, alignItems: "stretch", justifyContent: "space-between" },
@@ -754,16 +743,16 @@ function entryTree(e: EntryIn, today: { income: number; expense: number }, p: nu
               marginRight: 20,
             },
             h("div", { justifyContent: "space-between", alignItems: "center" }, pill(e.category, accent), h("div", { fontSize: 20, color: TEXT_SUB }, `บันทึกโดย ${e.by}`)),
-            h("div", { fontSize: 104, fontWeight: 700, color: accent, lineHeight: 1.05 }, `${isExp ? "-" : "+"}${bahtF(e.amount * k)}`),
+            h("div", { fontSize: 104, fontWeight: 700, color: accent, lineHeight: 1.05 }, `${isExp ? "-" : "+"}${bahtF(e.amount)}`),
             h("div", { fontSize: 23, color: "#E7F2EB" }, e.note ? `หมายเหตุ: ${e.note.slice(0, 44)}` : "บันทึกลงสมุดบัญชีร้านเรียบร้อยแล้ว"),
           ),
           // Right live day balance stack
           h(
             "div",
             { flex: 0.9, flexDirection: "column", justifyContent: "space-between" },
-            kpiCard("รายรับวันนี้", "TODAY IN", bahtF(today.income * k), EM, 0),
+            kpiCard("รายรับวันนี้", "TODAY IN", bahtF(today.income), EM, 0),
             h("div", { height: 12 }),
-            kpiCard("คงเหลือสุทธิวันนี้", "NET TODAY", bahtF(net * k), net >= 0 ? GOLD : RED, 0),
+            kpiCard("คงเหลือสุทธิวันนี้", "NET TODAY", bahtF(net), net >= 0 ? GOLD : RED, 0),
           ),
         ),
       ],
@@ -778,7 +767,7 @@ export async function entryCard(e: EntryIn, today: { income: number; expense: nu
   const t = entryTree(e, today, 1);
   return toPng(t.tree, t.w, t.h);
 }
-export const entryGif = (e: EntryIn, today: { income: number; expense: number }) => toGif((p) => entryTree(e, today, p), 960);
+export const entryGif = (e: EntryIn, today: { income: number; expense: number }) => toGif((p) => entryTree(e, today, p), 960, 8, 2800);
 
 /* ---------------- 5. Profit Vault & Sweep Card (3D Safe Edition) ---------------- */
 export type VaultCardData = {
