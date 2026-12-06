@@ -450,6 +450,55 @@ export function JaguarOwnerDashboard({
           todayStamps={dash?.todayStamps}
           onLogout={onLogout}
         >
+          {/* ── Live Incoming Order Sticky Alert Banner (1-Tap Accept from any tab) ── */}
+          {activeView !== "orders" && (() => {
+            const receivedOrders = orders.filter((o) => o.status === "received");
+            const first = receivedOrders[0];
+            if (!first) return null;
+            return (
+              <div
+                id="staff-incoming-order-banner"
+                className="mb-3 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border-2 border-amber-400/80 bg-gradient-to-r from-[#1a1305] via-[#0c2919] to-[#081d12] px-3.5 py-2.5 text-white shadow-[0_10px_28px_-10px_rgba(245,158,11,0.5)]"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="relative flex size-9 shrink-0 items-center justify-center rounded-full border border-amber-400/80 bg-amber-500/20">
+                    <span className="absolute inset-0 animate-ping rounded-full bg-amber-400/35" aria-hidden="true" />
+                    <img src="/brand/staff/nav-png/orders.png" alt="" className="relative size-6 object-contain" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 text-xs font-black text-amber-300 sm:text-sm">
+                      <span>ออเดอร์ใหม่รอรับ {receivedOrders.length} บิล</span>
+                      <span className="rounded-md bg-amber-400/20 px-1.5 py-0.5 font-mono text-[11px] text-amber-200">
+                        {first.orderCode}
+                      </span>
+                    </p>
+                    <p className="truncate text-[11px] text-emerald-100/90">
+                      ฿{first.total.toLocaleString("th-TH")} · {first.items.map((i) => `${i.name} ×${i.qty}`).join(", ")}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={busyCode === first.orderCode}
+                    onClick={() => void setOrderStatus(first.orderCode, "delivering")}
+                    id="incoming-banner-accept"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 px-3 text-xs font-black text-zinc-950 shadow transition active:scale-95 disabled:opacity-60"
+                  >
+                    <Bike size={14} /> ออกส่งเลย
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onViewChange("orders")}
+                    className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-white/25 bg-white/10 px-2.5 text-xs font-bold text-white transition hover:bg-white/20"
+                  >
+                    ดูบิล
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* ── Instant View Switcher (with Suspense for lazy-loaded secondary panels) ── */}
           <Suspense
             fallback={

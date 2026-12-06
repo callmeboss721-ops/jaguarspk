@@ -112,13 +112,57 @@ export function CartSheet() {
           )}
 
           <div className="mx-5 mt-2 rounded-2xl bg-bg/60 p-3.5 ring-1 ring-line">
-            <div className="flex items-center gap-2 text-sm">
-              <Truck size={16} className={freeShip ? "text-em-hi" : "text-gold"} />
-              <span className="font-medium">{shipCopy(shop.total)}</span>
+            <div className="flex items-center justify-between gap-2 text-sm">
+              <div className="flex items-center gap-2">
+                <Truck size={16} className={freeShip ? "text-em-hi" : "text-gold"} />
+                <span className="font-medium">{shipCopy(shop.total)}</span>
+              </div>
+              {!freeShip && lines.length > 0 && (
+                <span className="rounded-full border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-black text-amber-300">
+                  อีก ฿{FREE_SHIP - shop.total}
+                </span>
+              )}
             </div>
             <div className="meter mt-2.5">
               <div style={{ width: `${fill}%` }} />
             </div>
+
+            {!freeShip && lines.length > 0 && (() => {
+              const gap = FREE_SHIP - shop.total;
+              const candidates = shop.menu
+                .filter((m) => m.inStock)
+                .sort((a, b) => {
+                  const aCovers = a.price >= gap ? 0 : 1;
+                  const bCovers = b.price >= gap ? 0 : 1;
+                  if (aCovers !== bCovers) return aCovers - bCovers;
+                  return Math.abs(a.price - gap) - Math.abs(b.price - gap);
+                })
+                .slice(0, 2);
+              if (candidates.length === 0) return null;
+              return (
+                <div className="mt-2.5 border-t border-white/10 pt-2.5" id="cart-upsell-strip">
+                  <p className="mb-1.5 text-[11px] font-bold text-amber-300/90">
+                    แตะเพิ่มอีกชิ้น ปลดล็อกส่งฟรีทันที:
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {candidates.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => shop.add(item.id)}
+                        className="flex items-center gap-2 rounded-xl border border-amber-400/40 bg-gradient-to-r from-emerald-950/80 to-amber-950/40 px-2.5 py-1.5 text-left transition active:scale-95 hover:border-amber-400"
+                      >
+                        <img src={item.image} alt="" className="size-7 shrink-0 rounded-md object-contain" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[11px] font-bold text-white">{item.name}</p>
+                          <p className="font-mono text-[11px] font-black text-amber-300">+฿{item.price}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           <div className="flex-1 overflow-y-auto px-5 py-2">

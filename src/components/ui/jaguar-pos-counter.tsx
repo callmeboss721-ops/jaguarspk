@@ -18,6 +18,8 @@ type PosProduct = {
   cat: Exclude<PosCat, "all">;
   image: string;
   inStock: boolean;
+  stockQty?: number;
+  stockLow?: number;
   /** Underlying items to record in the order line */
   expand?: { id: string; name: string; qty: number; price: number }[];
 };
@@ -177,6 +179,8 @@ export function JaguarPosCounter({
       cat: m.cat,
       image: cutImageFor(m.image),
       inStock: m.inStock,
+      stockQty: m.stockQty,
+      stockLow: m.stockLow,
     }));
 
     const red = shop.menu.find((m) => m.id === "red");
@@ -545,6 +549,15 @@ export function JaguarPosCounter({
                           หมด
                         </span>
                       )}
+                      {item.inStock &&
+                        item.stockQty !== undefined &&
+                        item.stockQty <= (item.stockLow ?? 5) && (
+                          <span
+                            className={`absolute ${qty > 0 ? "left-2 top-8" : "right-2 top-2.5"} z-10 inline-flex items-center gap-1 rounded-full border border-amber-400/70 bg-amber-500/90 px-2 py-0.5 text-[10px] font-black text-zinc-950 shadow-sm animate-pulse`}
+                          >
+                            เหลือ {item.stockQty}
+                          </span>
+                        )}
                       <div>
                         <div className={`grid h-24 w-full place-items-center rounded-xl p-2 ${group.meta.thumbCls}`}>
                           <img

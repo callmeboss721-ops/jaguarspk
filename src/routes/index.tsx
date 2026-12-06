@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Clock3, LogIn, MapPin, MessageCircle, Minus, Package, Plus, ShieldCheck } from "lucide-react";
+import { ArrowRight, Clock3, LogIn, MapPin, MessageCircle, Minus, Package, Plus, RotateCcw, ShieldCheck } from "lucide-react";
 import { COMBO, FREE_SHIP, LINE_ID, LINE_URL, MAPS_URL, STAMP_GOAL, type MenuCat } from "@/lib/catalog";
-import { useShop, type LiveMenuItem } from "@/lib/loyalty";
+import { useShop, type CartLine, type LiveMenuItem } from "@/lib/loyalty";
 import { useMyCard } from "@/lib/use-my-card";
 import { getBackofficeHref, getConfiguredBackofficeHost, isBackofficeHost } from "@/lib/domain-mode";
 import { JaguarMascot } from "@/components/jaguar-mascot";
@@ -66,7 +66,17 @@ function Home() {
   const shop = useShop();
   const clock = useBangkokClock();
   const [filter, setFilter] = useState<Filter>("all");
+  const [lastCart, setLastCart] = useState<CartLine[]>([]);
   const segRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("jg-last-cart") ?? "[]");
+      if (Array.isArray(saved)) setLastCart(saved);
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   // Keep the chosen filter pill in view on the swipeable mobile rail
   useEffect(() => {
@@ -283,6 +293,49 @@ function Home() {
             </BrandDisplay>
             <p className="pb-1 text-xs font-semibold text-muted">{visible.length} รายการ</p>
           </div>
+
+          {lastCart.length > 0 && shop.count === 0 && (() => {
+            const validLines = lastCart.flatMap((line) => {
+              const p = shop.findLiveProduct(line.id);
+              return p ? [{ ...p, qty: line.qty }] : [];
+            });
+            if (validLines.length === 0) return null;
+            const totalUnits = validLines.reduce((s, l) => s + l.qty, 0);
+            const totalAmt = validLines.reduce((s, l) => s + l.price * l.qty, 0);
+            const previewNames = validLines
+              .slice(0, 2)
+              .map((l) => `${l.name} ×${l.qty}`)
+              .join(" · ");
+            return (
+              <div
+                id="home-reorder-bar"
+                className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-[#0a2618] via-[#103220] to-[#231908] px-3.5 py-2.5 text-white shadow-md"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                    สั่งซ้ำชุดเดิมคืนก่อน · {totalUnits} ชิ้น
+                  </p>
+                  <p className="truncate text-xs text-emerald-100/90">
+                    {previewNames}
+                    {validLines.length > 2 ? ` +อีก ${validLines.length - 2}` : ""} · ฿{totalAmt.toLocaleString("th-TH")}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    for (const l of validLines) {
+                      for (let i = 0; i < Math.min(l.qty, 10); i++) shop.add(l.id);
+                    }
+                    shop.setCartOpen(true);
+                  }}
+                  className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-amber-300/70 bg-gradient-to-r from-amber-400 to-yellow-300 px-3.5 text-xs font-black text-zinc-950 shadow transition active:scale-95"
+                  id="home-reorder-btn"
+                >
+                  <RotateCcw size={14} /> สั่งชุดเดิมเลย
+                </button>
+              </div>
+            );
+          })()}
 
           <div className="seg-wrap mt-3">
             <div ref={segRef} className="seg" role="tablist" aria-label="กรองเมนู">
