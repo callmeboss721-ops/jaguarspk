@@ -53,6 +53,7 @@ import {
 import { JaguarPosCounter } from "@/components/ui/jaguar-pos-counter";
 import { StaffLayout } from "@/components/staff-layout";
 import { JaguarOwnerExecutive } from "@/components/ui/jaguar-owner-executive";
+import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 
 const StaffMenuPanel = lazy(() => import("@/components/staff-panels").then((m) => ({ default: m.StaffMenuPanel })));
 const StaffStockPanel = lazy(() => import("@/components/stock-panel").then((m) => ({ default: m.StaffStockPanel })));
@@ -458,7 +459,17 @@ export function JaguarOwnerDashboard({
             }
           >
             <div>
-              {activeView === "stamp" && <div>{stampConsole}</div>}
+              {activeView === "stamp" && (
+                <div className="grid gap-3.5">
+                  <MedallionSectionHeader
+                    icon="/brand/staff/nav-png/stamp.png"
+                    title="สะสมแต้ม & สมาชิก VIP"
+                    subtitle="JAGUAR SPK · LOYALTY STAMP CONSOLE"
+                    badge="10 แถม 1"
+                  />
+                  {stampConsole}
+                </div>
+              )}
 
               {activeView === "pos" && (
                 <JaguarPosCounter
@@ -523,6 +534,12 @@ export function JaguarOwnerDashboard({
 
             {activeView === "orders" && (
               <div className="grid gap-3.5" id="staff-orders-panel">
+                <MedallionSectionHeader
+                  icon="/brand/staff/nav-png/orders.png"
+                  title="ออเดอร์ & จัดส่ง · Live Dispatch"
+                  subtitle="JAGUAR SPK · 24H MIDNIGHT ORDERS"
+                  badge={`${filteredOrders.length} บิล`}
+                />
                 {/* Live Cash vs QR vs Total Strip */}
                 {(() => {
                   const nonCancelled = filteredOrders.filter((o) => o.status !== "cancelled");
@@ -968,42 +985,81 @@ export function JaguarOwnerDashboard({
             )}
 
                 {activeView === "menu" && (
-                  <StaffMenuPanel token={token} canEdit={isOwner} onError={onError} setToast={setToast} />
+                  <div className="grid gap-3.5">
+                    <MedallionSectionHeader
+                      icon="/brand/staff/nav-png/menu.png"
+                      title="จัดการเมนู & ราคา"
+                      subtitle="JAGUAR SPK · LIVE CATALOG"
+                      badge={isOwner ? "OWNER EDIT" : "VIEW ONLY"}
+                    />
+                    <StaffMenuPanel token={token} canEdit={isOwner} onError={onError} setToast={setToast} />
+                  </div>
                 )}
 
                 {activeView === "stock" && (
-                  <StaffStockPanel
-                    token={token}
-                    staffName={staffName}
-                    search={search}
-                    canEdit={isOwner}
-                    onError={onError}
-                    setToast={setToast}
-                  />
+                  <div className="grid gap-3.5">
+                    <MedallionSectionHeader
+                      icon="/brand/pos/pos-cat-all-2026.webp"
+                      title="คลังสินค้า & สต็อก"
+                      subtitle="JAGUAR SPK · INVENTORY CONTROL"
+                      badge="LIVE STOCK"
+                    />
+                    <StaffStockPanel
+                      token={token}
+                      staffName={staffName}
+                      search={search}
+                      canEdit={isOwner}
+                      onError={onError}
+                      setToast={setToast}
+                    />
+                  </div>
                 )}
 
                 {activeView === "ledger" && (
-                  <StaffLedgerPanel
-                    token={token}
-                    staffName={staffName}
-                    canEdit={isOwner}
-                    onError={onError}
-                    setToast={setToast}
-                  />
+                  <div className="grid gap-3.5">
+                    <MedallionSectionHeader
+                      icon="/brand/pos/pos-total-2026.webp"
+                      title="บัญชีรายรับ-รายจ่าย"
+                      subtitle="JAGUAR SPK · FINANCIAL LEDGER"
+                      badge="REAL-TIME"
+                    />
+                    <StaffLedgerPanel
+                      token={token}
+                      staffName={staffName}
+                      canEdit={isOwner}
+                      onError={onError}
+                      setToast={setToast}
+                    />
+                  </div>
                 )}
 
                 {activeView === "vault" && (
-                  <StaffVaultPanel
-                    token={token}
-                    staffName={staffName}
-                    canEdit={isOwner}
-                    onError={onError}
-                    setToast={setToast}
-                  />
+                  <div className="grid gap-3.5">
+                    <MedallionSectionHeader
+                      icon="/brand/pos/pos-pay-cash-2026.webp"
+                      title="ตู้เซฟ & เงินเก็บ"
+                      subtitle="JAGUAR SPK · OWNER VAULT"
+                      badge="VIP SECURED"
+                    />
+                    <StaffVaultPanel
+                      token={token}
+                      staffName={staffName}
+                      canEdit={isOwner}
+                      onError={onError}
+                      setToast={setToast}
+                    />
+                  </div>
                 )}
 
                 {activeView === "settings" && (
-                  <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]" id="staff-settings-panel">
+                  <div className="grid gap-4" id="staff-settings-panel">
+                    <MedallionSectionHeader
+                      icon="/brand/staff/nav-png/settings.png"
+                      title="ตั้งค่าระบบ & โทนสี"
+                      subtitle="JAGUAR SPK · WORKSPACE SETTINGS"
+                      badge="AUTO SAVE"
+                    />
+                    <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
                     <section className="fy-card p-4 sm:p-5">
                       <div className="flex items-center justify-between gap-2">
                         <p className="flex items-center gap-1.5 font-display text-sm font-extrabold text-[var(--fy-fg)]">
@@ -1124,6 +1180,7 @@ export function JaguarOwnerDashboard({
                           </li>
                         </ul>
                       </section>
+                    </div>
                     </div>
                   </div>
                 )}

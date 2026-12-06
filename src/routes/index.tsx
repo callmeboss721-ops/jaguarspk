@@ -540,6 +540,7 @@ function QtyStepper({ id, qty, label }: { id: string; qty: number; label: string
 function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
   const shop = useShop();
   const [burstKey, setBurstKey] = useState(0);
+  const [pulsing, setPulsing] = useState(false);
   const qty = shop.qty(item.id);
   const hot = item.id === "red" || item.id === "superboof";
   const isTopHot = Boolean(item.hotRank && item.hotRank <= 3 && item.inStock);
@@ -547,13 +548,17 @@ function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
   const handleAdd = () => {
     if (!item.inStock) return;
     setBurstKey((k) => k + 1);
+    setPulsing(true);
+    window.setTimeout(() => setPulsing(false), 220);
     shop.add(item.id);
   };
 
   return (
     <article
       data-cat={item.cat}
-      className={`p-card ${isTopHot ? "is-hot-card" : ""} ${!item.inStock ? "opacity-65" : ""}`}
+      className={`p-card transition-all duration-150 ${isTopHot ? "is-hot-card" : ""} ${!item.inStock ? "opacity-65" : ""} ${
+        pulsing ? "scale-[0.97] !border-amber-400 ring-4 ring-emerald-400/50" : ""
+      }`}
       style={{ animationDelay: `${index * 60}ms` }}
     >
       <div className="p-media">
@@ -562,10 +567,10 @@ function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
             ? "หมดชั่วคราว"
             : isTopHot
               ? item.hotRank === 1
-                ? "🔥 ขายดี #1"
+                ? "TOP #1 ขายดี"
                 : item.soldCount && item.soldCount >= 3
-                  ? `🔥 ขายดี · ออก ${item.soldCount}`
-                  : "🔥 ขายดี"
+                  ? `ขายดี · ออก ${item.soldCount}`
+                  : "TOP ขายดี"
               : item.tag}
         </span>
         <img src={item.image} alt={item.name} className="p-img" loading="lazy" width={768} height={768} />
@@ -585,7 +590,9 @@ function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
         <h3 className="p-name">{item.name}</h3>
         <p className="p-note">{item.note}</p>
         <div className="p-foot relative">
-          <BrandPrice amount={item.price} size="md" />
+          <span className="inline-flex items-center rounded-lg border border-amber-400/60 bg-gradient-to-r from-amber-500/15 via-yellow-400/12 to-emerald-500/15 px-2.5 py-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
+            <BrandPrice amount={item.price} size="md" />
+          </span>
           <div className="relative">
             {burstKey > 0 && (
               <span key={burstKey} className="spray-burst" aria-hidden>

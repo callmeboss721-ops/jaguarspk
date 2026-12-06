@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Bike, Calculator, CheckCircle2, ClipboardCopy, History, Loader2, Printer, RefreshCw, ShieldCheck } from "lucide-react";
+import { Bike, Calculator, CheckCircle2, ClipboardCopy, Download, History, Loader2, Printer, RefreshCw, ShieldCheck } from "lucide-react";
 import {
   staffCloseShift,
   staffShiftSummary,
@@ -12,6 +12,7 @@ import {
   ThaiCashBreakdownStrip,
   type DenomCounts,
 } from "@/components/ui/thai-cash";
+import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 
 function fmtDateTime(iso: string) {
   try {
@@ -180,6 +181,177 @@ export function JaguarShiftClose({
     win.document.close();
   };
 
+  const exportVipCardPng = async (rec?: ShiftCloseRecord | null) => {
+    const s = summary;
+    const grand = rec ? rec.grandTotal : (s?.grandTotal ?? 0);
+    const cash = rec ? rec.cashExpected : (s?.cashExpected ?? 0);
+    const qr = rec ? rec.qrTotal : (s?.qrTotal ?? 0);
+    const deliv = rec ? rec.deliveryTotal : (s?.deliveryTotal ?? 0);
+    const orders = rec ? rec.orderCount : (s?.orderCount ?? 0);
+    const stamps = rec ? rec.stampCount : (s?.stampCount ?? 0);
+    const diffVal: number | null = rec ? rec.cashDiff : (cashCounted.trim() === "" ? null : diff);
+    const who = rec ? (rec.staffLabel || staffName || "พนักงานกะดึก") : (staffName || "พนักงานกะดึก");
+    const period = `${fmtDateTime(s?.sinceAt ?? new Date().toISOString())} → ${fmtDateTime(rec ? rec.createdAt : new Date().toISOString())}`;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200;
+    canvas.height = 680;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    // Luxury Emerald-Obsidian gradient backdrop
+    const bg = ctx.createLinearGradient(0, 0, 1200, 680);
+    bg.addColorStop(0, "#05190f");
+    bg.addColorStop(0.55, "#0b2a19");
+    bg.addColorStop(1, "#1b1406");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 1200, 680);
+
+    // Ambient gold & emerald radial glows
+    const g1 = ctx.createRadialGradient(1080, 90, 20, 1080, 90, 320);
+    g1.addColorStop(0, "rgba(245,158,11,0.28)");
+    g1.addColorStop(1, "rgba(245,158,11,0)");
+    ctx.fillStyle = g1;
+    ctx.fillRect(0, 0, 1200, 680);
+
+    const g2 = ctx.createRadialGradient(140, 580, 20, 140, 580, 320);
+    g2.addColorStop(0, "rgba(16,185,129,0.22)");
+    g2.addColorStop(1, "rgba(16,185,129,0)");
+    ctx.fillStyle = g2;
+    ctx.fillRect(0, 0, 1200, 680);
+
+    // Brushed-gold double frame
+    const goldGrad = ctx.createLinearGradient(0, 0, 1200, 680);
+    goldGrad.addColorStop(0, "#fbbf24");
+    goldGrad.addColorStop(0.5, "#fde68a");
+    goldGrad.addColorStop(1, "#d97706");
+    ctx.strokeStyle = goldGrad;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(22, 22, 1156, 636);
+    ctx.strokeStyle = "rgba(251,191,36,0.28)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(34, 34, 1132, 612);
+
+    // Brand logo image
+    try {
+      const logo = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = "/icons/icon-192.png";
+      });
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(64, 58, 84, 84, 18);
+      ctx.clip();
+      ctx.drawImage(logo, 64, 58, 84, 84);
+      ctx.restore();
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(64, 58, 84, 84, 18);
+      ctx.stroke();
+    } catch {
+      // Ignore logo load error
+    }
+
+    // Header typography
+    ctx.fillStyle = "#fcd34d";
+    ctx.font = "800 18px system-ui, -apple-system, sans-serif";
+    ctx.fillText("JAGUAR SPK · VIP SHIFT RECEIPT", 170, 86);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 34px system-ui, -apple-system, sans-serif";
+    ctx.fillText("ใบเสร็จทองสรุปยอดปิดกะ", 170, 128);
+
+    // Grand Total right-aligned
+    ctx.textAlign = "right";
+    ctx.fillStyle = "rgba(253,230,138,0.85)";
+    ctx.font = "700 16px system-ui, -apple-system, sans-serif";
+    ctx.fillText("ยอดขายรวมทั้งกะ (GRAND TOTAL)", 1134, 82);
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = "900 54px ui-monospace, SFMono-Regular, monospace";
+    ctx.fillText(`฿${grand.toLocaleString("th-TH")}`, 1134, 138);
+    ctx.textAlign = "left";
+
+    // Divider line
+    ctx.strokeStyle = "rgba(251,191,36,0.3)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(64, 174);
+    ctx.lineTo(1136, 174);
+    ctx.stroke();
+
+    // 4 KPI Cards
+    const cards = [
+      { label: "เงินสดหน้าร้าน (CASH)", val: `฿${cash.toLocaleString("th-TH")}`, color: "#6ee7b7", border: "rgba(52,211,153,0.45)" },
+      { label: "โอน / QR CODE", val: `฿${qr.toLocaleString("th-TH")}`, color: "#7dd3fc", border: "rgba(56,189,248,0.45)" },
+      { label: "จัดส่งถึงบ้าน (DELIVERY)", val: `฿${deliv.toLocaleString("th-TH")}`, color: "#fde68a", border: "rgba(251,191,36,0.45)" },
+      {
+        label: "ส่วนต่างเงินสด (DIFF)",
+        val: diffVal === null ? "รอตรวจนับ" : diffVal === 0 ? "ครบตรงยอด ✓" : `${diffVal > 0 ? "+" : ""}฿${diffVal.toLocaleString("th-TH")}`,
+        color: diffVal === null ? "#cbd5e1" : diffVal === 0 ? "#6ee7b7" : diffVal > 0 ? "#7dd3fc" : "#fda4af",
+        border: "rgba(255,255,255,0.22)",
+      },
+    ];
+    cards.forEach((c, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const x = 64 + col * 548;
+      const y = 204 + row * 168;
+      ctx.fillStyle = "rgba(0,0,0,0.36)";
+      ctx.beginPath();
+      ctx.roundRect(x, y, 524, 144, 18);
+      ctx.fill();
+      ctx.strokeStyle = c.border;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(255,255,255,0.72)";
+      ctx.font = "700 18px system-ui, -apple-system, sans-serif";
+      ctx.fillText(c.label, x + 26, y + 48);
+      ctx.fillStyle = c.color;
+      ctx.font = "900 44px ui-monospace, SFMono-Regular, monospace";
+      ctx.fillText(c.val, x + 26, y + 108);
+    });
+
+    // Footer bar
+    ctx.strokeStyle = "rgba(251,191,36,0.25)";
+    ctx.beginPath();
+    ctx.moveTo(64, 566);
+    ctx.lineTo(1136, 566);
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.font = "700 20px system-ui, -apple-system, sans-serif";
+    ctx.fillText(`ผู้ปิดกะ: ${who}   ·   ทั้งหมด ${orders} บิล   ·   แจกแสตมป์ ${stamps} ดวง`, 64, 610);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#fcd34d";
+    ctx.font = "700 18px ui-monospace, SFMono-Regular, monospace";
+    ctx.fillText(period, 1134, 610);
+
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob) return;
+    const filename = `JAGUAR-SPK-VIP-SHIFT-${new Date().toISOString().slice(0, 10)}.png`;
+    try {
+      const file = new File([blob], filename, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: "JAGUAR SPK · ใบเสร็จทองปิดกะ VIP" });
+        setToast({ msg: "แชร์ภาพใบเสร็จทอง VIP เรียบร้อย" });
+        return;
+      }
+    } catch {
+      // Fallback to direct download
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setToast({ msg: "บันทึกภาพใบเสร็จทอง VIP (PNG) แล้ว ส่งเข้า Telegram/LINE ได้เลย" });
+  };
+
   if (loading && !summary) {
     return (
       <div className="flex justify-center py-10 text-[var(--fy-fg-m)]">
@@ -190,36 +362,48 @@ export function JaguarShiftClose({
 
   return (
     <div className="grid gap-4" id="staff-shift-panel">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="font-display text-base font-extrabold">สรุปยอดปิดกะ (Shift Closing)</p>
-          <p className="text-xs text-[var(--fy-fg-m)]">
-            นับยอดตั้งแต่ {summary ? fmtDateTime(summary.sinceAt) : "—"} · {summary?.orderCount ?? 0} บิล
-            {summary && summary.cancelledCount > 0 ? ` (ยกเลิก ${summary.cancelledCount})` : ""}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          <button type="button" className="fy-ghost-btn !min-h-10 !px-3 !text-xs" onClick={() => void load()} disabled={loading}>
-            <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> อัปเดต
-          </button>
-          <button
-            type="button"
-            className="fy-ghost-btn !min-h-10 !px-3 !text-xs"
-            onClick={() => void copySummary(lastClosed)}
-            id="shift-copy-summary"
-          >
-            <ClipboardCopy size={14} /> คัดลอกส่ง LINE
-          </button>
-          <button
-            type="button"
-            className="fy-ghost-btn !min-h-10 !px-3 !text-xs"
-            onClick={() => printReport(lastClosed)}
-            id="shift-print-report"
-          >
-            <Printer size={14} /> พิมพ์ 80mm
-          </button>
-        </div>
-      </div>
+      <MedallionSectionHeader
+        icon="/brand/staff/nav-png/shift.png"
+        title="สรุปยอดปิดกะ · VIP Shift Closing"
+        subtitle={`นับยอดตั้งแต่ ${summary ? fmtDateTime(summary.sinceAt) : "—"} · ${summary?.orderCount ?? 0} บิล${summary && summary.cancelledCount > 0 ? ` (ยกเลิก ${summary.cancelledCount})` : ""}`}
+        actions={
+          <>
+            <button
+              type="button"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-500/20 px-3 text-xs font-extrabold text-amber-200 transition hover:bg-amber-500/30"
+              onClick={() => void exportVipCardPng(lastClosed)}
+              id="shift-export-vip-png"
+            >
+              <Download size={14} /> ภาพ VIP (PNG)
+            </button>
+            <button
+              type="button"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-white/20"
+              onClick={() => void copySummary(lastClosed)}
+              id="shift-copy-summary"
+            >
+              <ClipboardCopy size={14} /> คัดลอกส่ง LINE
+            </button>
+            <button
+              type="button"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-white/20"
+              onClick={() => printReport(lastClosed)}
+              id="shift-print-report"
+            >
+              <Printer size={14} /> 80mm
+            </button>
+            <button
+              type="button"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 text-xs font-bold text-white transition hover:bg-white/20"
+              onClick={() => void load()}
+              disabled={loading}
+              aria-label="อัปเดตยอด"
+            >
+              <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+            </button>
+          </>
+        }
+      />
 
       {/* Golden VIP Shift Receipt Card (ใบเสร็จทอง VIP) */}
       <section
