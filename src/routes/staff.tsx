@@ -110,7 +110,7 @@ function StaffPage() {
   }, []);
 
   return (
-    <div className={`wrap ${session ? "!max-w-[86rem] py-2.5 pb-10 sm:py-4" : "max-w-lg py-6 pb-20"}`}>
+    <div className={session ? "w-full min-h-dvh p-0 md:mx-auto md:max-w-[86rem] md:px-4 md:py-4" : "wrap max-w-lg py-6 pb-20"}>
       {!session && (
         <>
           <div className="flex items-center justify-between gap-2">

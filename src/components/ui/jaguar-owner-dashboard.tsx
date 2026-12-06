@@ -396,7 +396,7 @@ export function JaguarOwnerDashboard({
     <MotionConfig reducedMotion="user">
       <style>{FERNLY_STYLE}</style>
       <div
-        className={`fy-root ${theme === "dark" ? "fy-dark" : ""} overflow-hidden`}
+        className={`fy-root ${theme === "dark" ? "fy-dark" : ""} min-h-dvh !rounded-none !border-0 md:min-h-0 md:!rounded-[1.35rem] md:!border overflow-x-clip`}
         style={{ "--fy-a": accent } as CSSProperties}
         id="owner-dashboard"
       >
