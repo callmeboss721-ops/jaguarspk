@@ -743,9 +743,9 @@ export function JaguarOwnerDashboard({
                                   };
                         const areaStr = o.area || "เดลิเวอรี่";
                         const payBadge = /qr|โอน/i.test(areaStr)
-                          ? { label: "โอน/QR", img: "/brand/pos/pos-pay-qr.webp", cls: "bg-sky-500/15 text-sky-700 dark:text-sky-300" }
+                          ? { label: "โอน/QR", img: "/brand/pos/pos-pay-qr-2026.webp", cls: "bg-sky-500/15 text-sky-700 dark:text-sky-300" }
                           : /เงินสด|cash/i.test(areaStr)
-                            ? { label: "เงินสด", img: "/brand/pos/pos-pay-cash.webp", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" }
+                            ? { label: "เงินสด", img: "/brand/pos/pos-pay-cash-2026.webp", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" }
                             : { label: "ส่งดึก", img: "/brand/staff/nav-png/orders.png", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300" };
                         const statusMeta =
                           o.status === "received"
@@ -1048,7 +1048,7 @@ export function JaguarOwnerDashboard({
                 {activeView === "stock" && (
                   <div className="grid gap-3.5">
                     <MedallionSectionHeader
-                      icon="/brand/pos/pos-cat-all-2026.webp"
+                      icon="/brand/staff/nav-png/stock.png"
                       title="คลังสินค้า & สต็อก"
                       subtitle="JAGUAR SPK · INVENTORY CONTROL"
                       badge="LIVE STOCK"
@@ -1067,7 +1067,7 @@ export function JaguarOwnerDashboard({
                 {activeView === "ledger" && (
                   <div className="grid gap-3.5">
                     <MedallionSectionHeader
-                      icon="/brand/pos/pos-total-2026.webp"
+                      icon="/brand/staff/nav-png/ledger.png"
                       title="บัญชีรายรับ-รายจ่าย"
                       subtitle="JAGUAR SPK · FINANCIAL LEDGER"
                       badge="REAL-TIME"
@@ -1085,7 +1085,7 @@ export function JaguarOwnerDashboard({
                 {activeView === "vault" && (
                   <div className="grid gap-3.5">
                     <MedallionSectionHeader
-                      icon="/brand/pos/pos-pay-cash-2026.webp"
+                      icon="/brand/staff/nav-png/vault.png"
                       title="ตู้เซฟ & เงินเก็บ"
                       subtitle="JAGUAR SPK · OWNER VAULT"
                       badge="VIP SECURED"

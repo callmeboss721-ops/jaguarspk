@@ -28,7 +28,7 @@ type Filter = "all" | "hot" | MenuCat;
 const TAPE = ["OPEN 24H", "ส่งฟรีครบ ฿150", "10 แถม 1", "MIDNIGHT DELIVERY", "บุญศิริ ซอย 6", "20+ ONLY"];
 
 const FILTERS: { id: Filter; label: string; sub: string; icon: string }[] = [
-  { id: "all", label: "ทั้งหมด", sub: "ALL NIGHT MENU", icon: "/brand/pos/pos-cat-all-2026.webp" },
+  { id: "all", label: "ทั้งหมด", sub: "ALL NIGHT MENU", icon: "/brand/pos/pos-cat-all.webp" },
   { id: "hot", label: "ขายดีอันดับ 1", sub: "TOP SELLERS", icon: "/brand/pos/pos-total-2026.webp" },
   { id: "bottle", label: "น้ำสมุนไพร", sub: "ICE-COLD 1L", icon: "/brand/pos/pos-cat-bottle.webp" },
   { id: "flower", label: "ดอกกัญชา", sub: "INDOOR TOP-SHELF", icon: "/brand/pos/pos-cat-flower.webp" },

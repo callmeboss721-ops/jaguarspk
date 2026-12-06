@@ -283,13 +283,13 @@ export function StaffLayout({
             >
               <ArrowLeft size={15} />
             </Link>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <img
-                src="/brand/staff/nav-png/pos.png"
-                alt=""
+                src="/icons/icon-192.png"
+                alt="JAGUAR SPK"
                 width={56}
                 height={56}
-                className="size-6.5 shrink-0 object-contain"
+                className="size-7.5 shrink-0 rounded-xl border border-amber-400/80 object-cover shadow-sm"
               />
               <div className="leading-none">
                 <span className="font-display text-sm font-extrabold tracking-tight">
@@ -329,7 +329,7 @@ export function StaffLayout({
                   id={`staff-side-${item.id}`}
                   aria-current={on ? "page" : undefined}
                   onClick={() => onViewChange(item.id)}
-                  className={`relative inline-flex min-h-8.5 items-center gap-1 rounded-xl px-1.5 py-1 text-[11px] font-bold whitespace-nowrap transition 2xl:px-2.5 ${
+                  className={`relative inline-flex min-h-8.5 items-center gap-1.5 rounded-xl px-2 py-1 text-[11px] font-bold whitespace-nowrap transition 2xl:px-2.5 ${
                     on
                       ? item.activeCls
                       : isLight
@@ -337,8 +337,15 @@ export function StaffLayout({
                         : "text-white/70 hover:bg-white/10 hover:text-white"
                   }`}
                 >
-                  {!on && <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full opacity-75 ${item.dotCls}`} />}
-                  <img src={item.img} alt="" width={36} height={36} className="size-4.5 shrink-0 object-contain" />
+                  <span
+                    className={`inline-flex size-5.5 shrink-0 items-center justify-center overflow-hidden rounded-full border p-0.5 ${
+                      on
+                        ? "border-amber-300 bg-black/30 shadow-[0_0_8px_rgba(251,191,36,0.4)]"
+                        : "border-amber-400/45 bg-gradient-to-br from-[#071f13] to-[#1a1507]"
+                    }`}
+                  >
+                    <img src={item.img} alt="" width={36} height={36} className="h-full w-full object-contain" />
+                  </span>
                   <span>{item.short}</span>
                   {item.id === "orders" && activeOrders.length > 0 && (
                     <span
@@ -552,7 +559,15 @@ export function StaffLayout({
                         : "border-white/10 bg-white/5 text-white/80"
                   }`}
                 >
-                  <img src={item.img} alt="" width={32} height={32} decoding="async" className="size-4 shrink-0 object-contain" />
+                  <span
+                    className={`inline-flex size-5.5 shrink-0 items-center justify-center overflow-hidden rounded-full border p-0.5 ${
+                      on
+                        ? "border-amber-300 bg-black/30"
+                        : "border-amber-400/50 bg-gradient-to-br from-[#071f13] to-[#1a1507]"
+                    }`}
+                  >
+                    <img src={item.img} alt="" width={32} height={32} decoding="async" className="h-full w-full object-contain" />
+                  </span>
                   <span>{item.short}</span>
                   {item.id === "orders" && activeOrders.length > 0 && (
                     <span
@@ -647,7 +662,15 @@ export function StaffLayout({
                           : "border-white/10 bg-white/5 text-white/90"
                     }`}
                   >
-                    <img src={item.img} alt="" width={28} height={28} className="size-6 shrink-0 object-contain" />
+                    <span
+                      className={`inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border p-1 ${
+                        on
+                          ? "border-amber-300 bg-black/30"
+                          : "border-amber-400/55 bg-gradient-to-br from-[#071f13] to-[#1a1507]"
+                      }`}
+                    >
+                      <img src={item.img} alt="" width={28} height={28} className="h-full w-full object-contain" />
+                    </span>
                     <span className="truncate">{item.short}</span>
                   </button>
                 );
@@ -687,7 +710,15 @@ export function StaffLayout({
                   : ""
               }`}
             >
-              <img src={item.img} alt="" width={24} height={24} className="size-5.5 shrink-0 object-contain" />
+              <span
+                className={`inline-flex size-6.5 shrink-0 items-center justify-center overflow-hidden rounded-full border p-0.5 ${
+                  on
+                    ? "border-amber-400 bg-gradient-to-br from-[#071f13] to-[#1a1507] shadow-[0_0_10px_rgba(251,191,36,0.45)]"
+                    : "border-amber-400/40 bg-gradient-to-br from-[#071f13]/90 to-[#1a1507]/90"
+                }`}
+              >
+                <img src={item.img} alt="" width={24} height={24} className="h-full w-full object-contain" />
+              </span>
               <span className="max-w-full truncate">{item.short}</span>
               {item.id === "orders" && activeOrders.length > 0 && (
                 <span className="absolute right-1.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-amber-400 px-1 text-[9px] font-black text-slate-950">

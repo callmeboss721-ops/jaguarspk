@@ -17,6 +17,7 @@ import type { FeedItem } from "@/lib/ledger-api";
 import type { OwnerView } from "@/components/ui/jaguar-owner-dashboard";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { TransactionHistoryList, type TxEditPayload } from "@/components/ui/transaction-history";
+import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 
 interface JaguarOwnerExecutiveProps {
   isOwner?: boolean;
@@ -70,6 +71,12 @@ export function JaguarOwnerExecutive({
 
   return (
     <div className="grid min-w-0 gap-4" id="staff-dash-panel">
+      <MedallionSectionHeader
+        icon="/brand/staff/nav-png/dash.png"
+        title="ภาพรวมร้าน · Executive Overview"
+        subtitle="JAGUAR SPK · 24H LIVE METRICS"
+        badge="LIVE"
+      />
       {/* Staff Read-Only Notice */}
       {!isOwner && (
         <div
@@ -95,8 +102,8 @@ export function JaguarOwnerExecutive({
           <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600" />
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 text-emerald-600 ring-1 ring-emerald-500/25 dark:text-emerald-400">
-                <Wallet size={18} />
+              <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-400/75 bg-gradient-to-br from-[#071f13] to-[#1a1507] p-1 shadow-sm">
+                <img src="/brand/pos/pos-total-2026.webp" alt="" className="h-full w-full object-contain" />
               </span>
               <span className="text-xs font-bold text-[var(--fy-fg-m)]">ยอดขายวันนี้</span>
             </div>
@@ -127,8 +134,8 @@ export function JaguarOwnerExecutive({
           <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 via-cyan-400 to-blue-600" />
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-sky-500/20 to-cyan-500/10 text-sky-600 ring-1 ring-sky-500/25 dark:text-sky-400">
-                <ShoppingBag size={18} />
+              <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-400/75 bg-gradient-to-br from-[#071f13] to-[#1a1507] p-1 shadow-sm">
+                <img src="/brand/staff/nav-png/orders.png" alt="" className="h-full w-full object-contain" />
               </span>
               <span className="text-xs font-bold text-[var(--fy-fg-m)]">จำนวนบิลวันนี้</span>
             </div>
@@ -159,8 +166,8 @@ export function JaguarOwnerExecutive({
           <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 via-orange-400 to-amber-600" />
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/10 text-amber-600 ring-1 ring-amber-500/25 dark:text-amber-400">
-                <Users size={18} />
+              <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-400/75 bg-gradient-to-br from-[#071f13] to-[#1a1507] p-1 shadow-sm">
+                <img src="/brand/staff/nav-png/stamp.png" alt="" className="h-full w-full object-contain" />
               </span>
               <span className="text-xs font-bold text-[var(--fy-fg-m)]">สมาชิกสะสมแต้ม</span>
             </div>
@@ -194,8 +201,8 @@ export function JaguarOwnerExecutive({
           <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 via-fuchsia-500 to-indigo-600" />
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-violet-500/20 to-fuchsia-500/10 text-violet-600 ring-1 ring-violet-500/25 dark:text-violet-400">
-                <TrendingUp size={18} />
+              <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-400/75 bg-gradient-to-br from-[#071f13] to-[#1a1507] p-1 shadow-sm">
+                <img src="/brand/pos/pos-pay-cash-2026.webp" alt="" className="h-full w-full object-contain" />
               </span>
               <span className="text-xs font-bold text-[var(--fy-fg-m)]">ยอดเฉลี่ยต่อบิล</span>
             </div>
