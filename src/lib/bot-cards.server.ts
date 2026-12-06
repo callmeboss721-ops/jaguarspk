@@ -143,9 +143,8 @@ function frame(w: number, hgt: number, children: any[], p = 1, watermark = true)
 
 /** Branded Atelier header with original logo, subtitle, status pill + 3D crest accent. */
 function header(title: string, sub: string, badge?: string, p = 1, iconSrc = emblemUrl): N {
-  const live = badge === "LIVE" || badge === "NEW";
-  const pulse = ANIM.on ? 0.35 + 0.65 * Math.abs(Math.sin(p * Math.PI * 3)) : 1;
-  const headAppear = ANIM.on ? Math.min(1, p * 4) : 1;
+  const live = Boolean(badge && /LIVE|NEW|VAULT|โอนเก็บ|จ่าย|รับ/i.test(badge));
+  const pulse = ANIM.on ? 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(p * Math.PI * 2)) : 1;
   return h(
     "div",
     {
@@ -162,30 +161,27 @@ function header(title: string, sub: string, badge?: string, p = 1, iconSrc = emb
       h("div", { width: 2, height: 62, background: "linear-gradient(180deg, rgba(255,196,0,0), rgba(255,196,0,.65), rgba(255,196,0,0))", marginRight: 20 }),
       h(
         "div",
-        {
-          flexDirection: "column",
-          opacity: headAppear,
-          marginLeft: ANIM.on ? Math.round((1 - headAppear) * -18) : 0,
-        },
+        { flexDirection: "column" },
         h("div", { fontSize: 14, fontWeight: 700, color: GOLD, letterSpacing: 2 }, "JAGUAR SPK · OPS VAULT"),
         h("div", { fontSize: 40, fontWeight: 700, lineHeight: 1.08, color: "#FFFFFF" }, title),
-        h("div", { fontSize: 19, color: TEXT_SUB, marginTop: 2 }, `${sub}${ANIM.on ? "  ·  อัปเดตเรียลไทม์" : ""}`),
+        h("div", { fontSize: 18, color: TEXT_SUB, marginTop: 2 }, sub),
       ),
     ),
     h(
       "div",
-      { alignItems: "center" },
+      { alignItems: "center", flexShrink: 0 },
       badge
         ? h(
             "div",
             {
               alignItems: "center",
-              padding: "9px 22px",
+              padding: "9px 20px",
               borderRadius: 99,
               border: `2px solid ${GOLD}`,
               color: GOLD_HI,
-              fontSize: 21,
+              fontSize: 19,
               fontWeight: 700,
+              whiteSpace: "nowrap",
               background: "linear-gradient(180deg, rgba(255,196,0,.22), rgba(20,14,2,.75))",
               marginRight: 14,
             },
@@ -445,9 +441,9 @@ export type BannerEntry = { kind: "income" | "expense"; amount: number; category
 function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: number) {
   const W = 1280;
   const H = 720;
-  const k = ease(p);
-  const inc = Math.round(d.income * k);
-  const exp = Math.round(d.expense * k);
+  // Numbers & bars stay 100% steady for instant readability; p drives LIVE pulse & gold shimmer in frame/header.
+  const inc = Math.round(d.income);
+  const exp = Math.round(d.expense);
   const net = inc - exp;
   const other = Math.max(0, d.income - d.cash);
   const payMax = Math.max(1, d.cash, other);
@@ -456,16 +452,16 @@ function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: nu
   const isExp = e?.kind === "expense";
 
   const badgeText = e
-    ? `${isExp ? "จ่าย" : "รับ"} ${isExp ? "-" : "+"}${bahtF(e.amount)} · ${e.category.slice(0, 14)}`
+    ? `LIVE · ${isExp ? "จ่าย" : "รับ"} ${isExp ? "-" : "+"}${bahtF(e.amount)}`
     : "LIVE VAULT";
 
   const bars = d.days.map((x, i) => {
     const isToday = i === d.days.length - 1;
-    const bh = Math.max(8, Math.round((x.income / dmax) * 128 * k));
+    const bh = Math.max(8, Math.round((x.income / dmax) * 128));
     return h(
       "div",
       { flexDirection: "column", alignItems: "center", justifyContent: "flex-end", flex: 1, height: 175 },
-      h("div", { fontSize: 14, fontWeight: 700, color: isToday ? GOLD_HI : TEXT_SUB, marginBottom: 4 }, x.income > 0 ? `${Math.round((x.income * k) / 100) / 10}k` : ""),
+      h("div", { fontSize: 14, fontWeight: 700, color: isToday ? GOLD_HI : TEXT_SUB, marginBottom: 4 }, x.income > 0 ? `${Math.round(x.income / 100) / 10}k` : ""),
       h("div", {
         width: 38,
         height: bh,
@@ -477,9 +473,8 @@ function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: nu
     );
   });
 
-  const topRows = (d.top.length ? d.top : [{ name: "รอออเดอร์แรกของวัน", qty: 0, amount: 0 }]).slice(0, 4).map((t, i) => {
-    const a = ANIM.on ? appear(p, i, 0.1) : 1;
-    return h(
+  const topRows = (d.top.length ? d.top : [{ name: "รอออเดอร์แรกของวัน", qty: 0, amount: 0 }]).slice(0, 4).map((t, i) =>
+    h(
       "div",
       {
         justifyContent: "space-between",
@@ -489,8 +484,6 @@ function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: nu
         marginBottom: 8,
         background: "rgba(255,255,255,.045)",
         border: "1px solid rgba(255,255,255,.07)",
-        opacity: a,
-        marginLeft: Math.round((1 - a) * 24),
       },
       h(
         "div",
@@ -513,17 +506,23 @@ function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: nu
         ),
         h("div", { fontSize: 19, fontWeight: 700, color: t.qty ? "#FFFFFF" : TEXT_SUB }, `${t.name.slice(0, 18)}${t.qty ? ` ×${t.qty}` : ""}`),
       ),
-      h("div", { fontSize: 20, fontWeight: 700, color: GOLD_HI }, t.amount ? bahtF(t.amount * k) : "—"),
-    );
-  });
+      h("div", { fontSize: 20, fontWeight: 700, color: GOLD_HI }, t.amount ? bahtF(t.amount) : "—"),
+    ),
+  );
 
   return {
     tree: frame(
       W,
       H,
       [
-        header(title, e ? `เพิ่งบันทึกโดย ${e.by}${e.note ? ` · ${e.note.slice(0, 22)}` : ""} · ${nowTh()}` : nowTh(), badgeText, p, emblemUrl),
-        // 3 luxury beveled KPI cards
+        header(
+          title,
+          e ? `${e.category} · โดย ${e.by}${e.note ? ` (${e.note.slice(0, 20)})` : ""} · ${nowTh()}` : nowTh(),
+          badgeText,
+          p,
+          emblemUrl,
+        ),
+        // 3 luxury beveled KPI cards (rock-steady numbers)
         h(
           "div",
           { marginBottom: 18 },
@@ -583,7 +582,7 @@ function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: nu
                     "div",
                     { justifyContent: "space-between", fontSize: 18, marginBottom: 6 },
                     h("div", { color: "#E7F2EB" }, String(l)),
-                    h("div", { fontWeight: 700, color: String(c) }, bahtF(Number(v) * k)),
+                    h("div", { fontWeight: 700, color: String(c) }, bahtF(Number(v))),
                   ),
                   h(
                     "div",
@@ -591,7 +590,7 @@ function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: nu
                     h("div", {
                       height: 12,
                       borderRadius: 8,
-                      width: Math.max(8, Math.round((Number(v) / payMax) * 280 * k)),
+                      width: Math.max(8, Math.round((Number(v) / payMax) * 280)),
                       background: String(c) === EM ? `linear-gradient(90deg, ${EM_LO}, ${EM})` : `linear-gradient(90deg, ${GOLD_LO}, ${GOLD_HI})`,
                     }),
                   ),
@@ -636,9 +635,9 @@ export async function summaryCard(d: SummaryData, title = "สรุปยอด
   return toPng(t.tree, t.w, t.h);
 }
 
-/** Animated count-up summary banner as a high-clarity 960x540 GIF. */
+/** LIVE ambient summary card GIF (blinking emerald LIVE dot + subtle gold shimmer; all numbers stay steady). */
 export const summaryGif = (d: SummaryData, entry: BannerEntry | null): Promise<Gif> =>
-  toGif((p) => summaryTree(d, "สรุปยอดวันนี้", entry, p), 960, 10, 4200);
+  toGif((p) => summaryTree(d, "สรุปยอดวันนี้", entry, p), 960, 8, 2800);
 
 /* ---------------- 3. New Order Ticket (3D Rider Edition) ---------------- */
 type OrderIn = { code: string; total: number; area: string | null; items: { name: string; qty: number; image?: string }[] };
@@ -797,22 +796,20 @@ export type SweepBadge = { amount: number; destination: string; by: string };
 function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
   const W = 1280;
   const H = 720;
-  const k = ease(p);
-  const net = Math.round(v.netProfit * k);
-  const swept = Math.round(v.sweptTotal * k);
-  const avail = Math.round(v.unsweptAvailable * k);
+  const net = Math.round(v.netProfit);
+  const swept = Math.round(v.sweptTotal);
+  const avail = Math.round(v.unsweptAvailable);
   const chMax = Math.max(1, v.channels.bank, v.channels.cash_safe, v.channels.promptpay);
   const dmax = Math.max(1, ...v.days.map((d) => Math.max(Math.abs(d.netProfit), d.swept)));
   const dayName = (s: string) => ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"][new Date(s + "T12:00:00").getDay()];
 
-  const badge = justSwept ? `โอนเก็บ +${bahtF(justSwept.amount)}` : "PROFIT VAULT";
+  const badge = justSwept ? `LIVE · โอนเก็บ +${bahtF(justSwept.amount)}` : "LIVE · PROFIT VAULT";
   const sub = justSwept ? `${justSwept.destination} · โดย ${justSwept.by} · ${nowTh()}` : nowTh();
 
   const recentRows = (v.recent.length ? v.recent : [{ amount: 0, destination: "ยังไม่มีรายการโอนเก็บ", channel: "bank", by: null }])
     .slice(0, 4)
-    .map((r, i) => {
-      const a = ANIM.on ? appear(p, i, 0.1) : 1;
-      return h(
+    .map((r) =>
+      h(
         "div",
         {
           justifyContent: "space-between",
@@ -822,8 +819,6 @@ function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
           marginBottom: 8,
           background: "rgba(255,255,255,.045)",
           border: "1px solid rgba(255,196,0,.16)",
-          opacity: a,
-          marginLeft: Math.round((1 - a) * 24),
         },
         h(
           "div",
@@ -831,14 +826,14 @@ function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
           h("div", { fontSize: 18, fontWeight: 700, color: r.amount ? "#FFFFFF" : TEXT_SUB }, r.destination.slice(0, 22)),
           r.by ? h("div", { fontSize: 13, color: TEXT_SUB }, `โดย ${r.by}`) : h("div", {}),
         ),
-        h("div", { fontSize: 21, fontWeight: 700, color: GOLD_HI }, r.amount ? bahtF(r.amount * k) : "—"),
-      );
-    });
+        h("div", { fontSize: 21, fontWeight: 700, color: GOLD_HI }, r.amount ? bahtF(r.amount) : "—"),
+      ),
+    );
 
   const bars = v.days.map((x, i) => {
     const isToday = i === v.days.length - 1;
-    const hProf = Math.max(6, Math.round((Math.max(0, x.netProfit) / dmax) * 124 * k));
-    const hSwept = Math.max(6, Math.round((x.swept / dmax) * 124 * k));
+    const hProf = Math.max(6, Math.round((Math.max(0, x.netProfit) / dmax) * 124));
+    const hSwept = Math.max(6, Math.round((x.swept / dmax) * 124));
     return h(
       "div",
       { flexDirection: "column", alignItems: "center", justifyContent: "flex-end", flex: 1, height: 170 },
@@ -884,7 +879,7 @@ function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
               "div",
               { justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
               h("div", { fontSize: 19, fontWeight: 700, color: GOLD_HI }, "รายการโอนเก็บล่าสุด"),
-              pill(`วันนี้ ${bahtF(v.sweptToday * k)}`, GOLD),
+              pill(`วันนี้ ${bahtF(v.sweptToday)}`, GOLD),
             ),
             ...recentRows,
           ),
@@ -917,7 +912,7 @@ function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
                     "div",
                     { justifyContent: "space-between", fontSize: 17, marginBottom: 4 },
                     h("div", { color: "#E7F2EB" }, String(l)),
-                    h("div", { fontWeight: 700, color: String(c) }, bahtF(Number(val) * k)),
+                    h("div", { fontWeight: 700, color: String(c) }, bahtF(Number(val))),
                   ),
                   h(
                     "div",
@@ -925,7 +920,7 @@ function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
                     h("div", {
                       height: 10,
                       borderRadius: 6,
-                      width: Math.max(6, Math.round((Number(val) / chMax) * 280 * k)),
+                      width: Math.max(6, Math.round((Number(val) / chMax) * 280)),
                       background: String(c),
                     }),
                   ),
@@ -975,5 +970,5 @@ export async function vaultCard(v: VaultCardData, justSwept: SweepBadge | null =
   return toPng(t.tree, t.w, t.h);
 }
 export const vaultGif = (v: VaultCardData, justSwept: SweepBadge | null = null): Promise<Gif> =>
-  toGif((p) => vaultTree(v, justSwept, p), 960, 10, 4200);
+  toGif((p) => vaultTree(v, justSwept, p), 960, 8, 2800);
 
