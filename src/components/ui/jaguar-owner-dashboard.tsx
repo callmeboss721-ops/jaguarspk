@@ -53,6 +53,7 @@ import {
 import { JaguarPosCounter } from "@/components/ui/jaguar-pos-counter";
 import { StaffLayout } from "@/components/staff-layout";
 import { JaguarOwnerExecutive } from "@/components/ui/jaguar-owner-executive";
+import { CategorySvgIcon, type ItemIconKind } from "@/components/ui/item-svg-icons";
 
 const StaffMenuPanel = lazy(() => import("@/components/staff-panels").then((m) => ({ default: m.StaffMenuPanel })));
 const StaffStockPanel = lazy(() => import("@/components/stock-panel").then((m) => ({ default: m.StaffStockPanel })));
