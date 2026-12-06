@@ -212,14 +212,18 @@ export const MAIN_KB: Kb = [
   ],
   [
     { text: "📦 สต๊อก", callback_data: "c:stock" },
-    { text: "⚠️ ใกล้หมด", callback_data: "c:low" },
+    { text: "🫖 ต้มหม้อ/ทุน", callback_data: "c:boil" },
   ],
   [
-    { text: "🧾 ลงรายจ่าย", callback_data: "c:exp" },
-    { text: "➕ รับของเข้า", callback_data: "c:recv" },
+    { text: "🧾 ลงรายจ่าย/มิกเซอร์", callback_data: "c:exp" },
+    { text: "👷 พนักงานเบิก", callback_data: "c:draw" },
   ],
   [
     { text: "🔐 เซฟกำไร", callback_data: "c:vault" },
+    { text: "➕ รับของเข้า", callback_data: "c:recv" },
+  ],
+  [
+    { text: "⚠️ ใกล้หมด", callback_data: "c:low" },
     { text: "🛵 ออเดอร์ค้าง", callback_data: "c:orders" },
   ],
 ];
@@ -274,19 +278,19 @@ export async function notifyLowStock(low: { id: string; qty: number }[]) {
 
 export const HELP = `🐆 <b>JAGUAR SPK · บอทอัจฉริยะ</b>
 
-<b>⚡ ขายสินค้าด่วน (พิมพ์สั้นๆ ไม่ต้องใส่ /)</b>
-• <code>น้ำ1</code> · <code>ดอก1</code> · <code>บุหรี่1</code> → เด้งปุ่มเลือกสูตรทันที
-• <code>แดง2</code> · <code>คิง1</code> · <code>เวสแดง1</code> → ใส่บิลทันที
-• <code>แดง2 คิง1 โอน</code> → ปิดบิลโอน & ตัดสต๊อกในบรรทัดเดียว!
-• 📷 ส่งรูปสลิปพร้อมแคปชั่น <code>แดง2</code> → ลงขายโอนอัตโนมัติ
+<b>⚡ ขายสินค้า & สลิปอัจฉริยะ</b>
+• พิมพ์ <code>น้ำ1</code> · <code>แดง2</code> · <code>คิง1 โอน</code> → ปิดบิล + การ์ดเสร็จสิ้น
+• 📷 ส่งรูปสลิปลูกค้า → บอทคำนวณรายรับ & แนะนำจับคู่สินค้าตรงยอด 1 กดจบ!
 • พิมพ์ <code>ยกเลิกบิล</code> หรือ /undo เพื่อยกเลิกบิลล่าสุด
 
-<b>💸 ลงรายจ่ายด่วน</b>
-• พิมพ์ยอด+ของ เช่น <code>350 ค่าขวด</code> หรือส่งรูปบิล → กดหมวดจบ
+<b>🧪 มิกเซอร์ · ค่าน้ำแข็ง · พนักงานเบิก · หม้อต้ม</b>
+• 🧾 กดปุ่มลงมิกเซอร์: น้ำตาลสด (25฿) · ติ่งฟง (85฿) · น้ำแข็ง (50฿/กระสอบ) · Syrup ❤️/🤍/🐔
+• 👷 พิมพ์ <code>เบิก บอย 300</code> หรือ /draw → บันทึกพนักงานเบิกตามชื่อ
+• 🫖 กด <code>ต้มหม้อ/ทุน</code> หรือ /boil → คำนวณต้นทุนหม้อ ได้กี่ขวด ต้มกี่นาที
 
 <b>📊 คำสั่งลัด</b>
-/pos ขายด่วน · /today สรุปยอด · /vault เซฟกำไร · /sweep โอนเก็บ
-/stock สต๊อก · /low ใกล้หมด · /live ปักหมุดยอดสด · /menu`;
+/pos ขายด่วน · /today สรุปยอด · /boil หม้อต้ม · /draw พนักงานเบิก
+/vault เซฟกำไร · /sweep โอนเก็บ · /stock สต๊อก · /live ปักหมุดยอดสด`;
 
 export async function isLinked(sql: Sql, chatId: string) {
   return (await sql`select 1 from telegram_chats where chat_id = ${chatId}`).length > 0;

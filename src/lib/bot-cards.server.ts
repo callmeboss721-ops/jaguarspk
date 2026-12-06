@@ -17,6 +17,7 @@ import riderUrl from "@/assets/bot/ui/rider.png?inline";
 import vaultUrl from "@/assets/bot/ui/vault.png?inline";
 import vipUrl from "@/assets/bot/ui/vip.png?inline";
 import type { StockRow } from "@/lib/stock.server";
+import type { SaleReceiptData } from "@/lib/batch-constants";
 
 const thumbs = import.meta.glob("/src/assets/bot/*.png", { query: "?inline", import: "default", eager: true }) as Record<string, string>;
 const THUMB: Record<string, string> = {};
@@ -141,7 +142,7 @@ function frame(w: number, hgt: number, children: any[], p = 1, watermark = true)
 
 /** Branded Atelier header with original logo, subtitle, status pill + 3D crest accent. */
 function header(title: string, sub: string, badge?: string, p = 1, iconSrc = emblemUrl): N {
-  const live = Boolean(badge && /LIVE|NEW|VAULT|โอนเก็บ|จ่าย|รับ/i.test(badge));
+  const live = Boolean(badge && /LIVE|NEW|VAULT|โอนเก็บ|จ่าย|รับ|เสร็จสิ้น/i.test(badge));
   const pulse = ANIM.on ? 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(p * Math.PI * 2)) : 1;
   return h(
     "div",
@@ -961,3 +962,142 @@ export async function vaultCard(v: VaultCardData, justSwept: SweepBadge | null =
 export const vaultGif = (v: VaultCardData, justSwept: SweepBadge | null = null): Promise<Gif> =>
   toGif((p) => vaultTree(v, justSwept, p), 960, 8, 2800);
 
+/* ---------------- 6. Completed Sale Receipt Card (ยืนยันขาย/สลิป เสร็จสิ้น) ---------------- */
+function resolveThumbKey(image?: string): string | undefined {
+  if (!image) return undefined;
+  const key = (image.split("/").pop() ?? "").replace(/-cut$/, "").replace(/\.\w+$/, "");
+  return THUMB[key];
+}
+
+function receiptMetaTile(label: string, value: string, valueColor = "#FFFFFF", mr = 0): N {
+  return h(
+    "div",
+    {
+      flex: 1,
+      flexDirection: "column",
+      justifyContent: "space-between",
+      padding: "14px 18px",
+      borderRadius: 20,
+      border: "1.5px solid rgba(255,196,0,.32)",
+      background: "linear-gradient(160deg, rgba(16,42,27,.82), rgba(6,13,10,.92))",
+      marginRight: mr,
+    },
+    h("div", { fontSize: 16, fontWeight: 700, color: TEXT_SUB }, label),
+    h("div", { fontSize: 26, fontWeight: 700, color: valueColor, lineHeight: 1.2, marginTop: 4 }, value.slice(0, 30)),
+  );
+}
+
+function saleReceiptTree(d: SaleReceiptData, p: number) {
+  const W = 1280;
+  const H = 680;
+  const thumb = resolveThumbKey(d.productImage) ?? THUMB["kratom-red"] ?? rewardUrl;
+
+  return {
+    tree: frame(
+      W,
+      H,
+      [
+        header(`ออเดอร์ ${d.orderCode}`, `${d.methodLabel ?? "ยืนยันรายการขาย"} · ${d.dateText}`, "LIVE · เสร็จสิ้น", p, rewardUrl),
+        h(
+          "div",
+          { flex: 1, alignItems: "stretch", justifyContent: "space-between" },
+          // Left: Product showcase with big photo + status เสร็จสิ้น
+          h(
+            "div",
+            {
+              flex: 0.92,
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "space-between",
+              padding: "20px 24px",
+              borderRadius: 26,
+              border: `2px solid ${GOLD}`,
+              background: "linear-gradient(165deg, rgba(16,42,27,.9), rgba(5,11,9,.96))",
+              marginRight: 20,
+              position: "relative",
+              overflow: "hidden",
+            },
+            h(
+              "div",
+              { width: "100%", justifyContent: "space-between", alignItems: "center" },
+              pill("เสร็จสิ้น", EM, "rgba(8,127,70,.35)"),
+              h("div", { fontSize: 14, fontWeight: 700, color: GOLD_HI, letterSpacing: 1 }, "VERIFIED ORDER"),
+            ),
+            h(
+              "div",
+              {
+                padding: 6,
+                borderRadius: 26,
+                border: `2px solid ${GOLD_HI}`,
+                background: "rgba(0,0,0,.35)",
+              },
+              img(thumb, 212, 212, { borderRadius: 20, objectFit: "cover" }),
+            ),
+            h(
+              "div",
+              { flexDirection: "column", alignItems: "center", width: "100%" },
+              h("div", { fontSize: 15, fontWeight: 700, color: GOLD_HI, letterSpacing: 1 }, "รายการสินค้า"),
+              h("div", { fontSize: 26, fontWeight: 700, color: "#FFFFFF", textAlign: "center", lineHeight: 1.2, marginTop: 2 }, d.productSummary.slice(0, 38)),
+            ),
+          ),
+          // Right: Hero Income + 2x2 Meta Grid (ทำรายการโดย, วันที่, คงเหลือ, ขายแล้ววันนี้)
+          h(
+            "div",
+            { flex: 1.28, flexDirection: "column", justifyContent: "space-between" },
+            // Top hero income card
+            h(
+              "div",
+              {
+                flexDirection: "column",
+                justifyContent: "space-between",
+                padding: "18px 26px",
+                borderRadius: 24,
+                border: `2px solid ${EM}`,
+                background: "linear-gradient(145deg, rgba(12,56,34,.92), rgba(5,13,9,.96))",
+                marginBottom: 14,
+              },
+              h(
+                "div",
+                { justifyContent: "space-between", alignItems: "center" },
+                h("div", { fontSize: 20, fontWeight: 700, color: "#E7F2EB" }, "รายรับจากรายการนี้"),
+                pill("COMPLETED", EM),
+              ),
+              h(
+                "div",
+                { justifyContent: "space-between", alignItems: "baseline", marginTop: 4 },
+                h("div", { fontSize: 72, fontWeight: 700, color: EM, lineHeight: 1.05 }, `+${bahtF(d.incomeAmount)}`),
+                h("div", { fontSize: 22, fontWeight: 700, color: GOLD_HI }, d.productName.slice(0, 24)),
+              ),
+            ),
+            // Row 1: ทำรายการโดย + วันที่
+            h(
+              "div",
+              { flex: 1, marginBottom: 12 },
+              receiptMetaTile("ทำรายการโดย", d.staffName, GOLD_HI, 12),
+              receiptMetaTile("วันที่", d.dateText, "#FFFFFF", 0),
+            ),
+            // Row 2: คงเหลือ + ขายแล้ววันนี้
+            h(
+              "div",
+              { flex: 1 },
+              receiptMetaTile("คงเหลือ", d.remainingText, EM, 12),
+              receiptMetaTile("ขายแล้ววันนี้", d.soldTodayText, GOLD_HI, 0),
+            ),
+          ),
+        ),
+      ],
+      p,
+      false,
+    ),
+    w: W,
+    h: H,
+  };
+}
+
+export async function saleReceiptCard(d: SaleReceiptData): Promise<Buffer> {
+  const t = saleReceiptTree(d, 1);
+  return toPng(t.tree, t.w, t.h);
+}
+
+export const saleReceiptGif = (d: SaleReceiptData): Promise<Gif> =>
+  toGif((p) => saleReceiptTree(d, p), 960, 8, 2800);

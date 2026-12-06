@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
 
 export type Range = "today" | "7d" | "30d";
-export const EXPENSE_CATS = ["ค่าของ/สต๊อก", "ค่าส่ง", "ค่าแรง", "ค่าเช่า", "ค่าน้ำ-ไฟ", "การตลาด", "อื่นๆ"] as const;
+export const EXPENSE_CATS = ["ค่าน้ำแข็ง", "มิกเซอร์/ไซรัป", "พนักงานเบิก", "ค่าของ/สต๊อก", "ค่าส่ง", "ค่าแรง", "ค่าเช่า", "ค่าน้ำ-ไฟ", "การตลาด", "อื่นๆ"] as const;
 
 export type FeedItem = {
   key: string;
@@ -170,6 +170,28 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
 
 export type OrderMatch = { code: string; total: number; area: string | null; at: string };
 
+export type SlipProductMatch = {
+  code: string;
+  label: string;
+  shortLabel: string;
+  items: { id: string; name: string; qty: number; price: number }[];
+  total: number;
+  image?: string;
+};
+
+export type SlipOrderMatch = {
+  code: string;
+  total: number;
+  area: string | null;
+  at: string;
+  summary: string;
+};
+
+export type SlipMatchesResult = {
+  orders: SlipOrderMatch[];
+  products: SlipProductMatch[];
+};
+
 /** Orders that could be paid by a slip of this amount (last 48h, not yet confirmed by a slip). */
 export const staffMatchOrders = createServerFn({ method: "POST" })
   .validator((i: { token: string; amount: number }) => ({ token: String(i?.token ?? ""), amount: Number(i?.amount) }))
@@ -185,6 +207,94 @@ export const staffMatchOrders = createServerFn({ method: "POST" })
         and not exists (select 1 from ledger_entries l where l.order_code = o.order_code)
       order by created_at desc limit 5`;
     return rows;
+  });
+
+/** Smart suggestions: BOTH unpaid orders AND catalog product combos matching slip amount. */
+export const staffSuggestSlipMatches = createServerFn({ method: "POST" })
+  .validator((i: { token: string; amount: number }) => ({ token: String(i?.token ?? ""), amount: Number(i?.amount) }))
+  .handler(async ({ data }): Promise<SlipMatchesResult> => {
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
+    if (!Number.isFinite(data.amount) || data.amount <= 0) return { orders: [], products: [] };
+    const { suggestSlipMatches } = await import("@/lib/chat-pos.server");
+    const sql = await getSql();
+    return suggestSlipMatches(sql, data.amount);
+  });
+
+/** Confirm slip + matched product or order → records order, deducts stock, prevents double counting, and emits Completed Sale Card. */
+export const staffConfirmSlipMatch = createServerFn({ method: "POST" })
+  .validator(
+    (i: {
+      token: string;
+      amount: number;
+      orderCode?: string;
+      productCode?: string;
+      staffLabel?: string;
+      slip?: { ref: string | null; bank: string | null; at: string | null };
+    }) => ({
+      token: String(i?.token ?? ""),
+      amount: Math.round(Number(i?.amount) * 100) / 100,
+      orderCode: i?.orderCode ? String(i.orderCode).trim().toUpperCase().slice(0, 16) : undefined,
+      productCode: i?.productCode ? String(i.productCode).trim().slice(0, 64) : undefined,
+      staff: String(i?.staffLabel ?? "").trim().slice(0, 40) || "เจ้าของร้าน",
+      slipRef: i?.slip?.ref ? String(i.slip.ref).trim().toUpperCase().slice(0, 40) : null,
+      slipBank: i?.slip?.bank ? String(i.slip.bank).slice(0, 30) : null,
+      slipAt: i?.slip?.at && !Number.isNaN(Date.parse(i.slip.at)) ? i.slip.at : null,
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
+    if (!(data.amount > 0)) throw new Error("จำนวนเงินไม่ถูกต้อง");
+    const { parseSlipProductCode, commitSlipSale, buildSaleReceiptData } = await import("@/lib/chat-pos.server");
+    const { notifyLowStock, notifyStaffCard, refreshLiveBoards, esc } = await import("@/lib/telegram.server");
+    const sql = await getSql();
+
+    const items = data.productCode ? (await parseSlipProductCode(sql, data.productCode)) ?? [] : [];
+    if (!data.orderCode && items.length === 0) {
+      throw new Error("กรุณาเลือกออเดอร์หรือรายการสินค้าที่ตรงกับสลิป");
+    }
+
+    const res = await commitSlipSale(sql, {
+      amount: data.amount,
+      items,
+      orderCode: data.orderCode,
+      staffName: data.staff,
+      platform: "web",
+      slipRef: data.slipRef,
+      slipBank: data.slipBank,
+      slipAt: data.slipAt,
+    });
+    if (res.duplicate) {
+      throw new Error(`สลิปนี้ถูกบันทึกแล้ว (อ้างอิง ${data.slipRef}) — กันบันทึกซ้ำ`);
+    }
+
+    const receipt = await buildSaleReceiptData(sql, {
+      orderCode: res.orderCode,
+      total: res.total,
+      method: "transfer",
+      items: res.items,
+      staffName: data.staff,
+    });
+
+    const cards = await import("@/lib/bot-cards.server");
+    const cap =
+      `✅ <b>ออเดอร์ ${esc(receipt.orderCode)} · เสร็จสิ้น</b>\n` +
+      `💰 รายรับ <b>+฿${Math.round(receipt.incomeAmount).toLocaleString("en-US")}</b>\n` +
+      `🛍 สินค้า: ${esc(receipt.productSummary)}\n` +
+      `👤 ทำรายการโดย: ${esc(receipt.staffName)} · วันที่ ${esc(receipt.dateText)}\n` +
+      `📦 คงเหลือ: ${esc(receipt.remainingText)} · ขายแล้ววันนี้: ${esc(receipt.soldTodayText)}`;
+
+    void notifyStaffCard(
+      () => cards.saleReceiptCard(receipt),
+      cap,
+      undefined,
+      () => cards.saleReceiptGif(receipt),
+    );
+    if (res.lowStock.length > 0) void notifyLowStock(res.lowStock);
+    await refreshLiveBoards();
+
+    return { orderCode: res.orderCode, receipt };
   });
 
 export type EntryInput = {

@@ -13,6 +13,7 @@ import crypto from "node:crypto";
 import type { Sql } from "@/lib/db";
 import { COMBO } from "@/lib/catalog";
 import { deductForOrder, listStock, type StockRow } from "@/lib/stock.server";
+import type { SaleReceiptData } from "@/lib/batch-constants";
 
 export type ChatPlatform = "tg" | "fb";
 
@@ -587,3 +588,387 @@ function finishSaleReply(sale: NonNullable<SmartPosReply["saleCompleted"]>): Sma
     ],
   };
 }
+
+/* ---------------- Smart Slip-to-Product & Order Matcher + Completed Sale Receipt Data ---------------- */
+
+export type SlipProductSuggestion = {
+  code: string;
+  label: string;
+  shortLabel: string;
+  items: CartItem[];
+  total: number;
+  image?: string;
+};
+
+export type SlipOrderSuggestion = {
+  code: string;
+  total: number;
+  area: string | null;
+  at: string;
+  summary: string;
+};
+
+export type SlipMatchSuggestions = {
+  orders: SlipOrderSuggestion[];
+  products: SlipProductSuggestion[];
+};
+
+const POPULAR_PRIORITY = [
+  "red",
+  "silver",
+  "kai",
+  "combo-150",
+  "superboof",
+  "king",
+  "superboof1",
+  "vess-red",
+  "vess-green",
+  "kruengthip",
+  "texas-blue",
+  "mochi",
+  "miami",
+  "trim",
+];
+
+function unitWordOf(item: { id: string; name: string }, stock?: StockRow[]): string {
+  if (item.id === COMBO.id) return "ชุด";
+  const cat = stock?.find((s) => s.id === item.id)?.cat;
+  if (cat === "bottle" || item.id === "red" || item.id === "silver" || item.id === "kai") return "ขวด";
+  if (cat === "smoke" || item.id.startsWith("vess") || item.id === "kruengthip" || item.id === "texas-blue") return "ซอง";
+  return "ชิ้น";
+}
+
+function shortTagOf(item: { id: string; name: string }): string {
+  if (item.id === "red") return "❤️ น้ำแดง 1L";
+  if (item.id === "silver") return "🤍 น้ำเงิน 1L";
+  if (item.id === "kai") return "🐔 น้ำไก่ 1L";
+  if (item.id === COMBO.id) return "🎁 ชุดคอมโบ";
+  return item.name.replace(/^บุหรี่\s*/, "").slice(0, 18);
+}
+
+/** Generate compact smart product & open-order suggestions matching a slip amount. */
+export async function suggestSlipMatches(sql: Sql, amount: number): Promise<SlipMatchSuggestions> {
+  const cleanAmt = Math.round(Number(amount) || 0);
+  if (!(cleanAmt > 0 && cleanAmt <= 1_000_000)) return { orders: [], products: [] };
+
+  const orderRows = await sql<{ code: string; total: number; area: string | null; items_json: string; at: string }>`
+    select order_code as code, total::float8 as total, area, items_json, created_at::text as at
+    from orders o
+    where status <> 'cancelled'
+      and total = ${cleanAmt}
+      and created_at > now() - interval '48 hours'
+      and not exists (select 1 from ledger_entries l where l.order_code = o.order_code)
+    order by created_at desc
+    limit 4`;
+
+  const orders: SlipOrderSuggestion[] = orderRows.map((o) => {
+    let summary = "";
+    try {
+      const parsed = JSON.parse(String(o.items_json || "[]")) as { name?: string; qty?: number }[];
+      if (Array.isArray(parsed)) {
+        summary = parsed.map((i) => `${i.name ?? ""}${i.qty && i.qty > 1 ? `×${i.qty}` : ""}`).filter(Boolean).join(", ");
+      }
+    } catch {
+      /* ignore */
+    }
+    return { code: o.code, total: o.total, area: o.area, at: o.at, summary };
+  });
+
+  const stock = await listStock(sql);
+  const catalog: { id: string; name: string; price: number; image?: string }[] = [
+    ...stock.map((s) => ({ id: s.id, name: s.name, price: s.price, image: s.image })),
+    { id: COMBO.id, name: COMBO.name, price: COMBO.price, image: stock.find((s) => s.id === "red")?.image },
+  ];
+
+  // Order catalog by shop popularity first
+  catalog.sort((a, b) => {
+    const ia = POPULAR_PRIORITY.indexOf(a.id);
+    const ib = POPULAR_PRIORITY.indexOf(b.id);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+
+  const products: SlipProductSuggestion[] = [];
+  const seen = new Set<string>();
+  const pushSuggestion = (items: CartItem[], image?: string) => {
+    const code = items.map((i) => `${i.id}*${i.qty}`).join("+");
+    if (seen.has(code)) return;
+    seen.add(code);
+    const label = items.map((i) => `${i.name} ×${i.qty} ${unitWordOf(i, stock)}`).join(" + ");
+    const shortLabel = items.map((i) => `${shortTagOf(i)}${i.qty > 1 ? ` ×${i.qty}` : " ×1"}`).join(" + ");
+    products.push({
+      code,
+      label,
+      shortLabel,
+      items,
+      total: cleanAmt,
+      image: image ?? stock.find((s) => s.id === items[0]?.id)?.image,
+    });
+  };
+
+  // 1. Exact single item (qty = 1)
+  for (const item of catalog) {
+    if (item.price === cleanAmt) {
+      pushSuggestion([{ id: item.id, name: item.name, price: item.price, qty: 1 }], item.image);
+    }
+  }
+
+  // 2. Clean multiples (e.g. ฿100 → น้ำแดง×2, ฿150 → น้ำแดง×3, ฿70 → VESS×2, etc.)
+  for (const item of catalog) {
+    if (item.price > 0 && cleanAmt > item.price && cleanAmt % item.price === 0) {
+      const qty = cleanAmt / item.price;
+      if (qty >= 2 && qty <= 20) {
+        pushSuggestion([{ id: item.id, name: item.name, price: item.price, qty }], item.image);
+      }
+    }
+  }
+
+  // 3. Popular 2-item shop combos summing to cleanAmt (e.g. น้ำ1+บุหรี่1 = 85, น้ำ1+TEXAS = 90, บูฟ3G+VESS = 135)
+  const bottles = catalog.filter((c) => ["red", "silver", "kai"].includes(c.id));
+  const addOns = catalog.filter((c) => ["king", "superboof", "superboof1", "mochi", "miami", "vess-red", "vess-green", "kruengthip", "texas-blue"].includes(c.id));
+  if (products.length < 8) {
+    for (const b of bottles) {
+      for (const a of addOns) {
+        if (b.price + a.price === cleanAmt) {
+          pushSuggestion(
+            [
+              { id: b.id, name: b.name, price: b.price, qty: 1 },
+              { id: a.id, name: a.name, price: a.price, qty: 1 },
+            ],
+            b.image,
+          );
+          if (products.length >= 8) break;
+        }
+      }
+      if (products.length >= 8) break;
+    }
+  }
+
+  // Fallback for general 2-item combinations if still fewer than 6
+  if (products.length < 6) {
+    for (let i = 0; i < catalog.length && products.length < 6; i++) {
+      for (let j = i; j < catalog.length && products.length < 6; j++) {
+        const a = catalog[i];
+        const b = catalog[j];
+        if (a.id !== b.id && a.price + b.price === cleanAmt) {
+          pushSuggestion(
+            [
+              { id: a.id, name: a.name, price: a.price, qty: 1 },
+              { id: b.id, name: b.name, price: b.price, qty: 1 },
+            ],
+            a.image,
+          );
+        }
+      }
+    }
+  }
+
+  return { orders, products: products.slice(0, 8) };
+}
+
+/** Decode compact suggestion code ("red*2" or "red*1+vess-red*1") into CartItem[]. */
+export async function parseSlipProductCode(sql: Sql, code: string): Promise<CartItem[] | null> {
+  const stock = await listStock(sql);
+  const parts = code.split("+").filter(Boolean);
+  if (!parts.length || parts.length > 4) return null;
+  const items: CartItem[] = [];
+  for (const p of parts) {
+    const [id, qStr] = p.split("*");
+    const qty = Math.max(1, Math.min(99, Math.round(Number(qStr) || 1)));
+    if (id === COMBO.id) {
+      items.push({ id: COMBO.id, name: COMBO.name, price: COMBO.price, qty });
+    } else {
+      const row = stock.find((s) => s.id === id);
+      if (!row) return null;
+      items.push({ id: row.id, name: row.name, price: row.price, qty });
+    }
+  }
+  return items;
+}
+
+/**
+ * Confirm a transfer slip against EITHER an existing pending order OR suggested product items.
+ * Never double-counts revenue (`counts = false` in ledger_entries because `orders` counts it!).
+ */
+export async function commitSlipSale(
+  sql: Sql,
+  opts: {
+    amount: number;
+    items?: CartItem[];
+    orderCode?: string | null;
+    staffName: string;
+    platform?: ChatPlatform | "web";
+    slipRef?: string | null;
+    slipBank?: string | null;
+    slipAt?: string | null;
+    note?: string | null;
+  },
+): Promise<{
+  duplicate?: boolean;
+  orderCode: string;
+  total: number;
+  items: CartItem[];
+  lowStock: { id: string; qty: number }[];
+}> {
+  const plat = opts.platform ?? "tg";
+  const staffLabel = opts.staffName.includes(":") ? opts.staffName.slice(0, 40) : `${plat}:${opts.staffName}`.slice(0, 40);
+
+  if (opts.slipRef) {
+    const existing = await sql<{ id: number }>`select id from ledger_entries where slip_ref = ${opts.slipRef} limit 1`;
+    if (existing[0]) {
+      return { duplicate: true, orderCode: opts.orderCode || "", total: opts.amount, items: opts.items ?? [], lowStock: [] };
+    }
+  }
+
+  let orderCode = (opts.orderCode || "").trim().toUpperCase();
+  let total = Math.round(opts.amount);
+  let items: CartItem[] = opts.items ?? [];
+  let lowStock: { id: string; qty: number }[] = [];
+
+  if (orderCode) {
+    const found = await sql<{ order_code: string; total: number; items_json: string }>`
+      select order_code, total::float8 as total, items_json from orders where order_code = ${orderCode} limit 1`;
+    if (found[0]) {
+      total = found[0].total;
+      try {
+        const parsed = JSON.parse(String(found[0].items_json || "[]"));
+        if (Array.isArray(parsed)) items = parsed;
+      } catch {
+        /* ignore */
+      }
+      await sql`
+        update orders set status = 'delivered', staff_label = coalesce(staff_label, ${staffLabel}), updated_at = now()
+        where order_code = ${orderCode} and status in ('received','delivering')`;
+    } else {
+      orderCode = "";
+    }
+  }
+
+  if (!orderCode) {
+    if (!items.length) throw new Error("ไม่มีรายการสินค้าให้บันทึก");
+    const itemsTotal = cartTotal(items);
+    if (!(total > 0)) total = itemsTotal;
+    const area = plat === "web" ? "สลิปโอน · จับคู่สินค้า" : "แชท POS · สลิปโอน";
+    const itemsJson = JSON.stringify(items);
+    orderCode = newOrderCode();
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = newOrderCode();
+      const r = await sql<{ order_code: string }>`
+        insert into orders (order_code, user_id, items_json, total, status, area, note, staff_label)
+        values (${code}, null, ${itemsJson}, ${total}, 'delivered', ${area}, ${opts.note || "ยืนยันจากสลิปโอน"}, ${staffLabel})
+        on conflict (order_code) do nothing
+        returning order_code`;
+      if (r[0]) {
+        orderCode = r[0].order_code;
+        break;
+      }
+    }
+    lowStock = await deductForOrder(sql, items, orderCode, staffLabel, false);
+  }
+
+  const itemSummary = items.map((i) => `${i.name} ×${i.qty}`).join(", ").slice(0, 80);
+  await sql`
+    insert into ledger_entries (kind, amount, category, method, note, source, slip_ref, slip_bank, slip_at, order_code, counts, staff_label)
+    values (
+      'income',
+      ${total},
+      'ลูกค้าโอน',
+      'transfer',
+      ${(opts.note || itemSummary || `ยืนยันสลิป ${orderCode}`).slice(0, 120)},
+      ${plat === "web" ? "slip" : "telegram"},
+      ${opts.slipRef ?? null},
+      ${opts.slipBank ?? null},
+      ${opts.slipAt ?? null},
+      ${orderCode},
+      false,
+      ${staffLabel}
+    )`;
+
+  return { orderCode, total, items, lowStock };
+}
+
+/** Build the complete SaleReceiptData needed for the post-confirmation card (คงเหลือ, ขายแล้ววันนี้, รูปสินค้า, เสร็จสิ้น). */
+export async function buildSaleReceiptData(
+  sql: Sql,
+  sale: {
+    orderCode: string;
+    total: number;
+    method: "cash" | "qr" | "transfer";
+    items: CartItem[];
+    staffName: string;
+  },
+): Promise<SaleReceiptData> {
+  const stock = await listStock(sql);
+  const first = sale.items[0] ?? { id: "red", name: "น้ำสมุนไพร 1L", qty: 1, price: sale.total };
+  const firstRow = stock.find((s) => s.id === first.id) ?? stock.find((s) => s.id === "red");
+
+  // Compute remaining stock display
+  const remParts = sale.items.slice(0, 2).map((it) => {
+    const r = stock.find((s) => s.id === it.id);
+    if (!r) return "พร้อมขาย";
+    if (!r.tracked) return `${r.name.replace(/^บุหรี่\s*/, "").slice(0, 12)}: พร้อมขาย`;
+    const u = unitWordOf(it, stock);
+    return sale.items.length === 1 ? `${r.qty} ${u}` : `${r.name.slice(0, 8)} เหลือ ${r.qty}`;
+  });
+  const remainingText = remParts.join(" · ") || "พร้อมขาย";
+
+  // Compute today's sold quantity of first item + total bottles sold today + today's order revenue
+  const todays = await sql<{ items_json: string; total: number }>`
+    select items_json, total::float8 as total
+    from orders
+    where status <> 'cancelled'
+      and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`;
+
+  let itemSoldToday = 0;
+  let allSoldToday = 0;
+  let revToday = 0;
+  for (const o of todays) {
+    revToday += Number(o.total) || 0;
+    try {
+      const parsed = JSON.parse(String(o.items_json || "[]")) as { id?: string; qty?: number }[];
+      if (Array.isArray(parsed)) {
+        for (const it of parsed) {
+          const q = Number(it?.qty) || 0;
+          allSoldToday += q;
+          if (String(it?.id ?? "") === first.id) itemSoldToday += q;
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const uFirst = unitWordOf(first, stock);
+  const productSummary =
+    sale.items.length === 1
+      ? `${first.name} · ${first.qty} ${uFirst}`
+      : sale.items.map((i) => `${i.name.replace(/^บุหรี่\s*/, "").slice(0, 12)}×${i.qty}`).join(" + ");
+
+  const cleanStaff = sale.staffName.replace(/^(?:tg|fb|web):/i, "").trim() || "พนักงาน";
+  const dateText =
+    new Date().toLocaleString("th-TH", {
+      timeZone: "Asia/Bangkok",
+      day: "numeric",
+      month: "short",
+      year: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    }) + " น.";
+
+  const soldCount = itemSoldToday || allSoldToday || first.qty;
+  const soldTodayText = `${soldCount} ${uFirst} (รวมวันนี้ ${baht(revToday)})`;
+  const methodLabel = sale.method === "cash" ? "เงินสดหน้าร้าน" : "โอน/สลิป QR";
+
+  return {
+    orderCode: sale.orderCode.startsWith("#") ? sale.orderCode : `#${sale.orderCode}`,
+    incomeAmount: sale.total,
+    productName: first.name,
+    productSummary,
+    productImage: firstRow?.image,
+    staffName: cleanStaff,
+    dateText,
+    remainingText,
+    soldTodayText,
+    methodLabel,
+  };
+}
+

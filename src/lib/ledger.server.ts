@@ -3,9 +3,12 @@ import type { Sql } from "@/lib/db";
 import type { SummaryData, VaultCardData } from "@/lib/bot-cards.server";
 
 export const BOT_CATS = [
+  { key: "ice", label: "ค่าน้ำแข็ง", icon: "🧊" },
+  { key: "mixer", label: "มิกเซอร์/ไซรัป", icon: "🧪" },
+  { key: "draw", label: "พนักงานเบิก", icon: "👷" },
   { key: "stock", label: "ค่าของ/สต๊อก", icon: "📦" },
   { key: "ship", label: "ค่าส่ง", icon: "🛵" },
-  { key: "wage", label: "ค่าแรง", icon: "👷" },
+  { key: "wage", label: "ค่าแรง", icon: "💵" },
   { key: "rent", label: "ค่าเช่า", icon: "🏠" },
   { key: "util", label: "ค่าน้ำ-ไฟ", icon: "💡" },
   { key: "mkt", label: "การตลาด", icon: "📣" },
@@ -18,11 +21,14 @@ export const SWEEP_CHANNELS = [
   { key: "promptpay" as const, label: "พร้อมเพย์เก็บ", dest: "พร้อมเพย์ส่วนตัว", icon: "📲" },
 ] as const;
 
-/** Guess a category from free text, e.g. "ค่าขวด" → stock. */
+/** Guess a category from free text, e.g. "ค่าน้ำแข็ง" → ice. */
 export function guessCat(text: string): (typeof BOT_CATS)[number]["key"] | null {
   const t = text.toLowerCase();
   const rules: [RegExp, (typeof BOT_CATS)[number]["key"]][] = [
-    [/ของ|ขวด|ฝา|น้ำแข็ง|ใบ|วัตถุดิบ|สต๊อก|สต็อก|ซื้อ|ถุง|กล่อง|แพ็ค/, "stock"],
+    [/น้ำแข็ง|กระสอบ/, "ice"],
+    [/น้ำตาลสด|ติ่งฟง|ไซรัป|syrup|มิกเซอร์/, "mixer"],
+    [/เบิก/, "draw"],
+    [/ของ|ขวด|ฝา|ใบ|วัตถุดิบ|สต๊อก|สต็อก|ซื้อ|ถุง|กล่อง|แพ็ค/, "stock"],
     [/ส่ง|ไรเดอร์|grab|lineman|ไลน์แมน|น้ำมัน|ค่าเดินทาง/, "ship"],
     [/แรง|เงินเดือน|พนักงาน|โอที|ot/, "wage"],
     [/เช่า/, "rent"],

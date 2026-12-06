@@ -8,6 +8,7 @@
 import crypto from "node:crypto";
 import { getSql, type Sql } from "@/lib/db";
 import {
+  buildSaleReceiptData,
   ensureChatPosTables,
   handleSmartPosCallback,
   handleSmartPosText,
@@ -17,6 +18,8 @@ import {
   type SmartPosReply,
 } from "@/lib/chat-pos.server";
 import { addEntry, BOT_CATS, guessCat, ledgerSnapshot, vaultSnapshot } from "@/lib/ledger.server";
+import { recordMixerPresetExpense, recordStaffWithdrawal } from "@/lib/batch.server";
+import type { MixerPresetKey } from "@/lib/batch-constants";
 import { assertStaff, loginStaff, staffPin } from "@/lib/staff.server";
 import { listStock } from "@/lib/stock.server";
 import { parseAmountText } from "@/lib/telegram-flow.server";
@@ -165,16 +168,22 @@ async function deliverFbPosReply(sql: Sql, psid: string, staffName: string, res:
   if (res.saleCompleted) {
     try {
       const cards = await import("@/lib/bot-cards.server");
-      const snap = await ledgerSnapshot(sql);
-      const png = await cards.summaryCard(snap, "สรุปยอดวันนี้");
+      const receipt = await buildSaleReceiptData(sql, {
+        orderCode: res.saleCompleted.orderCode,
+        total: res.saleCompleted.total,
+        method: res.saleCompleted.method,
+        items: res.saleCompleted.items,
+        staffName,
+      });
+      const png = await cards.saleReceiptCard(receipt);
       await sendMessengerImage(psid, png);
       await sendMessenger(
         psid,
-        `📒 ยอดวันนี้รวม: รายรับ ${baht(snap.income)} · รายจ่าย ${baht(snap.expense)} · คงเหลือ ${baht(snap.income - snap.expense)}`,
+        `✅ ออเดอร์ ${receipt.orderCode} · เสร็จสิ้น\n💰 รายรับ +${baht(receipt.incomeAmount)} · ${receipt.productSummary}\n👤 ทำรายการโดย ${receipt.staffName} · วันที่ ${receipt.dateText}\n📦 คงเหลือ ${receipt.remainingText} · ขายแล้ววันนี้ ${receipt.soldTodayText}`,
         FB_HOME_BTNS,
       );
     } catch (e) {
-      console.error("fb summary card failed", e);
+      console.error("fb receipt card failed", e);
     }
     if (res.saleCompleted.lowStock.length > 0) await notifyLowStock(res.saleCompleted.lowStock);
     await refreshLiveBoards();
@@ -294,6 +303,24 @@ export async function handleMessengerWebhook(body: FbWebhookPayload) {
         continue;
       }
 
+      // 2.5 Staff withdrawal & mixer shortcuts on FB
+      const fbDraw = rawText.match(/^เบิก\s+(\S+)\s+(\d[\d,]*(?:\.\d{1,2})?)\s*(.*)$/i);
+      if (fbDraw && !/^\d/.test(fbDraw[1])) {
+        const amt = Number(fbDraw[2].replace(/,/g, ""));
+        const r = await recordStaffWithdrawal(sql, { employeeName: fbDraw[1], amount: amt, note: fbDraw[3] || null, staff: `fb:${auth.name}` });
+        await sendMessenger(psid, `👷 พนักงานเบิก · ${fbDraw[1]} -${baht(amt)}\n📊 รวมวันนี้ ${baht(r.todayTotal)} · เดือนนี้ ${baht(r.monthTotal)}`, FB_HOME_BTNS);
+        await refreshLiveBoards();
+        continue;
+      }
+      const fbMixer = rawText.match(/^(น้ำตาลสด|ติ่งฟง|น้ำแข็ง)\s*[x×*]?\s*(\d{1,3})\s*(?:ขวด|กระสอบ)?$/i);
+      if (fbMixer) {
+        const keyMap: Record<string, MixerPresetKey> = { น้ำตาลสด: "palm_sugar", ติ่งฟง: "dingfong", น้ำแข็ง: "ice_sack" };
+        const r = await recordMixerPresetExpense(sql, { presetKey: keyMap[fbMixer[1]], qty: Number(fbMixer[2]), staff: `fb:${auth.name}` });
+        await sendMessenger(psid, `🧾 บันทึกรายจ่าย ${r.desc} = -${baht(r.amount)} (${r.category})`, FB_HOME_BTNS);
+        await refreshLiveBoards();
+        continue;
+      }
+
       // 3. Smart POS shorthand ("น้ำ1", "แดง2", "คิง1 โอน", etc.)
       const posRes = await handleSmartPosText(sql, "fb", psid, psid, auth.name, rawText);
       if (posRes.handled) {
@@ -305,7 +332,7 @@ export async function handleMessengerWebhook(body: FbWebhookPayload) {
       const exp = parseAmountText(rawText);
       if (exp) {
         const guess = guessCat(exp.note ?? "");
-        const cats = [...BOT_CATS].sort((a, b) => (a.key === guess ? -1 : b.key === guess ? 1 : 0));
+        const cats = [...BOT_CATS].sort((a, b) => (a.key === guess ? -1 : b.key === guess ? 1 : 0)).slice(0, 8);
         const enc = encodeURIComponent((exp.note ?? "").slice(0, 40));
         const btns: PosBtn[][] = [
           cats.map((c) => ({

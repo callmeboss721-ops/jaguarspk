@@ -1,15 +1,33 @@
 /**
- * Telegram conversation flow (server-only): quick expense logging from chat (photo / text / buttons),
- * goods-receipt quick pick, and live PNG cards. Entry point: handleUpdate().
+ * Telegram conversation flow (server-only):
+ *   • Smart Slip Income Auto-Calculation + Product/Order Matching → Post-Confirmation Sale Receipt Card
+ *   • Smart POS Shorthand ("น้ำ1", "แดง2", "คิง1 โอน") → Sale Receipt Card
+ *   • Mixer & Ice 1-Tap Expense Presets (น้ำตาลสด 25฿, ติ่งฟง 85฿, น้ำแข็ง 50฿/กระสอบ, Syrup ❤️/🤍/🐔)
+ *   • Staff Withdrawal Menu (เมนูพนักงานเบิก / ชื่อ x)
+ *   • Boil Pot Cost, Yield & Time Calculator (หม้อต้มต้นทุนกี่บาท ได้กี่ขวด ต้มกี่นาที)
  */
 import { getSql, type Sql } from "@/lib/db";
 import { listStock, moveStock } from "@/lib/stock.server";
 import { addEntry, addSweepEntry, BOT_CATS, guessCat, ledgerSnapshot, SWEEP_CHANNELS, todayTotals, vaultSnapshot } from "@/lib/ledger.server";
+import { parseSlipText, type SlipInfo } from "@/lib/slip-ocr";
 import {
+  ensureBatchAndWithdrawalTables,
+  recordBoilBatch,
+  recordMixerPresetExpense,
+  recordStaffWithdrawal,
+} from "@/lib/batch.server";
+import { FLAVOR_META, MIXER_PRESETS, type FlavorKey, type MixerPresetKey } from "@/lib/batch-constants";
+import {
+  buildSaleReceiptData,
+  commitSlipSale,
+  ensureChatPosTables,
   handleSmartPosCallback,
   handleSmartPosText,
   openQuickPosMenu,
+  parseSlipProductCode,
+  suggestSlipMatches,
   undoLastChatSale,
+  type CartItem,
   type PosBtn,
   type SmartPosReply,
 } from "@/lib/chat-pos.server";
@@ -45,8 +63,10 @@ export type TgUpdate = {
   callback_query?: { id: string; data?: string; from: { id: number; first_name?: string }; message?: TgMessage };
 };
 
+const API = process.env.TELEGRAM_API_BASE?.trim() || "https://api.telegram.org";
 const baht = (n: number) => `฿${Math.round(n).toLocaleString("en-US")}`;
-const QUICK_AMOUNTS = [50, 100, 200, 300, 500, 1000];
+const QUICK_EXP_AMOUNTS = [50, 100, 200, 300, 500, 1000];
+const QUICK_SLIP_AMOUNTS = [35, 40, 50, 85, 100, 150];
 const RECV_QTY = [5, 10, 20, 50, 100];
 
 type Draft = {
@@ -57,6 +77,7 @@ type Draft = {
   amount: number | null;
   note: string | null;
   category: string | null;
+  file_id: string | null;
   file_uid: string | null;
   awaiting: boolean;
 };
@@ -70,20 +91,97 @@ export function parseAmountText(text: string): { amount: number; note: string | 
   return { amount, note: m[2].trim() || null };
 }
 
-function draftText(d: Draft) {
-  const kind = d.kind === "income" ? "💰 รายรับ" : "💸 รายจ่าย";
-  const head = d.amount ? `<b>${baht(Number(d.amount))}</b> · ${kind}` : `${kind} · ยังไม่ระบุยอด`;
-  const note = d.note ? `\n📝 ${esc(d.note)}` : "";
-  const slip = d.file_uid ? "\n📷 แนบสลิป/รูปแล้ว (กันบันทึกซ้ำอัตโนมัติ)" : "";
-  return `🧾 ${head}${note}${slip}\n\n${d.amount ? "เลือกหมวดเพื่อบันทึก 👇" : "เลือกยอด หรือกด ✏️ แล้วพิมพ์ตัวเลข 👇"}`;
+/** Try fast OCR on a Telegram slip photo (bounded to 2.8s so webhook never blocks). */
+async function ocrTgPhotoAmount(fileId: string): Promise<SlipInfo | null> {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (!token) return null;
+  try {
+    const metaRes = await fetch(`${API}/bot${token}/getFile?file_id=${encodeURIComponent(fileId)}`);
+    if (!metaRes.ok) return null;
+    const meta = (await metaRes.json()) as { ok?: boolean; result?: { file_path?: string } };
+    const fp = meta?.result?.file_path;
+    if (!fp) return null;
+    const imgRes = await fetch(`${API}/file/bot${token}/${fp}`);
+    if (!imgRes.ok) return null;
+    const buf = Buffer.from(await imgRes.arrayBuffer());
+
+    const runOcr = async (): Promise<SlipInfo | null> => {
+      const { createWorker } = await import("tesseract.js");
+      const worker = await createWorker(["eng", "tha"], 1);
+      try {
+        const { data } = await worker.recognize(buf);
+        return parseSlipText(data.text);
+      } finally {
+        await worker.terminate();
+      }
+    };
+
+    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 2800));
+    return await Promise.race([runOcr(), timeout]);
+  } catch {
+    return null;
+  }
 }
 
-function draftKb(d: Draft): Kb {
-  const toggle = { text: d.kind === "income" ? "↔️ เป็นรายจ่าย" : "↔️ เป็นรายรับ", callback_data: `x:${d.id}:k` };
+async function draftView(sql: Sql, d: Draft): Promise<{ text: string; kb: Kb }> {
+  const isInc = d.kind === "income";
+  const toggle = { text: isInc ? "↔️ เป็นรายจ่าย" : "↔️ เป็นรายรับสลิป", callback_data: `x:${d.id}:k` };
   const cancel = { text: "🚫 ยกเลิก", callback_data: `x:${d.id}:z` };
+
+  if (isInc) {
+    const head = d.amount ? `<b>คำนวณรายรับ +${baht(Number(d.amount))}</b>` : "สลิปรายรับ · ยังไม่ระบุยอด";
+    const note = d.note ? `\n📝 ${esc(d.note)}` : "";
+    const slip = d.file_uid ? "\n📷 ตรวจสลิปแล้ว (กันบันทึกซ้ำอัตโนมัติ)" : "";
+
+    if (!d.amount) {
+      const amts = QUICK_SLIP_AMOUNTS.map((n) => ({ text: `฿${n}`, callback_data: `x:${d.id}:a:${n}` }));
+      return {
+        text: `💰 <b>สลิปโอนเข้า · ${head}</b>${note}${slip}\n\nเลือกยอดเงินบนสลิป เพื่อแนะนำรายการสินค้าที่ตรงกัน 👇`,
+        kb: [amts.slice(0, 3), amts.slice(3), [{ text: "✏️ พิมพ์ยอดสลิปเอง", callback_data: `x:${d.id}:ask` }], [toggle, cancel]],
+      };
+    }
+
+    const suggestions = await suggestSlipMatches(sql, Number(d.amount));
+    const rows: Kb = [];
+    for (const o of suggestions.orders.slice(0, 2)) {
+      rows.push([
+        {
+          text: `🔗 ยืนยันออเดอร์ ${o.code} · ฿${Math.round(o.total)}`,
+          callback_data: `x:${d.id}:o:${o.code}`,
+        },
+      ]);
+    }
+    const prodBtns = suggestions.products.slice(0, 6).map((p) => ({
+      text: `🎯 ${p.shortLabel}`,
+      callback_data: `x:${d.id}:m:${p.code}`,
+    }));
+    for (let i = 0; i < prodBtns.length; i += 2) rows.push(prodBtns.slice(i, i + 2));
+    rows.push([{ text: "💰 บันทึกรายรับ (ไม่ระบุสินค้า)", callback_data: `x:${d.id}:c:income` }]);
+    rows.push([{ text: "✏️ แก้ยอด", callback_data: `x:${d.id}:ask` }, toggle, cancel]);
+
+    const hintLines: string[] = [];
+    if (suggestions.orders.length > 0) hintLines.push(`• พบออเดอร์รอจ่ายยอดตรงกัน ${suggestions.orders.length} บิล`);
+    if (suggestions.products.length > 0) hintLines.push(`• แนะนำจับคู่สินค้าตรงยอด ${baht(Number(d.amount))} กดยืนยันได้เลย 👇`);
+    else hintLines.push("กดบันทึกรายรับ หรือแก้ยอดให้ตรงสลิป 👇");
+
+    return {
+      text: `💰 ${head}${note}${slip}\n\n${hintLines.join("\n")}`,
+      kb: rows,
+    };
+  }
+
+  // Expense draft flow
+  const head = d.amount ? `<b>${baht(Number(d.amount))}</b> · 💸 รายจ่าย` : "💸 รายจ่าย · ยังไม่ระบุยอด";
+  const note = d.note ? `\n📝 ${esc(d.note)}` : "";
+  const slip = d.file_uid ? "\n📷 แนบสลิป/รูปแล้ว (กันบันทึกซ้ำอัตโนมัติ)" : "";
+  const text = `🧾 ${head}${note}${slip}\n\n${d.amount ? "เลือกหมวดเพื่อบันทึก 👇" : "เลือกยอด หรือกด ✏️ แล้วพิมพ์ตัวเลข 👇"}`;
+
   if (!d.amount) {
-    const amts = QUICK_AMOUNTS.map((n) => ({ text: `฿${n}`, callback_data: `x:${d.id}:a:${n}` }));
-    return [amts.slice(0, 3), amts.slice(3), [{ text: "✏️ พิมพ์ยอดเอง", callback_data: `x:${d.id}:ask` }], [toggle, cancel]];
+    const amts = QUICK_EXP_AMOUNTS.map((n) => ({ text: `฿${n}`, callback_data: `x:${d.id}:a:${n}` }));
+    return {
+      text,
+      kb: [amts.slice(0, 3), amts.slice(3), [{ text: "✏️ พิมพ์ยอดเอง", callback_data: `x:${d.id}:ask` }], [toggle, cancel]],
+    };
   }
   const guess = guessCat(`${d.note ?? ""}`);
   const cats = [...BOT_CATS].sort((a, b) => (a.key === guess ? -1 : b.key === guess ? 1 : 0));
@@ -91,11 +189,11 @@ function draftKb(d: Draft): Kb {
   const rows: Kb = [];
   for (let i = 0; i < btns.length; i += 2) rows.push(btns.slice(i, i + 2));
   rows.push([{ text: "✏️ แก้ยอด", callback_data: `x:${d.id}:ask` }, toggle, cancel]);
-  return rows;
+  return { text, kb: rows };
 }
 
 async function getDraft(sql: Sql, id: number) {
-  const r = await sql<Draft>`select id::int as id, chat_id, user_id, kind, amount::float8 as amount, note, category, file_uid, awaiting from telegram_drafts where id = ${id}`;
+  const r = await sql<Draft>`select id::int as id, chat_id, user_id, kind, amount::float8 as amount, note, category, file_id, file_uid, awaiting from telegram_drafts where id = ${id}`;
   return r[0] ?? null;
 }
 
@@ -119,7 +217,7 @@ async function recvPicker(): Promise<{ text: string; kb: Kb }> {
   return { text: "📦 <b>รับของเข้าสต๊อก</b>\nเลือกสินค้าที่ได้รับ 👇", kb };
 }
 
-/** Send an animated card (count-up GIF) → static PNG → plain text, whichever works first. */
+/** Send an animated card (GIF) → static PNG → plain text, whichever works first. */
 async function sendCard(chat: string | number, render: () => Promise<Buffer>, caption: string, kb?: Kb, replyTo?: number, renderGif?: () => Promise<{ gif: Buffer; width: number; height: number }>) {
   if (renderGif) {
     try {
@@ -138,6 +236,337 @@ async function sendCard(chat: string | number, render: () => Promise<Buffer>, ca
   await sendTelegram(chat, caption, kb);
 }
 
+/** Emit the dedicated Completed Sale Receipt Card after confirming a slip match or POS order. */
+async function sendCompletedSaleCard(
+  sql: Sql,
+  chat: string | number,
+  sale: { orderCode: string; total: number; method: "cash" | "qr" | "transfer"; items: CartItem[]; staffName: string },
+  kb?: Kb,
+) {
+  try {
+    const cards = await import("@/lib/bot-cards.server");
+    const receipt = await buildSaleReceiptData(sql, sale);
+    const cap =
+      `✅ <b>ออเดอร์ ${esc(receipt.orderCode)} · เสร็จสิ้น</b>\n` +
+      `💰 รายรับ <b>+${baht(receipt.incomeAmount)}</b>\n` +
+      `🛍 สินค้า: <b>${esc(receipt.productSummary)}</b>\n` +
+      `👤 ทำรายการโดย: <b>${esc(receipt.staffName)}</b>\n` +
+      `📅 วันที่: ${esc(receipt.dateText)}\n` +
+      `📦 คงเหลือ: <b>${esc(receipt.remainingText)}</b>\n` +
+      `🔥 ขายแล้ววันนี้: <b>${esc(receipt.soldTodayText)}</b>`;
+    await sendCard(chat, () => cards.saleReceiptCard(receipt), cap, kb ?? MAIN_KB, undefined, () => cards.saleReceiptGif(receipt));
+  } catch (e) {
+    console.error("saleReceiptCard failed", e);
+  }
+}
+
+/* ---------------- Mixer & Ice Presets Menu (`c:exp`, `mx:*`) ---------------- */
+function expenseAndMixerHub(): { text: string; kb: Kb } {
+  const mixerRows: Kb = [
+    [
+      { text: "🥥 น้ำตาลสด 25฿×ขวด", callback_data: "mx:pick:palm_sugar" },
+      { text: "🍹 ติ่งฟง 85฿×ขวด", callback_data: "mx:pick:dingfong" },
+    ],
+    [
+      { text: "🧊 น้ำแข็ง 50฿×กระสอบ", callback_data: "mx:pick:ice_sack" },
+      { text: "👷 พนักงานเบิก (ชื่อ X)", callback_data: "c:draw" },
+    ],
+    [
+      { text: "Syrup ❤️ แดง", callback_data: "mx:pick:syrup_red" },
+      { text: "Syrup 🤍 เงิน", callback_data: "mx:pick:syrup_silver" },
+      { text: "Syrup 🐔 ไก่", callback_data: "mx:pick:syrup_kai" },
+    ],
+    QUICK_EXP_AMOUNTS.slice(0, 3).map((n) => ({ text: `💸 อื่นๆ ฿${n}`, callback_data: `q:${n}` })),
+    QUICK_EXP_AMOUNTS.slice(3).map((n) => ({ text: `💸 อื่นๆ ฿${n}`, callback_data: `q:${n}` })),
+  ];
+  return {
+    text:
+      `🧾 <b>ลงรายจ่ายด่วน & มิกเซอร์/น้ำแข็ง</b>\n` +
+      `• กดเลือกรายการมิกเซอร์/น้ำแข็งด้านล่าง เพื่อเลือกจำนวนและคำนวณยอดทันที\n` +
+      `• หรือส่งรูปบิล / พิมพ์ <code>350 ค่าขวด</code> หรือ <code>เบิก บอย 300</code>\n` +
+      `• รายรับอื่นๆ: <code>/inc 500</code>`,
+    kb: mixerRows,
+  };
+}
+
+async function handleMixerCallback(cq: NonNullable<TgUpdate["callback_query"]>, dest: number, msgId: number | undefined) {
+  const sql = await getSql();
+  const [, act, key, qtyStr] = (cq.data ?? "").split(":");
+  const by = cq.from.first_name ?? "staff";
+  const edit = (text: string, kb?: Kb) =>
+    msgId ? tgCall("editMessageText", { chat_id: dest, message_id: msgId, text, parse_mode: "HTML", reply_markup: { inline_keyboard: kb ?? [] } }) : sendTelegram(dest, text, kb);
+
+  const preset = MIXER_PRESETS.find((m) => m.key === key);
+  if (!preset) return void (await edit("ไม่พบรายการมิกเซอร์นี้"));
+
+  if (act === "pick") {
+    const qtyBtns = preset.quickQtys.map((q) => ({
+      text: `×${q}${preset.unit} (${baht(q * preset.unitPrice)})`,
+      callback_data: `mx:do:${preset.key}:${q}`,
+    }));
+    const rows: Kb = [];
+    for (let i = 0; i < qtyBtns.length; i += 2) rows.push(qtyBtns.slice(i, i + 2));
+    rows.push([{ text: "↩️ กลับเมนูรายจ่าย", callback_data: "c:exp" }]);
+    await edit(
+      `${preset.icon} <b>${esc(preset.label)}</b> (${baht(preset.unitPrice)} / ${preset.unit})\nหมวด: <b>${esc(preset.category)}</b>\n\nเลือกจำนวนที่จ่ายเพื่อบันทึกรายจ่ายทันที 👇`,
+      rows,
+    );
+    return;
+  }
+
+  if (act === "do") {
+    const qty = Math.max(1, Math.min(500, Number(qtyStr) || 1));
+    const r = await recordMixerPresetExpense(sql, {
+      presetKey: preset.key as MixerPresetKey,
+      qty,
+      staff: `tg:${by}`,
+    });
+    await edit(`✅ บันทึกรายจ่าย <b>${esc(r.desc)}</b> = <b>${baht(r.amount)}</b> (${esc(r.category)})`);
+    const totals = await todayTotals(sql);
+    const cards = await import("@/lib/bot-cards.server");
+    const entry = { kind: "expense" as const, amount: r.amount, category: r.category, note: r.desc, by };
+    const cap = `🧾 บันทึกแล้ว <b>-${baht(r.amount)}</b> · ${esc(r.desc)}\n📒 วันนี้ รายรับ <b>${baht(totals.income)}</b> · รายจ่าย <b>${baht(totals.expense)}</b>`;
+    await sendCard(dest, () => cards.entryCard(entry, totals), cap, MAIN_KB, undefined, async () => cards.summaryGif(await ledgerSnapshot(sql), entry));
+    await refreshLiveBoards();
+  }
+}
+
+/* ---------------- Staff Withdrawal Menu (`c:draw`, `/draw`, `เบิก ชื่อ ยอด`, `dw:*`) ---------------- */
+const DEFAULT_EMPLOYEES = ["บอส", "แบงค์", "เอ็ม", "บอย"];
+
+async function drawMenu(sql: Sql): Promise<{ text: string; kb: Kb }> {
+  await ensureBatchAndWithdrawalTables(sql);
+  const recent = await sql<{ employee_name: string }>`
+    select employee_name from staff_withdrawals order by created_at desc limit 20`;
+  const names = [...new Set([...recent.map((r) => r.employee_name), ...DEFAULT_EMPLOYEES])].slice(0, 8);
+  const btns = names.map((n) => ({ text: `👷 ${n}`, callback_data: `dw:emp:${n.slice(0, 20)}` }));
+  const kb: Kb = [];
+  for (let i = 0; i < btns.length; i += 2) kb.push(btns.slice(i, i + 2));
+  kb.push([{ text: "🧾 กลับเมนูรายจ่าย", callback_data: "c:exp" }]);
+  return {
+    text:
+      `👷 <b>เมนูพนักงานเบิก (ระบุชื่อ X)</b>\n` +
+      `• กดเลือกชื่อพนักงานด้านล่างเพื่อเบิกเงิน\n` +
+      `• หรือพิมพ์ด่วนได้เลย เช่น <code>เบิก บอย 300</code> หรือ <code>เบิก เอ็ม 500 ค่าข้าว</code>`,
+    kb,
+  };
+}
+
+async function commitWithdrawalAndNotify(
+  sql: Sql,
+  chat: string | number,
+  by: string,
+  employeeName: string,
+  amount: number,
+  note?: string | null,
+) {
+  const res = await recordStaffWithdrawal(sql, {
+    employeeName,
+    amount,
+    note,
+    staff: `tg:${by}`,
+  });
+  const cap =
+    `👷 <b>พนักงานเบิกเงิน · ${esc(employeeName)}</b>\n` +
+    `💸 ยอดเบิกครั้งนี้: <b>-${baht(amount)}</b>${note ? `\n📝 ${esc(note)}` : ""}\n` +
+    `📊 รวมเบิกวันนี้: <b>${baht(res.todayTotal)}</b> · เดือนนี้: <b>${baht(res.monthTotal)}</b>`;
+  const totals = await todayTotals(sql);
+  const cards = await import("@/lib/bot-cards.server");
+  const entry = {
+    kind: "expense" as const,
+    amount,
+    category: "พนักงานเบิก",
+    note: `${employeeName}${note ? ` · ${note}` : ""}`,
+    by,
+  };
+  await sendCard(chat, () => cards.entryCard(entry, totals), cap, MAIN_KB, undefined, async () => cards.summaryGif(await ledgerSnapshot(sql), entry));
+  await refreshLiveBoards();
+}
+
+async function handleDrawCallback(cq: NonNullable<TgUpdate["callback_query"]>, dest: number, msgId: number | undefined) {
+  const sql = await getSql();
+  const [, act, empName, amtStr] = (cq.data ?? "").split(":");
+  const by = cq.from.first_name ?? "staff";
+  const edit = (text: string, kb?: Kb) =>
+    msgId ? tgCall("editMessageText", { chat_id: dest, message_id: msgId, text, parse_mode: "HTML", reply_markup: { inline_keyboard: kb ?? [] } }) : sendTelegram(dest, text, kb);
+
+  if (act === "emp" && empName) {
+    const amts = [100, 200, 300, 500, 1000, 1500].map((a) => ({
+      text: `💸 ${baht(a)}`,
+      callback_data: `dw:do:${empName}:${a}`,
+    }));
+    const kb: Kb = [amts.slice(0, 3), amts.slice(3), [{ text: "↩️ เปลี่ยนชื่อพนักงาน", callback_data: "c:draw" }]];
+    await edit(`👷 <b>พนักงานเบิก · ${esc(empName)}</b>\nเลือกยอดที่ต้องการเบิก (หรือพิมพ์ <code>เบิก ${esc(empName)} 400</code>) 👇`, kb);
+    return;
+  }
+
+  if (act === "do" && empName && amtStr) {
+    const amt = Math.round(Number(amtStr));
+    if (!(amt > 0)) return;
+    await edit(`⏳ กำลังบันทึก <b>${esc(empName)}</b> เบิก <b>${baht(amt)}</b>...`);
+    await commitWithdrawalAndNotify(sql, dest, by, empName, amt, null);
+  }
+}
+
+/* ---------------- Interactive Boil Pot Calculator (`c:boil`, `/boil`, `bl:*`) ---------------- */
+type BoilDraftState = {
+  flavor: FlavorKey;
+  palm: number;
+  dingfong: number;
+  syrup: number;
+  syrupCost: number;
+  ice: number;
+  other: number;
+  yield: number;
+  mins: number;
+};
+
+const DEFAULT_BOIL: BoilDraftState = {
+  flavor: "red",
+  palm: 4,
+  dingfong: 1,
+  syrup: 1,
+  syrupCost: 60,
+  ice: 2,
+  other: 0,
+  yield: 30,
+  mins: 45,
+};
+
+async function loadBoilDraft(sql: Sql, uid: string): Promise<BoilDraftState> {
+  await ensureChatPosTables(sql);
+  const key = `boil_draft:${uid}`;
+  const r = await sql<{ value: string }>`select value from bot_config where key = ${key} limit 1`;
+  if (!r[0]) return { ...DEFAULT_BOIL };
+  try {
+    return { ...DEFAULT_BOIL, ...(JSON.parse(r[0].value) as Partial<BoilDraftState>) };
+  } catch {
+    return { ...DEFAULT_BOIL };
+  }
+}
+
+async function saveBoilDraft(sql: Sql, uid: string, s: BoilDraftState) {
+  await ensureChatPosTables(sql);
+  await sql`
+    insert into bot_config (key, value, updated_at)
+    values (${`boil_draft:${uid}`}, ${JSON.stringify(s)}, now())
+    on conflict (key) do update set value = excluded.value, updated_at = now()`;
+}
+
+function boilDraftView(s: BoilDraftState): { text: string; kb: Kb } {
+  const meta = FLAVOR_META[s.flavor];
+  const palmCost = s.palm * 25;
+  const dingCost = s.dingfong * 85;
+  const syrupTotal = s.syrup * s.syrupCost;
+  const iceCost = s.ice * 50;
+  const totalCost = palmCost + dingCost + syrupTotal + iceCost + s.other;
+  const perBottle = Math.round((totalCost / Math.max(1, s.yield)) * 100) / 100;
+  const marginPerBottle = Math.round((meta.price - perBottle) * 100) / 100;
+
+  const text =
+    `🫖 <b>หม้อต้มสมุนไพร & คำนวณต้นทุนหม้อนี้</b>\n` +
+    `รสชาติ: <b>${meta.emoji} ${meta.label} (${meta.syrupLabel})</b>\n` +
+    `━━━━━━━━━━━━━━\n` +
+    `• 🥥 น้ำตาลสด (25฿): <b>${s.palm} ขวด</b> = ${baht(palmCost)}\n` +
+    `• 🍹 ติ่งฟง (85฿): <b>${s.dingfong} ขวด</b> = ${baht(dingCost)}\n` +
+    `• 🧪 ${meta.syrupLabel} (${s.syrupCost}฿): <b>${s.syrup} ขวด</b> = ${baht(syrupTotal)}\n` +
+    `• 🧊 น้ำแข็ง (50฿/กระสอบ): <b>${s.ice} กระสอบ</b> = ${baht(iceCost)}\n` +
+    `━━━━━━━━━━━━━━\n` +
+    `💰 ต้นทุนหม้อนี้รวม: <b>${baht(totalCost)}</b>\n` +
+    `🍼 ได้จำนวน: <b>${s.yield} ขวด</b> (เฉลี่ย <b>฿${perBottle}/ขวด</b> · กำไร +฿${marginPerBottle}/ขวด)\n` +
+    `⏱ ต้มนาน: <b>${s.mins} นาที</b>\n\n` +
+    `กดปรับสูตรด้านล่าง แล้วกด ✅ บันทึกหม้อต้ม 👇`;
+
+  const kb: Kb = [
+    [
+      { text: `${s.flavor === "red" ? "✅ " : ""}❤️ แดง`, callback_data: "bl:flv:red" },
+      { text: `${s.flavor === "silver" ? "✅ " : ""}🤍 เงิน`, callback_data: "bl:flv:silver" },
+      { text: `${s.flavor === "kai" ? "✅ " : ""}🐔 ไก่`, callback_data: "bl:flv:kai" },
+    ],
+    [
+      { text: `🥥 น้ำตาลสด -1`, callback_data: "bl:palm:-1" },
+      { text: `🥥 +1 (${s.palm})`, callback_data: "bl:palm:1" },
+      { text: `🍹 ติ่งฟง -1`, callback_data: "bl:ding:-1" },
+      { text: `🍹 +1 (${s.dingfong})`, callback_data: "bl:ding:1" },
+    ],
+    [
+      { text: `${meta.emoji} ไซรัป -1`, callback_data: "bl:syr:-1" },
+      { text: `${meta.emoji} ไซรัป +1 (${s.syrup})`, callback_data: "bl:syr:1" },
+      { text: `🧊 น้ำแข็ง -1`, callback_data: "bl:ice:-1" },
+      { text: `🧊 +1 (${s.ice})`, callback_data: "bl:ice:1" },
+    ],
+    [
+      { text: s.yield === 20 ? "✅ 20ขวด" : "🍼 20ขวด", callback_data: "bl:yld:20" },
+      { text: s.yield === 30 ? "✅ 30ขวด" : "🍼 30ขวด", callback_data: "bl:yld:30" },
+      { text: s.yield === 40 ? "✅ 40ขวด" : "🍼 40ขวด", callback_data: "bl:yld:40" },
+      { text: s.yield === 50 ? "✅ 50ขวด" : "🍼 50ขวด", callback_data: "bl:yld:50" },
+    ],
+    [
+      { text: s.mins === 30 ? "✅ 30น." : "⏱ 30น.", callback_data: "bl:min:30" },
+      { text: s.mins === 45 ? "✅ 45น." : "⏱ 45น.", callback_data: "bl:min:45" },
+      { text: s.mins === 60 ? "✅ 60น." : "⏱ 60น.", callback_data: "bl:min:60" },
+      { text: s.mins === 90 ? "✅ 90น." : "⏱ 90น.", callback_data: "bl:min:90" },
+    ],
+    [
+      { text: `✅ บันทึกหม้อต้ม & เติมสต๊อก (+${s.yield} ขวด)`, callback_data: "bl:save" },
+    ],
+  ];
+  return { text, kb };
+}
+
+async function handleBoilCallback(cq: NonNullable<TgUpdate["callback_query"]>, dest: number, msgId: number | undefined) {
+  const sql = await getSql();
+  const uid = String(cq.from.id);
+  const by = cq.from.first_name ?? "staff";
+  const [, act, val] = (cq.data ?? "").split(":");
+  const edit = (text: string, kb?: Kb) =>
+    msgId ? tgCall("editMessageText", { chat_id: dest, message_id: msgId, text, parse_mode: "HTML", reply_markup: { inline_keyboard: kb ?? [] } }) : sendTelegram(dest, text, kb);
+
+  const s = await loadBoilDraft(sql, uid);
+  if (act === "flv" && (val === "red" || val === "silver" || val === "kai")) s.flavor = val;
+  if (act === "palm") s.palm = Math.max(0, Math.min(100, s.palm + Number(val)));
+  if (act === "ding") s.dingfong = Math.max(0, Math.min(100, s.dingfong + Number(val)));
+  if (act === "syr") s.syrup = Math.max(0, Math.min(100, s.syrup + Number(val)));
+  if (act === "ice") s.ice = Math.max(0, Math.min(100, s.ice + Number(val)));
+  if (act === "yld") s.yield = Math.max(1, Math.min(500, Number(val) || 30));
+  if (act === "min") s.mins = Math.max(1, Math.min(1440, Number(val) || 45));
+
+  if (act === "save") {
+    const b = await recordBoilBatch(sql, {
+      flavor: s.flavor,
+      palmSugarQty: s.palm,
+      dingfongQty: s.dingfong,
+      syrupFlavor: s.flavor,
+      syrupQty: s.syrup,
+      syrupUnitCost: s.syrupCost,
+      iceSackQty: s.ice,
+      leafOtherCost: s.other,
+      bottlesYield: s.yield,
+      boilMinutes: s.mins,
+      addToStock: true,
+      logExpense: false,
+      staff: `tg:${by}`,
+    });
+    const meta = FLAVOR_META[b.flavor];
+    await edit(
+      `✅ <b>บันทึกหม้อต้ม ${esc(b.batchCode)} สำเร็จ!</b>\n` +
+        `${meta.emoji} สูตร: <b>${meta.label} (${meta.syrupLabel})</b>\n` +
+        `💰 ต้นทุนหม้อนี้: <b>${baht(b.totalCost)}</b>\n` +
+        `🍼 ได้ทั้งหมด: <b>${b.bottlesYield} ขวด</b> (เฉลี่ย <b>฿${b.costPerBottle}/ขวด</b>)\n` +
+        `⏱ เวลาต้ม: <b>${b.boilMinutes} นาที</b>\n` +
+        `📦 เติมเข้าสต๊อก +${b.bottlesYield} ขวด เรียบร้อยแล้ว!`,
+      [[{ text: "🫖 ต้มหม้อต่อไป", callback_data: "c:boil" }, { text: "📦 ดูสต๊อก", callback_data: "c:stock" }]],
+    );
+    await refreshLiveBoards();
+    return;
+  }
+
+  await saveBoilDraft(sql, uid, s);
+  const v = boilDraftView(s);
+  await edit(v.text, v.kb);
+}
+
+/* ---------------- Main Cards & Commands ---------------- */
 async function cardCommand(cmd: string, chat: string | number, replyTo?: number): Promise<boolean> {
   const sql = await getSql();
   const cards = await import("@/lib/bot-cards.server");
@@ -201,12 +630,32 @@ function sweepChannelKb(amount: number): Kb {
 
 async function runCommand(chat: string | number, userId: string, name: string, text: string, replyTo?: number) {
   const cmd = text.trim().split(/\s+/)[0].toLowerCase().replace(/@.*$/, "").replace(/^\//, "");
+  const sql = await getSql();
   if (["stock", "low", "today", "menu", "vault"].includes(cmd) && (await cardCommand(cmd, chat, replyTo))) return;
+
+  if (cmd === "boil") {
+    const s = await loadBoilDraft(sql, userId);
+    const v = boilDraftView(s);
+    await sendTelegram(chat, v.text, v.kb);
+    return;
+  }
+
+  if (cmd === "draw") {
+    const rest = text.trim().split(/\s+/).slice(1).join(" ").trim();
+    const m = rest.match(/^(\S+)\s+(\d[\d,]*(?:\.\d{1,2})?)\s*(.*)$/);
+    if (m) {
+      await commitWithdrawalAndNotify(sql, chat, name, m[1], Number(m[2].replace(/,/g, "")), m[3] || null);
+      return;
+    }
+    const v = await drawMenu(sql);
+    await sendTelegram(chat, v.text, v.kb);
+    return;
+  }
+
   if (cmd === "sweep") {
     const body = text.trim().split(/\s+/).slice(1).join(" ");
     const parsed = parseAmountText(body);
     if (!parsed) {
-      const sql = await getSql();
       const v = await vaultSnapshot(sql);
       const btns: Kb = [
         ...(v.unsweptAvailable > 0 ? [[{ text: `✨ โอนเก็บทั้งหมด (${baht(v.unsweptAvailable)})`, callback_data: `w:amt:${Math.round(v.unsweptAvailable)}` }]] : []),
@@ -251,10 +700,10 @@ async function runCommand(chat: string | number, userId: string, name: string, t
   }
   if (cmd === "exp" || cmd === "inc" || cmd === "e" || cmd === "i") {
     const body = text.trim().split(/\s+/).slice(1).join(" ");
-    const sql = await getSql();
     const parsed = parseAmountText(body);
     const d = await newDraft(sql, { chat: String(chat), user: userId, amount: parsed?.amount ?? null, note: parsed?.note ?? (body && !parsed ? body : null), kind: cmd.startsWith("i") ? "income" : "expense" });
-    await sendTelegram(chat, draftText(d), draftKb(d));
+    const dv = await draftView(sql, d);
+    await sendTelegram(chat, dv.text, dv.kb);
     return;
   }
   const reply = await handleTelegramMessage(userId, name, text);
@@ -264,7 +713,7 @@ async function runCommand(chat: string | number, userId: string, name: string, t
 
 async function saveDraft(sql: Sql, d: Draft, catKey: string, by: string) {
   const cat = BOT_CATS.find((c) => c.key === catKey) ?? BOT_CATS[BOT_CATS.length - 1];
-  const category = d.kind === "income" ? "ขายหน้าร้าน" : cat.label;
+  const category = d.kind === "income" ? "ลูกค้าโอน" : cat.label;
   const res = await addEntry(sql, {
     kind: d.kind,
     amount: Number(d.amount),
@@ -286,6 +735,7 @@ async function handleDraftCallback(cq: NonNullable<TgUpdate["callback_query"]>, 
   const d = await getDraft(sql, Number(idS));
   if (!d) return void (await edit("⌛ รายการนี้หมดอายุหรือถูกบันทึกแล้ว"));
   const by = cq.from.first_name ?? "staff";
+
   if (act === "z") {
     await sql`delete from telegram_drafts where id = ${d.id}`;
     return void (await edit("🚫 ยกเลิกแล้ว"));
@@ -293,19 +743,59 @@ async function handleDraftCallback(cq: NonNullable<TgUpdate["callback_query"]>, 
   if (act === "k") {
     await sql`update telegram_drafts set kind = ${d.kind === "income" ? "expense" : "income"} where id = ${d.id}`;
     const n = (await getDraft(sql, d.id))!;
-    return void (await edit(draftText(n), draftKb(n)));
+    const dv = await draftView(sql, n);
+    return void (await edit(dv.text, dv.kb));
   }
   if (act === "ask") {
     await sql`update telegram_drafts set awaiting = true, amount = null where id = ${d.id}`;
-    return void (await edit(`✏️ พิมพ์ยอดเงินตอบกลับมาได้เลย เช่น <code>350</code> หรือ <code>350 ค่าขวด</code>`, [[{ text: "🚫 ยกเลิก", callback_data: `x:${d.id}:z` }]]));
+    return void (await edit(`✏️ พิมพ์ยอดเงินตอบกลับมาได้เลย เช่น <code>50</code> หรือ <code>350 ค่าขวด</code>`, [[{ text: "🚫 ยกเลิก", callback_data: `x:${d.id}:z` }]]));
   }
   if (act === "a") {
     await sql`update telegram_drafts set amount = ${Number(val)}, awaiting = false where id = ${d.id}`;
     const n = (await getDraft(sql, d.id))!;
-    return void (await edit(draftText(n), draftKb(n)));
+    const dv = await draftView(sql, n);
+    return void (await edit(dv.text, dv.kb));
   }
+
+  // Confirm slip matched to pending order OR matched to product(s)
+  if ((act === "o" || act === "m") && val) {
+    const items = act === "m" ? (await parseSlipProductCode(sql, val)) ?? [] : undefined;
+    const orderCode = act === "o" ? val : undefined;
+    if (act === "m" && (!items || items.length === 0)) {
+      return void (await edit("❌ ไม่พบข้อมูลสินค้าที่เลือก กรุณาลองใหม่"));
+    }
+    const res = await commitSlipSale(sql, {
+      amount: Number(d.amount) || 0,
+      items,
+      orderCode,
+      staffName: by,
+      platform: "tg",
+      slipRef: d.file_uid ? `tg:${d.file_uid}` : null,
+      note: d.note,
+    });
+    if (res.duplicate) {
+      await sql`delete from telegram_drafts where id = ${d.id}`;
+      return void (await edit("⚠️ สลิป/รูปนี้เคยบันทึกไปแล้ว — กันบันทึกซ้ำ"));
+    }
+    await sql`delete from telegram_drafts where id = ${d.id}`;
+    await edit(`✅ <b>จับคู่สลิป & ยืนยันออเดอร์ ${esc(res.orderCode)} เสร็จสิ้น!</b> (+${baht(res.total)})`);
+    await sendCompletedSaleCard(sql, dest, {
+      orderCode: res.orderCode,
+      total: res.total,
+      method: "transfer",
+      items: res.items,
+      staffName: by,
+    });
+    if (res.lowStock.length > 0) await notifyLowStock(res.lowStock);
+    await refreshLiveBoards();
+    return;
+  }
+
   if (act === "c") {
-    if (!d.amount) return void (await edit(draftText(d), draftKb(d)));
+    if (!d.amount) {
+      const dv = await draftView(sql, d);
+      return void (await edit(dv.text, dv.kb));
+    }
     const r = await saveDraft(sql, d, val, by);
     if (!r.ok) {
       await sql`delete from telegram_drafts where id = ${d.id}`;
@@ -396,22 +886,14 @@ async function deliverSmartPosReply(sql: Sql, chat: string | number, by: string,
     } else if (res.text) {
       await sendTelegram(chat, res.text, kb);
     }
-    try {
-      const cards = await import("@/lib/bot-cards.server");
-      const snap = await ledgerSnapshot(sql);
-      const itemSummary = s.items.map((i) => `${i.name}×${i.qty}`).join(" ");
-      const entry = {
-        kind: "income" as const,
-        amount: s.total,
-        category: s.method === "cash" ? "ขายสด (แชท)" : "ขายโอน (แชท)",
-        note: `${s.orderCode} · ${itemSummary}`.slice(0, 42),
-        by,
-      };
-      const cap = `📒 <b>อัปเดตยอดวันนี้</b> · รายรับ <b>${baht(snap.income)}</b> · รายจ่าย <b>${baht(snap.expense)}</b> · คงเหลือ <b>${baht(snap.income - snap.expense)}</b>`;
-      await sendCard(chat, () => cards.summaryCard(snap), cap, MAIN_KB, undefined, async () => cards.summaryGif(snap, entry));
-    } catch (e) {
-      console.error("pos sale card failed", e);
-    }
+    // Emit the Completed Sale Receipt Card with product photo, status เสร็จสิ้น, staff, date, remaining, sold today!
+    await sendCompletedSaleCard(sql, chat, {
+      orderCode: s.orderCode,
+      total: s.total,
+      method: s.method,
+      items: s.items,
+      staffName: by,
+    });
     if (s.lowStock.length > 0) await notifyLowStock(s.lowStock);
     await refreshLiveBoards();
     return;
@@ -451,6 +933,9 @@ export async function handleUpdate(update: TgUpdate) {
       return;
     }
     if (kind === "x") return handleDraftCallback(cq, dest, cq.message.message_id);
+    if (kind === "mx") return handleMixerCallback(cq, dest, cq.message.message_id);
+    if (kind === "dw") return handleDrawCallback(cq, dest, cq.message.message_id);
+    if (kind === "bl") return handleBoilCallback(cq, dest, cq.message.message_id);
     if (kind === "w") return handleSweepCallback(cq, dest, cq.message.message_id);
     if (kind === "r") return handleRecvCallback(cq, dest);
     if (cq.data === "c:pos") {
@@ -459,12 +944,25 @@ export async function handleUpdate(update: TgUpdate) {
       return;
     }
     if (cq.data === "c:exp") {
-      await sendTelegram(dest, "🧾 <b>ลงรายจ่ายเร็ว</b>\n• ส่งรูปสลิป/ใบเสร็จ (ใส่ยอดในแคปชั่นได้)\n• หรือพิมพ์ <code>350 ค่าขวด</code>\n• รายรับ: <code>/inc 500 โอนหน้าร้าน</code>\n\nหรือเริ่มเลย 👇", [QUICK_AMOUNTS.slice(0, 3).map((n) => ({ text: `฿${n}`, callback_data: `q:${n}` })), QUICK_AMOUNTS.slice(3).map((n) => ({ text: `฿${n}`, callback_data: `q:${n}` }))]);
+      const hub = expenseAndMixerHub();
+      await sendTelegram(dest, hub.text, hub.kb);
+      return;
+    }
+    if (cq.data === "c:draw") {
+      const dm = await drawMenu(sql);
+      await sendTelegram(dest, dm.text, dm.kb);
+      return;
+    }
+    if (cq.data === "c:boil") {
+      const s = await loadBoilDraft(sql, uid);
+      const v = boilDraftView(s);
+      await sendTelegram(dest, v.text, v.kb);
       return;
     }
     if (kind === "q") {
       const d = await newDraft(sql, { chat: String(dest), user: uid, amount: Number(cq.data.split(":")[1]), note: null });
-      await sendTelegram(dest, draftText(d), draftKb(d));
+      const dv = await draftView(sql, d);
+      await sendTelegram(dest, dv.text, dv.kb);
       return;
     }
     if (cq.data === "c:recv") {
@@ -499,7 +997,9 @@ export async function handleUpdate(update: TgUpdate) {
     return;
   }
 
-  // Photo (slip / receipt / goods) → if caption is Smart POS shorthand e.g. "แดง2", auto-sell as QR! Else draft expense/income.
+  // Photo (slip / receipt / goods):
+  // 1) If caption is Smart POS shorthand e.g. "แดง2", auto-sell as transfer + show Sale Receipt Card!
+  // 2) Otherwise treat as Transfer Slip Income by default (unless expense keywords), OCR/parse amount & suggest matching products/orders!
   if (m.photo?.length) {
     const ph = m.photo[m.photo.length - 1];
     if (m.caption) {
@@ -510,10 +1010,31 @@ export async function handleUpdate(update: TgUpdate) {
         return;
       }
     }
-    const parsed = m.caption ? parseAmountText(m.caption.replace(/^\/(exp|inc)\s*/i, "")) : null;
-    const isInc = /^\/inc/i.test(m.caption ?? "");
-    const d = await newDraft(sql, { chat: String(chat), user: uid, amount: parsed?.amount ?? null, note: parsed?.note ?? (m.caption && !parsed ? m.caption : null), fileId: ph.file_id, fileUid: ph.file_unique_id, kind: isInc ? "income" : "expense" });
-    await tgCall("sendMessage", { chat_id: chat, text: draftText(d), parse_mode: "HTML", reply_to_message_id: m.message_id, reply_markup: { inline_keyboard: draftKb(d) } });
+    const cap = m.caption ?? "";
+    const isExpCap = /^\/exp/i.test(cap) || /(?:ค่า|ซื้อ|เบิก|จ่าย|น้ำแข็ง|น้ำตาลสด|ติ่งฟง|ไซรัป)/.test(cap);
+    const parsedCap = cap ? parseAmountText(cap.replace(/^\/(exp|inc)\s*/i, "")) : null;
+    const ocrInfo = parsedCap?.amount ? null : await ocrTgPhotoAmount(ph.file_id);
+    const detectedAmt = parsedCap?.amount ?? ocrInfo?.amount ?? null;
+    const slipMeta = [ocrInfo?.bank, ocrInfo?.ref ? `Ref:${ocrInfo.ref.slice(-8)}` : null].filter(Boolean).join(" ");
+    const noteText = parsedCap?.note ?? (cap && !parsedCap ? cap : slipMeta || null);
+
+    const d = await newDraft(sql, {
+      chat: String(chat),
+      user: uid,
+      amount: detectedAmt,
+      note: noteText,
+      fileId: ph.file_id,
+      fileUid: ph.file_unique_id,
+      kind: isExpCap ? "expense" : "income",
+    });
+    const dv = await draftView(sql, d);
+    await tgCall("sendMessage", {
+      chat_id: chat,
+      text: dv.text,
+      parse_mode: "HTML",
+      reply_to_message_id: m.message_id,
+      reply_markup: { inline_keyboard: dv.kb },
+    });
     return;
   }
 
@@ -528,7 +1049,8 @@ export async function handleUpdate(update: TgUpdate) {
     if (p) {
       await sql`update telegram_drafts set amount = ${p.amount}, awaiting = false, note = coalesce(${p.note}, note) where id = ${open[0].id}`;
       const d = (await getDraft(sql, open[0].id))!;
-      await sendTelegram(chat, draftText(d), draftKb(d));
+      const dv = await draftView(sql, d);
+      await sendTelegram(chat, dv.text, dv.kb);
       return;
     }
   }
@@ -547,6 +1069,40 @@ export async function handleUpdate(update: TgUpdate) {
 
   if (cmd) return runCommand(chat, uid, name, text, m.message_id);
 
+  // Staff withdrawal shorthand: "เบิก บอย 300" or "เบิก 300 บอย" or "เบิก"
+  const trimmed = text.trim();
+  if (/^เบิก(?:\s|$)/i.test(trimmed)) {
+    const mNameAmt = trimmed.match(/^เบิก\s+(\S+)\s+(\d[\d,]*(?:\.\d{1,2})?)\s*(.*)$/i);
+    if (mNameAmt && !/^\d/.test(mNameAmt[1])) {
+      await commitWithdrawalAndNotify(sql, chat, name, mNameAmt[1], Number(mNameAmt[2].replace(/,/g, "")), mNameAmt[3] || null);
+      return;
+    }
+    const mAmtName = trimmed.match(/^เบิก\s+(\d[\d,]*(?:\.\d{1,2})?)\s+(\S+)\s*(.*)$/i);
+    if (mAmtName) {
+      await commitWithdrawalAndNotify(sql, chat, name, mAmtName[2], Number(mAmtName[1].replace(/,/g, "")), mAmtName[3] || null);
+      return;
+    }
+    const dm = await drawMenu(sql);
+    await sendTelegram(chat, dm.text, dm.kb);
+    return;
+  }
+
+  // Mixer shorthand: "น้ำตาลสด 4", "ติ่งฟง 2", "น้ำแข็ง 3"
+  const mixerShortcut = trimmed.match(/^(น้ำตาลสด|ติ่งฟง|น้ำแข็ง)\s*[x×*]?\s*(\d{1,3})\s*(?:ขวด|กระสอบ)?$/i);
+  if (mixerShortcut) {
+    const keyMap: Record<string, MixerPresetKey> = { น้ำตาลสด: "palm_sugar", ติ่งฟง: "dingfong", น้ำแข็ง: "ice_sack" };
+    const key = keyMap[mixerShortcut[1]];
+    const qty = Math.max(1, Math.min(500, Number(mixerShortcut[2])));
+    const r = await recordMixerPresetExpense(sql, { presetKey: key, qty, staff: `tg:${name}` });
+    const totals = await todayTotals(sql);
+    const cards = await import("@/lib/bot-cards.server");
+    const entry = { kind: "expense" as const, amount: r.amount, category: r.category, note: r.desc, by: name };
+    const cap = `🧾 บันทึกแล้ว <b>-${baht(r.amount)}</b> · ${esc(r.desc)}\n📒 วันนี้ รายรับ <b>${baht(totals.income)}</b> · รายจ่าย <b>${baht(totals.expense)}</b>`;
+    await sendCard(chat, () => cards.entryCard(entry, totals), cap, MAIN_KB, undefined, async () => cards.summaryGif(await ledgerSnapshot(sql), entry));
+    await refreshLiveBoards();
+    return;
+  }
+
   // Smart POS shorthand works in BOTH private chat AND staff group (e.g. "น้ำ1", "แดง2", "คิง1 โอน")!
   const posRes = await handleSmartPosText(sql, "tg", String(chat), uid, name, text);
   if (posRes.handled) {
@@ -558,13 +1114,14 @@ export async function handleUpdate(update: TgUpdate) {
   const p = parseAmountText(text);
   if (p && (isPrivate || p.note)) {
     const d = await newDraft(sql, { chat: String(chat), user: uid, amount: p.amount, note: p.note });
-    await sendTelegram(chat, draftText(d), draftKb(d));
+    const dv = await draftView(sql, d);
+    await sendTelegram(chat, dv.text, dv.kb);
     return;
   }
   if (isPrivate) {
     await sendTelegram(
       chat,
-      "⚡ พิมพ์ขายสั้นๆ ได้เลย เช่น <code>น้ำ1</code>, <code>แดง2</code>, <code>คิง1 โอน</code>\nหรือพิมพ์รายจ่าย เช่น <code>350 ค่าขวด</code> · เมนูด้านล่าง 👇",
+      "⚡ พิมพ์ขายสั้นๆ ได้เลย เช่น <code>น้ำ1</code>, <code>แดง2</code>, <code>คิง1 โอน</code>\n• ส่งรูปสลิป → คำนวณรายรับ & แนะนำจับคู่สินค้า\n• เบิกเงิน: <code>เบิก บอย 300</code> · มิกเซอร์: <code>น้ำแข็ง 2</code> · เมนูด้านล่าง 👇",
       MAIN_KB,
     );
   }

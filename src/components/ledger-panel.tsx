@@ -1,18 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDownCircle, ArrowUpCircle, Camera, CheckCircle2, Download, Loader2, Lock, PieChart as PieIcon, ScanLine, TrendingUp, X } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, Camera, CheckCircle2, Download, Loader2, Lock, PieChart as PieIcon, ScanLine, Sparkles, Trash2, TrendingUp, UserCheck, X } from "lucide-react";
 import {
   EXPENSE_CATS,
   staffAddEntry,
+  staffConfirmSlipMatch,
   staffDeleteEntry,
   staffLedgerSummary,
-  staffMatchOrders,
+  staffSuggestSlipMatches,
   staffUpdateEntry,
   type LedgerSummary,
-  type OrderMatch,
   type Range,
+  type SlipOrderMatch,
+  type SlipProductMatch,
 } from "@/lib/ledger-api";
 import { staffUpdateOrder } from "@/lib/ops-api";
 import { ocrSlip, type SlipInfo } from "@/lib/slip-ocr";
+import { MIXER_PRESETS, type BatchOverviewData, type MixerPresetKey, type SaleReceiptData } from "@/lib/batch-constants";
+import { staffBatchOverview, staffDeleteWithdrawal, staffQuickMixerExpense, staffRecordWithdrawal } from "@/lib/batch-api";
+import { BatchBoilCard } from "@/components/batch-boil-card";
 import { TransactionHistoryList, type TxEditPayload } from "@/components/ui/transaction-history";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDonutChart } from "@/components/ui/jaguar-donut-chart";
@@ -76,15 +81,25 @@ export function StaffLedgerPanel({
   const [exNote, setExNote] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // slip
+  // slip + smart product matching + completed sale receipt
   const [ocrBusy, setOcrBusy] = useState(false);
   const [ocrPct, setOcrPct] = useState(0);
   const [slip, setSlip] = useState<SlipInfo | null>(null);
   const [slipAmt, setSlipAmt] = useState("");
   const [slipRef, setSlipRef] = useState("");
-  const [matches, setMatches] = useState<OrderMatch[]>([]);
+  const [matches, setMatches] = useState<SlipOrderMatch[]>([]);
+  const [prodMatches, setProdMatches] = useState<SlipProductMatch[]>([]);
   const [linkOrder, setLinkOrder] = useState<string>("");
+  const [linkProduct, setLinkProduct] = useState<string>("");
+  const [completedReceipt, setCompletedReceipt] = useState<SaleReceiptData | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+
+  // mixer presets & staff withdrawals (`เมนูพนักงานเบิก / ชื่อ x`)
+  const [activeMixer, setActiveMixer] = useState<MixerPresetKey | null>(null);
+  const [batchOv, setBatchOv] = useState<BatchOverviewData | null>(null);
+  const [drawName, setDrawName] = useState("");
+  const [drawAmt, setDrawAmt] = useState("");
+  const [drawNote, setDrawNote] = useState("");
 
   useEffect(() => {
     return () => {
@@ -95,13 +110,17 @@ export function StaffLedgerPanel({
   const load = useCallback(
     async (quiet = false) => {
       try {
-        const d = await staffLedgerSummary({ data: { token, range } });
+        const [d, ov] = await Promise.all([
+          staffLedgerSummary({ data: { token, range } }),
+          staffBatchOverview({ data: { token } }).catch(() => null),
+        ]);
         setLive(true);
         if (d.version !== lastVersion.current) {
           if (lastVersion.current) setFlash((f) => f + 1);
           lastVersion.current = d.version;
         }
         setS(d);
+        if (ov) setBatchOv(ov);
       } catch (e) {
         setLive(false);
         if (!quiet) onError(e);
@@ -119,6 +138,28 @@ export function StaffLedgerPanel({
     return () => clearInterval(t);
   }, [load]);
 
+  // Auto-suggest matching orders & products whenever slip amount changes
+  useEffect(() => {
+    const amt = Number(slipAmt);
+    if (!slip || !(amt > 0) || !canEdit) {
+      setMatches([]);
+      setProdMatches([]);
+      return;
+    }
+    const id = window.setTimeout(() => {
+      void staffSuggestSlipMatches({ data: { token, amount: amt } })
+        .then((res) => {
+          setMatches(res.orders);
+          setProdMatches(res.products);
+        })
+        .catch(() => {
+          setMatches([]);
+          setProdMatches([]);
+        });
+    }, 180);
+    return () => window.clearTimeout(id);
+  }, [slip, slipAmt, token, canEdit]);
+
   const addExpense = async () => {
     setBusy(true);
     try {
@@ -134,11 +175,59 @@ export function StaffLedgerPanel({
     }
   };
 
+  const quickMixer = async (presetKey: MixerPresetKey, qty: number) => {
+    setBusy(true);
+    try {
+      const r = await staffQuickMixerExpense({
+        data: { token, presetKey, qty, staffLabel: staffName || undefined },
+      });
+      setToast({ msg: `บันทึก ${r.desc} (${baht(r.amount)}) หมวด "${r.category}" แล้ว` });
+      setActiveMixer(null);
+      await load(true);
+    } catch (e) {
+      onError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitWithdrawal = async () => {
+    const emp = drawName.trim();
+    const amt = Number(drawAmt);
+    if (!emp) {
+      setToast({ msg: "กรุณาระบุชื่อพนักงานที่เบิก", error: true });
+      return;
+    }
+    if (!(amt > 0)) {
+      setToast({ msg: "กรุณาระบุยอดเงินเบิก", error: true });
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await staffRecordWithdrawal({
+        data: { token, employeeName: emp, amount: amt, note: drawNote.trim() || undefined, staffLabel: staffName || undefined },
+      });
+      setToast({
+        msg: `บันทึก "${emp}" เบิก ${baht(amt)} แล้ว (วันนี้รวม ${baht(res.todayTotal)} · เดือนนี้ ${baht(res.monthTotal)})`,
+      });
+      setDrawAmt("");
+      setDrawNote("");
+      await load(true);
+    } catch (e) {
+      onError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     setSlip(null);
     setMatches([]);
+    setProdMatches([]);
     setLinkOrder("");
+    setLinkProduct("");
+    setCompletedReceipt(null);
     setPreview(URL.createObjectURL(file));
     setOcrBusy(true);
     setOcrPct(0);
@@ -147,8 +236,13 @@ export function StaffLedgerPanel({
       setSlip(info);
       setSlipAmt(info.amount != null ? String(info.amount) : "");
       setSlipRef(info.ref ?? "");
-      if (info.amount) setMatches(await staffMatchOrders({ data: { token, amount: info.amount } }).catch(() => []));
-      if (info.amount == null) setToast({ msg: "อ่านยอดไม่ชัด กรุณากรอกยอดเอง", error: true });
+      if (info.amount) {
+        const res = await staffSuggestSlipMatches({ data: { token, amount: info.amount } }).catch(() => ({ orders: [], products: [] }));
+        setMatches(res.orders);
+        setProdMatches(res.products);
+      } else {
+        setToast({ msg: "อ่านยอดไม่ชัด กรุณากรอกยอดเพื่อแนะนำสินค้าที่ตรงกัน", error: true });
+      }
     } catch (e) {
       setToast({ msg: `OCR ไม่สำเร็จ: ${e instanceof Error ? e.message : "ลองถ่ายใหม่"}`, error: true });
       setSlip({ amount: null, ref: null, bank: null, dateIso: null, raw: "" });
@@ -157,26 +251,45 @@ export function StaffLedgerPanel({
     }
   };
 
-  const confirmSlip = async () => {
+  const confirmSlip = async (overrideOrder?: string, overrideProduct?: string) => {
     if (!slip) return;
+    const ord = overrideOrder ?? linkOrder;
+    const prod = overrideProduct ?? linkProduct;
     setBusy(true);
     try {
-      await staffAddEntry({
-        data: {
-          token,
-          kind: "income",
-          amount: Number(slipAmt),
-          method: "transfer",
-          category: "ลูกค้าโอน",
-          orderCode: linkOrder || undefined,
-          staffLabel: staffName || undefined,
-          slip: { ref: slipRef || null, bank: slip.bank, at: slip.dateIso },
-        },
-      });
-      setToast({ msg: linkOrder ? `ยืนยันการโอน ${linkOrder} แล้ว` : "บันทึกรายรับจากสลิปแล้ว" });
+      if (ord || prod) {
+        const res = await staffConfirmSlipMatch({
+          data: {
+            token,
+            amount: Number(slipAmt),
+            orderCode: ord || undefined,
+            productCode: !ord && prod ? prod : undefined,
+            staffLabel: staffName || "เจ้าของร้าน",
+            slip: { ref: slipRef || null, bank: slip.bank, at: slip.dateIso },
+          },
+        });
+        setCompletedReceipt(res.receipt);
+        setToast({ msg: `ยืนยันออเดอร์ ${res.receipt.orderCode} (+${baht(res.receipt.incomeAmount)}) เสร็จสิ้น!` });
+      } else {
+        await staffAddEntry({
+          data: {
+            token,
+            kind: "income",
+            amount: Number(slipAmt),
+            method: "transfer",
+            category: "ลูกค้าโอน",
+            staffLabel: staffName || undefined,
+            slip: { ref: slipRef || null, bank: slip.bank, at: slip.dateIso },
+          },
+        });
+        setToast({ msg: "บันทึกรายรับจากสลิปแล้ว" });
+      }
       setSlip(null);
       setPreview(null);
       setMatches([]);
+      setProdMatches([]);
+      setLinkOrder("");
+      setLinkProduct("");
       await load(true);
     } catch (e) {
       onError(e);
@@ -188,7 +301,9 @@ export function StaffLedgerPanel({
   const clearSlip = () => {
     setSlip(null);
     setMatches([]);
+    setProdMatches([]);
     setLinkOrder("");
+    setLinkProduct("");
     setSlipAmt("");
     setSlipRef("");
     setPreview(null);
@@ -258,47 +373,204 @@ export function StaffLedgerPanel({
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
+          {/* ── Slip Income Calculation + Smart Product Matching + Completed Receipt Card ── */}
           <section className="led-card">
-            <h3><ScanLine size={16} className="text-emerald-600 dark:text-emerald-400" /> สแกนสลิปลูกค้าโอน (OCR)</h3>
-            <label className="led-drop">
+            <div className="flex items-center justify-between gap-2">
+              <h3><ScanLine size={16} className="text-emerald-600 dark:text-emerald-400" /> สแกนสลิป & แนะนำจับคู่สินค้า</h3>
+              {!slip && (
+                <button
+                  type="button"
+                  onClick={() => setSlip({ amount: 50, ref: null, bank: "PromptPay", dateIso: new Date().toISOString(), raw: "" })}
+                  className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300"
+                >
+                  ⚡ กรอกยอดสลิปเอง
+                </button>
+              )}
+            </div>
+            <label className="led-drop mt-2">
               {ocrBusy ? <Loader2 className="animate-spin" size={22} /> : <Camera size={22} />}
-              <span>{ocrBusy ? `กำลังอ่านสลิป ${Math.round(ocrPct * 100)}%` : "ถ่าย/เลือกรูปสลิป"}</span>
+              <span>{ocrBusy ? `กำลังอ่านสลิป ${Math.round(ocrPct * 100)}%` : "ถ่าย/เลือกรูปสลิป (คำนวณรายรับ & จับคู่สินค้าอัตโนมัติ)"}</span>
               <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={ocrBusy} onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
             </label>
+
+            {completedReceipt && (
+              <div className="mt-3 rounded-2xl border-2 border-emerald-500/60 bg-gradient-to-br from-emerald-950 via-[#07180f] to-[#050b08] p-3.5 text-white shadow-lg" id="completed-sale-card">
+                <div className="flex items-center justify-between gap-2 border-b border-amber-400/25 pb-2">
+                  <div>
+                    <p className="font-mono text-xs font-bold text-amber-300">ออเดอร์ {completedReceipt.orderCode}</p>
+                    <p className="text-lg font-black text-emerald-400">รายรับ +{baht(completedReceipt.incomeAmount)}</p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/60 bg-emerald-500/25 px-2.5 py-1 text-xs font-extrabold text-emerald-300">
+                      <CheckCircle2 size={13} /> เสร็จสิ้น
+                    </span>
+                    <button type="button" onClick={() => setCompletedReceipt(null)} className="rounded-lg p-1 text-white/60 hover:text-white">
+                      <X size={14} />
+                    </button>
+                  </div>
+                </div>
+                <div className="mt-2.5 flex items-center gap-3">
+                  {completedReceipt.productImage && (
+                    <img
+                      src={completedReceipt.productImage}
+                      alt={completedReceipt.productName}
+                      className="size-16 shrink-0 rounded-xl border border-amber-400/60 object-cover"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-bold text-amber-300">สินค้าที่ขาย</p>
+                    <p className="truncate text-sm font-extrabold text-white">{completedReceipt.productSummary}</p>
+                    <div className="mt-1.5 grid grid-cols-2 gap-1.5 text-[11px]">
+                      <div className="rounded-lg bg-white/8 px-2 py-1">
+                        <span className="text-white/60">ทำรายการโดย:</span> <b className="text-amber-300">{completedReceipt.staffName}</b>
+                      </div>
+                      <div className="rounded-lg bg-white/8 px-2 py-1">
+                        <span className="text-white/60">วันที่:</span> <b>{completedReceipt.dateText}</b>
+                      </div>
+                      <div className="rounded-lg bg-white/8 px-2 py-1">
+                        <span className="text-white/60">คงเหลือ:</span> <b className="text-emerald-300">{completedReceipt.remainingText}</b>
+                      </div>
+                      <div className="rounded-lg bg-white/8 px-2 py-1">
+                        <span className="text-white/60">ขายแล้ววันนี้:</span> <b className="text-amber-200">{completedReceipt.soldTodayText}</b>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {slip && (
               <div className="led-slip">
                 {preview && <img src={preview} alt="สลิป" className="led-slip-img" />}
                 <div className="grid flex-1 gap-2">
-                  <p className="text-xs text-[var(--fy-fg-m)]">{slip.bank ?? "ไม่ทราบธนาคาร"}{slip.dateIso ? ` · ${tm(slip.dateIso)}` : ""} — ตรวจและแก้ได้ก่อนบันทึก</p>
-                  <label>ยอดโอน ฿<input inputMode="decimal" value={slipAmt} onChange={(e) => setSlipAmt(e.target.value.replace(/[^\d.]/g, ""))} /></label>
+                  <p className="text-xs text-[var(--fy-fg-m)]">{slip.bank ?? "สลิปโอนเข้า"}{slip.dateIso ? ` · ${tm(slip.dateIso)}` : ""} — ตรวจยอดและเลือกสินค้า</p>
+                  <label>คำนวณรายรับ ฿<input inputMode="decimal" value={slipAmt} onChange={(e) => setSlipAmt(e.target.value.replace(/[^\d.]/g, ""))} /></label>
                   <label>เลขอ้างอิง (กันบันทึกซ้ำ)<input value={slipRef} onChange={(e) => setSlipRef(e.target.value.toUpperCase())} /></label>
+
                   {matches.length > 0 && (
                     <div className="grid gap-1">
-                      <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">พบออเดอร์ยอดตรงกัน — เลือกเพื่อยืนยันการจ่าย</p>
+                      <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">🔗 พบออเดอร์ยอดตรงกัน — กดเพื่อยืนยัน</p>
                       {matches.map((m) => (
-                        <button key={m.code} type="button" className={`led-match ${linkOrder === m.code ? "is-on" : ""}`} onClick={() => setLinkOrder(linkOrder === m.code ? "" : m.code)}>
-                          {linkOrder === m.code && <CheckCircle2 size={14} />} {m.code} · {baht(m.total)} · {tm(m.at)}
+                        <button
+                          key={m.code}
+                          type="button"
+                          className={`led-match ${linkOrder === m.code ? "is-on" : ""}`}
+                          onClick={() => {
+                            setLinkOrder(linkOrder === m.code ? "" : m.code);
+                            setLinkProduct("");
+                          }}
+                        >
+                          {linkOrder === m.code && <CheckCircle2 size={14} />} {m.code} · {baht(m.total)} {m.summary ? `(${m.summary})` : ""} · {tm(m.at)}
                         </button>
                       ))}
                     </div>
                   )}
-                  <div className="flex items-center gap-2">
+
+                  {prodMatches.length > 0 && (
+                    <div className="grid gap-1.5">
+                      <p className="flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-300">
+                        <Sparkles size={13} /> แนะนำจับคู่สินค้าที่ตรงกับสลิป {slipAmt ? baht(Number(slipAmt)) : ""}:
+                      </p>
+                      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                        {prodMatches.map((pm) => {
+                          const on = linkProduct === pm.code && !linkOrder;
+                          return (
+                            <button
+                              key={pm.code}
+                              type="button"
+                              onClick={() => {
+                                setLinkOrder("");
+                                setLinkProduct(on ? "" : pm.code);
+                              }}
+                              className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs font-bold transition ${
+                                on
+                                  ? "border-emerald-600 bg-emerald-600 text-white"
+                                  : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg)] hover:border-emerald-500/50"
+                              }`}
+                            >
+                              {pm.image && (
+                                <img src={pm.image} alt={pm.shortLabel} className="size-8 shrink-0 rounded-lg object-cover" />
+                              )}
+                              <span className="min-w-0 flex-1 truncate">{pm.shortLabel}</span>
+                              <span className="shrink-0 font-mono text-[11px]">{baht(pm.total)}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-2 pt-1">
                     <button type="button" className="led-chip inline-flex items-center gap-1" onClick={clearSlip}>
                       <X size={14} /> ล้าง
                     </button>
                     <button type="button" className="led-save flex-1" disabled={busy || !(Number(slipAmt) > 0)} onClick={() => void confirmSlip()}>
-                      {busy ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />} {linkOrder ? `ยืนยันจ่าย ${linkOrder}` : "บันทึกเป็นรายรับ"}
+                      {busy ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />}
+                      {linkOrder
+                        ? `ยืนยันออเดอร์ ${linkOrder}`
+                        : linkProduct
+                          ? `ยืนยันสินค้า & ออกการ์ดเสร็จสิ้น`
+                          : "บันทึกเป็นรายรับสลิป"}
                     </button>
                   </div>
                 </div>
               </div>
             )}
-            <p className="mt-2 text-[11px] text-[var(--fy-fg-m)]">อ่านบนเครื่องเอง ไม่ส่งรูปออกนอกร้าน · ตรวจยอดให้ตรงกับสลิปทุกครั้ง · สลิปซ้ำจะถูกกันอัตโนมัติ</p>
+            <p className="mt-2 text-[11px] text-[var(--fy-fg-m)]">อ่านบนเครื่องเอง · แนะนำสินค้าตรงยอดสลิปอัตโนมัติ · ออกการ์ดสรุปสถานะเสร็จสิ้นพร้อมรูปสินค้า</p>
           </section>
 
+          {/* ── Expense + Quick Mixers & Ice Presets (`น้ำตาลสด 25`, `ติ่งฟง 85`, `น้ำแข็ง 50`, `Syrup ❤️/🤍/🐔`) ── */}
           <section className="led-card">
-            <h3><ArrowUpCircle size={16} className="text-rose-600 dark:text-rose-400" /> บันทึกรายจ่าย</h3>
-            <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); void addExpense(); }}>
+            <h3><ArrowUpCircle size={16} className="text-rose-600 dark:text-rose-400" /> บันทึกรายจ่าย & มิกเซอร์ด่วน</h3>
+
+            {/* 1-tap Mixer & Ice Preset Bar */}
+            <div className="mt-2 rounded-2xl border border-amber-500/30 bg-amber-500/8 p-2.5">
+              <p className="mb-1.5 text-[11px] font-extrabold text-amber-800 dark:text-amber-300">
+                ⚡ ปุ่มด่วนมิกเซอร์ & น้ำแข็ง (กดเลือกจำนวน จ่ายทันที):
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {MIXER_PRESETS.map((mp) => {
+                  const on = activeMixer === mp.key;
+                  return (
+                    <button
+                      key={mp.key}
+                      type="button"
+                      id={`mixer-preset-${mp.key}`}
+                      onClick={() => setActiveMixer(on ? null : mp.key)}
+                      className={`rounded-xl border px-2.5 py-1 text-[11px] font-bold transition ${
+                        on
+                          ? "border-rose-600 bg-rose-600 text-white"
+                          : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] hover:border-amber-500/50"
+                      }`}
+                    >
+                      {mp.icon} {mp.label} ({mp.unitPrice}฿×{mp.unit})
+                    </button>
+                  );
+                })}
+              </div>
+              {activeMixer && (() => {
+                const mp = MIXER_PRESETS.find((x) => x.key === activeMixer);
+                if (!mp) return null;
+                return (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-amber-500/20 pt-2">
+                    <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">เลือกจำนวน {mp.label}:</span>
+                    {mp.quickQtys.map((q) => (
+                      <button
+                        key={q}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void quickMixer(mp.key, q)}
+                        className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 font-mono text-[11px] font-extrabold text-rose-700 hover:bg-rose-600 hover:text-white dark:text-rose-200"
+                      >
+                        ×{q}{mp.unit} ({baht(q * mp.unitPrice)})
+                      </button>
+                    ))}
+                  </div>
+                );
+              })()}
+            </div>
+
+            <form className="mt-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); void addExpense(); }}>
               <div className="flex flex-wrap gap-1.5">
                 {EXPENSE_CATS.map((c) => (
                   <button key={c} type="button" className={`led-chip ${exCat === c ? "is-on" : ""}`} onClick={() => setExCat(c)}>{c}</button>
@@ -317,12 +589,160 @@ export function StaffLedgerPanel({
                   </button>
                 ))}
               </div>
-              <label>รายละเอียด<input value={exNote} onChange={(e) => setExNote(e.target.value)} placeholder="เช่น ซื้อขวด 100 ใบ" maxLength={120} /></label>
+              <label>รายละเอียด<input value={exNote} onChange={(e) => setExNote(e.target.value)} placeholder="เช่น น้ำแข็ง 2 กระสอบ / ซื้อขวด" maxLength={120} /></label>
               <button type="submit" className="led-save is-out" disabled={busy || !(Number(exAmt) > 0)}>{busy ? <Loader2 size={15} className="animate-spin" /> : null} บันทึกรายจ่าย</button>
             </form>
           </section>
         </div>
       )}
+
+      {/* ── เมนูพนักงานเบิก / ชื่อ x ── */}
+      {canEdit && (
+        <section className="led-card" id="staff-withdrawal-card">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3><UserCheck size={16} className="text-sky-600 dark:text-sky-400" /> เมนูพนักงานเบิก (ระบุชื่อพนักงาน)</h3>
+            <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">ลงบัญชีรายจ่ายหมวด &ldquo;พนักงานเบิก&rdquo; อัตโนมัติ + สรุปยอดเบิกรายคน</span>
+          </div>
+          <div className="mt-3 grid gap-4 lg:grid-cols-[1.1fr_1fr]">
+            <form
+              className="grid gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submitWithdrawal();
+              }}
+            >
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">ชื่อที่เบิกบ่อย:</span>
+                {[...new Set([...(batchOv?.employeeTotals.map((e) => e.employeeName) ?? []), "บอส", "แบงค์", "เอ็ม", "บอย"])]
+                  .slice(0, 6)
+                  .map((nm) => (
+                    <button
+                      key={nm}
+                      type="button"
+                      onClick={() => setDrawName(nm)}
+                      className={`led-chip !min-h-8 !px-2.5 ${drawName === nm ? "is-on" : ""}`}
+                    >
+                      👷 {nm}
+                    </button>
+                  ))}
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <label>
+                  ชื่อพนักงาน (ชื่อ x)
+                  <input
+                    id="withdraw-emp-name"
+                    value={drawName}
+                    onChange={(e) => setDrawName(e.target.value)}
+                    placeholder="เช่น บอย / เอ็ม"
+                    maxLength={40}
+                  />
+                </label>
+                <label>
+                  ยอดเบิก ฿
+                  <input
+                    id="withdraw-amount"
+                    inputMode="decimal"
+                    value={drawAmt}
+                    onChange={(e) => setDrawAmt(e.target.value.replace(/[^\d.]/g, ""))}
+                    placeholder="0"
+                  />
+                </label>
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {[100, 200, 300, 500, 1000].map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setDrawAmt(String(v))}
+                    className="rounded-lg border border-sky-500/35 bg-sky-500/12 px-2.5 py-1 font-mono text-[11px] font-bold text-sky-800 dark:text-sky-200"
+                  >
+                    ฿{v}
+                  </button>
+                ))}
+              </div>
+              <label>
+                หมายเหตุการเบิก (ถ้ามี)
+                <input
+                  value={drawNote}
+                  onChange={(e) => setDrawNote(e.target.value)}
+                  placeholder="เช่น เบิกล่วงหน้า / ค่าข้าว"
+                  maxLength={100}
+                />
+              </label>
+              <button type="submit" id="withdraw-submit-btn" className="led-save" disabled={busy || !drawName.trim() || !(Number(drawAmt) > 0)}>
+                {busy ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />} บันทึกพนักงานเบิก
+              </button>
+            </form>
+
+            {/* Per-employee totals + recent withdrawals */}
+            <div className="grid content-start gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-3">
+              <p className="text-xs font-extrabold text-[var(--fy-fg)]">สรุปยอดเบิกรายคน (เดือนนี้)</p>
+              {!batchOv?.employeeTotals.length ? (
+                <p className="text-xs text-[var(--fy-fg-m)]">ยังไม่มีประวัติพนักงานเบิก</p>
+              ) : (
+                <div className="grid gap-1.5">
+                  {batchOv.employeeTotals.map((emp) => (
+                    <div key={emp.employeeName} className="flex items-center justify-between rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 py-1.5 text-xs">
+                      <div>
+                        <span className="font-extrabold">👷 {emp.employeeName}</span>
+                        <span className="ml-1.5 text-[11px] text-[var(--fy-fg-m)]">({emp.count} ครั้ง)</span>
+                      </div>
+                      <div className="text-right font-mono">
+                        <span className="text-[11px] text-[var(--fy-fg-m)]">วันนี้ {baht(emp.todayTotal)} · </span>
+                        <b className="text-rose-600 dark:text-rose-400">เดือนนี้ {baht(emp.monthTotal)}</b>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {(batchOv?.withdrawals.length ?? 0) > 0 && (
+                <div className="mt-1 border-t border-[var(--fy-border)] pt-2">
+                  <p className="mb-1 text-[11px] font-bold text-[var(--fy-fg-m)]">รายการเบิกล่าสุด</p>
+                  <div className="grid max-h-36 gap-1 overflow-y-auto pr-1">
+                    {batchOv?.withdrawals.slice(0, 6).map((w) => (
+                      <div key={w.id} className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="truncate">
+                          <b>{w.employeeName}</b> {w.note ? `· ${w.note}` : ""} <span className="text-[var(--fy-fg-m)]">({tm(w.at)})</span>
+                        </span>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <span className="font-mono font-bold text-rose-600 dark:text-rose-400">-{baht(w.amount)}</span>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!confirm(`ลบรายการเบิกของ ${w.employeeName} (${baht(w.amount)})?`)) return;
+                              try {
+                                await staffDeleteWithdrawal({ data: { token, id: w.id } });
+                                await load(true);
+                              } catch (e) {
+                                onError(e);
+                              }
+                            }}
+                            className="text-rose-500 hover:opacity-75"
+                            title="ลบรายการเบิก"
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── หม้อต้ม & ต้นทุนมิกเซอร์ (Syrup ❤️ / 🤍 / 🐔) ── */}
+      <BatchBoilCard
+        token={token}
+        staffName={staffName}
+        canEdit={canEdit}
+        onSaved={() => void load(true)}
+        onError={onError}
+        setToast={setToast}
+      />
 
       {/* ── NameThatUI 2D Donut Charts: Income by Channel & Expense by Category ── */}
       <div className="grid gap-4 lg:grid-cols-2">
