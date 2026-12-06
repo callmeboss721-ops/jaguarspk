@@ -5,7 +5,7 @@ import { useShop } from "@/lib/loyalty";
 import { staffCreatePosSale, type OrderLine, type OrderView, type PosPaymentMethod } from "@/lib/ops-api";
 import { playSfx } from "@/lib/sfx";
 import { THAI_DENOMS, ThaiCashBreakdownStrip, ThaiMoneyIcon } from "@/components/ui/thai-cash";
-import { CategorySvgIcon, formatShortCode } from "@/components/ui/item-svg-icons";
+import { formatShortCode } from "@/components/ui/item-svg-icons";
 
 type PosCat = "all" | "bottle" | "flower" | "smoke" | "combo";
 
@@ -415,7 +415,7 @@ export function JaguarPosCounter({
                     : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] hover:bg-[var(--fy-muted)]"
                 }`}
               >
-                <CategorySvgIcon kind={t.id} active={on} className="size-7 shrink-0 drop-shadow-xs sm:size-8" />
+                <img src={t.icon} alt="" className="size-7 shrink-0 object-contain drop-shadow-[0_2px_4px_rgb(0_0_0/0.35)] sm:size-8" />
                 <div className="min-w-0">
                   <p className="whitespace-nowrap text-xs font-extrabold">{t.label}</p>
                   <p className={`font-mono text-[10px] font-bold ${on ? "text-white/85" : "text-[var(--fy-fg-m)]"}`}>
@@ -435,7 +435,7 @@ export function JaguarPosCounter({
             <section key={group.key} className="grid gap-2.5" aria-label={group.meta.title}>
               <div className="flex items-center justify-between gap-2 px-1">
                 <div className="flex min-w-0 items-center gap-2">
-                  <CategorySvgIcon kind={group.key} className="size-6 shrink-0" />
+                  <img src={group.meta.icon} alt="" className="size-6 shrink-0 object-contain" />
                   <h2 className="truncate font-display text-sm font-extrabold">{group.meta.title}</h2>
                 </div>
                 <span className={`shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-extrabold ${group.meta.badgeCls}`}>
@@ -764,7 +764,7 @@ export function JaguarPosCounter({
           />
           {earnedStamps > 0 && (
             <p className="px-1 text-[11px] font-semibold text-fuchsia-600 dark:text-fuchsia-400">
-              🎁 บิลนี้สะสมได้ +{earnedStamps} แต้ม (ทุก ฿100 = 1 แต้ม)
+              บิลนี้สะสมได้ +{earnedStamps} แต้ม (ทุก ฿100 = 1 แต้ม)
             </p>
           )}
         </div>

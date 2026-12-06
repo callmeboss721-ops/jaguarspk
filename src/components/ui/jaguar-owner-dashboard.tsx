@@ -53,7 +53,6 @@ import {
 import { JaguarPosCounter } from "@/components/ui/jaguar-pos-counter";
 import { StaffLayout } from "@/components/staff-layout";
 import { JaguarOwnerExecutive } from "@/components/ui/jaguar-owner-executive";
-import { CategorySvgIcon, type ItemIconKind } from "@/components/ui/item-svg-icons";
 
 const StaffMenuPanel = lazy(() => import("@/components/staff-panels").then((m) => ({ default: m.StaffMenuPanel })));
 const StaffStockPanel = lazy(() => import("@/components/stock-panel").then((m) => ({ default: m.StaffStockPanel })));
@@ -551,7 +550,7 @@ export function JaguarOwnerDashboard({
                         const hasFlower = /king|superboof|mochi|miami|trim|ดอก|กัญชา|1g|3g/.test(names);
                         const hasSmoke = /smoke|บุหรี่|กรองทิพย์|สายฝน|มารl|marlboro|lm|winston/.test(names);
                         const catCount = Number(hasBottle) + Number(hasFlower) + Number(hasSmoke);
-                        const orderCat: ItemIconKind =
+                        const orderCat =
                           catCount > 1 || /combo|คอมโบ|เซต/.test(names)
                             ? "combo"
                             : hasFlower
@@ -561,12 +560,28 @@ export function JaguarOwnerDashboard({
                                 : "bottle";
                         const catStyle =
                           orderCat === "flower"
-                            ? { bar: "from-purple-500 to-fuchsia-500", box: "bg-purple-500/15 ring-1 ring-purple-500/30" }
+                            ? {
+                                bar: "from-purple-500 to-fuchsia-500",
+                                box: "bg-purple-500/15 ring-1 ring-purple-500/30",
+                                img: "/brand/pos/pos-cat-flower.webp",
+                              }
                             : orderCat === "smoke"
-                              ? { bar: "from-sky-500 to-cyan-400", box: "bg-sky-500/15 ring-1 ring-sky-500/30" }
+                              ? {
+                                  bar: "from-sky-500 to-cyan-400",
+                                  box: "bg-sky-500/15 ring-1 ring-sky-500/30",
+                                  img: "/brand/menu/smoke-kruengthip.webp",
+                                }
                               : orderCat === "combo"
-                                ? { bar: "from-amber-500 to-orange-500", box: "bg-amber-500/15 ring-1 ring-amber-500/30" }
-                                : { bar: "from-emerald-500 to-teal-400", box: "bg-emerald-500/15 ring-1 ring-emerald-500/30" };
+                                ? {
+                                    bar: "from-amber-500 to-orange-500",
+                                    box: "bg-amber-500/15 ring-1 ring-amber-500/30",
+                                    img: "/brand/pos/pos-cat-combo.webp",
+                                  }
+                                : {
+                                    bar: "from-emerald-500 to-teal-400",
+                                    box: "bg-emerald-500/15 ring-1 ring-emerald-500/30",
+                                    img: "/brand/pos/pos-cat-bottle.webp",
+                                  };
                         const areaStr = o.area || "เดลิเวอรี่";
                         const payBadge = /qr|โอน/i.test(areaStr)
                           ? { label: "โอน/QR", cls: "bg-sky-500/15 text-sky-700 dark:text-sky-300" }
@@ -600,13 +615,13 @@ export function JaguarOwnerDashboard({
                               className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${catStyle.bar}`}
                             />
                             <div>
-                              {/* Top Row: Brand Category SVG Icon + Single-Row Channel/Code + Status Pill */}
+                              {/* Top Row: Brand 3D PNG Icon + Single-Row Channel/Code + Status Pill */}
                               <div className="flex items-center justify-between gap-2">
                                 <div className="flex min-w-0 items-center gap-2.5">
                                   <span
-                                    className={`grid size-11 shrink-0 place-items-center rounded-2xl ${catStyle.box}`}
+                                    className={`grid size-11 shrink-0 place-items-center overflow-hidden rounded-2xl p-1 ${catStyle.box}`}
                                   >
-                                    <CategorySvgIcon kind={orderCat} className="size-8" />
+                                    <img src={catStyle.img} alt="" className="size-9 rounded-lg object-contain" />
                                   </span>
                                   <div className="min-w-0">
                                     <div className="flex items-center gap-1.5">

@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import type { OrderView } from "@/lib/ops-api";
 import type { OwnerView } from "@/components/ui/jaguar-owner-dashboard";
-import { StaffNavSvgIcon, SvgIconAnimStyles } from "@/components/ui/item-svg-icons";
 
 export type StaffNavGroup = "front" | "stock" | "finance";
 
@@ -260,7 +259,6 @@ export function StaffLayout({
 
   return (
     <div className="min-h-[86vh] min-w-0 overflow-x-clip">
-      <SvgIconAnimStyles />
       {/* ── POSNova-Style Top Navigation Bar with Subtle Chromatic Top Accent ── */}
       <header
         className={`sticky top-0 z-30 border-b px-3 py-1.5 backdrop-blur-md md:px-5 md:py-2.5 ${
@@ -340,7 +338,7 @@ export function StaffLayout({
                   }`}
                 >
                   {!on && <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full opacity-75 ${item.dotCls}`} />}
-                  <StaffNavSvgIcon view={item.id} active={on} className="size-4.5 shrink-0" />
+                  <img src={item.img} alt="" width={36} height={36} className="size-4.5 shrink-0 object-contain" />
                   <span>{item.short}</span>
                   {item.id === "orders" && activeOrders.length > 0 && (
                     <span
@@ -580,7 +578,7 @@ export function StaffLayout({
           }`}
         >
           <div className="flex min-w-0 items-center gap-2">
-            <StaffNavSvgIcon view={currentItem.id} active className="size-6 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <img src={currentItem.img} alt="" width={28} height={28} className="size-6 shrink-0 object-contain" />
             <h1 className="truncate font-display text-base font-extrabold leading-tight sm:text-lg">
               {currentItem.label}
             </h1>
@@ -649,7 +647,7 @@ export function StaffLayout({
                           : "border-white/10 bg-white/5 text-white/90"
                     }`}
                   >
-                    <StaffNavSvgIcon view={item.id} active={on} className="size-5 shrink-0" />
+                    <img src={item.img} alt="" width={28} height={28} className="size-6 shrink-0 object-contain" />
                     <span className="truncate">{item.short}</span>
                   </button>
                 );
@@ -689,7 +687,7 @@ export function StaffLayout({
                   : ""
               }`}
             >
-              <StaffNavSvgIcon view={item.id} active={on} className="size-5 shrink-0" />
+              <img src={item.img} alt="" width={24} height={24} className="size-5.5 shrink-0 object-contain" />
               <span className="max-w-full truncate">{item.short}</span>
               {item.id === "orders" && activeOrders.length > 0 && (
                 <span className="absolute right-1.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-amber-400 px-1 text-[9px] font-black text-slate-950">

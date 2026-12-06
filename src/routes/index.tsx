@@ -539,7 +539,7 @@ function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
       <div className="p-body">
         <div className="flex items-center justify-between gap-2">
           <p className="p-kind">
-            {item.cat === "bottle" ? "🧊 Herbal · 1L" : item.cat === "smoke" ? "💨 Cigarette" : "✨ Flower"}
+            {item.cat === "bottle" ? "Herbal · 1L" : item.cat === "smoke" ? "Cigarette" : "Flower"}
           </p>
           {item.stockQty !== undefined && item.inStock && (
             <span className={`p-stock ${item.stockQty <= (item.stockLow ?? 5) ? "is-low" : ""}`}>
