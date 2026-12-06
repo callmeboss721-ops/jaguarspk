@@ -166,6 +166,7 @@ export function JaguarPosCounter({
   const [memberCode, setMemberCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState<ReceiptState>(null);
+  const [flashId, setFlashId] = useState<string | null>(null);
 
   const catalog = useMemo<PosProduct[]>(() => {
     const liveItems: Omit<PosProduct, "shortCode">[] = shop.menu.map((m) => ({
@@ -269,6 +270,8 @@ export function JaguarPosCounter({
   const addItem = (item: PosProduct) => {
     if (!item.inStock) return;
     setReceipt(null);
+    setFlashId(item.id);
+    window.setTimeout(() => setFlashId((cur) => (cur === item.id ? null : cur)), 220);
     setTicket((prev) => {
       const next = new Map(prev);
       const cur = next.get(item.id);
@@ -407,13 +410,18 @@ export function JaguarPosCounter({
           <div className="grid grid-cols-3 gap-2" id="pos-quick-top3" aria-label="ปุ่มลัดสินค้าขายดี 3 อันดับ">
             {quickTop3.map((item) => {
               const qty = ticket.get(item.id)?.qty ?? 0;
+              const isFlash = flashId === item.id;
               return (
                 <button
                   key={`quick-${item.id}`}
                   type="button"
                   onClick={() => addItem(item)}
-                  className={`fy-card relative flex min-h-[56px] items-center gap-2 overflow-hidden p-2 text-left transition active:scale-95 ${
-                    qty > 0 ? "!border-emerald-600 ring-1 ring-emerald-500/40" : "hover:border-emerald-500/50"
+                  className={`fy-card relative flex min-h-[58px] items-center gap-2 overflow-hidden p-2 text-left transition duration-150 ${
+                    isFlash
+                      ? "scale-[0.96] !border-amber-400 ring-4 ring-emerald-400/55 shadow-lg"
+                      : qty > 0
+                        ? "!border-emerald-600 ring-1 ring-emerald-500/40"
+                        : "hover:border-emerald-500/50 active:scale-95"
                   }`}
                 >
                   <img
@@ -423,9 +431,9 @@ export function JaguarPosCounter({
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-display text-[11px] font-extrabold leading-tight sm:text-xs">{item.name}</p>
-                    <p className="mt-0.5 font-mono text-xs font-black text-emerald-700 dark:text-emerald-400">
+                    <span className="mt-1 inline-block rounded-md border border-amber-400/55 bg-gradient-to-r from-amber-500/15 via-yellow-400/10 to-emerald-500/15 px-1.5 py-0.2 font-mono text-[11px] font-black text-emerald-700 dark:text-amber-300">
                       ฿{item.price}
-                    </p>
+                    </span>
                   </div>
                   {qty > 0 && (
                     <span className="absolute right-1.5 top-1.5 grid min-w-5 place-items-center rounded-full bg-emerald-600 px-1 text-[10px] font-black text-white">
@@ -461,7 +469,9 @@ export function JaguarPosCounter({
                     : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] hover:bg-[var(--fy-muted)]"
                 }`}
               >
-                <img src={t.icon} alt="" className="size-7 shrink-0 object-contain drop-shadow-[0_2px_4px_rgb(0_0_0/0.35)] sm:size-8" />
+                <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full border border-amber-400/60 bg-black/20 p-0.5 shadow-xs">
+                  <img src={t.icon} alt="" className="size-full object-contain" />
+                </span>
                 <div className="min-w-0">
                   <p className="whitespace-nowrap text-xs font-extrabold">{t.label}</p>
                   <p className={`font-mono text-[10px] font-bold ${on ? "text-white/85" : "text-[var(--fy-fg-m)]"}`}>
@@ -473,18 +483,26 @@ export function JaguarPosCounter({
           })}
         </div>
 
-        {/* Grouped Product Grids */}
+        {/* Grouped Product Grids with JAGUAR SPK Medallion Section Headers */}
         {grouped.length === 0 ? (
           <div className="fy-card p-8 text-center text-sm text-[var(--fy-fg-m)]">ไม่พบสินค้าที่ตรงกับคำค้นหา</div>
         ) : (
           grouped.map((group) => (
             <section key={group.key} className="grid gap-2.5" aria-label={group.meta.title}>
-              <div className="flex items-center justify-between gap-2 px-1">
-                <div className="flex min-w-0 items-center gap-2">
-                  <img src={group.meta.icon} alt="" className="size-6 shrink-0 object-contain" />
-                  <h2 className="truncate font-display text-sm font-extrabold">{group.meta.title}</h2>
+              <div className="relative flex items-center justify-between gap-2 overflow-hidden rounded-2xl border border-amber-400/35 bg-gradient-to-r from-[#091f14] via-[#0e2a1b] to-[#171c14] px-3 py-2 text-white shadow-sm">
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-y-0 left-0 w-1 bg-gradient-to-b ${group.meta.topBarCls}`}
+                />
+                <div className="flex min-w-0 items-center gap-2.5 pl-1">
+                  <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-amber-400/80 bg-black/40 p-0.5 shadow-[0_0_12px_rgb(245_158_11/0.3)]">
+                    <img src={group.meta.icon} alt="" className="size-full object-contain" />
+                  </span>
+                  <h2 className="truncate font-display text-sm font-extrabold italic tracking-wide text-amber-50">
+                    {group.meta.title}
+                  </h2>
                 </div>
-                <span className={`shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-extrabold ${group.meta.badgeCls}`}>
+                <span className="shrink-0 rounded-full border border-amber-400/60 bg-amber-400/15 px-2.5 py-0.5 font-mono text-[11px] font-black text-amber-300">
                   {group.items.length}
                 </span>
               </div>
@@ -492,6 +510,7 @@ export function JaguarPosCounter({
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {group.items.map((item) => {
                   const qty = ticket.get(item.id)?.qty ?? 0;
+                  const isFlash = flashId === item.id;
                   return (
                     <button
                       key={item.id}
@@ -499,12 +518,14 @@ export function JaguarPosCounter({
                       disabled={!item.inStock}
                       onClick={() => addItem(item)}
                       id={`pos-item-${item.id}`}
-                      className={`fy-card group relative flex flex-col justify-between overflow-hidden p-2.5 text-left transition ${
+                      className={`fy-card group relative flex flex-col justify-between overflow-hidden p-2.5 text-left transition duration-150 ${
                         !item.inStock
                           ? "cursor-not-allowed opacity-50"
-                          : qty > 0
-                            ? group.meta.ringCls
-                            : "hover:-translate-y-0.5 hover:shadow-md"
+                          : isFlash
+                            ? "scale-[0.96] !border-amber-400 ring-4 ring-emerald-400/60 shadow-lg"
+                            : qty > 0
+                              ? group.meta.ringCls
+                              : "hover:-translate-y-0.5 hover:shadow-md"
                       }`}
                     >
                       <span
@@ -539,9 +560,9 @@ export function JaguarPosCounter({
                         </p>
                       </div>
 
-                      {/* Clean Card Footer: Price + Circular Plus Button */}
+                      {/* Metallic Street Price Tag + Circular Plus Button */}
                       <div className="mt-2 flex w-full items-center justify-between pt-0.5">
-                        <span className={`font-mono text-base font-black ${group.meta.priceCls}`}>
+                        <span className="inline-flex items-center rounded-lg border border-amber-400/60 bg-gradient-to-r from-amber-500/15 via-yellow-400/12 to-emerald-500/15 px-2 py-0.5 font-mono text-sm font-black text-emerald-800 shadow-2xs dark:text-amber-300">
                           ฿{item.price}
                         </span>
                         <span className={`grid size-8 place-items-center rounded-full text-white shadow-xs transition ${group.meta.plusCls}`}>

@@ -27,12 +27,12 @@ type Filter = "all" | "hot" | MenuCat;
 
 const TAPE = ["OPEN 24H", "ส่งฟรีครบ ฿150", "10 แถม 1", "MIDNIGHT DELIVERY", "บุญศิริ ซอย 6", "20+ ONLY"];
 
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: "all", label: "ทั้งหมด" },
-  { id: "hot", label: "🔥 ขายดี" },
-  { id: "bottle", label: "น้ำสมุนไพร" },
-  { id: "flower", label: "กัญชา" },
-  { id: "smoke", label: "บุหรี่" },
+const FILTERS: { id: Filter; label: string; sub: string; icon: string }[] = [
+  { id: "all", label: "ทั้งหมด", sub: "ALL NIGHT MENU", icon: "/brand/pos/pos-cat-all-2026.webp" },
+  { id: "hot", label: "ขายดีอันดับ 1", sub: "TOP SELLERS", icon: "/brand/pos/pos-total-2026.webp" },
+  { id: "bottle", label: "น้ำสมุนไพร", sub: "ICE-COLD 1L", icon: "/brand/pos/pos-cat-bottle.webp" },
+  { id: "flower", label: "ดอกกัญชา", sub: "INDOOR TOP-SHELF", icon: "/brand/pos/pos-cat-flower.webp" },
+  { id: "smoke", label: "บุหรี่", sub: "QUICK PACK", icon: "/brand/pos/pos-cat-smoke.webp" },
 ];
 
 function useBangkokClock() {
@@ -295,13 +295,40 @@ function Home() {
                   aria-selected={filter === f.id}
                   onClick={() => setFilter(f.id)}
                   id={`filter-${f.id}`}
+                  className="inline-flex items-center gap-1.5"
                 >
-                  <span className="seg-dot" aria-hidden="true" />
+                  <span className="inline-flex size-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-400/60 bg-black/30 p-0.5">
+                    <img src={f.icon} alt="" aria-hidden="true" className="h-full w-full rounded-full object-cover" />
+                  </span>
                   {f.label} <span className="seg-count">{counts[f.id]}</span>
                 </button>
               ))}
             </div>
           </div>
+
+          {(() => {
+            const activeMeta = FILTERS.find((f) => f.id === filter) ?? FILTERS[0]!;
+            return (
+              <div className="mb-3 mt-3 flex items-center justify-between gap-3 rounded-2xl border border-amber-400/35 bg-gradient-to-r from-[#091f14] via-[#0e2a1b] to-[#171c14] px-3.5 py-2.5 shadow-sm">
+                <div className="flex items-center gap-3">
+                  <div className="relative flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-amber-400/80 bg-black/50 p-0.5 shadow-[0_0_16px_rgba(245,158,11,0.3)]">
+                    <img src={activeMeta.icon} alt="" aria-hidden="true" className="h-full w-full rounded-full object-cover" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-display text-sm font-black uppercase italic tracking-wider text-amber-300 sm:text-base">
+                      {activeMeta.label}
+                    </p>
+                    <p className="text-[10px] font-bold tracking-[0.14em] text-emerald-300/80">
+                      JAGUAR SPK · {activeMeta.sub}
+                    </p>
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-full border border-amber-400/45 bg-amber-500/15 px-2.5 py-0.5 font-mono text-[11px] font-black text-amber-300">
+                  {visible.length} รายการ
+                </span>
+              </div>
+            );
+          })()}
 
           <div className="p-grid mt-1">
             {visible.map((item, i) => (
@@ -326,10 +353,17 @@ function Home() {
               </span>
             </div>
             <div className="relative p-5 md:p-8 md:pl-2">
-              <BrandEyebrow tone="gold">Midnight Combo</BrandEyebrow>
-              <BrandDisplay as="h2" id="combo-title" gradient="gold" className="mt-2 text-3xl sm:text-4xl">
-                ชุดคอมโบ ฿{COMBO.price}
-              </BrandDisplay>
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-amber-400/80 bg-black/50 p-0.5 shadow-[0_0_16px_rgba(245,158,11,0.3)]">
+                  <img src="/brand/pos/pos-cat-combo.webp" alt="" aria-hidden="true" className="h-full w-full rounded-full object-cover" />
+                </div>
+                <div>
+                  <BrandEyebrow tone="gold">Midnight Combo</BrandEyebrow>
+                  <BrandDisplay as="h2" id="combo-title" gradient="gold" className="mt-0.5 text-3xl sm:text-4xl">
+                    ชุดคอมโบ ฿{COMBO.price}
+                  </BrandDisplay>
+                </div>
+              </div>
               <p className="lede mt-2">
                 ครบยอดส่งฟรีในกดเดียว — เลือกน้ำสมุนไพรและดอกได้ตามใจ ทักแชทบอกสูตรที่ชอบหลังสั่ง
               </p>

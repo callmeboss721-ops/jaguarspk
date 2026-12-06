@@ -761,6 +761,50 @@ export function JaguarOwnerDashboard({
                                 </div>
                               </div>
 
+                              {/* 3-Step Order Status Stepper: รับบิล → กำลังส่ง → สำเร็จ */}
+                              {(() => {
+                                const stepIdx = o.status === "delivered" ? 2 : o.status === "delivering" ? 1 : 0;
+                                const steps = ["รับบิล", "กำลังส่ง", "สำเร็จ"];
+                                return (
+                                  <div className="mt-2.5 flex items-center gap-1.5" aria-label="สถานะออเดอร์ 3 ขั้น">
+                                    {steps.map((lbl, idx) => {
+                                      const done = idx <= stepIdx;
+                                      return (
+                                        <div key={lbl} className="flex flex-1 items-center gap-1">
+                                          <span
+                                            className={`size-2 shrink-0 rounded-full transition ${
+                                              done
+                                                ? idx === 2
+                                                  ? "bg-emerald-500 shadow-[0_0_6px_rgb(16_185_129/0.7)]"
+                                                  : idx === 1
+                                                    ? "bg-sky-500 shadow-[0_0_6px_rgb(14_165_233/0.7)]"
+                                                    : "bg-amber-500 shadow-[0_0_6px_rgb(245_158_11/0.7)]"
+                                                : "bg-[var(--fy-border)]"
+                                            }`}
+                                          />
+                                          <span
+                                            className={`truncate text-[10px] font-bold ${
+                                              done ? "text-[var(--fy-fg)]" : "text-[var(--fy-fg-m)] opacity-65"
+                                            }`}
+                                          >
+                                            {lbl}
+                                          </span>
+                                          {idx < 2 && (
+                                            <span
+                                              className={`h-0.5 flex-1 rounded-full ${
+                                                idx < stepIdx
+                                                  ? "bg-gradient-to-r from-amber-500 via-sky-500 to-emerald-500"
+                                                  : "bg-[var(--fy-border)]"
+                                              }`}
+                                            />
+                                          )}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                );
+                              })()}
+
                               {/* Items List with Mini Category 3D PNG Icon right after each item name */}
                               <ul className="mt-3 space-y-1.5 border-t border-[var(--fy-border)] pt-2.5 text-xs">
                                 {o.items.map((it, idx) => {

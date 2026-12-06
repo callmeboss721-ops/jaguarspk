@@ -221,51 +221,104 @@ export function JaguarShiftClose({
         </div>
       </div>
 
-      {/* 4 Breakdown KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <div className="fy-hero p-4">
-          <p className="text-xs font-semibold opacity-85">ยอดรวมประจำกะ</p>
-          <p className="price mt-1.5 text-3xl font-extrabold" id="shift-grand-total">
-            ฿{summary?.grandTotal ?? 0}
-          </p>
-          <p className="mt-1 text-[11px] opacity-80">
-            ปั๊ม +{summary?.stampCount ?? 0} แต้ม · แลกฟรี {summary?.redeemCount ?? 0}
-          </p>
+      {/* Golden VIP Shift Receipt Card (ใบเสร็จทอง VIP) */}
+      <section
+        id="golden-vip-shift-card"
+        className="relative overflow-hidden rounded-2xl border-2 border-amber-400/75 bg-gradient-to-br from-[#071f13] via-[#0c2d1c] to-[#1a1507] p-4 text-white shadow-[0_16px_38px_-14px_rgb(0_0_0/0.75)] sm:p-5"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-amber-400/20 blur-2xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-12 -left-8 size-36 rounded-full bg-emerald-500/20 blur-2xl"
+        />
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/25 pb-3">
+          <div className="flex items-center gap-3">
+            <img
+              src="/icons/icon-192.png"
+              alt="JAGUAR SPK"
+              className="size-11 rounded-xl border border-amber-400/70 shadow-md"
+            />
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-amber-300">
+                JAGUAR SPK · GOLDEN SHIFT RECEIPT
+              </p>
+              <p className="font-display text-base font-extrabold text-white">
+                ใบสรุปยอดปิดกะ VIP {lastClosed ? `#${lastClosed.id}` : "(กะปัจจุบัน)"}
+              </p>
+            </div>
+          </div>
+          <div className="text-right">
+            <p className="text-[10px] font-bold text-emerald-200/80">ยอดรวมสุทธิประจำกะ</p>
+            <p className="font-mono text-2xl font-black text-amber-300 sm:text-3xl" id="shift-grand-total">
+              ฿{(lastClosed?.grandTotal ?? summary?.grandTotal ?? 0).toLocaleString("th-TH")}
+            </p>
+          </div>
         </div>
 
-        <div className="fy-card p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--fy-fg-m)]">เงินสดในเก๊ะ</span>
-            <img src="/brand/pos/pos-pay-cash.webp" alt="" className="size-7 object-contain" />
+        <div className="relative z-10 mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="rounded-xl border border-white/10 bg-black/25 p-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold text-emerald-200/80">เงินสดในเก๊ะ</span>
+              <img src="/brand/pos/pos-pay-cash-2026.webp" alt="" className="size-5 object-contain" />
+            </div>
+            <p className="mt-1 font-mono text-lg font-black text-emerald-300" id="shift-cash-expected">
+              ฿{(lastClosed?.cashExpected ?? summary?.cashExpected ?? 0).toLocaleString("th-TH")}
+            </p>
           </div>
-          <p className="price mt-1.5 text-2xl font-extrabold text-[var(--fy-600)]" id="shift-cash-expected">
-            ฿{summary?.cashExpected ?? 0}
-          </p>
-          <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">ยอดเคาน์เตอร์เงินสด</p>
+
+          <div className="rounded-xl border border-white/10 bg-black/25 p-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold text-sky-200/80">โอน / QR</span>
+              <img src="/brand/pos/pos-pay-qr-2026.webp" alt="" className="size-5 object-contain" />
+            </div>
+            <p className="mt-1 font-mono text-lg font-black text-sky-300" id="shift-qr-total">
+              ฿{(lastClosed?.qrTotal ?? summary?.qrTotal ?? 0).toLocaleString("th-TH")}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-white/10 bg-black/25 p-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold text-amber-200/80">เดลิเวอรี่</span>
+              <Bike size={15} className="text-amber-300" />
+            </div>
+            <p className="mt-1 font-mono text-lg font-black text-amber-200" id="shift-delivery-total">
+              ฿{(lastClosed?.deliveryTotal ?? summary?.deliveryTotal ?? 0).toLocaleString("th-TH")}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold text-amber-200">ผลต่างเงินสด</span>
+              <ShieldCheck size={15} className="text-amber-300" />
+            </div>
+            <p
+              className={`mt-1 font-mono text-lg font-black ${
+                (lastClosed?.cashDiff ?? diff) === 0
+                  ? "text-emerald-300"
+                  : (lastClosed?.cashDiff ?? diff) > 0
+                    ? "text-amber-300"
+                    : "text-rose-300"
+              }`}
+            >
+              {(lastClosed?.cashDiff ?? diff) === 0
+                ? "ตรงเป๊ะ ฿0"
+                : `${(lastClosed?.cashDiff ?? diff) > 0 ? "+" : "-"}฿${Math.abs(lastClosed?.cashDiff ?? diff).toLocaleString("th-TH")}`}
+            </p>
+          </div>
         </div>
 
-        <div className="fy-card p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--fy-fg-m)]">โอน / QR</span>
-            <img src="/brand/pos/pos-pay-qr.webp" alt="" className="size-7 object-contain" />
-          </div>
-          <p className="price mt-1.5 text-2xl font-extrabold" id="shift-qr-total">
-            ฿{summary?.qrTotal ?? 0}
-          </p>
-          <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">ยอดเคาน์เตอร์โอนเข้าบัญชี</p>
+        <div className="relative z-10 mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-100/75">
+          <span>พนักงาน: <b className="text-white">{lastClosed?.staffLabel || staffName || "กะดึก"}</b></span>
+          <span>
+            บิลทั้งหมด <b className="text-amber-300">{lastClosed?.orderCount ?? summary?.orderCount ?? 0}</b> · ปั๊มแต้ม{" "}
+            <b className="text-emerald-300">+{lastClosed?.stampCount ?? summary?.stampCount ?? 0}</b> · แลกฟรี{" "}
+            <b className="text-amber-300">{lastClosed?.redeemCount ?? summary?.redeemCount ?? 0}</b>
+          </span>
         </div>
-
-        <div className="fy-card p-4">
-          <div className="flex items-center justify-between text-[var(--fy-fg-m)]">
-            <span className="text-xs font-semibold">เดลิเวอรี่</span>
-            <Bike size={16} />
-          </div>
-          <p className="price mt-1.5 text-2xl font-extrabold" id="shift-delivery-total">
-            ฿{summary?.deliveryTotal ?? 0}
-          </p>
-          <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">ออเดอร์ออนไลน์/ส่งดึก</p>
-        </div>
-      </div>
+      </section>
 
       {/* Cash Drawer Count Form + Top Items */}
       <div className="grid gap-3 xl:grid-cols-12">
