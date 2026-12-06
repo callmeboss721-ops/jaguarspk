@@ -8,13 +8,15 @@ export type SlipInfo = {
 };
 
 const BANKS: [string, RegExp][] = [
-  ["กสิกรไทย", /กสิกร|kbank|kasikorn/i],
-  ["ไทยพาณิชย์", /ไทยพาณิชย์|\bscb\b/i],
-  ["กรุงเทพ", /กรุงเทพ|bangkok bank|\bbbl\b/i],
+  ["กสิกรไทย", /กสิกร|kbank|kasikorn|k\s*plus/i],
+  ["ไทยพาณิชย์", /ไทยพาณิชย์|\bscb\b|easy/i],
+  ["กรุงเทพ", /กรุงเทพ|bangkok\s*bank|\bbbl\b/i],
   ["กรุงไทย", /กรุงไทย|krungthai|\bktb\b/i],
-  ["กรุงศรี", /กรุงศรี|krungsri|\bbay\b/i],
+  ["กรุงศรี", /กรุงศรี|krungsri|\bbay\b|kma/i],
   ["ทหารไทยธนชาต", /ทหารไทย|ธนชาต|\bttb\b/i],
-  ["ออมสิน", /ออมสิน|\bgsb\b/i],
+  ["ออมสิน", /ออมสิน|\bgsb\b|mymo/i],
+  ["ธ.ก.ส.", /ธ\.?ก\.?ส\.?|baac/i],
+  ["TrueMoney", /ทรูมันนี่|truemoney/i],
   ["PromptPay", /พร้อมเพย์|promptpay/i],
 ];
 
@@ -24,18 +26,36 @@ const THAI_DIGITS = "๐๑๒๓๔๕๖๗๘๙";
 const normDigits = (s: string) => s.replace(/[๐-๙]/g, (d) => String(THAI_DIGITS.indexOf(d)));
 
 export function parseSlipText(rawIn: string): SlipInfo {
-  const raw = normDigits(rawIn).replace(/[ \t]+/g, " ");
+  const preNorm = normDigits(rawIn)
+    // Common OCR digit confusions inside numbers: 50.0O -> 50.00, 1O0.00 -> 100.00, 50,00 -> 50.00
+    .replace(/(?<=\d)[Oo](?=\d|\.|,|$)/g, "0")
+    .replace(/(?<=\.|,)[Oo]/g, "0")
+    .replace(/(\d),(\d{2})(?=\s*(?:บาท|thb|\D|$))/gi, "$1.$2");
+  const raw = preNorm.replace(/[ \t]+/g, " ");
   const flat = raw.replace(/\n/g, " ");
+  // Strip zero fee phrases so "ค่าธรรมเนียม 0.00" never interferes
+  const amtText = flat.replace(/(?:ค่าธรรมเนียม|fee)\s*[:：]?\s*0(?:[.,]00)?\s*(?:บาท|thb)?/gi, " ");
 
-  // Amount: prefer value next to a keyword, else the largest decimal number.
+  // Amount priority:
+  // 1) Keyword-adjacent decimal OR integer
+  // 2) Non-zero number followed by บาท / THB
+  // 3) Largest standalone X.XX decimal > 0
   let amount: number | null = null;
-  const kw = flat.match(/(?:จำนวน(?:เงิน)?|amount|ยอดเงิน|ยอดโอน)\s*[:：]?\s*([0-9][0-9,]*\.[0-9]{2})/i);
-  if (kw) amount = Number(kw[1].replace(/,/g, ""));
+  const kw = amtText.match(/(?:จำนวน(?:เงิน)?|ยอด(?:เงิน|โอน|ชำระ|สุทธิ)|รวม(?:เงิน)?|amount|total)\s*[:：]?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i);
+  if (kw) {
+    const v = Number(kw[1].replace(/,/g, ""));
+    if (v > 0 && v < 1_000_000) amount = v;
+  }
   if (amount == null) {
-    const nums = [...flat.matchAll(/(?<![0-9.,])([0-9]{1,3}(?:,[0-9]{3})*\.[0-9]{2})(?![0-9])/g)]
+    const thb = [...amtText.matchAll(/([1-9][0-9]{0,5}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)\s*(?:บาท|thb)/gi)]
       .map((m) => Number(m[1].replace(/,/g, "")))
       .filter((n) => n > 0 && n < 1_000_000);
-    // skip fee lines of 0.00; take the biggest
+    if (thb.length) amount = thb[0];
+  }
+  if (amount == null) {
+    const nums = [...amtText.matchAll(/(?<![0-9.,])([0-9]{1,3}(?:,[0-9]{3})*\.[0-9]{2})(?![0-9])/g)]
+      .map((m) => Number(m[1].replace(/,/g, "")))
+      .filter((n) => n > 0 && n < 1_000_000);
     if (nums.length) amount = Math.max(...nums);
   }
 

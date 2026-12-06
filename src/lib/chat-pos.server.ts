@@ -153,41 +153,91 @@ const EXACT_ALIASES: { re: RegExp; id: string }[] = [
   { re: /^โปรเงิน$|^เซตเงิน$/, id: "trio-silver" },
   { re: /^โปรไก่$|^เซตไก่$/, id: "trio-kai" },
   // Herbal bottles
-  { re: /^(?:น้ำ|ท่อ|สูตร|ขวด)?แดง$/, id: "red" },
-  { re: /^(?:น้ำ|ท่อ|สูตร|ขวด)?เงิน$/, id: "silver" },
-  { re: /^(?:น้ำ|ท่อ|สูตร|ขวด)?ไก่$/, id: "kai" },
+  { re: /^(?:น้ำ|น้ำท่อม|ท่อม|ท่อ|กระท่อม|น้ำกระท่อม|น้ำสมุนไพร|สมุนไพร|สูตร|ขวด|ฝา)?แดง$/, id: "red" },
+  { re: /^(?:น้ำ|น้ำท่อม|ท่อม|ท่อ|กระท่อม|น้ำกระท่อม|น้ำสมุนไพร|สมุนไพร|สูตร|ขวด|ฝา)?(?:เงิน|ขาว|ซิลเวอร์|silver)$/i, id: "silver" },
+  { re: /^(?:น้ำ|น้ำท่อม|ท่อม|ท่อ|กระท่อม|น้ำกระท่อม|น้ำสมุนไพร|สมุนไพร|สูตร|ขวด|ฝา)?ไก่$/, id: "kai" },
   // Flowers
   { re: /^(?:ดอก)?(?:คิง|คิงทาร์|king)$/i, id: "king" },
-  { re: /^(?:ซุปเปอร์)?บูฟ(?:โปร|3|3g|ร้อย)$/i, id: "superboof" },
-  { re: /^(?:ซุปเปอร์)?บูฟ1g$/i, id: "superboof1" },
-  { re: /^(?:ซุปเปอร์บูฟ)?(?:ทริม|trim)$/i, id: "trim" },
-  { re: /^(?:ดอก)?(?:โมชิ|โมจิ|moshi)$/i, id: "mochi" },
+  { re: /^(?:ซุปเปอร์)?บูฟ(?:โปร|3|3g|ร้อย|แพ็ก|แพ็ค)?$/i, id: "superboof" },
+  { re: /^(?:ซุปเปอร์)?บูฟ(?:1|1g)$/i, id: "superboof1" },
+  { re: /^(?:ซุปเปอร์บูฟ)?(?:ทริม|trim|เศษ)$/i, id: "trim" },
+  { re: /^(?:ดอก)?(?:โมชิ|โมจิ|moshi|mochi)$/i, id: "mochi" },
   { re: /^(?:ดอก)?(?:ไมอามี่|ไมอามี|miami)$/i, id: "miami" },
   // Cigarettes
-  { re: /^(?:บุหรี่)?(?:เวสแดง|vessแดง|vessred|แดงซอง)$/i, id: "vess-red" },
-  { re: /^(?:บุหรี่)?(?:เวสเขียว|vessเขียว|vessgreen|เขียวซอง)$/i, id: "vess-green" },
+  { re: /^(?:บุหรี่)?(?:เวสแดง|vessแดง|vessred|แดงซอง|บุหรี่แดง)$/i, id: "vess-red" },
+  { re: /^(?:บุหรี่)?(?:เวสเขียว|vessเขียว|vessgreen|เขียวซอง|บุหรี่เขียว)$/i, id: "vess-green" },
   { re: /^(?:บุหรี่)?(?:กรองทิพย์|กรอง|ทิพย์|krongthip)$/i, id: "kruengthip" },
-  { re: /^(?:บุหรี่)?(?:เท็กซัส|เทกซัส|เท็กซัสฟ้า|texas|texasฟ้า|ฟ้า)$/i, id: "texas-blue" },
+  { re: /^(?:บุหรี่)?(?:เท็กซัส|เทกซัส|เท็กซัสฟ้า|texas|texasฟ้า|ฟ้า|บุหรี่ฟ้า)$/i, id: "texas-blue" },
 ];
 
 const GROUP_ALIASES: { re: RegExp; group: NonNullable<ChatCart["pendingGroup"]> }[] = [
-  { re: /^(?:น้ำ|ท่อ|ขวด|สมุนไพร|กระท่อม)$/, group: "bottle" },
+  { re: /^(?:น้ำ|น้ำท่อม|ท่อม|ท่อ|ขวด|สมุนไพร|น้ำสมุนไพร|กระท่อม|น้ำกระท่อม)$/, group: "bottle" },
   { re: /^(?:ดอก|กัญ|กัญชา|เขียว)$/, group: "flower" },
   { re: /^(?:บุหรี่|ซอง|ยาสูบ|เวส|vess)$/i, group: "smoke" },
   { re: /^(?:ซุปเปอร์)?บูฟ$|^superboof$/i, group: "boof" },
 ];
+
+/** Look up any StockRow by Thai nickname, id, or substring (used by stock commands & Q&A). */
+export function resolveProductAlias(raw: string, stock: StockRow[]): StockRow | undefined {
+  const clean = raw.trim().toLowerCase().replace(/\s+/g, "");
+  if (!clean) return undefined;
+  for (const rule of EXACT_ALIASES) {
+    if (rule.re.test(clean)) {
+      const targetId = rule.id.startsWith("trio-") ? rule.id.replace("trio-", "") : rule.id;
+      const found = stock.find((s) => s.id === targetId);
+      if (found) return found;
+    }
+  }
+  return stock.find(
+    (s) =>
+      s.id.toLowerCase() === clean ||
+      s.shortCode.toLowerCase() === clean ||
+      s.name.toLowerCase().replace(/\s+/g, "").includes(clean),
+  );
+}
 
 type ParsedToken =
   | { kind: "item"; item: CartItem }
   | { kind: "group"; group: NonNullable<ChatCart["pendingGroup"]>; qty: number }
   | { kind: "method"; method: "cash" | "qr" };
 
+const POS_QUESTION_GUARD = /(?:เหลือ|กี่ขวด|กี่ซอง|กี่ชิ้น|กี่กรัม|เท่าไหร่|เท่าไร|มั้ย|ไหม|หรือยัง|เช็ค|เช็ก|ราคา|ต้นทุน|กำไร|\?)/i;
+const POS_ACTION_GUARD =
+  /(?:^ค่า|จ่ายค่า|รายจ่าย|ซื้อ|เบิก|ต้ม|หม้อ|น้ำตาลสด|ติ่งฟง|น้ำแข็ง|ไซรัป|syrup|เติมเก๊ะ|เติมเงิน|เติมพักทุน|พักทุน|สำรอง|รับของ|เข้าของ|เติมสต๊อก|เติมสต็อก|นับสต๊อก|นับสต็อก)/i;
+const POS_FILLERS = new Set([
+  "ขาย",
+  "สั่ง",
+  "เปิดบิล",
+  "บิล",
+  "เอา",
+  "รับ",
+  "จัด",
+  "ลูกค้า",
+  "เพิ่งขาย",
+  "กับ",
+  "และ",
+  "บวก",
+  "รวม",
+  "เป็น",
+  "ทั้งหมด",
+  "ด้วย",
+  "ครับ",
+  "ค่ะ",
+  "คะ",
+  "จ้า",
+  "นะ",
+  "แล้ว",
+  "เรียบร้อย",
+  "บาท",
+  "฿",
+]);
+
 function resolveToken(rawToken: string, stock: StockRow[]): ParsedToken | null {
   const clean = rawToken.trim();
   if (!clean) return null;
 
-  if (/^(?:สด|เงินสด|cash)$/i.test(clean)) return { kind: "method", method: "cash" };
-  if (/^(?:โอน|สลิป|คิวอาร์|qr)$/i.test(clean)) return { kind: "method", method: "qr" };
+  if (/^(?:สด|เงินสด|จ่ายสด|รับสด|หน้าร้าน|cash)$/i.test(clean)) return { kind: "method", method: "cash" };
+  if (/^(?:โอน|โอนแล้ว|จ่ายโอน|รับโอน|ลูกค้าโอน|สลิป|คิวอาร์|พร้อมเพย์|qr|transfer)$/i.test(clean)) return { kind: "method", method: "qr" };
 
   // Short code pattern: #1, #1x2, jspk1, jspk-1*3
   const codeMatch = clean.match(/^(?:jspk-?|#)(\d{1,2})(?:[x×*]?(\d{1,2}))?$/i);
@@ -198,18 +248,17 @@ function resolveToken(rawToken: string, stock: StockRow[]): ParsedToken | null {
     if (row) return { kind: "item", item: { id: row.id, name: row.name, price: row.price, qty } };
   }
 
-  // Extract trailing quantity e.g. "น้ำ1", "แดง2", "คิงx3", "น้ำ 2 ขวด", "โมชิ 1g"
-  // Special check for "บูฟ3g" / "บูฟ1g" before stripping number
-  if (/^(?:ซุปเปอร์)?บูฟ3g?$/i.test(clean)) {
+  // Special check for "บูฟ3g" / "บูฟ1g" / "บูฟ1" before stripping number
+  if (/^(?:ซุปเปอร์)?บูฟ(?:3g?|โปร|ร้อย)$/i.test(clean)) {
     const sb3 = stock.find((s) => s.id === "superboof");
     if (sb3) return { kind: "item", item: { id: sb3.id, name: sb3.name, price: sb3.price, qty: 1 } };
   }
-  if (/^(?:ซุปเปอร์)?บูฟ1g$/i.test(clean)) {
+  if (/^(?:ซุปเปอร์)?บูฟ(?:1g?|กรัม)$/i.test(clean)) {
     const sb1 = stock.find((s) => s.id === "superboof1");
     if (sb1) return { kind: "item", item: { id: sb1.id, name: sb1.name, price: sb1.price, qty: 1 } };
   }
 
-  const m = clean.match(/^(.+?)(?:[\s*x×]*(\d{1,2}))?(?:ขวด|ซอง|ถุง|กระปุก|ชุด)?$/i);
+  const m = clean.match(/^(.+?)(?:[\s*x×]*(\d{1,2}))?(?:ขวด|ซอง|กรัม|จี|g|ถุง|กระปุก|ชุด|ดอก|ห่อ|แพ็ค|ชิ้น)?$/i);
   if (!m) return null;
   const word = m[1].trim().replace(/[x×*]$/i, "").trim();
   const qty = Math.max(1, Math.min(99, Number(m[2] || 1)));
@@ -238,29 +287,53 @@ function resolveToken(rawToken: string, stock: StockRow[]): ParsedToken | null {
   return null;
 }
 
-/** Parse a full chat message like "น้ำ1", "แดง 2 คิง 1", "แดง2 โอน", "ขาย แดง 2". */
+/** Parse a full chat message like "น้ำ1", "แดง 2 คิง 1", "แดง2 โอน 100", "น้ำท่อมแดง 2 โอน", "แดง2เงิน1สด". */
 export function parseSmartSaleInput(text: string, stock: StockRow[]): ParsedToken[] | null {
   let body = text.trim();
   if (!body || body.startsWith("/")) return null;
-  body = body.replace(/^(?:ขาย|สั่ง|เปิดบิล|บิล)\s+/i, "").trim();
+  if (POS_QUESTION_GUARD.test(body) || POS_ACTION_GUARD.test(body)) return null;
 
-  // Merge space between Thai product word and its quantity/unit e.g. "น้ำ 1 ขวด" -> "น้ำ1", "เวส แดง 2" -> "เวสแดง2"
+  body = body.replace(/^(?:เพิ่ง)?(?:ขาย|สั่ง|เปิดบิล|บิล|เอา|รับ|จัด)\s+/i, "").trim();
+
+  // Protect บูฟ3g/1g before splitting glued digit+Thai boundaries, then split e.g. "แดง2เงิน1โอน" -> "แดง2 เงิน1 โอน"
   const normalized = body
-    .replace(/(เวส|vess|เท็กซัส|texas|ซุปเปอร์)\s+(แดง|เขียว|ฟ้า|บูฟ)/gi, "$1$2")
-    .replace(/([ก-๙a-zA-Z#]+)\s+(\d{1,2})(?:\s*(?:ขวด|ซอง|กรัม|g|ชุด))?(?=\s|$)/gi, "$1$2");
+    .replace(/((?:ซุปเปอร์)?บูฟ)\s*([13])\s*(?:g|กรัม)?/gi, "$1__G$2__")
+    .replace(/(น้ำท่อม|น้ำสมุนไพร|น้ำ|ท่อม|กระท่อม|สูตร|ดอก|บุหรี่|เวส|vess|เท็กซัส|texas|ซุปเปอร์|ลูกค้า|จ่าย|รับ)\s+(แดง|เขียว|ฟ้า|เงิน|ขาว|ไก่|บูฟ|คิง|โมชิ|ไมอามี่|ทริม|โอน|สด|เงินสด)/gi, "$1$2")
+    .replace(/([ก-๙a-zA-Z#]+)\s*[x×*]?\s*(\d{1,2})\s*(ขวด|ซอง|กรัม|จี|g|ถุง|กระปุก|ชุด|ดอก|ห่อ|แพ็ค|ชิ้น)?(?=\s|$|[ก-๙a-zA-Z])/gi, (_m, a: string, b: string, c?: string) => `${a}${b}${c ?? ""} `)
+    .replace(/__G1__/g, "1g")
+    .replace(/__G3__/g, "3g")
+    .trim();
 
-  const parts = normalized.split(/[\s,+]+/).filter(Boolean);
-  if (parts.length === 0 || parts.length > 10) return null;
+  const parts = normalized
+    .split(/[\s,+]+/)
+    .map((p) => p.replace(/(?:ครับ|ค่ะ|คะ|จ้า|นะ|แล้ว)$/i, "").trim())
+    .filter((p) => p && !POS_FILLERS.has(p));
+  if (parts.length === 0 || parts.length > 14) return null;
 
   const out: ParsedToken[] = [];
+  const bareNumbers: number[] = [];
   for (const part of parts) {
+    if (/^\d{2,6}(?:บาท|฿)?$/i.test(part)) {
+      bareNumbers.push(Number(part.replace(/[^\d]/g, "")));
+      continue;
+    }
     const tok = resolveToken(part, stock);
-    if (!tok) return null; // Any unrecognized word means this isn't a POS shorthand (fall back to expense/other)
+    if (!tok) return null; // Unrecognized word -> let natural expense or Shop Brain Q&A handle it
     out.push(tok);
   }
 
-  const hasProduct = out.some((t) => t.kind === "item" || t.kind === "group");
-  return hasProduct ? out : null;
+  const items = out.filter((t): t is Extract<ParsedToken, { kind: "item" }> => t.kind === "item").map((t) => t.item);
+  const hasGroup = out.some((t) => t.kind === "group");
+  if (!items.length && !hasGroup) return null;
+
+  // Tolerate redundant total number at end/middle only if there are concrete items and total matches!
+  if (bareNumbers.length > 0) {
+    if (hasGroup || bareNumbers.length > 1) return null;
+    const sum = items.reduce((s, i) => s + i.price * i.qty, 0);
+    if (sum !== bareNumbers[0]) return null;
+  }
+
+  return out;
 }
 
 function groupPickerView(group: NonNullable<ChatCart["pendingGroup"]>, qty: number, stock: StockRow[], cart: CartItem[]): { text: string; buttons: PosBtn[][] } {

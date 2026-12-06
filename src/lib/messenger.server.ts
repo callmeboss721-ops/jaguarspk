@@ -17,13 +17,22 @@ import {
   type PosBtn,
   type SmartPosReply,
 } from "@/lib/chat-pos.server";
-import { addEntry, BOT_CATS, guessCat, ledgerSnapshot, vaultSnapshot } from "@/lib/ledger.server";
-import { recordMixerPresetExpense, recordStaffWithdrawal } from "@/lib/batch.server";
-import type { MixerPresetKey } from "@/lib/batch-constants";
+import { addEntry, BOT_CATS, guessCat, ledgerSnapshot, todayTotals, vaultSnapshot } from "@/lib/ledger.server";
+import { adjustPocketBalance, clearAdvanceReimbursements, getPocketBalances, recordBoilBatch, recordStaffWithdrawal } from "@/lib/batch.server";
+import { FLAVOR_META, pocketMeta } from "@/lib/batch-constants";
 import { assertStaff, loginStaff, staffPin } from "@/lib/staff.server";
-import { listStock } from "@/lib/stock.server";
+import { listStock, moveStock } from "@/lib/stock.server";
 import { parseAmountText } from "@/lib/telegram-flow.server";
 import { notifyLowStock, refreshLiveBoards } from "@/lib/telegram.server";
+import {
+  answerShopConversation,
+  parseNaturalBoilText,
+  parseNaturalExpense,
+  parseNaturalPocketCommand,
+  parseNaturalStockAction,
+  parseNaturalWithdrawal,
+  undoRecentExpense,
+} from "@/lib/bot-brain.server";
 
 const GRAPH_API = "https://graph.facebook.com/v20.0";
 const baht = (n: number) => `฿${Math.round(n).toLocaleString("en-US")}`;
@@ -256,18 +265,47 @@ export async function handleMessengerWebhook(body: FbWebhookPayload) {
           await sendFbCardCommand(sql, psid, payload.slice(2));
           continue;
         }
+        if (payload === "c:exp") {
+          const b = await getPocketBalances(sql);
+          await sendMessenger(
+            psid,
+            `💼 กระเป๋าเงิน 3 ส่วน\n• สดหน้าเคาน์เตอร์: ${baht(b.counterCash.available)}\n• เงินพักทุน: ${baht(b.workingCapital.available)}\n• สำรองจ่ายรอคืน: ${baht(b.advance.pendingReimburse)}\n\nพิมพ์ลงรายจ่ายได้เลย เช่น ค่าน้ำแข็ง 100 พักทุน หรือ เติมเก๊ะ 500 👇`,
+            FB_HOME_BTNS,
+          );
+          continue;
+        }
+        if (payload.startsWith("fd:")) {
+          const [, empName, amtS] = payload.split(":");
+          const amt = Number(amtS);
+          if (empName && amt > 0) {
+            const r = await recordStaffWithdrawal(sql, { employeeName: empName, amount: amt, staff: `fb:${auth.name}`, autoSplit: true });
+            await sendMessenger(psid, `👷 พนักงานเบิก · ${empName} -${baht(amt)} (${r.pocketLabel})\n📊 รวมวันนี้ ${baht(r.todayTotal)} · เดือนนี้ ${baht(r.monthTotal)}`, FB_HOME_BTNS);
+            await refreshLiveBoards();
+          }
+          continue;
+        }
+        if (payload.startsWith("s:add:")) {
+          const [, , id, nStr] = payload.split(":");
+          const n = Math.max(1, Math.min(1000, Number(nStr) || 10));
+          const row = (await listStock(sql)).find((x) => x.id === id);
+          if (row) {
+            const mv = await moveStock(sql, { itemId: row.id, kind: "receive", amount: n, staff: `fb:${auth.name}`.slice(0, 40), ref: "fb" });
+            await sendMessenger(psid, `✅ เติมสต๊อก ${row.name} +${n} → คงเหลือ ${mv.qty}`, FB_HOME_BTNS);
+            await refreshLiveBoards();
+          }
+          continue;
+        }
         if (payload.startsWith("fx:")) {
-          // Quick expense category confirm: fx:<amount>:<catKey>:<encodedNote>
           const [, amtS, catKey, noteEnc] = payload.split(":");
           const amt = Number(amtS);
           const cat = BOT_CATS.find((c) => c.key === catKey) ?? BOT_CATS[BOT_CATS.length - 1];
           const note = noteEnc ? decodeURIComponent(noteEnc) : null;
           if (amt > 0) {
-            await addEntry(sql, { kind: "expense", amount: amt, category: cat.label, note, slipRef: null, staff: `fb:${auth.name}`.slice(0, 40) });
+            const res = await addEntry(sql, { kind: "expense", amount: amt, category: cat.label, note, slipRef: null, staff: `fb:${auth.name}`.slice(0, 40) });
             const snap = await ledgerSnapshot(sql);
             await sendMessenger(
               psid,
-              `✅ บันทึกรายจ่าย ${baht(amt)} · ${cat.label}${note ? ` (${note})` : ""}\n📒 วันนี้ รายรับ ${baht(snap.income)} · รายจ่าย ${baht(snap.expense)}`,
+              `✅ บันทึกรายจ่าย ${baht(amt)} · ${cat.label} (${res.pocketLabel})${note ? ` · ${note}` : ""}\n📒 วันนี้ รายรับ ${baht(snap.income)} · รายจ่าย ${baht(snap.expense)}`,
               FB_HOME_BTNS,
             );
             await refreshLiveBoards();
@@ -302,35 +340,160 @@ export async function handleMessengerWebhook(body: FbWebhookPayload) {
         if (u.ok) await refreshLiveBoards();
         continue;
       }
-
-      // 2.5 Staff withdrawal & mixer shortcuts on FB
-      const fbDraw = rawText.match(/^เบิก\s+(\S+)\s+(\d[\d,]*(?:\.\d{1,2})?)\s*(.*)$/i);
-      if (fbDraw && !/^\d/.test(fbDraw[1])) {
-        const amt = Number(fbDraw[2].replace(/,/g, ""));
-        const r = await recordStaffWithdrawal(sql, { employeeName: fbDraw[1], amount: amt, note: fbDraw[3] || null, staff: `fb:${auth.name}` });
-        await sendMessenger(psid, `👷 พนักงานเบิก · ${fbDraw[1]} -${baht(amt)}\n📊 รวมวันนี้ ${baht(r.todayTotal)} · เดือนนี้ ${baht(r.monthTotal)}`, FB_HOME_BTNS);
-        await refreshLiveBoards();
-        continue;
-      }
-      const fbMixer = rawText.match(/^(น้ำตาลสด|ติ่งฟง|น้ำแข็ง)\s*[x×*]?\s*(\d{1,3})\s*(?:ขวด|กระสอบ)?$/i);
-      if (fbMixer) {
-        const keyMap: Record<string, MixerPresetKey> = { น้ำตาลสด: "palm_sugar", ติ่งฟง: "dingfong", น้ำแข็ง: "ice_sack" };
-        const r = await recordMixerPresetExpense(sql, { presetKey: keyMap[fbMixer[1]], qty: Number(fbMixer[2]), staff: `fb:${auth.name}` });
-        await sendMessenger(psid, `🧾 บันทึกรายจ่าย ${r.desc} = -${baht(r.amount)} (${r.category})`, FB_HOME_BTNS);
-        await refreshLiveBoards();
+      if (/^(?:ยกเลิกรายจ่าย|ลบรายจ่ายล่าสุด|ยกเลิกค่าใช้จ่าย)$/i.test(rawText)) {
+        const u = await undoRecentExpense(sql);
+        await sendMessenger(psid, u.text, FB_HOME_BTNS);
+        if (u.ok) await refreshLiveBoards();
         continue;
       }
 
-      // 3. Smart POS shorthand ("น้ำ1", "แดง2", "คิง1 โอน", etc.)
+      // 3-pocket wallet natural commands
+      const pocketCmd = parseNaturalPocketCommand(rawText);
+      if (pocketCmd) {
+        if (pocketCmd.kind === "topup") {
+          const b = await adjustPocketBalance(sql, {
+            pocket: pocketCmd.pocket,
+            delta: pocketCmd.amount,
+            note: `${pocketMeta(pocketCmd.pocket).label} (FB)`,
+            staff: `fb:${auth.name}`,
+          });
+          await sendMessenger(
+            psid,
+            `✅ เติม${pocketMeta(pocketCmd.pocket).label} +${baht(pocketCmd.amount)} แล้ว!\n💵 สดเก๊ะ: ${baht(b.counterCash.available)} · 🏦 พักทุน: ${baht(b.workingCapital.available)}`,
+            FB_HOME_BTNS,
+          );
+          await refreshLiveBoards();
+          continue;
+        }
+        if (pocketCmd.kind === "clear_advance") {
+          try {
+            const res = await clearAdvanceReimbursements(sql, { payFromPocket: pocketCmd.payFrom, staff: `fb:${auth.name}` });
+            await sendMessenger(psid, `✅ เคลียร์คืนยอดสำรองจ่าย ${baht(res.cleared)} จาก${pocketMeta(pocketCmd.payFrom).label}แล้ว!`, FB_HOME_BTNS);
+            await refreshLiveBoards();
+          } catch (e) {
+            await sendMessenger(psid, `⚠️ ${e instanceof Error ? e.message : "เคลียร์คืนไม่สำเร็จ"}`, FB_HOME_BTNS);
+          }
+          continue;
+        }
+        const b = await getPocketBalances(sql);
+        await sendMessenger(
+          psid,
+          `💼 กระเป๋าเงิน 3 ส่วน\n• สดหน้าเคาน์เตอร์: ${baht(b.counterCash.available)}\n• เงินพักทุน: ${baht(b.workingCapital.available)}\n• สำรองจ่ายรอคืน: ${baht(b.advance.pendingReimburse)}`,
+          FB_HOME_BTNS,
+        );
+        continue;
+      }
+
+      // Natural stock restock / adjust
+      const stockList = await listStock(sql);
+      const stockAct = parseNaturalStockAction(rawText, stockList);
+      if (stockAct) {
+        const r = await moveStock(sql, {
+          itemId: stockAct.row.id,
+          kind: stockAct.mode === "set" ? "adjust" : "receive",
+          amount: stockAct.qty,
+          mode: stockAct.mode === "set" ? "set" : "delta",
+          staff: `fb:${auth.name}`.slice(0, 40),
+          ref: "fb",
+        });
+        await sendMessenger(psid, `✅ ${stockAct.mode === "set" ? "ตั้งสต๊อก" : `เติม +${stockAct.qty}`} ${stockAct.row.name} → คงเหลือ ${r.qty}`, FB_HOME_BTNS);
+        await refreshLiveBoards();
+        continue;
+      }
+
+      // Natural Boil Batch
+      const boil = parseNaturalBoilText(rawText);
+      if (boil?.autoSave) {
+        const b = await recordBoilBatch(sql, {
+          flavor: boil.flavor,
+          palmSugarQty: boil.palmSugarQty,
+          dingfongQty: boil.dingfongQty,
+          syrupFlavor: boil.flavor,
+          syrupQty: boil.syrupQty,
+          syrupUnitCost: 60,
+          iceSackQty: boil.iceSackQty,
+          leafOtherCost: 0,
+          bottlesYield: boil.bottlesYield,
+          boilMinutes: boil.boilMinutes,
+          addToStock: true,
+          logExpense: false,
+          staff: `fb:${auth.name}`,
+        });
+        await sendMessenger(
+          psid,
+          `✅ บันทึกหม้อต้ม ${b.batchCode} (${FLAVOR_META[b.flavor].label}) ได้ ${b.bottlesYield} ขวด · ทุน ${baht(b.totalCost)} (฿${b.costPerBottle}/ขวด)`,
+          FB_HOME_BTNS,
+        );
+        await refreshLiveBoards();
+        continue;
+      }
+
+      // Natural Staff Withdrawal
+      const fbDraw = parseNaturalWithdrawal(rawText);
+      if (fbDraw) {
+        if (!fbDraw.employeeName) {
+          const empBtns: PosBtn[][] = [["บอส", "แบงค์", "เอ็ม", "บอย"].map((emp) => ({ text: `👷 ${emp} ${baht(fbDraw.amount)}`, data: `fd:${emp}:${Math.round(fbDraw.amount)}` }))];
+          await sendMessenger(psid, `👷 เบิกเงิน ${baht(fbDraw.amount)} · เลือกชื่อพนักงานหรือพิมพ์ "เบิก ชื่อ ${Math.round(fbDraw.amount)}" 👇`, empBtns);
+          continue;
+        }
+        try {
+          const r = await recordStaffWithdrawal(sql, {
+            employeeName: fbDraw.employeeName,
+            amount: fbDraw.amount,
+            note: fbDraw.note,
+            staff: `fb:${auth.name}`,
+            pocket: fbDraw.pocket,
+            autoSplit: fbDraw.pocket == null,
+          });
+          await sendMessenger(
+            psid,
+            `👷 พนักงานเบิก · ${fbDraw.employeeName} -${baht(fbDraw.amount)} (${r.pocketLabel})\n📊 รวมวันนี้ ${baht(r.todayTotal)} · เดือนนี้ ${baht(r.monthTotal)}`,
+            FB_HOME_BTNS,
+          );
+          await refreshLiveBoards();
+        } catch (e) {
+          await sendMessenger(psid, `⚠️ ${e instanceof Error ? e.message : "บันทึกเบิกไม่สำเร็จ"}`, FB_HOME_BTNS);
+        }
+        continue;
+      }
+
+      // Smart POS shorthand ("น้ำ1", "แดง2", "คิง1 โอน", etc.)
       const posRes = await handleSmartPosText(sql, "fb", psid, psid, auth.name, rawText);
       if (posRes.handled) {
         await deliverFbPosReply(sql, psid, auth.name, posRes);
         continue;
       }
 
-      // 4. Plain expense ("350 ค่าขวด")
-      const exp = parseAmountText(rawText);
+      // Natural Expense ("ค่าน้ำแข็ง 100 พักทุน", "ค่าของ 500 สด 200 พักทุน 300", "350 ค่าขวด")
+      const exp = parseNaturalExpense(rawText);
       if (exp) {
+        if (exp.autoCommit) {
+          try {
+            const cat = BOT_CATS.find((c) => c.key === exp.catKey) ?? BOT_CATS[BOT_CATS.length - 1];
+            const res = await addEntry(sql, {
+              kind: "expense",
+              amount: exp.amount,
+              category: cat.label,
+              note: exp.note,
+              slipRef: null,
+              staff: `fb:${auth.name}`.slice(0, 40),
+              pocket: exp.pocket ?? "counter_cash",
+              pocketAmount: exp.pocketAmount,
+              pocket2: exp.pocket2,
+            });
+            const [b, totals] = await Promise.all([getPocketBalances(sql), todayTotals(sql)]);
+            await sendMessenger(
+              psid,
+              `🧾 บันทึกรายจ่ายแล้ว -${baht(exp.amount)} · ${cat.label} (${res.pocketLabel})\n💵 สดเก๊ะ ${baht(b.counterCash.available)} · 🏦 พักทุน ${baht(b.workingCapital.available)} · รวมจ่ายวันนี้ ${baht(totals.expense)}`,
+              FB_HOME_BTNS,
+            );
+            await refreshLiveBoards();
+          } catch (e) {
+            await sendMessenger(psid, `⚠️ ${e instanceof Error ? e.message : "บันทึกรายจ่ายไม่สำเร็จ"}`, FB_HOME_BTNS);
+          }
+          continue;
+        }
+
         const guess = guessCat(exp.note ?? "");
         const cats = [...BOT_CATS].sort((a, b) => (a.key === guess ? -1 : b.key === guess ? 1 : 0)).slice(0, 8);
         const enc = encodeURIComponent((exp.note ?? "").slice(0, 40));
@@ -348,11 +511,14 @@ export async function handleMessengerWebhook(body: FbWebhookPayload) {
         continue;
       }
 
-      await sendMessenger(
-        psid,
-        `⚡ พิมพ์ขายสั้นๆ เช่น น้ำ1, แดง2, คิง1 โอน\nหรือพิมพ์รายจ่าย เช่น 350 ค่าขวด 👇`,
-        FB_HOME_BTNS,
-      );
+      // Conversational Thai Shop Brain Q&A / Advice
+      const qa = await answerShopConversation(sql, rawText, auth.name, { isPrivate: true, allowAi: true });
+      if (qa.cardKind === "today" || qa.cardKind === "stock" || qa.cardKind === "vault") {
+        await sendFbCardCommand(sql, psid, qa.cardKind);
+        if (qa.html) await sendMessenger(psid, qa.html, qa.buttons ?? FB_HOME_BTNS);
+        continue;
+      }
+      await sendMessenger(psid, qa.html || "⚡ พิมพ์ถามหรือสั่งงานเป็นภาษาคนได้เลยครับ เช่น วันนี้ขายได้เท่าไหร่, น้ำแดงเหลือกี่ขวด, ค่าน้ำแข็ง 100", qa.buttons ?? FB_HOME_BTNS);
     }
   }
 }

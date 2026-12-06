@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Bot,
+  Brain,
   CheckCircle2,
   Link2,
   Loader2,
@@ -31,6 +32,8 @@ import {
 } from "@/components/admin/admin-ui";
 import { readStaffSession } from "@/components/staff-gate";
 import {
+  staffBotSaveAiConfig,
+  staffBotSimulate,
   staffBotStatus,
   staffMessengerSaveConfig,
   staffTelegramDeleteWebhook,
@@ -46,14 +49,23 @@ export const Route = createFileRoute("/bot-settings")({
 });
 
 const COMMANDS = [
-  { cmd: "น้ำ1 · ดอก1 · บุหรี่1", desc: "เด้งปุ่มเลือกสูตร/สายพันธุ์เพื่อลงขายทันที" },
-  { cmd: "แดง2 · คิง1 · เวสแดง1", desc: "เพิ่มสินค้าลงบิลขายด่วนทันที" },
-  { cmd: "แดง2 คิง1 โอน", desc: "ลงขาย + ตัดสต๊อก + ปิดบิลโอนในบรรทัดเดียว" },
-  { cmd: "ยกเลิกบิล หรือ /undo", desc: "ยกเลิกบิลขายแชทล่าสุด & คืนสต๊อก" },
-  { cmd: "350 ค่าขวด", desc: "บันทึกรายจ่ายด่วน (หรือส่งรูปสลิป)" },
-  { cmd: "/today", desc: "สรุปยอดขายวันนี้ (การ์ด 3D อนิเมชัน)" },
-  { cmd: "/vault · /sweep 1500", desc: "ดูเซฟเก็บกำไร & ตัดยอดโอนเก็บ" },
-  { cmd: "/stock · /live", desc: "เช็กสต๊อกทั้งหมด · ปักหมุดการ์ดยอดสด" },
+  { cmd: "น้ำ1 · แดง2 โอน · น้ำท่อมแดง2", desc: "ลงขาย + ตัดสต๊อก + ปิดบิลพร้อมการ์ดเสร็จสิ้น" },
+  { cmd: "ค่าน้ำแข็ง 100 พักทุน", desc: "บันทึกรายจ่ายทันที พร้อมระบุส่วนเงินที่ใช้จ่าย" },
+  { cmd: "ค่าของ 500 สด 200 พักทุน 300", desc: "จ่ายผสม 2 กระเป๋าเงินสัมพันธ์ตามยอดที่มี" },
+  { cmd: "บอย เบิก 300 · เติมเก๊ะ 500", desc: "บันทึกพนักงานเบิก หรือเติมเงินทอน/พักทุน" },
+  { cmd: "น้ำแดงเหลือกี่ขวด · อะไรใกล้หมด", desc: "เช็กสต๊อกรายตัว/หมวด และรายการใกล้หมดทันที" },
+  { cmd: "วันนี้ขายได้เท่าไหร่ · ใครเบิกบ้าง", desc: "สรุปยอดสด แยกสด/โอน กำไร หม้อต้ม และยอดเบิก" },
+  { cmd: "ส่งรูปสลิป + พิมพ์ชื่อสินค้า", desc: "อ่านยอดสลิป & จับคู่ออเดอร์หรือสินค้าในข้อความเดียว" },
+  { cmd: "/today · /pocket · /boil · /live", desc: "การ์ด 3D สรุปยอด · กระเป๋า 3 ส่วน · หม้อต้ม · LIVE" },
+];
+
+const SIM_SAMPLES = [
+  "วันนี้ขายได้เท่าไหร่",
+  "น้ำแดงเหลือกี่ขวด",
+  "เก๊ะเหลือเท่าไหร่",
+  "ใครเบิกเงินบ้าง",
+  "ค่าน้ำแข็ง 100 พักทุน",
+  "ค่าของ 500 สด 200 พักทุน 300",
 ];
 
 function BotSettingsPage() {
@@ -69,6 +81,10 @@ function BotSettingsPage() {
   const [fbPageToken, setFbPageToken] = useState("");
   const [fbVerifyToken, setFbVerifyToken] = useState("");
   const [fbAppSecret, setFbAppSecret] = useState("");
+  const [aiApiKey, setAiApiKey] = useState("");
+  const [aiModel, setAiModel] = useState("");
+  const [simText, setSimText] = useState("วันนี้ขายได้เท่าไหร่");
+  const [simResult, setSimResult] = useState<{ intent: string; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -80,6 +96,7 @@ function BotSettingsPage() {
       setStatus(s);
       setWebhookUrl((prev) => prev || s.webhook?.url || "");
       setFbVerifyToken((prev) => prev || s.messenger?.verifyToken || "jaguarspk-fb-verify");
+      setAiModel((prev) => prev || s.ai?.model || "");
     } catch (e) {
       setError(e instanceof Error ? e.message : "โหลดสถานะบอทไม่สำเร็จ");
     } finally {
@@ -102,6 +119,40 @@ function BotSettingsPage() {
       setBusy(null);
     }
   };
+
+  const runSimulate = async (msgOverride?: string) => {
+    const q = (msgOverride ?? simText).trim();
+    if (!q || !token) return;
+    setSimText(q);
+    setBusy("sim");
+    try {
+      const r = await staffBotSimulate({ data: { token, message: q } });
+      setSimResult(r);
+    } catch (e) {
+      setSimResult({ intent: "ผิดพลาด", text: e instanceof Error ? e.message : "ทดสอบไม่สำเร็จ" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const saveAiConfig = () =>
+    run("ai", async () => {
+      await staffBotSaveAiConfig({
+        data: { token, apiKey: aiApiKey.trim(), model: aiModel.trim() },
+      });
+      setAiApiKey("");
+      await load();
+      return "บันทึกการตั้งค่า AI / Vision เรียบร้อย";
+    });
+
+  const clearAiConfig = () =>
+    run("ai-clear", async () => {
+      await staffBotSaveAiConfig({ data: { token, clear: true } });
+      setAiApiKey("");
+      setAiModel("");
+      await load();
+      return "ล้างคีย์ AI ที่บันทึกไว้แล้ว (ยังคงใช้สมองภาษาไทยในตัวได้ตามปกติ)";
+    });
 
   const saveFbConfig = () =>
     run("fb", async () => {
@@ -459,13 +510,140 @@ function BotSettingsPage() {
           </AdminCard>
 
           <AdminCard className="p-4">
+            <div id="bot-brain-card" className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="grid size-8 place-items-center rounded-lg bg-emerald-500/15 text-em-hi">
+                  <Brain size={16} />
+                </span>
+                <div>
+                  <h2 className="font-display text-sm font-extrabold text-ink">
+                    🧠 สมองบอทอัจฉริยะ (Thai Shop Brain + AI Vision/LLM)
+                  </h2>
+                  <p className="text-[11px] text-muted">
+                    เข้าใจภาษาคนหน้าร้าน ถาม-ตอบยอดขาย สต๊อก กระเป๋า 3 ส่วน และลงรายจ่ายอัตโนมัติ (ทำงานแม้ไม่มี API Key + รองรับ AI เสริม)
+                  </p>
+                </div>
+              </div>
+              <Pill tone={status.ai?.configured ? "emerald" : "gold"}>
+                {status.ai?.configured ? `AI พร้อม (${status.ai.provider?.toUpperCase()} · ${status.ai.model})` : "โหมดสมองร้านภาษาไทย"}
+              </Pill>
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-2">
+              {/* Live Bot Tester */}
+              <div className="rounded-xl border border-white/10 bg-black/25 p-3">
+                <p className="mb-2 text-xs font-extrabold text-ink">💬 ทดลองพิมพ์คุยกับบอทสด (ไม่แก้ข้อมูลจริง)</p>
+                <div className="flex gap-2">
+                  <input
+                    id="bot-sim-input"
+                    type="text"
+                    value={simText}
+                    onChange={(e) => setSimText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") void runSimulate();
+                    }}
+                    placeholder="พิมพ์ถามหรือสั่งบอท เช่น วันนี้ขายได้เท่าไหร่..."
+                    className="min-h-9 flex-1 rounded-xl border border-white/10 bg-black/40 px-3 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                  />
+                  <button
+                    id="bot-sim-btn"
+                    type="button"
+                    onClick={() => void runSimulate()}
+                    disabled={busy !== null || !simText.trim()}
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl border border-emerald-400/35 bg-emerald-500/20 px-3 text-xs font-bold text-em-hi transition hover:bg-emerald-500/30 disabled:opacity-50"
+                  >
+                    {busy === "sim" ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />} ทดสอบ
+                  </button>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {SIM_SAMPLES.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => void runSimulate(s)}
+                      className="rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-[10px] font-semibold text-muted transition hover:border-emerald-400/35 hover:text-ink"
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+                {simResult && (
+                  <div id="bot-sim-output" className="mt-3 rounded-xl border border-emerald-400/25 bg-emerald-950/20 p-3">
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-em-hi">
+                        ความเข้าใจ: {simResult.intent}
+                      </span>
+                    </div>
+                    <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-ink">{simResult.text}</pre>
+                  </div>
+                )}
+              </div>
+
+              {/* Optional AI Vision/LLM Key Settings */}
+              <div className="rounded-xl border border-white/10 bg-black/25 p-3">
+                <p className="mb-1 text-xs font-extrabold text-ink">✨ อัปเกรด Vision อ่านสลิป + ผู้ช่วย AI เต็มรูปแบบ (เสริม)</p>
+                <p className="mb-2.5 text-[11px] text-muted">
+                  รองรับคีย์ <code className="text-em-hi">xAI Grok (xai-...)</code>, <code className="text-em-hi">Gemini (AIza...)</code>,{" "}
+                  <code className="text-em-hi">OpenAI (sk-...)</code> หรือ <code className="text-em-hi">Groq (gsk_...)</code> เพื่อช่วยอ่านสลิปที่ลายมือ/ฟอนต์ยาก และตอบคำถามอิสระทุกเรื่อง
+                </p>
+                {isOwner ? (
+                  <div className="grid gap-2">
+                    <label className="grid gap-1 text-[11px] font-semibold text-muted">
+                      AI API Key ({status.ai?.configured ? "ตั้งค่าแล้ว ✅" : "ยังไม่ใส่ · ใช้สมองภาษาไทย"})
+                      <input
+                        type="password"
+                        value={aiApiKey}
+                        onChange={(e) => setAiApiKey(e.target.value)}
+                        placeholder={status.ai?.configured ? "•••••••• (ใส่ใหม่เมื่อต้องการเปลี่ยน)" : "xai-... หรือ AIza... หรือ sk-..."}
+                        className="min-h-9 w-full rounded-xl border border-white/10 bg-black/40 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                      />
+                    </label>
+                    <label className="grid gap-1 text-[11px] font-semibold text-muted">
+                      Model (ไม่บังคับ · ระบบเลือกให้อัตโนมัติ)
+                      <input
+                        type="text"
+                        value={aiModel}
+                        onChange={(e) => setAiModel(e.target.value)}
+                        placeholder="grok-4.5 / gemini-2.5-flash / gpt-4o-mini"
+                        className="min-h-9 w-full rounded-xl border border-white/10 bg-black/40 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                      />
+                    </label>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => void saveAiConfig()}
+                        disabled={busy !== null || (!aiApiKey.trim() && !aiModel.trim())}
+                        className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-3 text-[11px] font-bold text-em-hi transition hover:bg-emerald-500/25 disabled:opacity-50"
+                      >
+                        {busy === "ai" ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />} บันทึกคีย์ AI
+                      </button>
+                      {status.ai?.source === "db" && (
+                        <button
+                          type="button"
+                          onClick={() => void clearAiConfig()}
+                          disabled={busy !== null}
+                          className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-3 text-[11px] font-bold text-muted transition hover:border-rose-400/30 hover:bg-rose-500/15 hover:text-rose-200 disabled:opacity-50"
+                        >
+                          <Trash2 size={12} /> ล้างคีย์
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-muted">เฉพาะเจ้าของร้านเท่านั้นที่แก้ไขคีย์ AI ได้ (พนักงานทดสอบคุยกับบอททางซ้ายได้ทันที)</p>
+                )}
+              </div>
+            </div>
+          </AdminCard>
+
+          <AdminCard className="p-4">
             <div className="mb-2.5 flex items-center gap-2">
               <span className="grid size-8 place-items-center rounded-lg bg-white/5 text-muted">
                 <Settings2 size={15} />
               </span>
               <div>
                 <h2 className="font-display text-sm font-extrabold text-ink">คำสั่งลัดอัจฉริยะ (ใช้ได้ทั้ง Telegram & แชทเฟส)</h2>
-                <p className="text-[11px] text-muted">พิมพ์สั้นๆ ได้เลย ไม่ต้องจำคำสั่งยาว</p>
+                <p className="text-[11px] text-muted">พิมพ์สั้นๆ หรือถามเป็นภาษาคนได้เลย</p>
               </div>
             </div>
             <ul className="grid gap-1.5 sm:grid-cols-2">

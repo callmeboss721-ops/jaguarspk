@@ -232,6 +232,7 @@ export type BotStatus = {
   liveBoards: { count: number; lastUpdatedAt: string | null };
   draftsAwaiting: number;
   automations: BotAutomation[];
+  ai: { configured: boolean; provider: string | null; model: string | null; source: "env" | "db" | null };
 };
 
 export const staffBotStatus = createServerFn({ method: "POST" })
@@ -310,6 +311,8 @@ export const staffBotStatus = createServerFn({ method: "POST" })
     const fbCfg = await getMessengerConfig(sql);
     const fbChats = await sql<{ psid: string; name: string | null; created_at: string }>`
       select psid, name, created_at::text as created_at from messenger_chats order by created_at desc limit 20`;
+    const { getBotAiConfig } = await import("@/lib/bot-brain.server");
+    const aiCfg = await getBotAiConfig(sql);
 
     return {
       configured,
@@ -348,7 +351,51 @@ export const staffBotStatus = createServerFn({ method: "POST" })
       liveBoards: { count: liveCount, lastUpdatedAt: liveLast },
       draftsAwaiting: Number(draftRows[0]?.n ?? 0),
       automations,
+      ai: {
+        configured: aiCfg.configured,
+        provider: aiCfg.provider,
+        model: aiCfg.textModel,
+        source: aiCfg.source,
+      },
     };
+  });
+
+export const staffBotSaveAiConfig = createServerFn({ method: "POST" })
+  .validator((input: { token: string; apiKey?: string; model?: string; clear?: boolean }) => ({
+    token: String(input?.token ?? ""),
+    apiKey: String(input?.apiKey ?? "").trim().slice(0, 300),
+    model: String(input?.model ?? "").trim().slice(0, 120),
+    clear: Boolean(input?.clear),
+  }))
+  .handler(async ({ data }): Promise<{ ok: true }> => {
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
+    const sql = await getSql();
+    const { saveBotAiConfig } = await import("@/lib/bot-brain.server");
+    await saveBotAiConfig(sql, { apiKey: data.apiKey, model: data.model, clearKey: data.clear });
+    return { ok: true };
+  });
+
+export const staffBotSimulate = createServerFn({ method: "POST" })
+  .validator((input: { token: string; message: string }) => ({
+    token: String(input?.token ?? ""),
+    message: String(input?.message ?? "").trim().slice(0, 300),
+  }))
+  .handler(async ({ data }): Promise<{ intent: string; text: string }> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    if (!data.message) throw new Error("กรุณาพิมพ์ข้อความทดสอบ");
+    const sql = await getSql();
+    const { simulateBotBrain } = await import("@/lib/bot-brain.server");
+    const res = await simulateBotBrain(sql, data.message, "ทดสอบระบบ");
+    const plain = res.html
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/?(?:b|strong|i|em|code|pre)>/gi, "")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&")
+      .trim();
+    return { intent: res.intent, text: plain };
   });
 
 export const staffMessengerSaveConfig = createServerFn({ method: "POST" })

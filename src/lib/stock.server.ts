@@ -44,7 +44,23 @@ export async function listStock(sql?: Sql): Promise<StockRow[]> {
   });
 }
 
-/** Match by exact item id, JSPK-N / jspkN / #N / plain 1..N index. */
+const STOCK_THAI_ALIASES: [RegExp, string][] = [
+  [/^(?:น้ำ|น้ำท่อม|ท่อม|สูตร)?แดง$/i, "red"],
+  [/^(?:น้ำ|น้ำท่อม|ท่อม|สูตร)?(?:เงิน|ขาว|ซิลเวอร์)$/i, "silver"],
+  [/^(?:น้ำ|น้ำท่อม|ท่อม|สูตร)?ไก่$/i, "kai"],
+  [/^(?:ดอก)?(?:คิง|คิงทาร์|king)$/i, "king"],
+  [/^(?:ดอก)?(?:โมชิ|โมจิ|moshi|mochi)$/i, "mochi"],
+  [/^(?:ดอก)?(?:ไมอามี่|ไมอามี|miami)$/i, "miami"],
+  [/^(?:ซุปเปอร์บูฟ)?(?:ทริม|trim|เศษ)$/i, "trim"],
+  [/^(?:ซุปเปอร์)?บูฟ(?:1|1g)$/i, "superboof1"],
+  [/^(?:ซุปเปอร์)?บูฟ(?:3|3g|โปร)?$/i, "superboof"],
+  [/^(?:บุหรี่)?(?:เวสแดง|vessแดง|vessred|แดงซอง)$/i, "vess-red"],
+  [/^(?:บุหรี่)?(?:เวสเขียว|vessเขียว|vessgreen|เขียวซอง)$/i, "vess-green"],
+  [/^(?:บุหรี่)?(?:กรองทิพย์|กรอง|ทิพย์)$/i, "kruengthip"],
+  [/^(?:บุหรี่)?(?:เท็กซัส|เทกซัส|เท็กซัสฟ้า|texas|ฟ้า)$/i, "texas-blue"],
+];
+
+/** Match by exact item id, JSPK-N / jspkN / #N / plain 1..N index, or Thai nickname. */
 export function resolveStockRow(rows: StockRow[], raw: string): StockRow | undefined {
   const q = raw.trim().toLowerCase();
   if (!q) return undefined;
@@ -55,7 +71,14 @@ export function resolveStockRow(rows: StockRow[], raw: string): StockRow | undef
     const idx = Number(m[1]) - 1;
     if (idx >= 0 && idx < rows.length) return rows[idx];
   }
-  return undefined;
+  const compact = q.replace(/\s+/g, "");
+  for (const [re, id] of STOCK_THAI_ALIASES) {
+    if (re.test(compact)) {
+      const hit = rows.find((r) => r.id === id);
+      if (hit) return hit;
+    }
+  }
+  return rows.find((r) => r.name.toLowerCase().replace(/\s+/g, "").includes(compact));
 }
 
 export async function findStockName(sql: Sql, id: string): Promise<string | null> {
