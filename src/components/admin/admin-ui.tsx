@@ -3,7 +3,7 @@ import { AlertTriangle, Inbox, Loader2, Search, type LucideIcon } from "lucide-r
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export const ADMIN_CARD =
-  "relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#101714]";
+  "relative overflow-hidden rounded-[20px] border border-[var(--fy-border,#252C3D)] bg-[var(--fy-card,#161B26)] text-[var(--fy-fg,#F8FAFC)] shadow-[var(--fy-shadow,none)]";
 
 export function formatBaht(n: number) {
   return `฿${Math.round(n).toLocaleString("th-TH")}`;
@@ -65,9 +65,9 @@ export function PageHeader({
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-[11px] font-medium text-zinc-400">{kicker}</p>
-        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-zinc-100 sm:text-3xl">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-sm text-zinc-400">{description}</p>}
+        <p className="text-[11px] font-medium text-[var(--fy-fg-m,#94A3B8)]">{kicker}</p>
+        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-[var(--fy-fg,#F8FAFC)] sm:text-3xl">{title}</h1>
+        {description && <p className="mt-1 max-w-2xl text-sm text-[var(--fy-fg-m,#94A3B8)]">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -75,11 +75,11 @@ export function PageHeader({
 }
 
 const TONES = {
-  emerald: { text: "text-emerald-400", icon: "bg-emerald-500/12 text-emerald-400" },
-  gold: { text: "text-amber-300", icon: "bg-amber-500/12 text-amber-300" },
-  sky: { text: "text-zinc-100", icon: "bg-white/[0.05] text-zinc-300" },
-  rose: { text: "text-rose-300", icon: "bg-rose-500/12 text-rose-300" },
-  violet: { text: "text-zinc-100", icon: "bg-white/[0.05] text-zinc-300" },
+  emerald: { text: "text-[#10B981]", icon: "bg-[#10B981]/12 text-[#10B981]" },
+  gold: { text: "text-amber-600 dark:text-amber-300", icon: "bg-amber-500/12 text-amber-600 dark:text-amber-300" },
+  sky: { text: "text-[var(--fintech-cobalt,#2D5BFF)]", icon: "bg-[var(--fintech-cobalt,#2D5BFF)]/12 text-[var(--fintech-cobalt,#2D5BFF)]" },
+  rose: { text: "text-rose-600 dark:text-rose-300", icon: "bg-rose-500/12 text-rose-600 dark:text-rose-300" },
+  violet: { text: "text-[var(--fy-fg,#F8FAFC)]", icon: "bg-[var(--fy-muted,#1F2636)] text-[var(--fy-fg-m,#94A3B8)]" },
 } as const;
 
 export type Tone = keyof typeof TONES;
@@ -102,11 +102,11 @@ export function StatCard({
     <div className={`${ADMIN_CARD} p-4`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-xs font-medium text-zinc-400">{label}</p>
+          <p className="truncate text-xs font-medium text-[var(--fy-fg-m,#94A3B8)]">{label}</p>
           <p className={`mt-1.5 truncate font-mono text-xl font-bold tabular-nums sm:text-2xl ${t.text}`}>{value}</p>
-          {hint && <p className="mt-1 truncate text-[11px] text-zinc-400">{hint}</p>}
+          {hint && <p className="mt-1 truncate text-[11px] text-[var(--fy-fg-m,#94A3B8)]">{hint}</p>}
         </div>
-        <span className={`grid size-8 shrink-0 place-items-center rounded-xl ${t.icon}`}>
+        <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${t.icon}`}>
           <Icon size={16} />
         </span>
       </div>
@@ -115,12 +115,12 @@ export function StatCard({
 }
 
 const PILL_TONES = {
-  emerald: "bg-emerald-500/15 text-emerald-300 border-emerald-500/25",
-  gold: "bg-amber-500/15 text-amber-300 border-amber-500/25",
-  sky: "bg-sky-500/15 text-sky-300 border-sky-500/25",
-  rose: "bg-rose-500/15 text-rose-300 border-rose-500/25",
-  slate: "bg-white/[0.05] text-zinc-300 border-white/10",
-  violet: "bg-white/[0.05] text-zinc-300 border-white/10",
+  emerald: "bg-[#10B981]/14 text-emerald-700 dark:text-emerald-300 border-[#10B981]/30",
+  gold: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  sky: "bg-[var(--fintech-cobalt,#2D5BFF)]/14 text-[var(--fintech-cobalt,#2D5BFF)] border-[var(--fintech-cobalt,#2D5BFF)]/30",
+  rose: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30",
+  slate: "bg-[var(--fy-muted,#1F2636)] text-[var(--fy-fg-m,#94A3B8)] border-[var(--fy-border,#252C3D)]",
+  violet: "bg-indigo-500/14 text-indigo-700 dark:text-indigo-300 border-indigo-500/30",
 } as const;
 
 export function Pill({ tone = "slate", children }: { tone?: keyof typeof PILL_TONES; children: ReactNode }) {
@@ -133,8 +133,8 @@ export function Pill({ tone = "slate", children }: { tone?: keyof typeof PILL_TO
 
 export function Spinner({ label }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-12 text-sm text-zinc-400">
-      <Loader2 size={18} className="animate-spin text-emerald-400" />
+    <div className="flex items-center justify-center gap-2 py-12 text-sm text-[var(--fy-fg-m,#94A3B8)]">
+      <Loader2 size={18} className="animate-spin text-[var(--fintech-cobalt,#2D5BFF)]" />
       {label ?? "กำลังโหลดข้อมูล..."}
     </div>
   );
@@ -144,7 +144,7 @@ export function InlineError({ message }: { message: string }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-2 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-200"
+      className="flex items-start gap-2 rounded-2xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-700 dark:text-rose-200"
     >
       <AlertTriangle size={16} className="mt-0.5 shrink-0" />
       <span>{message}</span>
@@ -155,11 +155,11 @@ export function InlineError({ message }: { message: string }) {
 export function EmptyState({ title, hint, icon: Icon = Inbox }: { title: string; hint?: string; icon?: LucideIcon }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center">
-      <span className="grid size-11 place-items-center rounded-2xl bg-white/[0.04] text-zinc-400">
+      <span className="grid size-11 place-items-center rounded-2xl bg-[var(--fy-muted,#1F2636)] text-[var(--fy-fg-m,#94A3B8)]">
         <Icon size={20} />
       </span>
-      <p className="font-display text-sm font-bold text-zinc-100">{title}</p>
-      {hint && <p className="max-w-sm text-xs text-zinc-400">{hint}</p>}
+      <p className="font-display text-sm font-bold text-[var(--fy-fg,#F8FAFC)]">{title}</p>
+      {hint && <p className="max-w-sm text-xs text-[var(--fy-fg-m,#94A3B8)]">{hint}</p>}
     </div>
   );
 }
@@ -175,13 +175,13 @@ export function SearchBox({
 }) {
   return (
     <label className="relative block min-w-0 flex-1 sm:max-w-xs">
-      <Search size={14} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
+      <Search size={14} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m,#94A3B8)]" />
       <input
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="min-h-[42px] w-full rounded-full border border-white/10 bg-[#16201c] pl-9 pr-3.5 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none sm:text-xs"
+        className="min-h-[42px] w-full rounded-xl border border-[var(--fy-border,#252C3D)] bg-[var(--fy-muted,#1F2636)] pl-9 pr-3.5 text-base text-[var(--fy-fg,#F8FAFC)] placeholder:text-[var(--fy-fg-m,#94A3B8)] focus:border-[var(--fintech-cobalt,#2D5BFF)] focus:outline-none sm:text-xs"
       />
     </label>
   );
@@ -210,15 +210,15 @@ export function Tabs<T extends string>({
               playSfx("tap");
               onChange(o.id);
             }}
-            className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
+            className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition ${
               on
-                ? "border-emerald-500 bg-emerald-500 text-zinc-950"
-                : "border-white/10 bg-[#101714] text-zinc-400 hover:text-zinc-100"
+                ? "border-[var(--fintech-cobalt,#2D5BFF)] bg-[var(--fintech-cobalt,#2D5BFF)] text-white shadow-xs"
+                : "border-[var(--fy-border,#252C3D)] bg-[var(--fy-card,#161B26)] text-[var(--fy-fg-m,#94A3B8)] hover:text-[var(--fy-fg,#F8FAFC)]"
             }`}
           >
             {o.label}
             {typeof o.count === "number" && (
-              <span className={`rounded-full px-1.5 font-mono text-[10px] font-black ${on ? "bg-zinc-950/15 text-zinc-950" : "bg-white/10 text-zinc-200"}`}>
+              <span className={`rounded-full px-1.5 font-mono text-[10px] font-black tabular-nums ${on ? "bg-white/20 text-white" : "bg-[var(--fy-muted,#1F2636)] text-[var(--fy-fg,#F8FAFC)]"}`}>
                 {o.count}
               </span>
             )}
@@ -383,15 +383,15 @@ export function HorizontalBars({
       {data.map((d, i) => (
         <li key={`${d.label}-${i}`} className="grid gap-1">
           <div className="flex items-baseline justify-between gap-2 text-xs">
-            <span className="min-w-0 truncate font-semibold text-ink">{d.label}</span>
-            <span className="shrink-0 font-mono text-[11px] text-muted">
+            <span className="min-w-0 truncate font-semibold text-[var(--fy-fg,#F8FAFC)]">{d.label}</span>
+            <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--fy-fg-m,#94A3B8)]">
               {formatValue ? formatValue(d.value) : d.value}
               {d.sub ? ` · ${d.sub}` : ""}
             </span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-white/5">
+          <div className="h-2 overflow-hidden rounded-full bg-[var(--fy-muted,#1F2636)]">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400"
+              className="h-full rounded-full bg-[var(--fintech-cobalt,#2D5BFF)]"
               style={{ width: `${Math.max(3, Math.round((d.value / max) * 100))}%` }}
             />
           </div>
@@ -403,9 +403,9 @@ export function HorizontalBars({
 
 export function KeyValue({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-white/5 py-1.5 text-xs last:border-0">
-      <span className="text-muted">{label}</span>
-      <span className="min-w-0 truncate text-right font-semibold text-ink">{value}</span>
+    <div className="flex items-baseline justify-between gap-3 border-b border-[var(--fy-border,#252C3D)] py-1.5 text-xs last:border-0">
+      <span className="text-[var(--fy-fg-m,#94A3B8)]">{label}</span>
+      <span className="min-w-0 truncate text-right font-semibold tabular-nums text-[var(--fy-fg,#F8FAFC)]">{value}</span>
     </div>
   );
 }

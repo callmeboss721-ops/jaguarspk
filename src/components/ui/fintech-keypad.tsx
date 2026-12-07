@@ -2,6 +2,8 @@ import { Delete, RotateCcw } from "lucide-react";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export interface FintechAmountKeypadProps {
+  /** Optional base DOM id (generates `${id}-key-1`, `${id}-clear`, etc.). */
+  id?: string;
   /** Current raw numeric string value (e.g. "1250" or ""). */
   value: string;
   onChange: (nextValue: string) => void;
@@ -19,6 +21,7 @@ const PRESET_ADDS = [100, 500, 1000] as const;
 const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0"] as const;
 
 export function FintechAmountKeypad({
+  id,
   value,
   onChange,
   label = "ระบุยอดเงิน (บาท)",
@@ -69,6 +72,7 @@ export function FintechAmountKeypad({
 
   return (
     <div
+      id={id}
       className={`grid gap-2.5 rounded-[20px] border border-[var(--fy-border)] bg-[var(--fy-card)] p-3.5 shadow-[var(--fy-shadow)] ${className}`}
       data-slot="fintech-keypad"
     >
@@ -85,6 +89,7 @@ export function FintechAmountKeypad({
         {numeric > 0 && (
           <button
             type="button"
+            id={id ? `${id}-clear` : undefined}
             onClick={tapClear}
             className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-xs font-semibold text-[var(--fy-fg-m)] transition hover:border-[var(--fintech-cobalt)]/40 hover:text-[var(--fy-fg)] active:scale-95"
             aria-label="ล้างยอดเป็นศูนย์"
@@ -100,6 +105,7 @@ export function FintechAmountKeypad({
           <button
             key={delta}
             type="button"
+            id={id ? `${id}-add-${delta}` : undefined}
             onClick={() => tapAddPreset(delta)}
             className="min-h-[36px] flex-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 font-mono text-xs font-bold tabular-nums text-[var(--fy-fg)] transition hover:border-[var(--fintech-cobalt)]/45 hover:bg-[var(--fintech-cobalt)]/10 hover:text-[var(--fintech-cobalt)] active:scale-95"
           >
@@ -109,6 +115,7 @@ export function FintechAmountKeypad({
         {typeof targetAmount === "number" && targetAmount > 0 && (
           <button
             type="button"
+            id={id ? `${id}-target` : undefined}
             onClick={() => {
               unlockSfx();
               playSfx("tap");
@@ -127,6 +134,7 @@ export function FintechAmountKeypad({
           <button
             key={d}
             type="button"
+            id={id ? `${id}-key-${d}` : undefined}
             onClick={() => tapDigit(d)}
             className="flex min-h-[48px] items-center justify-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] font-mono text-lg font-bold tabular-nums text-[var(--fy-fg)] transition hover:border-[var(--fintech-cobalt)]/45 hover:bg-[var(--fintech-cobalt)]/12 hover:text-[var(--fintech-cobalt)] active:scale-95"
           >
@@ -135,6 +143,7 @@ export function FintechAmountKeypad({
         ))}
         <button
           type="button"
+          id={id ? `${id}-del` : undefined}
           onClick={tapBackspace}
           aria-label="ลบตัวเลขหลักสุดท้าย"
           className="flex min-h-[48px] items-center justify-center rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-600 transition hover:border-rose-500/45 hover:bg-rose-500/18 active:scale-95 dark:text-rose-300"

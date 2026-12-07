@@ -172,10 +172,10 @@ export function StaffMenuPanel({
       {/* Header Bar */}
       <div className="fy-card flex flex-wrap items-center justify-between gap-2.5 p-4">
         <div>
-          <p className="text-sm font-bold text-[var(--fy-fg)]">
+          <p className="text-sm font-bold tabular-nums text-[var(--fy-fg)]">
             สินค้าทั้งหมด ({shop.menu.length} รายการ)
           </p>
-          <p className="text-xs text-[var(--fy-fg-m)]">
+          <p className="text-xs tabular-nums text-[var(--fy-fg-m)]">
             เปิดขาย {shop.menu.filter((m) => m.inStock).length} · หมดชั่วคราว{" "}
             {shop.menu.filter((m) => !m.inStock).length}
           </p>
@@ -191,7 +191,7 @@ export function StaffMenuPanel({
           </button>
         ) : (
           <span
-            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--fy-muted)] px-3 py-1.5 text-xs font-medium text-[var(--fy-fg-m)]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 py-1.5 text-xs font-medium text-[var(--fy-fg-m)]"
             id="staff-menu-readonly-badge"
           >
             <Lock size={12} />
@@ -202,7 +202,7 @@ export function StaffMenuPanel({
 
       {/* Owner Edit / Create Form */}
       {canEdit && (editing || creating) && (
-        <form onSubmit={save} className="fy-card grid min-w-0 grid-cols-1 gap-3 border-emerald-500/40 p-4" id="staff-menu-form">
+        <form onSubmit={save} className="fy-card grid min-w-0 grid-cols-1 gap-3 border-[var(--fintech-cobalt)]/45 p-4" id="staff-menu-form">
           <p className="text-sm font-bold text-[var(--fy-fg)]">
             {creating ? "เพิ่มสินค้าใหม่" : `แก้ไขรายการ: ${editing?.name}`}
           </p>
@@ -210,7 +210,7 @@ export function StaffMenuPanel({
             <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
               ชื่อสินค้า
               <input
-                className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
+                className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -220,7 +220,7 @@ export function StaffMenuPanel({
             <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
               ราคา (บาท)
               <input
-                className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-sm font-bold text-[var(--fy-fg)]"
+                className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-sm font-bold tabular-nums text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                 type="number"
                 min={1}
                 max={9999}
@@ -235,7 +235,7 @@ export function StaffMenuPanel({
             <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
               ป้ายกำกับ
               <input
-                className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
+                className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                 value={tag}
                 onChange={(e) => setTag(e.target.value)}
                 required
@@ -245,7 +245,7 @@ export function StaffMenuPanel({
             <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
               หมวดหมู่
               <select
-                className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
+                className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                 value={cat}
                 onChange={(e) => setCat(e.target.value as MenuCat)}
                 id="menu-edit-cat"
@@ -260,7 +260,7 @@ export function StaffMenuPanel({
           <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
             รูปสินค้า
             <select
-              className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
+              className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
               value={image}
               onChange={(e) => setImage(e.target.value)}
               id="menu-edit-image"
@@ -275,7 +275,7 @@ export function StaffMenuPanel({
           <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
             คำอธิบายสั้น
             <input
-              className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
+              className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               id="menu-edit-note"
@@ -290,7 +290,7 @@ export function StaffMenuPanel({
                 playSfx("tap");
                 setInStock(e.target.checked);
               }}
-              className="size-4 accent-emerald-500"
+              className="size-4 accent-[#2A67E8] dark:accent-[#2D5BFF]"
               id="menu-edit-stock"
             />
             มีของพร้อมส่ง (เอาติ๊กออกเพื่อขึ้น “หมดชั่วคราว”)
@@ -326,7 +326,7 @@ export function StaffMenuPanel({
         </form>
       )}
 
-      {/* Clean Corbel Inventory Tables Grouped by Category */}
+      {/* Fintech Inventory Tables Grouped by Category */}
       {MENU_CAT_ZONES.map((zone) => {
         const items = shop.menu.filter((m) => m.cat === zone.id);
         if (items.length === 0) return null;
@@ -337,7 +337,7 @@ export function StaffMenuPanel({
               <h2 className="truncate text-xs font-bold text-[var(--fy-fg)] sm:text-sm">
                 {zone.title}
               </h2>
-              <span className="shrink-0 font-mono text-xs text-[var(--fy-fg-m)]">
+              <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--fy-fg-m)]">
                 {items.length} รายการ
               </span>
             </div>
@@ -357,7 +357,7 @@ export function StaffMenuPanel({
                   id={`staff-menu-row-${item.id}`}
                   className="grid grid-cols-[44px_54px_1fr_auto] items-center gap-2 px-3 py-2.5 transition hover:bg-[var(--fy-muted)]/50 sm:grid-cols-[56px_68px_1fr_90px_96px] sm:px-4"
                 >
-                  <span className="font-mono text-xs text-[var(--fy-fg-m)]">
+                  <span className="font-mono text-xs tabular-nums text-[var(--fy-fg-m)]">
                     #{String(idx + 1).padStart(2, "0")}
                   </span>
 
@@ -375,7 +375,7 @@ export function StaffMenuPanel({
                     >
                       <span
                         className={`relative inline-flex h-5.5 w-10 items-center rounded-full transition ${
-                          item.inStock ? "bg-emerald-500" : "bg-slate-400/40"
+                          item.inStock ? "bg-[#10B981]" : "bg-slate-400/40"
                         }`}
                       >
                         <span
@@ -403,7 +403,7 @@ export function StaffMenuPanel({
                         {item.name}
                       </p>
                       <p className="truncate text-[11px] text-[var(--fy-fg-m)]">
-                        <span className="font-mono font-bold text-emerald-600 sm:hidden dark:text-emerald-400">
+                        <span className="font-mono font-bold tabular-nums text-[var(--fintech-cobalt)] sm:hidden">
                           ฿{item.price} ·{" "}
                         </span>
                         {item.tag}
@@ -411,7 +411,7 @@ export function StaffMenuPanel({
                     </div>
                   </div>
 
-                  <span className="hidden text-right font-mono text-sm font-bold text-[var(--fy-fg)] sm:block">
+                  <span className="hidden text-right font-mono text-sm font-bold tabular-nums text-[var(--fy-fg)] sm:block">
                     ฿{item.price}
                   </span>
 

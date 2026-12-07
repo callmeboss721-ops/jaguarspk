@@ -35,7 +35,7 @@ function IndeterminateCheckbox({
       checked={checked}
       onChange={onChange}
       aria-label={ariaLabel}
-      className="size-4 cursor-pointer rounded border-[var(--fy-border)] bg-[var(--fy-card)] accent-emerald-600"
+      className="size-4 cursor-pointer rounded border-[var(--fy-border)] bg-[var(--fy-card)] accent-[#2A67E8] dark:accent-[#2D5BFF]"
     />
   );
 }
@@ -113,16 +113,16 @@ export function JaguarDataTable<TData>({
     <div id={id} className="grid gap-2.5">
       {/* Bulk Action Bar when rows are selected */}
       {selectable && selectedRows.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-500/45 bg-emerald-500/12 px-3.5 py-2 text-xs">
-          <span className="font-bold text-emerald-800 dark:text-emerald-200">
-            เลือกแล้ว <b className="font-mono text-emerald-700 dark:text-amber-300">{selectedRows.length}</b> รายการ
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--fintech-cobalt)]/40 bg-[var(--fintech-cobalt)]/10 px-3.5 py-2 text-xs">
+          <span className="font-bold text-[var(--fy-fg)]">
+            เลือกแล้ว <b className="font-mono tabular-nums text-[var(--fintech-cobalt)]">{selectedRows.length}</b> รายการ
           </span>
           <div className="flex flex-wrap items-center gap-2">
             {renderBulkBar?.(selectedRows, () => setRowSelection({}))}
             <button
               type="button"
               onClick={() => setRowSelection({})}
-              className="rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 py-1 text-[11px] font-semibold text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+              className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 py-1 text-[11px] font-semibold text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
             >
               ยกเลิกที่เลือก
             </button>
@@ -131,7 +131,7 @@ export function JaguarDataTable<TData>({
       )}
 
       {/* Horizontal scroll wrapper so narrow phones never break column alignment */}
-      <div className="overflow-x-auto rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)]">
+      <div className="overflow-x-auto rounded-[20px] border border-[var(--fy-border)] bg-[var(--fy-card)]">
         <table className="w-full min-w-[640px] border-collapse text-left text-xs text-[var(--fy-fg)]">
           <thead className="border-b border-[var(--fy-border)] bg-[var(--fy-muted)] text-[11px] font-extrabold uppercase tracking-wider text-[var(--fy-fg-m)]">
             {table.getHeaderGroups().map((hg) => (
@@ -156,15 +156,15 @@ export function JaguarDataTable<TData>({
                         <button
                           type="button"
                           onClick={header.column.getToggleSortingHandler()}
-                          className={`inline-flex items-center gap-1 font-extrabold transition hover:text-emerald-600 dark:hover:text-emerald-400 ${
-                            sorted ? "text-emerald-700 dark:text-emerald-400" : ""
+                          className={`inline-flex items-center gap-1 font-extrabold transition hover:text-[var(--fintech-cobalt)] ${
+                            sorted ? "text-[var(--fintech-cobalt)]" : ""
                           } ${alignRight ? "ml-auto flex-row-reverse" : ""}`}
                         >
                           <span>{flexRender(header.column.columnDef.header, header.getContext())}</span>
                           {sorted === "asc" ? (
-                            <ArrowUp size={13} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+                            <ArrowUp size={13} className="shrink-0 text-[var(--fintech-cobalt)]" />
                           ) : sorted === "desc" ? (
-                            <ArrowDown size={13} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+                            <ArrowDown size={13} className="shrink-0 text-[var(--fintech-cobalt)]" />
                           ) : (
                             <ArrowUpDown size={12} className="shrink-0 opacity-45" />
                           )}
@@ -195,7 +195,7 @@ export function JaguarDataTable<TData>({
                     aria-selected={selectable ? isSelected : undefined}
                     className={`transition ${
                       isSelected
-                        ? "!bg-emerald-500/12 ring-1 ring-inset ring-emerald-500/40"
+                        ? "!bg-[var(--fintech-cobalt)]/10 ring-1 ring-inset ring-[var(--fintech-cobalt)]/40"
                         : "hover:bg-[var(--fy-muted)]/60"
                     }`}
                   >

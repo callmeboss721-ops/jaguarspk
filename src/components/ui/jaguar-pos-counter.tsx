@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Banknote,
+  Calculator,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -38,6 +39,7 @@ import {
   orderViewToVipSlipData,
   type VipSlipCardData,
 } from "@/lib/vip-slip-card";
+import { FintechAmountKeypad } from "@/components/ui/fintech-keypad";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 import { THAI_DENOMS, ThaiCashBreakdownStrip, ThaiMoneyIcon } from "@/components/ui/thai-cash";
 import { VipSlipModal } from "@/components/ui/vip-slip-modal";
@@ -247,6 +249,7 @@ export function JaguarPosCounter({
   const [ticket, setTicket] = useState<Map<string, { item: PosProduct; qty: number }>>(() => new Map());
   const [payMethod, setPayMethod] = useState<PosPaymentMethod>("cash");
   const [cashInput, setCashInput] = useState("");
+  const [cashInputMode, setCashInputMode] = useState<"keypad" | "notes">("keypad");
   const [actualInput, setActualInput] = useState("");
   const [memberCode, setMemberCode] = useState("");
   const [selectedMember, setSelectedMember] = useState<StaffMemberRow | null>(null);
@@ -666,10 +669,10 @@ export function JaguarPosCounter({
                     onClick={() => addItem(item)}
                     className={`fy-card relative flex min-h-[84px] flex-col items-center justify-center gap-1.5 p-2.5 text-center transition duration-150 sm:min-h-[64px] sm:flex-row sm:justify-start sm:gap-2.5 sm:text-left ${
                       isFlash
-                        ? "scale-[0.97] ring-2 ring-emerald-400"
+                        ? "scale-[0.97] ring-2 ring-[var(--fintech-cobalt)]"
                         : qty > 0
-                          ? "!border-emerald-500/60 ring-1 ring-emerald-500/35"
-                          : "hover:border-emerald-500/35 active:scale-95"
+                          ? "!border-[var(--fintech-cobalt)]/60 ring-1 ring-[var(--fintech-cobalt)]/35"
+                          : "hover:border-[var(--fintech-cobalt)]/35 active:scale-95"
                     }`}
                   >
                     <img
@@ -681,12 +684,12 @@ export function JaguarPosCounter({
                       <p className="truncate text-xs font-semibold leading-tight text-[var(--fy-fg)]">
                         {item.name}
                       </p>
-                      <span className="mt-0.5 inline-block font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                      <span className="mt-0.5 inline-block font-mono text-xs font-bold tabular-nums text-[var(--fintech-cobalt)]">
                         ฿{item.price}
                       </span>
                     </div>
                     {qty > 0 && (
-                      <span className="absolute right-2 top-2 grid min-w-5 place-items-center rounded-full bg-emerald-500 px-1.5 text-[10px] font-bold text-zinc-950">
+                      <span className="absolute right-2 top-2 grid min-w-5 place-items-center rounded-full bg-[var(--fintech-cobalt)] px-1.5 font-mono text-[10px] font-bold tabular-nums text-white shadow-xs">
                         ×{qty}
                       </span>
                     )}
@@ -696,9 +699,9 @@ export function JaguarPosCounter({
             </div>
           )}
 
-          {/* Clean Corbel Segmented Category Pill Bar */}
+          {/* Fintech Segmented Category Pill Bar */}
           <div
-            className="flex items-center gap-1 overflow-x-auto rounded-full border border-[var(--fy-border)] bg-[var(--fy-card)] p-1 sm:w-fit [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-1 sm:w-fit [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="tablist"
             aria-label="หมวดสินค้าเคาน์เตอร์"
           >
@@ -717,16 +720,16 @@ export function JaguarPosCounter({
                     setCat(t.id);
                   }}
                   id={`pos-cat-${t.id}`}
-                  className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold whitespace-nowrap transition ${
+                  className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap transition ${
                     on
-                      ? "bg-emerald-500 text-zinc-950"
+                      ? "bg-[var(--fintech-cobalt)] text-white shadow-xs"
                       : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                   }`}
                 >
                   <span>{t.label}</span>
                   <span
-                    className={`font-mono text-[10px] ${
-                      on ? "font-bold opacity-80" : "opacity-60"
+                    className={`font-mono text-[10px] tabular-nums ${
+                      on ? "font-bold opacity-90" : "opacity-60"
                     }`}
                   >
                     {count}
@@ -736,7 +739,7 @@ export function JaguarPosCounter({
             })}
           </div>
 
-          {/* Calm Corbel Grouped Product Grids */}
+          {/* Fintech Grouped Product Grids */}
           {grouped.length === 0 ? (
             <div className="fy-card p-8 text-center text-xs text-[var(--fy-fg-m)]">
               ไม่พบสินค้าที่ตรงกับคำค้นหา
@@ -752,7 +755,7 @@ export function JaguarPosCounter({
                   <h2 className="text-xs font-semibold text-[var(--fy-fg-m)]">
                     {group.meta.title}
                   </h2>
-                  <span className="font-mono text-[11px] text-[var(--fy-fg-m)]">
+                  <span className="font-mono text-[11px] tabular-nums text-[var(--fy-fg-m)]">
                     {group.items.length} รายการ
                   </span>
                 </div>
@@ -772,14 +775,14 @@ export function JaguarPosCounter({
                           !item.inStock
                             ? "cursor-not-allowed opacity-45"
                             : isFlash
-                              ? "scale-[0.97] ring-2 ring-emerald-400"
+                              ? "scale-[0.97] ring-2 ring-[var(--fintech-cobalt)]"
                               : qty > 0
-                                ? "!border-emerald-500/60 ring-1 ring-emerald-500/35"
-                                : "hover:border-emerald-500/35"
+                                ? "!border-[var(--fintech-cobalt)]/60 ring-1 ring-[var(--fintech-cobalt)]/35"
+                                : "hover:border-[var(--fintech-cobalt)]/35"
                         }`}
                       >
                         {qty > 0 && (
-                          <span className="absolute right-2.5 top-2.5 z-10 grid min-w-6 place-items-center rounded-full bg-emerald-500 px-1.5 py-0.5 font-mono text-[11px] font-bold text-zinc-950">
+                          <span className="absolute right-2.5 top-2.5 z-10 grid min-w-6 place-items-center rounded-full bg-[var(--fintech-cobalt)] px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white shadow-xs">
                             ×{qty}
                           </span>
                         )}
@@ -794,7 +797,7 @@ export function JaguarPosCounter({
                             <span
                               className={`absolute ${
                                 qty > 0 ? "left-2.5 top-2.5" : "right-2.5 top-2.5"
-                              } z-10 rounded-full bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-600 dark:text-amber-300`}
+                              } z-10 rounded-full bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-amber-600 dark:text-amber-300`}
                             >
                               เหลือ {item.stockQty}
                             </span>
@@ -815,10 +818,10 @@ export function JaguarPosCounter({
                         </div>
 
                         <div className="mt-2 flex w-full items-center justify-between pt-1">
-                          <span className="font-mono text-sm font-bold text-[var(--fy-fg)]">
+                          <span className="font-mono text-sm font-bold tabular-nums text-[var(--fy-fg)]">
                             ฿{item.price}
                           </span>
-                          <span className="grid size-7 place-items-center rounded-full bg-[var(--fy-muted)] text-[var(--fy-fg)] transition group-hover:bg-emerald-500 group-hover:text-zinc-950">
+                          <span className="grid size-7 place-items-center rounded-xl bg-[var(--fy-muted)] text-[var(--fy-fg)] transition group-hover:bg-[var(--fintech-cobalt)] group-hover:text-white">
                             <Plus size={14} />
                           </span>
                         </div>
@@ -831,7 +834,7 @@ export function JaguarPosCounter({
           )}
         </div>
 
-        {/* ── Right: Minimalist Corbel Order Ticket & Register ── */}
+        {/* ── Right: Fintech Checkout Terminal & Cash Keypad Register ── */}
         <aside
           className="fy-card flex min-w-0 flex-col gap-3.5 p-4 xl:sticky xl:top-20 xl:self-start"
           id="pos-register"
@@ -839,7 +842,7 @@ export function JaguarPosCounter({
           <div className="flex items-center justify-between border-b border-[var(--fy-border)] pb-3">
             <div>
               <p className="text-sm font-bold text-[var(--fy-fg)]">บิลปัจจุบัน</p>
-              <p className="text-xs text-[var(--fy-fg-m)]">{totalCount} ชิ้นในรายการ</p>
+              <p className="text-xs tabular-nums text-[var(--fy-fg-m)]">{totalCount} ชิ้นในรายการ</p>
             </div>
             {ticketEntries.length > 0 && (
               <button
@@ -869,9 +872,9 @@ export function JaguarPosCounter({
                 <span className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-300">
                   <CheckCircle2 size={14} /> ปิดบิลสำเร็จ
                 </span>
-                <span className="font-mono font-bold">{receipt.orderCode}</span>
+                <span className="font-mono font-bold tabular-nums">{receipt.orderCode}</span>
               </div>
-              <p className="text-[var(--fy-fg-m)]">
+              <p className="tabular-nums text-[var(--fy-fg-m)]">
                 ยอด <b>฿{receipt.total.toLocaleString("th-TH")}</b> ·{" "}
                 {receipt.paymentMethod === "cash"
                   ? `เงินสด (ทอน ฿${receipt.changeDue})`
@@ -942,7 +945,7 @@ export function JaguarPosCounter({
                     <p className="truncate text-xs font-semibold text-[var(--fy-fg)]">
                       {item.name}
                     </p>
-                    <p className="font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                    <p className="font-mono text-xs font-bold tabular-nums text-[var(--fintech-cobalt)]">
                       ฿{item.price * qty}
                     </p>
                   </div>
@@ -951,16 +954,16 @@ export function JaguarPosCounter({
                       type="button"
                       onClick={() => decItem(item.id)}
                       aria-label={`ลด ${item.name}`}
-                      className="grid size-8 place-items-center rounded-full border border-[var(--fy-border)] bg-[var(--fy-card)] transition active:scale-95"
+                      className="grid size-8 place-items-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] transition active:scale-95"
                     >
                       <Minus size={13} />
                     </button>
-                    <span className="w-6 text-center font-mono text-xs font-bold">{qty}</span>
+                    <span className="w-6 text-center font-mono text-xs font-bold tabular-nums">{qty}</span>
                     <button
                       type="button"
                       onClick={() => addItem(item)}
                       aria-label={`เพิ่ม ${item.name}`}
-                      className="grid size-8 place-items-center rounded-full bg-emerald-500 text-zinc-950 transition active:scale-95"
+                      className="grid size-8 place-items-center rounded-xl bg-[var(--fintech-cobalt)] text-white transition active:scale-95"
                     >
                       <Plus size={13} />
                     </button>
@@ -970,8 +973,8 @@ export function JaguarPosCounter({
             </ul>
           )}
 
-          {/* Segmented Payment Method Selector */}
-          <div className="grid grid-cols-2 gap-1.5 rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] p-1">
+          {/* Fintech Segmented Payment Method Selector */}
+          <div className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-1">
             <button
               type="button"
               onClick={() => {
@@ -979,9 +982,9 @@ export function JaguarPosCounter({
                 setPayMethod("cash");
               }}
               id="pos-pay-cash"
-              className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition ${
+              className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition ${
                 payMethod === "cash"
-                  ? "bg-emerald-500 text-zinc-950"
+                  ? "bg-[var(--fintech-cobalt)] text-white shadow-xs"
                   : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
               }`}
             >
@@ -995,9 +998,9 @@ export function JaguarPosCounter({
                 setPayMethod("qr");
               }}
               id="pos-pay-qr"
-              className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition ${
+              className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition ${
                 payMethod === "qr"
-                  ? "bg-emerald-500 text-zinc-950"
+                  ? "bg-[var(--fintech-cobalt)] text-white shadow-xs"
                   : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
               }`}
             >
@@ -1006,14 +1009,46 @@ export function JaguarPosCounter({
             </button>
           </div>
 
-          {/* Cash received & change calculator */}
+          {/* Fintech Cash Received & Change Calculator (Numeric Keypad + Thai Banknotes Switcher) */}
           {payMethod === "cash" && total > 0 && (
             <div
               className="grid min-w-0 grid-cols-1 gap-2.5 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-3"
               id="pos-cash-box"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-semibold text-[var(--fy-fg)]">รับเงินสด</span>
+                <div className="inline-flex rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-0.5">
+                  <button
+                    type="button"
+                    id="pos-cash-mode-keypad"
+                    onClick={() => {
+                      playSfx("tap");
+                      setCashInputMode("keypad");
+                    }}
+                    className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2.5 text-[11px] font-bold transition ${
+                      cashInputMode === "keypad"
+                        ? "bg-[var(--fintech-cobalt)] text-white shadow-2xs"
+                        : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+                    }`}
+                  >
+                    <Calculator size={12} /> แป้นตัวเลข
+                  </button>
+                  <button
+                    type="button"
+                    id="pos-cash-mode-notes"
+                    onClick={() => {
+                      playSfx("tap");
+                      setCashInputMode("notes");
+                    }}
+                    className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2.5 text-[11px] font-bold transition ${
+                      cashInputMode === "notes"
+                        ? "bg-[var(--fintech-cobalt)] text-white shadow-2xs"
+                        : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+                    }`}
+                  >
+                    <Banknote size={12} /> ธนบัตรไทย
+                  </button>
+                </div>
+
                 <div className="flex items-center gap-1.5">
                   {cashInput !== "" && (
                     <button
@@ -1022,7 +1057,7 @@ export function JaguarPosCounter({
                         playSfx("remove");
                         setCashInput("");
                       }}
-                      className="grid size-9 place-items-center rounded-full border border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+                      className="grid size-8 place-items-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                       title="ล้างยอดรับเงินสด"
                       aria-label="ล้างยอดรับเงินสด"
                       id="pos-cash-reset"
@@ -1037,75 +1072,99 @@ export function JaguarPosCounter({
                     value={cashInput}
                     placeholder={String(total)}
                     onChange={(e) => setCashInput(e.target.value)}
-                    className="min-h-10 w-24 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 py-1 text-right font-mono text-sm font-bold text-[var(--fy-fg)]"
+                    className="min-h-9 w-24 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 py-1 text-right font-mono text-sm font-bold tabular-nums text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                     id="pos-cash-input"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    playSfx("tap");
-                    setCashInput(String(total));
-                  }}
-                  className="flex min-h-10 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/12 px-2 text-xs font-semibold text-emerald-700 active:scale-95 dark:text-emerald-300"
-                  id="pos-cash-exact"
-                >
-                  พอดี ฿{total}
-                </button>
-                {THAI_DENOMS.filter((d) => d.kind === "note").map((n) => (
+              {cashInputMode === "keypad" ? (
+                <div className="grid gap-2">
                   <button
-                    key={n.value}
                     type="button"
                     onClick={() => {
                       playSfx("tap");
-                      const base =
-                        cashInput === "" ? 0 : Math.max(0, Math.floor(Number(cashInput) || 0));
-                      setCashInput(String(base + n.value));
+                      setCashInput(String(total));
                     }}
-                    id={`pos-tap-note-${n.value}`}
-                    className="flex min-h-10 items-center justify-between gap-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-1 text-[11px] font-bold text-[var(--fy-fg)] transition hover:border-emerald-500/40 active:scale-95"
+                    className="flex min-h-9 items-center justify-center rounded-xl border border-[var(--fintech-cobalt)]/35 bg-[var(--fintech-cobalt)]/12 px-2.5 text-xs font-bold tabular-nums text-[var(--fintech-cobalt)] transition hover:bg-[var(--fintech-cobalt)]/18 active:scale-95"
+                    id="pos-cash-exact"
                   >
-                    <ThaiMoneyIcon denom={n.value} size="xs" />
-                    <span className="font-mono">+{n.value}</span>
+                    รับพอดี ฿{total.toLocaleString("th-TH")}
                   </button>
-                ))}
-              </div>
+                  <FintechAmountKeypad
+                    id="pos-cash-keypad"
+                    label="ยอดรับเงินสดจากลูกค้า"
+                    value={cashInput}
+                    onChange={setCashInput}
+                  />
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx("tap");
+                        setCashInput(String(total));
+                      }}
+                      className="flex min-h-10 items-center justify-center rounded-xl border border-[var(--fintech-cobalt)]/40 bg-[var(--fintech-cobalt)]/12 px-2 text-xs font-bold tabular-nums text-[var(--fintech-cobalt)] active:scale-95"
+                      id="pos-cash-exact"
+                    >
+                      พอดี ฿{total}
+                    </button>
+                    {THAI_DENOMS.filter((d) => d.kind === "note").map((n) => (
+                      <button
+                        key={n.value}
+                        type="button"
+                        onClick={() => {
+                          playSfx("tap");
+                          const base =
+                            cashInput === "" ? 0 : Math.max(0, Math.floor(Number(cashInput) || 0));
+                          setCashInput(String(base + n.value));
+                        }}
+                        id={`pos-tap-note-${n.value}`}
+                        className="flex min-h-10 items-center justify-between gap-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-1 text-[11px] font-bold text-[var(--fy-fg)] transition hover:border-[var(--fintech-cobalt)]/45 active:scale-95"
+                      >
+                        <ThaiMoneyIcon denom={n.value} size="xs" />
+                        <span className="font-mono tabular-nums">+{n.value}</span>
+                      </button>
+                    ))}
+                  </div>
 
-              <div className="grid grid-cols-3 gap-1.5">
-                {THAI_DENOMS.filter((d) => d.kind === "coin").map((c) => (
-                  <button
-                    key={c.value}
-                    type="button"
-                    onClick={() => {
-                      playSfx("tap");
-                      const base =
-                        cashInput === "" ? 0 : Math.max(0, Math.floor(Number(cashInput) || 0));
-                      setCashInput(String(base + c.value));
-                    }}
-                    id={`pos-tap-coin-${c.value}`}
-                    className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-1 text-[11px] font-bold text-[var(--fy-fg)] transition hover:border-emerald-500/40 active:scale-95"
-                  >
-                    <ThaiMoneyIcon denom={c.value} size="xs" />
-                    <span className="font-mono">+{c.value}</span>
-                  </button>
-                ))}
-              </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {THAI_DENOMS.filter((d) => d.kind === "coin").map((c) => (
+                      <button
+                        key={c.value}
+                        type="button"
+                        onClick={() => {
+                          playSfx("tap");
+                          const base =
+                            cashInput === "" ? 0 : Math.max(0, Math.floor(Number(cashInput) || 0));
+                          setCashInput(String(base + c.value));
+                        }}
+                        id={`pos-tap-coin-${c.value}`}
+                        className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-1 text-[11px] font-bold text-[var(--fy-fg)] transition hover:border-[var(--fintech-cobalt)]/45 active:scale-95"
+                      >
+                        <ThaiMoneyIcon denom={c.value} size="xs" />
+                        <span className="font-mono tabular-nums">+{c.value}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
 
               <div className="grid min-w-0 grid-cols-1 gap-1.5 border-t border-[var(--fy-border)] pt-2 text-xs">
                 <div className="flex items-baseline justify-between">
-                  <span className="text-[var(--fy-fg-m)]">เงินทอน</span>
+                  <span className="font-semibold text-[var(--fy-fg-m)]">เงินทอนลูกค้า</span>
                   <span
-                    className={`font-mono text-base font-bold ${
+                    className={`font-mono text-base font-extrabold tabular-nums ${
                       cashNum < total
                         ? "text-rose-500"
                         : "text-emerald-600 dark:text-emerald-400"
                     }`}
                     id="pos-change"
                   >
-                    {cashNum < total ? `ขาดอีก ฿${total - cashNum}` : `฿${changeDue}`}
+                    {cashNum < total ? `ขาดอีก ฿${(total - cashNum).toLocaleString("th-TH")}` : `฿${changeDue.toLocaleString("th-TH")}`}
                   </span>
                 </div>
                 {changeDue > 0 && (
@@ -1181,7 +1240,7 @@ export function JaguarPosCounter({
                 }}
                 placeholder="ผูกสมาชิก (ชื่อเล่น / เบอร์โทร)"
                 aria-label="ผูกสมาชิกด้วยชื่อเล่นหรือเบอร์โทร"
-                className="min-h-10 w-full rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-10 text-sm text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:outline-none"
+                className="min-h-10 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-10 text-sm text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                 id="pos-member-code"
                 autoComplete="off"
               />
@@ -1203,14 +1262,14 @@ export function JaguarPosCounter({
             </div>
 
             {selectedMember && (
-              <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-[11px]">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-[var(--fintech-cobalt)]/35 bg-[var(--fintech-cobalt)]/10 px-3 py-1.5 text-[11px]">
                 <div className="flex min-w-0 items-center gap-1.5">
-                  <Crown size={12} className="shrink-0 text-emerald-500" />
+                  <Crown size={12} className="shrink-0 text-[var(--fintech-cobalt)]" />
                   <span className="truncate font-semibold text-[var(--fy-fg)]">
                     {selectedMember.displayName}
                   </span>
                 </div>
-                <span className="shrink-0 font-mono text-[var(--fy-fg-m)]">
+                <span className="shrink-0 font-mono tabular-nums text-[var(--fy-fg-m)]">
                   น้ำ {selectedMember.kratomPoints}/10 · ดอก {selectedMember.cannabisPoints}/10
                 </span>
               </div>
@@ -1225,7 +1284,7 @@ export function JaguarPosCounter({
               >
                 {memberSearching && memberResults.length === 0 ? (
                   <div className="flex items-center justify-center gap-2 py-3 text-xs text-[var(--fy-fg-m)]">
-                    <Loader2 size={14} className="animate-spin" /> กำลังค้นหาสมาชิก...
+                    <Loader2 size={14} className="animate-spin text-[var(--fintech-cobalt)]" /> กำลังค้นหาสมาชิก...
                   </div>
                 ) : (
                   memberResults.map((m, idx) => (
@@ -1248,12 +1307,12 @@ export function JaguarPosCounter({
                           {m.displayName}
                         </p>
                         {m.phone && (
-                          <p className="font-mono text-[10px] text-[var(--fy-fg-m)]">
+                          <p className="font-mono text-[10px] tabular-nums text-[var(--fy-fg-m)]">
                             {formatSlipPhone(m.phone)}
                           </p>
                         )}
                       </div>
-                      <span className="shrink-0 rounded-full bg-[var(--fy-muted)] px-2 py-0.5 font-mono text-[10px] text-[var(--fy-fg-m)]">
+                      <span className="shrink-0 rounded-full bg-[var(--fy-muted)] px-2 py-0.5 font-mono text-[10px] tabular-nums text-[var(--fy-fg-m)]">
                         น้ำ {m.kratomPoints}/10 · ดอก {m.cannabisPoints}/10
                       </span>
                     </button>
@@ -1263,7 +1322,7 @@ export function JaguarPosCounter({
             )}
 
             {earnedStamps > 0 && (
-              <p className="px-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+              <p className="px-1 text-[11px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
                 บิลนี้ได้รับ +{earnedStamps} แต้มสะสม
               </p>
             )}
@@ -1281,12 +1340,12 @@ export function JaguarPosCounter({
                     ยอดรับจริง (ปรับลดได้)
                   </label>
                   {totalDiff !== 0 ? (
-                    <span className="text-[11px] text-[var(--fy-fg-m)]">
+                    <span className="text-[11px] tabular-nums text-[var(--fy-fg-m)]">
                       ราคาป้าย ฿{listTotal} (
                       {totalDiff < 0 ? `ลด ฿${Math.abs(totalDiff)}` : `+฿${totalDiff}`})
                     </span>
                   ) : (
-                    <span className="text-[11px] text-[var(--fy-fg-m)]">
+                    <span className="text-[11px] tabular-nums text-[var(--fy-fg-m)]">
                       ราคาป้าย ฿{listTotal}
                     </span>
                   )}
@@ -1300,7 +1359,7 @@ export function JaguarPosCounter({
                     value={actualInput}
                     placeholder={String(listTotal)}
                     onChange={(e) => setActualInput(e.target.value)}
-                    className="min-h-9 w-22 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-1 text-right font-mono text-sm font-bold text-[var(--fy-fg)]"
+                    className="min-h-9 w-22 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-1 text-right font-mono text-sm font-bold tabular-nums text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                     id="pos-actual-total"
                   />
                 </div>
@@ -1310,7 +1369,7 @@ export function JaguarPosCounter({
             <div className="flex items-baseline justify-between">
               <span className="text-xs font-medium text-[var(--fy-fg-m)]">ยอดสุทธิ</span>
               <span
-                className="font-mono text-2xl font-bold text-[var(--fy-fg)] sm:text-3xl"
+                className="font-mono text-2xl font-extrabold tabular-nums text-[var(--fy-fg)] sm:text-3xl"
                 id="pos-total"
               >
                 ฿{total.toLocaleString("th-TH")}
@@ -1320,7 +1379,7 @@ export function JaguarPosCounter({
               type="button"
               disabled={ticketEntries.length === 0 || busy}
               onClick={() => void checkout()}
-              className="fy-pill-btn !min-h-11 w-full !text-sm disabled:opacity-40"
+              className="fy-pill-btn !min-h-11 w-full !text-sm tabular-nums disabled:opacity-40"
               id="pos-checkout"
             >
               {busy ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />}
@@ -1350,7 +1409,7 @@ export function JaguarPosCounter({
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <span className="rounded-full bg-[var(--fy-muted)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--fy-fg-m)]">
+            <span className="rounded-full bg-[var(--fy-muted)] px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-[var(--fy-fg-m)]">
               {mergedRecentBills.length} บิล
             </span>
             {recentOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
@@ -1383,13 +1442,13 @@ export function JaguarPosCounter({
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-[var(--fy-fg)]">
+                        <span className="font-mono text-xs font-bold tabular-nums text-[var(--fy-fg)]">
                           {bill.orderCode}
                         </span>
                         <span className="rounded-full bg-[var(--fy-card)] px-2 py-0.5 text-[10px] font-medium text-[var(--fy-fg-m)]">
                           {method === "cash" ? "เงินสด" : "โอน/QR"}
                         </span>
-                        <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                        <span className="font-mono text-xs font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
                           ฿{bill.total.toLocaleString("th-TH")}
                         </span>
                       </div>

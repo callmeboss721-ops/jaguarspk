@@ -266,8 +266,8 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
         <div
           className={`mb-4 flex items-start gap-2 rounded-xl border px-3 py-2.5 text-sm ${
             notice.ok
-              ? "border-emerald-400/30 bg-emerald-500/10 text-em-hi"
-              : "border-rose-400/30 bg-rose-500/10 text-rose-200"
+              ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              : "border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-200"
           }`}
           role="status"
         >
@@ -294,14 +294,14 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
           </div>
 
           {!status.configured && (
-            <AdminCard className="border-rose-400/25 p-3.5">
+            <AdminCard className="border-rose-500/35 p-3.5">
               <div className="flex items-start gap-2.5">
-                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-rose-500/15 text-rose-300">
+                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-300">
                   <ShieldAlert size={15} />
                 </span>
                 <div>
-                  <p className="font-display text-sm font-extrabold text-ink">ยังไม่ได้ตั้งค่าโทเคนบอท Telegram</p>
-                  <p className="mt-0.5 text-xs text-muted">
+                  <p className="font-display text-sm font-extrabold text-[var(--fy-fg)]">ยังไม่ได้ตั้งค่าโทเคนบอท Telegram</p>
+                  <p className="mt-0.5 text-xs text-[var(--fy-fg-m)]">
                     เพิ่มโทเคนจาก BotFather ในตัวแปรระบบของโปรเจกต์เพื่อเปิดใช้งานบอท
                     (หน้าเว็บร้านยังทำงานได้ตามปกติ)
                   </p>
@@ -314,12 +314,12 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
             <AdminCard className="p-4">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="grid size-8 place-items-center rounded-lg bg-sky-500/15 text-sky-300">
+                  <span className="grid size-8 place-items-center rounded-xl bg-[var(--fintech-cobalt)]/12 text-[var(--fintech-cobalt)]">
                     <Webhook size={15} />
                   </span>
                   <div>
-                    <h2 className="font-display text-sm font-extrabold text-ink">การเชื่อมต่อ Webhook</h2>
-                    <p className="text-[11px] text-muted">ให้ Telegram ส่งข้อความเข้ามาที่เซิร์ฟเวอร์ร้าน</p>
+                    <h2 className="font-display text-sm font-extrabold text-[var(--fy-fg)]">การเชื่อมต่อ Webhook</h2>
+                    <p className="text-[11px] text-[var(--fy-fg-m)]">ให้ Telegram ส่งข้อความเข้ามาที่เซิร์ฟเวอร์ร้าน</p>
                   </div>
                 </div>
                 <Pill tone={status.webhook?.url ? "emerald" : "gold"}>{status.webhook?.url ? "ออนไลน์" : "ยังไม่ตั้ง"}</Pill>
@@ -336,15 +336,15 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
               </div>
 
               {isOwner ? (
-                <div className="mt-3 grid gap-2 border-t border-white/5 pt-3">
-                  <label className="grid gap-1 text-[11px] font-semibold text-muted">
+                <div className="mt-3 grid gap-2 border-t border-[var(--fy-border)] pt-3">
+                  <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
                     ลิงก์ Webhook (HTTPS)
                     <input
                       type="url"
                       value={webhookUrl}
                       onChange={(e) => setWebhookUrl(e.target.value)}
                       placeholder="https://jaguarspk-ops.vercel.app/api/telegram"
-                      className="min-h-[44px] w-full rounded-xl border border-white/10 bg-black/25 px-3 text-base text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none sm:text-sm"
+                      className="min-h-[44px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[var(--fintech-cobalt)] focus:outline-none sm:text-sm"
                     />
                   </label>
                   <div className="flex flex-wrap gap-2">
@@ -352,7 +352,7 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
                       type="button"
                       onClick={() => void saveWebhook()}
                       disabled={busy !== null || !webhookUrl.trim()}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3.5 text-xs font-bold text-em-hi transition hover:bg-emerald-500/25 disabled:opacity-50"
+                      className="fy-pill-btn !min-h-[42px] !px-3.5 !text-xs disabled:opacity-50"
                     >
                       {busy === "webhook" ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />} บันทึก Webhook
                     </button>
@@ -360,29 +360,29 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
                       type="button"
                       onClick={() => void deleteWebhook()}
                       disabled={busy !== null}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs font-bold text-muted transition hover:border-rose-400/30 hover:bg-rose-500/15 hover:text-rose-200 disabled:opacity-50"
+                      className="fy-ghost-btn !min-h-[42px] !px-3.5 !text-xs text-rose-500 disabled:opacity-50"
                     >
                       {busy === "delete" ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />} ลบ Webhook
                     </button>
                   </div>
-                  <p className="text-[10px] text-muted">
+                  <p className="text-[10px] text-[var(--fy-fg-m)]">
                     ต้องเป็นลิงก์สาธารณะแบบ HTTPS ที่ Telegram เข้าถึงได้ (เช่น โดเมนจริงของร้าน)
                   </p>
                 </div>
               ) : (
-                <p className="mt-3 border-t border-white/5 pt-2 text-[11px] text-muted">เฉพาะเจ้าของร้านเท่านั้นที่แก้ไข Webhook ได้</p>
+                <p className="mt-3 border-t border-[var(--fy-border)] pt-2 text-[11px] text-[var(--fy-fg-m)]">เฉพาะเจ้าของร้านเท่านั้นที่แก้ไข Webhook ได้</p>
               )}
             </AdminCard>
 
             <AdminCard className="p-4">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="grid size-8 place-items-center rounded-lg bg-emerald-500/15 text-em-hi">
+                  <span className="grid size-8 place-items-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
                     <Send size={15} />
                   </span>
                   <div>
-                    <h2 className="font-display text-sm font-extrabold text-ink">ทดสอบการส่งข้อความ</h2>
-                    <p className="text-[11px] text-muted">ส่งข้อความทดสอบไปยังแชทที่เปิดแจ้งเตือน</p>
+                    <h2 className="font-display text-sm font-extrabold text-[var(--fy-fg)]">ทดสอบการส่งข้อความ</h2>
+                    <p className="text-[11px] text-[var(--fy-fg-m)]">ส่งข้อความทดสอบไปยังแชทที่เปิดแจ้งเตือน</p>
                   </div>
                 </div>
               </div>
@@ -396,7 +396,7 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
                 type="button"
                 onClick={() => void sendTest()}
                 disabled={busy !== null || !status.configured || status.chats.notifyOn === 0}
-                className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/15 text-xs font-bold text-em-hi transition hover:bg-emerald-500/25 disabled:opacity-50"
+                className="fy-pill-btn mt-3 !min-h-[42px] w-full !text-xs disabled:opacity-50"
               >
                 {busy === "test" ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} ส่งข้อความทดสอบ
               </button>
@@ -406,12 +406,12 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
           <div className="grid gap-4 xl:grid-cols-2">
             <AdminCard className="p-4">
               <div className="mb-3 flex items-center gap-2">
-                <span className="grid size-8 place-items-center rounded-lg bg-violet-500/15 text-violet-300">
+                <span className="grid size-8 place-items-center rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
                   <Link2 size={15} />
                 </span>
                 <div>
-                  <h2 className="font-display text-sm font-extrabold text-ink">แชทที่ผูกกับบอท</h2>
-                  <p className="text-[11px] text-muted">พนักงานผูกแชทด้วยคำสั่ง /login &lt;PIN&gt;</p>
+                  <h2 className="font-display text-sm font-extrabold text-[var(--fy-fg)]">แชทที่ผูกกับบอท</h2>
+                  <p className="text-[11px] text-[var(--fy-fg-m)]">พนักงานผูกแชทด้วยคำสั่ง /login &lt;PIN&gt;</p>
                 </div>
               </div>
               {status.chats.recent.length === 0 ? (
@@ -419,10 +419,10 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
               ) : (
                 <ul className="grid gap-1.5">
                   {status.chats.recent.map((c) => (
-                    <li key={c.chatId} className="flex items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.03] px-2.5 py-2">
+                    <li key={c.chatId} className="flex items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 py-2">
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-bold text-ink">{c.name || `แชท ${c.chatId}`}</p>
-                        <p className="truncate font-mono text-[10px] text-muted">
+                        <p className="truncate text-xs font-bold text-[var(--fy-fg)]">{c.name || `แชท ${c.chatId}`}</p>
+                        <p className="truncate font-mono text-[10px] tabular-nums text-[var(--fy-fg-m)]">
                           {c.chatId} · ผูกเมื่อ {formatDateTime(c.createdAt)}
                         </p>
                       </div>
@@ -432,10 +432,10 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
                           disabled={busy !== null}
                           onClick={() => void toggleChat(c.chatId, !c.notify)}
                           aria-pressed={c.notify}
-                          className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition disabled:opacity-50 ${
+                          className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition disabled:opacity-50 ${
                             c.notify
-                              ? "border-emerald-400/30 bg-emerald-500/15 text-em-hi"
-                              : "border-white/10 bg-white/5 text-muted"
+                              ? "border-[var(--fintech-cobalt)]/35 bg-[var(--fintech-cobalt)]/12 text-[var(--fintech-cobalt)]"
+                              : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)]"
                           }`}
                         >
                           {busy === `chat-${c.chatId}` ? (
@@ -456,25 +456,25 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
 
             <AdminCard className="p-4">
               <div className="mb-3 flex items-center gap-2">
-                <span className="grid size-8 place-items-center rounded-lg bg-amber-400/15 text-gold">
+                <span className="grid size-8 place-items-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300">
                   <Zap size={15} />
                 </span>
                 <div>
-                  <h2 className="font-display text-sm font-extrabold text-ink">ทริกเกอร์อัตโนมัติ</h2>
-                  <p className="text-[11px] text-muted">สถานะจากการเชื่อมต่อและกิจกรรมจริงของระบบ</p>
+                  <h2 className="font-display text-sm font-extrabold text-[var(--fy-fg)]">ทริกเกอร์อัจฉริยะ</h2>
+                  <p className="text-[11px] text-[var(--fy-fg-m)]">สถานะจากการเชื่อมต่อและกิจกรรมจริงของระบบ</p>
                 </div>
               </div>
               <ul className="grid gap-1.5">
                 {status.automations.map((a) => (
-                  <li key={a.id} className="rounded-xl border border-white/5 bg-white/[0.03] px-2.5 py-2">
+                  <li key={a.id} className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 py-2">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="flex items-center gap-1.5 text-xs font-bold text-ink">
+                      <p className="flex items-center gap-1.5 text-xs font-bold text-[var(--fy-fg)]">
                         <StatusDot on={a.enabled} tone={a.enabled ? "emerald" : "gold"} /> {a.label}
                       </p>
                       <Pill tone={a.enabled ? "emerald" : "slate"}>{a.enabled ? "ทำงาน" : "รอตั้งค่า"}</Pill>
                     </div>
-                    <p className="mt-0.5 text-[10px] text-muted">{a.description}</p>
-                    <p className="mt-0.5 text-[10px] text-muted">ล่าสุด: {relativeTime(a.lastAt)}</p>
+                    <p className="mt-0.5 text-[10px] text-[var(--fy-fg-m)]">{a.description}</p>
+                    <p className="mt-0.5 text-[10px] text-[var(--fy-fg-m)]">ล่าสุด: {relativeTime(a.lastAt)}</p>
                   </li>
                 ))}
               </ul>
@@ -484,12 +484,12 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
           <AdminCard className="p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="grid size-8 place-items-center rounded-lg bg-blue-500/15 text-blue-300">
+                <span className="grid size-8 place-items-center rounded-xl bg-[var(--fintech-cobalt)]/14 text-[var(--fintech-cobalt)]">
                   <MessageSquare size={15} />
                 </span>
                 <div>
-                  <h2 className="font-display text-sm font-extrabold text-ink">แชท Facebook Messenger &amp; Messenger Group (Smart POS)</h2>
-                  <p className="text-[11px] text-muted">เชื่อมต่อแชทเพจและกลุ่ม Messenger ทีมร้าน · รองรับ OCR สลิป/เงินสด &amp; ส่งการ์ด Obsidian v2.0 อัตโนมัติ</p>
+                  <h2 className="font-display text-sm font-extrabold text-[var(--fy-fg)]">แชท Facebook Messenger &amp; Messenger Group (Smart POS)</h2>
+                  <p className="text-[11px] text-[var(--fy-fg-m)]">เชื่อมต่อแชทเพจและกลุ่ม Messenger ทีมร้าน · รองรับ OCR สลิป/เงินสด &amp; ส่งการ์ด Obsidian v2.0 อัตโนมัติ</p>
                 </div>
               </div>
               <Pill tone={status.messenger?.configured ? "emerald" : "gold"}>
@@ -510,67 +510,67 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
             </div>
 
             {isOwner && (
-              <div className="mt-3 grid gap-2.5 border-t border-white/5 pt-3 sm:grid-cols-3">
-                <label className="grid gap-1 text-[11px] font-semibold text-muted sm:col-span-2">
+              <div className="mt-3 grid gap-2.5 border-t border-[var(--fy-border)] pt-3 sm:grid-cols-3">
+                <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)] sm:col-span-2">
                   Page Access Token (จาก Meta Developer → Messenger Settings)
                   <input
                     type="password"
                     value={fbPageToken}
                     onChange={(e) => setFbPageToken(e.target.value)}
                     placeholder={status.messenger?.configured ? "•••••••• (ใส่ใหม่เมื่อต้องการเปลี่ยน)" : "EAA..."}
-                    className="min-h-9 w-full rounded-xl border border-white/10 bg-black/25 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                    className="min-h-10 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 text-xs text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                   />
                 </label>
-                <label className="grid gap-1 text-[11px] font-semibold text-muted">
+                <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
                   Verify Token
                   <input
                     type="text"
                     value={fbVerifyToken}
                     onChange={(e) => setFbVerifyToken(e.target.value)}
                     placeholder="jaguarspk-fb-verify"
-                    className="min-h-9 w-full rounded-xl border border-white/10 bg-black/25 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                    className="min-h-10 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 text-xs text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                   />
                 </label>
-                <label className="grid gap-1 text-[11px] font-semibold text-muted">
+                <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
                   Messenger Group Thread ID
                   <input
                     type="text"
                     value={fbGroupThreadId}
                     onChange={(e) => setFbGroupThreadId(e.target.value)}
                     placeholder="เช่น t_1234567890123456"
-                    className="min-h-9 w-full rounded-xl border border-white/10 bg-black/25 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                    className="min-h-10 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 text-xs text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                   />
                 </label>
-                <label className="grid gap-1 text-[11px] font-semibold text-muted sm:col-span-2">
+                <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)] sm:col-span-2">
                   Group Bridge / Relay Webhook URL (สำหรับกลุ่ม Messenger ส่วนตัวผ่าน Make / n8n / Bridge)
                   <input
                     type="url"
                     value={fbGroupWebhookUrl}
                     onChange={(e) => setFbGroupWebhookUrl(e.target.value)}
                     placeholder="https://hook.eu2.make.com/... หรือ URL ตัวกลางส่งเข้ากลุ่ม"
-                    className="min-h-9 w-full rounded-xl border border-white/10 bg-black/25 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                    className="min-h-10 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 text-xs text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                   />
                 </label>
-                <label className="flex items-center gap-2 text-xs font-semibold text-ink sm:col-span-3">
+                <label className="flex items-center gap-2 text-xs font-semibold text-[var(--fy-fg)] sm:col-span-3">
                   <input
                     type="checkbox"
                     checked={fbGroupBroadcast}
                     onChange={(e) => setFbGroupBroadcast(e.target.checked)}
-                    className="size-4 accent-emerald-400"
+                    className="size-4 accent-[#2A67E8] dark:accent-[#2D5BFF]"
                   />
                   ส่งการ์ด Obsidian v2.0 (ยอดขาย / รายจ่าย / เตือนสต๊อก) เข้า Messenger Group อัตโนมัติ
                 </label>
                 <div className="sm:col-span-3 flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[10px] text-muted">
-                    เชื่อมกลุ่ม: ส่ง POST <code className="text-em-hi">{`{"object":"messenger_group","group_id":"...","text":"แดง2 โอน"}`}</code> พร้อม header{" "}
-                    <code className="text-em-hi">x-jaguar-verify-token</code> มาที่ Callback URL ด้านบน
+                  <p className="text-[10px] text-[var(--fy-fg-m)]">
+                    เชื่อมกลุ่ม: ส่ง POST <code className="font-bold text-[var(--fintech-cobalt)]">{`{"object":"messenger_group","group_id":"...","text":"แดง2 โอน"}`}</code> พร้อม header{" "}
+                    <code className="font-bold text-[var(--fintech-cobalt)]">x-jaguar-verify-token</code> มาที่ Callback URL ด้านบน
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => void testFbGroup()}
                       disabled={busy !== null}
-                      className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-blue-400/35 bg-blue-500/15 px-3 text-[11px] font-bold text-blue-200 transition hover:bg-blue-500/25 disabled:opacity-50"
+                      className="fy-ghost-btn !min-h-9 !px-3 !text-[11px] disabled:opacity-50"
                     >
                       {busy === "fb-test" ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />} ทดสอบส่งการ์ด v2 เข้ากลุ่ม
                     </button>
@@ -578,7 +578,7 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
                       type="button"
                       onClick={() => void saveFbConfig()}
                       disabled={busy !== null}
-                      className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-3 text-[11px] font-bold text-em-hi transition hover:bg-emerald-500/25 disabled:opacity-50"
+                      className="fy-pill-btn !min-h-9 !px-3 !text-[11px] disabled:opacity-50"
                     >
                       {busy === "fb" ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />} บันทึกค่า Messenger &amp; Group
                     </button>
@@ -591,14 +591,14 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
           <AdminCard className="p-4">
             <div id="bot-brain-card" className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="grid size-8 place-items-center rounded-lg bg-emerald-500/15 text-em-hi">
+                <span className="grid size-8 place-items-center rounded-xl bg-[var(--fintech-cobalt)]/14 text-[var(--fintech-cobalt)]">
                   <Brain size={16} />
                 </span>
                 <div>
-                  <h2 className="font-display text-sm font-extrabold text-ink">
+                  <h2 className="font-display text-sm font-extrabold text-[var(--fy-fg)]">
                     สมองบอทอัจฉริยะ (Thai Shop Brain + AI Vision/LLM)
                   </h2>
-                  <p className="text-[11px] text-muted">
+                  <p className="text-[11px] text-[var(--fy-fg-m)]">
                     เข้าใจภาษาคนหน้าร้าน ถาม-ตอบยอดขาย สต๊อก กระเป๋า 3 ส่วน และลงรายจ่ายอัตโนมัติ (ทำงานแม้ไม่มี API Key + รองรับ AI เสริม)
                   </p>
                 </div>
@@ -610,8 +610,8 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
 
             <div className="grid gap-4 lg:grid-cols-2">
               {/* Live Bot Tester */}
-              <div className="rounded-xl border border-white/10 bg-black/25 p-3">
-                <p className="mb-2 text-xs font-extrabold text-ink">ทดลองพิมพ์คุยกับบอทสด (ไม่แก้ข้อมูลจริง)</p>
+              <div className="rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-3.5">
+                <p className="mb-2 text-xs font-extrabold text-[var(--fy-fg)]">ทดลองพิมพ์คุยกับบอทสด (ไม่แก้ข้อมูลจริง)</p>
                 <div className="flex gap-2">
                   <input
                     id="bot-sim-input"
@@ -622,14 +622,14 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
                       if (e.key === "Enter") void runSimulate();
                     }}
                     placeholder="พิมพ์ถามหรือสั่งบอท เช่น วันนี้ขายได้เท่าไหร่..."
-                    className="min-h-9 flex-1 rounded-xl border border-white/10 bg-black/40 px-3 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                    className="min-h-10 flex-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-xs text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                   />
                   <button
                     id="bot-sim-btn"
                     type="button"
                     onClick={() => void runSimulate()}
                     disabled={busy !== null || !simText.trim()}
-                    className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl border border-emerald-400/35 bg-emerald-500/20 px-3 text-xs font-bold text-em-hi transition hover:bg-emerald-500/30 disabled:opacity-50"
+                    className="fy-pill-btn !min-h-10 shrink-0 !px-3.5 !text-xs disabled:opacity-50"
                   >
                     {busy === "sim" ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />} ทดสอบ
                   </button>
@@ -640,51 +640,51 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
                       key={s}
                       type="button"
                       onClick={() => void runSimulate(s)}
-                      className="rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-[10px] font-semibold text-muted transition hover:border-emerald-400/35 hover:text-ink"
+                      className="rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 py-1 text-[10px] font-semibold text-[var(--fy-fg-m)] transition hover:border-[var(--fintech-cobalt)]/45 hover:text-[var(--fy-fg)]"
                     >
                       {s}
                     </button>
                   ))}
                 </div>
                 {simResult && (
-                  <div id="bot-sim-output" className="mt-3 rounded-xl border border-emerald-400/25 bg-emerald-950/20 p-3">
+                  <div id="bot-sim-output" className="mt-3 rounded-xl border border-[var(--fintech-cobalt)]/30 bg-[var(--fy-card)] p-3">
                     <div className="mb-1 flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-em-hi">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--fintech-cobalt)]">
                         ความเข้าใจ: {simResult.intent}
                       </span>
                     </div>
-                    <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-ink">{simResult.text}</pre>
+                    <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-[var(--fy-fg)]">{simResult.text}</pre>
                   </div>
                 )}
               </div>
 
               {/* Optional AI Vision/LLM Key Settings */}
-              <div className="rounded-xl border border-white/10 bg-black/25 p-3">
-                <p className="mb-1 text-xs font-extrabold text-ink">อัปเกรด Vision อ่านสลิป + ผู้ช่วย AI เต็มรูปแบบ (เสริม)</p>
-                <p className="mb-2.5 text-[11px] text-muted">
-                  รองรับคีย์ <code className="text-em-hi">xAI Grok (xai-...)</code>, <code className="text-em-hi">Gemini (AIza...)</code>,{" "}
-                  <code className="text-em-hi">OpenAI (sk-...)</code> หรือ <code className="text-em-hi">Groq (gsk_...)</code> เพื่อช่วยอ่านสลิปที่ลายมือ/ฟอนต์ยาก และตอบคำถามอิสระทุกเรื่อง
+              <div className="rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-3.5">
+                <p className="mb-1 text-xs font-extrabold text-[var(--fy-fg)]">อัปเกรด Vision อ่านสลิป + ผู้ช่วย AI เต็มรูปแบบ (เสริม)</p>
+                <p className="mb-2.5 text-[11px] text-[var(--fy-fg-m)]">
+                  รองรับคีย์ <code className="font-bold text-[var(--fintech-cobalt)]">xAI Grok (xai-...)</code>, <code className="font-bold text-[var(--fintech-cobalt)]">Gemini (AIza...)</code>,{" "}
+                  <code className="font-bold text-[var(--fintech-cobalt)]">OpenAI (sk-...)</code> หรือ <code className="font-bold text-[var(--fintech-cobalt)]">Groq (gsk_...)</code> เพื่อช่วยอ่านสลิปที่ลายมือ/ฟอนต์ยาก และตอบคำถามอิสระทุกเรื่อง
                 </p>
                 {isOwner ? (
                   <div className="grid gap-2">
-                    <label className="grid gap-1 text-[11px] font-semibold text-muted">
+                    <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
                       AI API Key ({status.ai?.configured ? "ตั้งค่าแล้ว" : "ยังไม่ใส่ · ใช้สมองภาษาไทย"})
                       <input
                         type="password"
                         value={aiApiKey}
                         onChange={(e) => setAiApiKey(e.target.value)}
                         placeholder={status.ai?.configured ? "•••••••• (ใส่ใหม่เมื่อต้องการเปลี่ยน)" : "xai-... หรือ AIza... หรือ sk-..."}
-                        className="min-h-9 w-full rounded-xl border border-white/10 bg-black/40 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                        className="min-h-10 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-xs text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                       />
                     </label>
-                    <label className="grid gap-1 text-[11px] font-semibold text-muted">
+                    <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
                       Model (ไม่บังคับ · ระบบเลือกให้อัตโนมัติ เช่น gemini-4-hydrogen)
                       <input
                         type="text"
                         value={aiModel}
                         onChange={(e) => setAiModel(e.target.value)}
                         placeholder="gemini-4-hydrogen / gemini-3.5-flash-lite / grok-3-mini-fast"
-                        className="min-h-9 w-full rounded-xl border border-white/10 bg-black/40 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                        className="min-h-10 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-xs text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                       />
                     </label>
                     <div className="flex flex-wrap gap-2 pt-1">
@@ -692,7 +692,7 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
                         type="button"
                         onClick={() => void saveAiConfig()}
                         disabled={busy !== null || (!aiApiKey.trim() && !aiModel.trim())}
-                        className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-3 text-[11px] font-bold text-em-hi transition hover:bg-emerald-500/25 disabled:opacity-50"
+                        className="fy-pill-btn !min-h-9 !px-3.5 !text-[11px] disabled:opacity-50"
                       >
                         {busy === "ai" ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />} บันทึกคีย์ AI
                       </button>
@@ -701,7 +701,7 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
                           type="button"
                           onClick={() => void clearAiConfig()}
                           disabled={busy !== null}
-                          className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-3 text-[11px] font-bold text-muted transition hover:border-rose-400/30 hover:bg-rose-500/15 hover:text-rose-200 disabled:opacity-50"
+                          className="fy-ghost-btn !min-h-9 !px-3 !text-[11px] text-rose-500 disabled:opacity-50"
                         >
                           <Trash2 size={12} /> ล้างคีย์
                         </button>
@@ -709,7 +709,7 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
                     </div>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-muted">เฉพาะเจ้าของร้านเท่านั้นที่แก้ไขคีย์ AI ได้ (พนักงานทดสอบคุยกับบอททางซ้ายได้ทันที)</p>
+                  <p className="text-[11px] text-[var(--fy-fg-m)]">เฉพาะเจ้าของร้านเท่านั้นที่แก้ไขคีย์ AI ได้ (พนักงานทดสอบคุยกับบอททางซ้ายได้ทันที)</p>
                 )}
               </div>
             </div>
@@ -717,19 +717,19 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
 
           <AdminCard className="p-4">
             <div className="mb-2.5 flex items-center gap-2">
-              <span className="grid size-8 place-items-center rounded-lg bg-white/5 text-muted">
+              <span className="grid size-8 place-items-center rounded-xl bg-[var(--fy-muted)] text-[var(--fintech-cobalt)]">
                 <Settings2 size={15} />
               </span>
               <div>
-                <h2 className="font-display text-sm font-extrabold text-ink">คำสั่งลัดอัจฉริยะ (ใช้ได้ทั้ง Telegram & แชทเฟส)</h2>
-                <p className="text-[11px] text-muted">พิมพ์สั้นๆ หรือถามเป็นภาษาคนได้เลย</p>
+                <h2 className="font-display text-sm font-extrabold text-[var(--fy-fg)]">คำสั่งลัดอัจฉริยะ (ใช้ได้ทั้ง Telegram &amp; แชทเฟส)</h2>
+                <p className="text-[11px] text-[var(--fy-fg-m)]">พิมพ์สั้นๆ หรือถามเป็นภาษาคนได้เลย</p>
               </div>
             </div>
             <ul className="grid gap-1.5 sm:grid-cols-2">
               {COMMANDS.map((c) => (
-                <li key={c.cmd} className="flex items-center justify-between gap-2 rounded-lg border border-white/5 bg-black/20 px-2.5 py-1.5">
-                  <code className="shrink-0 font-mono text-[11px] font-bold text-em-hi">{c.cmd}</code>
-                  <span className="min-w-0 truncate text-[10px] text-muted">{c.desc}</span>
+                <li key={c.cmd} className="flex items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 py-1.5">
+                  <code className="shrink-0 font-mono text-[11px] font-bold text-[var(--fintech-cobalt)]">{c.cmd}</code>
+                  <span className="min-w-0 truncate text-[10px] text-[var(--fy-fg-m)]">{c.desc}</span>
                 </li>
               ))}
             </ul>

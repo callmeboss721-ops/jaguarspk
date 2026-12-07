@@ -112,6 +112,11 @@ export interface JaguarOwnerDashboardProps {
 
 const ACCENTS = [
   {
+    name: "น้ำเงินโคบอลต์ Fintech · แม่นยำ & น่าเชื่อถือ (ค่าเริ่มต้น)",
+    psych: "โทนธนาคารและพอร์ตการเงิน อ่านตัวเลขชัด สบายตาทั้งกลางวันและกะดึก",
+    hex: "#2a67e8",
+  },
+  {
     name: "เขียวมรกต · เรียกทรัพย์ & ปิดบิลไว",
     psych: "กระตุ้นความมั่นใจ สดชื่น เหมาะกับช่วงเร่งยอดขายหน้าร้าน",
     hex: "#059669",
@@ -119,7 +124,7 @@ const ACCENTS = [
   {
     name: "น้ำเงินคราม · สมาธิ & วิเคราะห์แม่นยำ",
     psych: "สร้างความสงบ น่าเชื่อถือ เหมาะกับตอนตรวจบัญชีและนับสต๊อก",
-    hex: "#4f46e5",
+    hex: "#4a4af4",
   },
   {
     name: "ทองอำพัน · พลังงาน & กระตุ้นยอด",
@@ -130,11 +135,6 @@ const ACCENTS = [
     name: "ฟ้าน้ำทะเล · สบายตาลดความล้ากะดึก",
     psych: "ลดความตึงเครียดของสายตา เหมาะกับพนักงานเฝ้ากะดึกยาว 24 ชม.",
     hex: "#0284c7",
-  },
-  {
-    name: "ม่วงอเมทิสต์ · พรีเมียม & ผ่อนคลาย",
-    psych: "เสริมอารมณ์ลักชัวรีและคิดสร้างสรรค์ เหมาะกับดูแลลูกค้า VIP",
-    hex: "#7c3aed",
   },
 ];
 
@@ -181,7 +181,7 @@ function SubTabBar<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-full border border-[var(--fy-border)] bg-[var(--fy-card)] p-1"
+      className="inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-1"
     >
       {options.map((opt) => {
         const active = value === opt.id;
@@ -196,9 +196,9 @@ function SubTabBar<T extends string>({
               playSfx("tap");
               onChange(opt.id);
             }}
-            className={`inline-flex min-h-[36px] items-center rounded-full px-4 text-xs font-semibold transition active:scale-[0.98] ${
+            className={`inline-flex min-h-[36px] items-center rounded-xl px-4 text-xs font-semibold transition active:scale-[0.98] ${
               active
-                ? "bg-emerald-500 text-zinc-950"
+                ? "bg-[var(--fintech-cobalt)] text-white shadow-xs"
                 : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
             }`}
           >
@@ -288,7 +288,7 @@ function SettingsLogsSubTab({ token }: { token: string }) {
           disabled={loading}
           className="fy-ghost-btn !min-h-[44px] !px-3.5 !text-xs"
         >
-          <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> รีเฟรชบันทึก
+          <RefreshCw size={14} className={loading ? "animate-spin text-[var(--fintech-cobalt)]" : ""} /> รีเฟรชบันทึก
         </button>
       </div>
 
@@ -307,9 +307,9 @@ function SettingsLogsSubTab({ token }: { token: string }) {
         <div className="fy-card p-3.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">กิจกรรมที่บันทึก</span>
-            <ScrollText size={15} className="text-emerald-500" />
+            <ScrollText size={15} className="text-[var(--fintech-cobalt)]" />
           </div>
-          <p className="mt-1 truncate font-mono text-base font-black text-[var(--fy-fg)]">
+          <p className="mt-1 truncate font-mono text-base font-black tabular-nums text-[var(--fy-fg)]">
             {formatNumber(entries.length)}
           </p>
           <p className="mt-0.5 truncate text-[11px] text-[var(--fy-fg-m)]">120 รายการล่าสุด</p>
@@ -319,7 +319,7 @@ function SettingsLogsSubTab({ token }: { token: string }) {
             <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">ต้องตรวจสอบ</span>
             <TriangleAlert size={15} className="text-amber-500" />
           </div>
-          <p className="mt-1 truncate font-mono text-base font-black text-[var(--fy-fg)]">
+          <p className="mt-1 truncate font-mono text-base font-black tabular-nums text-[var(--fy-fg)]">
             {formatNumber(issues)}
           </p>
           <p className="mt-0.5 truncate text-[11px] text-[var(--fy-fg-m)]">ระดับเตือนและผิดพลาด</p>
@@ -329,7 +329,7 @@ function SettingsLogsSubTab({ token }: { token: string }) {
             <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">ข้อผิดพลาด</span>
             <TriangleAlert size={15} className="text-rose-500" />
           </div>
-          <p className="mt-1 truncate font-mono text-base font-black text-[var(--fy-fg)]">
+          <p className="mt-1 truncate font-mono text-base font-black tabular-nums text-[var(--fy-fg)]">
             {formatNumber(errors)}
           </p>
           <p className="mt-0.5 truncate text-[11px] text-[var(--fy-fg-m)]">เช่น เงินสดในกะขาด</p>
@@ -342,7 +342,7 @@ function SettingsLogsSubTab({ token }: { token: string }) {
           <p className="mt-1 truncate font-display text-base font-black text-[var(--fy-fg)]">
             {relativeTime(entries[0]?.at)}
           </p>
-          <p className="mt-0.5 truncate text-[11px] text-[var(--fy-fg-m)]">
+          <p className="mt-0.5 truncate text-[11px] tabular-nums text-[var(--fy-fg-m)]">
             {entries[0] ? formatDateTime(entries[0].at) : "ยังไม่มีข้อมูล"}
           </p>
         </div>
@@ -361,7 +361,7 @@ function SettingsLogsSubTab({ token }: { token: string }) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="ค้นหากิจกรรม รหัสออเดอร์ หรือพนักงาน..."
-              className="min-h-[44px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:outline-none focus:ring-2 focus:ring-emerald-500 md:text-sm"
+              className="min-h-[44px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:outline-none focus:ring-2 focus:ring-[var(--fintech-cobalt)] md:text-sm"
             />
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -383,7 +383,7 @@ function SettingsLogsSubTab({ token }: { token: string }) {
                 }}
                 className={`min-h-[44px] rounded-xl border px-3 text-xs font-bold transition ${
                   levelFilter === l.id
-                    ? "border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                    ? "border-[var(--fintech-cobalt)] bg-[var(--fintech-cobalt)] text-white shadow-xs"
                     : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                 }`}
               >
@@ -416,13 +416,13 @@ function SettingsLogsSubTab({ token }: { token: string }) {
               }}
               className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
                 typeFilter === t.id
-                  ? "border-emerald-600 bg-emerald-600 text-white"
+                  ? "border-[var(--fintech-cobalt)] bg-[var(--fintech-cobalt)] text-white shadow-xs"
                   : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg)]"
               }`}
             >
               <span>{t.label}</span>
               <span
-                className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] ${
+                className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] tabular-nums ${
                   typeFilter === t.id ? "bg-white/20 text-white" : "bg-[var(--fy-card)] text-[var(--fy-fg-m)]"
                 }`}
               >
@@ -435,7 +435,7 @@ function SettingsLogsSubTab({ token }: { token: string }) {
         <div className="mt-3">
           {loading && entries.length === 0 ? (
             <div className="flex items-center justify-center gap-2 py-8 text-xs text-[var(--fy-fg-m)]">
-              <Loader2 size={16} className="animate-spin text-emerald-600" />
+              <Loader2 size={16} className="animate-spin text-[var(--fintech-cobalt)]" />
               กำลังโหลดบันทึกระบบ...
             </div>
           ) : filtered.length === 0 ? (
@@ -454,7 +454,7 @@ function SettingsLogsSubTab({ token }: { token: string }) {
                     ? "border-l-rose-500"
                     : e.level === "warn"
                       ? "border-l-amber-500"
-                      : "border-l-emerald-500/40";
+                      : "border-l-[var(--fintech-cobalt)]/55";
                 return (
                   <li
                     key={e.id}
@@ -479,7 +479,7 @@ function SettingsLogsSubTab({ token }: { token: string }) {
                         </span>
                       </div>
                       <p className="truncate text-[11px] text-[var(--fy-fg-m)]">{e.detail}</p>
-                      <p className="mt-0.5 text-[10px] text-[var(--fy-fg-m)]">
+                      <p className="mt-0.5 text-[10px] tabular-nums text-[var(--fy-fg-m)]">
                         {formatDateTime(e.at)}
                         {e.actor ? ` · โดย ${e.actor}` : ""}
                       </p>
@@ -548,9 +548,9 @@ export function JaguarOwnerDashboard({
   const [accent, setAccent] = useState<string>(() => {
     try {
       const saved = localStorage.getItem("jg-pos-accent");
-      return saved && /^#[0-9a-fA-F]{6}$/.test(saved) ? saved : "#059669";
+      return saved && /^#[0-9a-fA-F]{6}$/.test(saved) ? saved : "#2a67e8";
     } catch {
-      return "#059669";
+      return "#2a67e8";
     }
   });
   const [search, setSearch] = useState("");
@@ -830,7 +830,7 @@ export function JaguarOwnerDashboard({
                   badge={`${filteredOrders.filter((o) => o.status !== "cancelled").length} บิล`}
                 />
 
-                {/* Clean Corbel 3-Metric Summary Strip */}
+                {/* Fintech 3-Metric Summary Strip */}
                 {(() => {
                   const nonCancelled = filteredOrders.filter((o) => o.status !== "cancelled");
                   let cashSum = 0;
@@ -847,22 +847,22 @@ export function JaguarOwnerDashboard({
                     <div className="grid grid-cols-3 gap-3" id="orders-live-cash-strip">
                       <div className="fy-card p-3.5 sm:p-4">
                         <p className="text-xs font-medium text-[var(--fy-fg-m)]">รับเงินสด</p>
-                        <p className="mt-1.5 truncate font-mono text-lg font-bold text-[var(--fy-fg)] sm:text-2xl">
+                        <p className="mt-1.5 truncate font-mono text-lg font-extrabold tabular-nums text-[var(--fy-fg)] sm:text-2xl">
                           ฿{cashSum.toLocaleString("th-TH")}
                         </p>
                       </div>
                       <div className="fy-card p-3.5 sm:p-4">
                         <p className="text-xs font-medium text-[var(--fy-fg-m)]">โอน / QR</p>
-                        <p className="mt-1.5 truncate font-mono text-lg font-bold text-[var(--fy-fg)] sm:text-2xl">
+                        <p className="mt-1.5 truncate font-mono text-lg font-extrabold tabular-nums text-[var(--fintech-cobalt)] sm:text-2xl">
                           ฿{qrSum.toLocaleString("th-TH")}
                         </p>
                       </div>
-                      <div className="fy-card p-3.5 sm:p-4">
-                        <p className="truncate text-xs font-medium text-[var(--fy-fg-m)]">
+                      <div className="fy-hero p-3.5 text-white sm:p-4">
+                        <p className="truncate text-xs font-medium text-white/75">
                           <span className="sm:hidden">ยอดรวมสุทธิ</span>
                           <span className="hidden sm:inline">ยอดรวม · {nonCancelled.length} บิล</span>
                         </p>
-                        <p className="mt-1.5 truncate font-mono text-lg font-bold text-emerald-600 dark:text-emerald-400 sm:text-2xl">
+                        <p className="mt-1.5 truncate font-mono text-lg font-extrabold tabular-nums text-white sm:text-2xl">
                           ฿{totalSum.toLocaleString("th-TH")}
                         </p>
                       </div>
@@ -870,9 +870,9 @@ export function JaguarOwnerDashboard({
                   );
                 })()}
 
-                {/* Clean Corbel Segmented Status & Channel Filter Bar */}
+                {/* Fintech Segmented Status & Channel Filter Bar */}
                 <div className="flex min-w-0 items-center justify-between gap-2">
-                  <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-full border border-[var(--fy-border)] bg-[var(--fy-card)] p-1 sm:w-fit sm:flex-initial [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-1 sm:w-fit sm:flex-initial [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {(
                       [
                         { id: "all", label: "ทั้งหมด" },
@@ -893,9 +893,9 @@ export function JaguarOwnerDashboard({
                             playSfx("tap");
                             setOrderFilter(f.id);
                           }}
-                          className={`inline-flex min-h-[34px] shrink-0 items-center rounded-full px-3.5 text-xs font-semibold transition ${
+                          className={`inline-flex min-h-[34px] shrink-0 items-center rounded-xl px-3.5 text-xs font-semibold transition ${
                             on
-                              ? "bg-emerald-500 text-zinc-950"
+                              ? "bg-[var(--fintech-cobalt)] text-white shadow-xs"
                               : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                           }`}
                         >
@@ -916,15 +916,15 @@ export function JaguarOwnerDashboard({
                     disabled={loading}
                     id="staff-orders-refresh"
                   >
-                    <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+                    <RefreshCw size={14} className={loading ? "animate-spin text-[var(--fintech-cobalt)]" : ""} />
                     <span className="hidden sm:inline">รีเฟรช</span>
                   </button>
                 </div>
 
-                {/* Calm Corbel Order Cards Grid */}
+                {/* Fintech Order Cards Grid */}
                 {loading && orders.length === 0 ? (
                   <div className="flex justify-center py-10 text-[var(--fy-fg-m)]">
-                    <Loader2 className="animate-spin" />
+                    <Loader2 className="animate-spin text-[var(--fintech-cobalt)]" />
                   </div>
                 ) : (
                   (() => {
@@ -967,7 +967,7 @@ export function JaguarOwnerDashboard({
                                 }
                               : o.status === "delivering"
                                 ? {
-                                    pill: "bg-sky-500/15 text-sky-600 dark:text-sky-300",
+                                    pill: "bg-[var(--fintech-cobalt)]/15 text-[var(--fintech-cobalt)]",
                                     text: "กำลังส่ง",
                                   }
                                 : {
@@ -987,14 +987,14 @@ export function JaguarOwnerDashboard({
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="min-w-0">
                                     <div className="flex flex-wrap items-center gap-2">
-                                      <span className="font-mono text-sm font-bold text-[var(--fy-fg)]">
+                                      <span className="font-mono text-sm font-bold tabular-nums text-[var(--fy-fg)]">
                                         {o.orderCode}
                                       </span>
                                       <span className="rounded-full bg-[var(--fy-muted)] px-2 py-0.5 text-[10px] font-semibold text-[var(--fy-fg-m)]">
                                         {payLabel}
                                       </span>
                                     </div>
-                                    <p className="mt-0.5 font-mono text-[11px] text-[var(--fy-fg-m)]">
+                                    <p className="mt-0.5 font-mono text-[11px] tabular-nums text-[var(--fy-fg-m)]">
                                       {fmtTime(o.createdAt)} · {areaStr}
                                     </p>
                                   </div>
@@ -1021,7 +1021,7 @@ export function JaguarOwnerDashboard({
                                                 },
                                           );
                                         }}
-                                        className="grid size-8 place-items-center rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+                                        className="grid size-8 place-items-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)] hover:border-[var(--fintech-cobalt)]/35 hover:text-[var(--fy-fg)]"
                                         aria-label={`แก้ไขบิล ${o.orderCode}`}
                                         id={`order-edit-btn-${o.orderCode}`}
                                       >
@@ -1031,15 +1031,19 @@ export function JaguarOwnerDashboard({
                                   </div>
                                 </div>
 
-                                {/* Minimal 3-Segment Fulfilment Progress Bar */}
+                                {/* Fintech 3-Segment Fulfilment Progress Bar */}
                                 <div className="mt-3 grid grid-cols-3 gap-1.5" aria-label="ความคืบหน้าการจัดส่ง">
                                   {["รับบิล", "กำลังส่ง", "สำเร็จ"].map((lbl, idx) => {
                                     const done = idx <= stepIdx;
                                     return (
                                       <div key={lbl} className="grid gap-1">
                                         <span
-                                          className={`h-1 rounded-full transition-colors ${
-                                            done ? "bg-emerald-500" : "bg-[var(--fy-muted)]"
+                                          className={`h-1.5 rounded-full transition-colors ${
+                                            done
+                                              ? stepIdx === 2
+                                                ? "bg-[#10B981]"
+                                                : "bg-[var(--fintech-cobalt)]"
+                                              : "bg-[var(--fy-muted)]"
                                           }`}
                                         />
                                         <span
@@ -1059,9 +1063,9 @@ export function JaguarOwnerDashboard({
                                   {o.items.map((it, idx) => (
                                     <li key={`${it.id}-${idx}`} className="flex items-center justify-between gap-2">
                                       <span className="min-w-0 truncate font-medium text-[var(--fy-fg)]">
-                                        {it.name} <span className="text-[var(--fy-fg-m)]">×{it.qty}</span>
+                                        {it.name} <span className="tabular-nums text-[var(--fy-fg-m)]">×{it.qty}</span>
                                       </span>
-                                      <span className="shrink-0 font-mono text-[var(--fy-fg-m)]">
+                                      <span className="shrink-0 font-mono tabular-nums text-[var(--fy-fg-m)]">
                                         ฿{(it.price * it.qty).toLocaleString("th-TH")}
                                       </span>
                                     </li>
@@ -1124,7 +1128,7 @@ export function JaguarOwnerDashboard({
                                         playSfx("tap");
                                         setEditingOrder(null);
                                       }}
-                                      className="grid size-8 place-items-center rounded-full border border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)]"
+                                      className="grid size-8 place-items-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)]"
                                     >
                                       <X size={14} />
                                     </button>
@@ -1139,7 +1143,7 @@ export function JaguarOwnerDashboard({
                                       onChange={(e) =>
                                         setEditingOrder({ ...editingOrder, status: e.target.value as OrderStatus })
                                       }
-                                      className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-sm font-semibold text-[var(--fy-fg)]"
+                                      className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-sm font-semibold text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                                     >
                                       <option value="received">รับออเดอร์</option>
                                       <option value="delivering">กำลังส่ง</option>
@@ -1157,7 +1161,7 @@ export function JaguarOwnerDashboard({
                                         min={0}
                                         value={editingOrder.total}
                                         onChange={(e) => setEditingOrder({ ...editingOrder, total: e.target.value })}
-                                        className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 font-mono text-sm font-bold text-[var(--fy-fg)]"
+                                        className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 font-mono text-sm font-bold tabular-nums text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                                       />
                                     </label>
                                     <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
@@ -1167,7 +1171,7 @@ export function JaguarOwnerDashboard({
                                         type="text"
                                         value={editingOrder.area}
                                         onChange={(e) => setEditingOrder({ ...editingOrder, area: e.target.value })}
-                                        className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-sm text-[var(--fy-fg)]"
+                                        className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-sm text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                                       />
                                     </label>
                                   </div>
@@ -1179,7 +1183,7 @@ export function JaguarOwnerDashboard({
                                       placeholder="หมายเหตุ..."
                                       value={editingOrder.note}
                                       onChange={(e) => setEditingOrder({ ...editingOrder, note: e.target.value })}
-                                      className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-sm text-[var(--fy-fg)]"
+                                      className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-sm text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                                     />
                                   </label>
                                   <button type="submit" disabled={isBusy} className="fy-pill-btn !min-h-[40px] w-full">
@@ -1192,10 +1196,10 @@ export function JaguarOwnerDashboard({
                               {/* Footer: Total + Fulfilment Action Buttons */}
                               <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-[var(--fy-border)] pt-3">
                                 <div>
-                                  <span className="text-[11px] text-[var(--fy-fg-m)]">
+                                  <span className="text-[11px] tabular-nums text-[var(--fy-fg-m)]">
                                     {o.items.reduce((s, i) => s + i.qty, 0)} ชิ้น
                                   </span>
-                                  <p className="font-mono text-base font-bold text-[var(--fy-fg)]">
+                                  <p className="font-mono text-base font-extrabold tabular-nums text-[var(--fy-fg)]">
                                     ฿{o.total.toLocaleString("th-TH")}
                                   </p>
                                 </div>
@@ -1205,7 +1209,7 @@ export function JaguarOwnerDashboard({
                                     {o.status === "received" && (
                                       <button
                                         type="button"
-                                        className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full bg-amber-400 px-3.5 text-xs font-bold text-zinc-950 transition hover:bg-amber-300 active:scale-95 disabled:opacity-50"
+                                        className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-3.5 text-xs font-bold text-zinc-950 transition hover:bg-amber-300 active:scale-95 disabled:opacity-50"
                                         disabled={isBusy}
                                         onClick={() => void setOrderStatus(o.orderCode, "delivering")}
                                         id={`order-ship-${o.orderCode}`}
@@ -1232,7 +1236,7 @@ export function JaguarOwnerDashboard({
                                     )}
                                     <button
                                       type="button"
-                                      className="grid size-9 place-items-center rounded-full border border-[var(--fy-border)] text-rose-500 transition hover:bg-rose-500/10"
+                                      className="grid size-9 place-items-center rounded-xl border border-[var(--fy-border)] text-rose-500 transition hover:bg-rose-500/10"
                                       disabled={isBusy}
                                       onClick={() => void setOrderStatus(o.orderCode, "cancelled")}
                                       aria-label="ยกเลิกออเดอร์"
@@ -1394,7 +1398,7 @@ export function JaguarOwnerDashboard({
                 <MedallionSectionHeader
                   icon="/brand/staff/nav-png/settings.png"
                   title="ตั้งค่าระบบ & โทนสี"
-                  subtitle="JAGUAR SPK · โทนสี เสียงแจ้งเตือน พนักงานกะนี้ และบันทึกระบบ"
+                  subtitle="JAGUAR SPK · โหมด Light Banking / Dark Crypto เสียงแจ้งเตือน พนักงานกะนี้ และบันทึกระบบ"
                   badge="บันทึกอัตโนมัติ"
                 />
                 <SubTabBar<SettingsSubTab>
@@ -1412,57 +1416,17 @@ export function JaguarOwnerDashboard({
                     <section className="fy-card p-4 sm:p-5">
                       <div className="flex items-center justify-between gap-2">
                         <p className="flex items-center gap-1.5 font-display text-sm font-extrabold text-[var(--fy-fg)]">
-                          <Palette size={16} className="text-[var(--fy-700)]" /> โทนสีตามหลักจิตวิทยาการทำงาน
+                          <Palette size={16} className="text-[var(--fintech-cobalt)]" /> โทนสี Fintech &amp; จิตวิทยาการทำงาน
                         </p>
-                        <span className="rounded-full bg-[var(--fy-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--fy-700)]">
+                        <span className="rounded-full bg-[var(--fintech-cobalt)]/12 px-2.5 py-0.5 text-[11px] font-bold text-[var(--fintech-cobalt)]">
                           บันทึกอัตโนมัติ
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-[var(--fy-fg-m)]">
-                        เลือกบรรยากาศสีหลังบ้านให้ตรงกับโหมดการทำงานของสมองและสายตาในแต่ละช่วงกะ
+                        สลับโหมด Dark Crypto / Light Banking หรือเลือกโทนสีเสริมสมาธิตามช่วงกะได้ทันที
                       </p>
 
-                      <div className="mt-3.5 grid gap-2">
-                        {ACCENTS.map((a) => {
-                          const on = accent === a.hex;
-                          return (
-                            <button
-                              key={a.hex}
-                              type="button"
-                              onClick={() => {
-                                unlockSfx();
-                                playSfx("tap");
-                                setAccent(a.hex);
-                                try {
-                                  localStorage.setItem("jg-pos-accent", a.hex);
-                                } catch {
-                                  // Ignore storage quota errors
-                                }
-                                setToast({ msg: `เปลี่ยนโทนจิตวิทยาสี: ${a.name}` });
-                              }}
-                              id={`accent-preset-${a.hex.slice(1)}`}
-                              className={`flex min-h-[44px] items-center gap-3 rounded-2xl border p-3 text-left transition ${
-                                on
-                                  ? "border-[var(--fy-700)] bg-[var(--fy-soft)] shadow-xs"
-                                  : "border-[var(--fy-border)] bg-[var(--fy-card)] hover:bg-[var(--fy-muted)]"
-                              }`}
-                            >
-                              <span
-                                className="grid size-9 shrink-0 place-items-center rounded-xl text-white shadow-sm"
-                                style={{ background: a.hex }}
-                              >
-                                {on ? <CheckCircle2 size={16} /> : <Palette size={15} />}
-                              </span>
-                              <div className="min-w-0 flex-1">
-                                <p className="truncate font-display text-xs font-extrabold sm:text-sm">{a.name}</p>
-                                <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">{a.psych}</p>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      <div className="mt-4 grid grid-cols-1 gap-2 border-t border-[var(--fy-border)] pt-3.5 sm:grid-cols-2">
+                      <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <button
                           type="button"
                           onClick={() => {
@@ -1482,7 +1446,7 @@ export function JaguarOwnerDashboard({
                           }
                           id="settings-theme-dark"
                         >
-                          <Moon size={14} /> โหมดมืด JAGUAR (ค่าเริ่มต้น)
+                          <Moon size={14} /> Dark Crypto (#0D1117)
                         </button>
                         <button
                           type="button"
@@ -1503,8 +1467,48 @@ export function JaguarOwnerDashboard({
                           }
                           id="settings-theme-light"
                         >
-                          <Sun size={14} /> โหมดสว่าง (ทางเลือกกลางวัน)
+                          <Sun size={14} /> Light Banking (#F5F7FB)
                         </button>
+                      </div>
+
+                      <div className="mt-3.5 grid gap-2 border-t border-[var(--fy-border)] pt-3.5">
+                        {ACCENTS.map((a) => {
+                          const on = accent === a.hex;
+                          return (
+                            <button
+                              key={a.hex}
+                              type="button"
+                              onClick={() => {
+                                unlockSfx();
+                                playSfx("tap");
+                                setAccent(a.hex);
+                                try {
+                                  localStorage.setItem("jg-pos-accent", a.hex);
+                                } catch {
+                                  // Ignore storage quota errors
+                                }
+                                setToast({ msg: `เปลี่ยนโทนจิตวิทยาสี: ${a.name}` });
+                              }}
+                              id={`accent-preset-${a.hex.slice(1)}`}
+                              className={`flex min-h-[44px] items-center gap-3 rounded-2xl border p-3 text-left transition ${
+                                on
+                                  ? "border-[var(--fintech-cobalt)] bg-[var(--fintech-cobalt)]/10 shadow-xs"
+                                  : "border-[var(--fy-border)] bg-[var(--fy-card)] hover:bg-[var(--fy-muted)]"
+                              }`}
+                            >
+                              <span
+                                className="grid size-9 shrink-0 place-items-center rounded-xl text-white shadow-sm"
+                                style={{ background: a.hex }}
+                              >
+                                {on ? <CheckCircle2 size={16} /> : <Palette size={15} />}
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate font-display text-xs font-extrabold sm:text-sm">{a.name}</p>
+                                <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">{a.psych}</p>
+                              </div>
+                            </button>
+                          );
+                        })}
                       </div>
                     </section>
 
@@ -1515,7 +1519,7 @@ export function JaguarOwnerDashboard({
                           {sfxMuted ? (
                             <VolumeX size={16} className="text-rose-500" />
                           ) : (
-                            <Volume2 size={16} className="text-emerald-600 dark:text-emerald-400" />
+                            <Volume2 size={16} className="text-[var(--fintech-cobalt)]" />
                           )}
                           เสียงเอฟเฟกต์ &amp; แจ้งเตือนทำรายการ
                         </p>
@@ -1532,7 +1536,7 @@ export function JaguarOwnerDashboard({
                             className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-extrabold transition ${
                               sfxMuted
                                 ? "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)]"
-                                : "border-emerald-500/45 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                : "border-[var(--fintech-cobalt)]/40 bg-[var(--fintech-cobalt)]/12 text-[var(--fintech-cobalt)]"
                             }`}
                           >
                             <span className="inline-flex items-center gap-2">
@@ -1545,7 +1549,7 @@ export function JaguarOwnerDashboard({
                             </span>
                             <span
                               className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${
-                                sfxMuted ? "bg-slate-400/50" : "bg-emerald-500"
+                                sfxMuted ? "bg-slate-400/50" : "bg-[var(--fintech-cobalt)]"
                               }`}
                             >
                               <span
@@ -1572,7 +1576,7 @@ export function JaguarOwnerDashboard({
 
                       <section className="fy-card p-4 sm:p-5">
                         <p className="flex items-center gap-1.5 font-display text-sm font-extrabold text-[var(--fy-fg)]">
-                          <UserRound size={16} className="text-emerald-600 dark:text-emerald-400" /> ข้อมูลพนักงานกะนี้
+                          <UserRound size={16} className="text-[var(--fintech-cobalt)]" /> ข้อมูลพนักงานกะนี้
                         </p>
                         <label className="mt-3 grid gap-1.5 text-xs text-[var(--fy-fg-m)]">
                           ชื่อพนักงาน (บันทึกในประวัติปั๊มแต้ม, ขาย POS และออเดอร์)
@@ -1582,7 +1586,7 @@ export function JaguarOwnerDashboard({
                             maxLength={40}
                             onChange={(e) => onStaffNameChange(e.target.value)}
                             placeholder="เช่น บอส, แบงค์..."
-                            className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] md:text-sm"
+                            className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none md:text-sm"
                           />
                         </label>
                       </section>
