@@ -19,6 +19,7 @@ interface MedallionSectionHeaderProps {
  * Pure Corbel minimalist typographic workspace header — zero decorative icon boxes.
  */
 export function MedallionSectionHeader({
+  icon,
   title,
   subtitle,
   badge,
@@ -26,18 +27,31 @@ export function MedallionSectionHeader({
   className = "",
   id,
 }: MedallionSectionHeaderProps) {
+  const showMedallion = Boolean(icon && icon.startsWith("/brand/pos-ui/"));
   return (
     <div
       id={id}
       className={`flex flex-wrap items-center justify-between gap-3 pb-1 ${className}`}
     >
-      <div className="min-w-0">
-        <h1 className="truncate font-display text-lg font-bold tracking-tight text-[var(--fy-fg)] sm:text-xl">
-          {title}
-        </h1>
-        {subtitle && (
-          <p className="mt-0.5 truncate text-xs text-[var(--fy-fg-m)]">{subtitle}</p>
+      <div className="flex min-w-0 items-center gap-2.5">
+        {showMedallion && (
+          <img
+            src={icon}
+            alt=""
+            width={40}
+            height={40}
+            decoding="async"
+            className="size-9 shrink-0 select-none object-contain sm:size-10"
+          />
         )}
+        <div className="min-w-0">
+          <h1 className="truncate font-display text-lg font-bold tracking-tight text-[var(--fy-fg)] sm:text-xl">
+            {title}
+          </h1>
+          {subtitle && (
+            <p className="mt-0.5 truncate text-xs text-[var(--fy-fg-m)]">{subtitle}</p>
+          )}
+        </div>
       </div>
 
       {(badge || actions) && (

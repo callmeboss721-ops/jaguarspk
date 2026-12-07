@@ -640,6 +640,7 @@ export function JaguarPosCounter({
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-pos-panel">
       <MedallionSectionHeader
+        icon="/brand/pos-ui/action-pos.png"
         title="แคชเชียร์หน้าร้าน POS"
         subtitle="แตะเลือกสินค้า คิดเงินทอนอัตโนมัติ และออกสลิป VIP"
         badge={
@@ -982,13 +983,20 @@ export function JaguarPosCounter({
                 setPayMethod("cash");
               }}
               id="pos-pay-cash"
-              className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition ${
+              className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition ${
                 payMethod === "cash"
                   ? "bg-[var(--fintech-cobalt)] text-white shadow-xs"
                   : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
               }`}
             >
-              <Banknote size={14} />
+              <img
+                src="/brand/pos-ui/action-cash.png"
+                alt=""
+                width={22}
+                height={22}
+                decoding="async"
+                className="size-[22px] shrink-0 select-none object-contain"
+              />
               เงินสด
             </button>
             <button
@@ -998,13 +1006,20 @@ export function JaguarPosCounter({
                 setPayMethod("qr");
               }}
               id="pos-pay-qr"
-              className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition ${
+              className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition ${
                 payMethod === "qr"
                   ? "bg-[var(--fintech-cobalt)] text-white shadow-xs"
                   : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
               }`}
             >
-              <QrCode size={14} />
+              <img
+                src="/brand/pos-ui/action-qr.png"
+                alt=""
+                width={22}
+                height={22}
+                decoding="async"
+                className="size-[22px] shrink-0 select-none object-contain"
+              />
               โอน / QR
             </button>
           </div>

@@ -1132,27 +1132,42 @@ export function CorbelSalesDashboard({
               <p className="py-10 text-center text-xs text-[var(--cb-sub)]">ไม่มีรายการออเดอร์ในตัวกรองนี้</p>
             ) : (
               <ul className="divide-y divide-[var(--cb-border)]">
-                {visibleOrders.map((o) => (
-                  <li key={o.orderCode}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedOrder(o)}
-                      className="flex w-full items-center justify-between gap-3 py-3 text-left transition hover:opacity-85"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold">{o.orderCode} · {o.area}</p>
-                        <p className="truncate text-[11px] text-[var(--cb-sub)]">{o.itemsSummary}</p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <span className="font-mono text-xs font-bold">
-                          {currency}
-                          {o.total.toLocaleString("th-TH")}
-                        </span>
-                        <ArrowRight size={13} className="text-[var(--cb-sub)]" />
-                      </div>
-                    </button>
-                  </li>
-                ))}
+                {visibleOrders.map((o) => {
+                  const statusSrc =
+                    o.status === "received"
+                      ? "/brand/pos-ui/status-received.png"
+                      : o.status === "delivering"
+                        ? "/brand/pos-ui/status-delivering.png"
+                        : "/brand/pos-ui/status-completed.png";
+                  return (
+                    <li key={o.orderCode}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedOrder(o)}
+                        className="flex w-full items-center justify-between gap-3 py-3 text-left transition hover:opacity-85"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold">{o.orderCode} · {o.area}</p>
+                          <p className="truncate text-[11px] text-[var(--cb-sub)]">{o.itemsSummary}</p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <img
+                            src={statusSrc}
+                            alt={o.status}
+                            height={20}
+                            decoding="async"
+                            className="h-5 w-auto shrink-0 select-none object-contain"
+                          />
+                          <span className="font-mono text-xs font-bold tabular-nums">
+                            {currency}
+                            {o.total.toLocaleString("th-TH")}
+                          </span>
+                          <ArrowRight size={13} className="text-[var(--cb-sub)]" />
+                        </div>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>
@@ -1177,8 +1192,23 @@ export function CorbelSalesDashboard({
                 className="flex h-full w-full max-w-sm flex-col justify-between rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-card)] p-5"
               >
                 <div>
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-sm font-bold">{selectedOrder.orderCode}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-sm font-bold">{selectedOrder.orderCode}</span>
+                      <img
+                        src={
+                          selectedOrder.status === "received"
+                            ? "/brand/pos-ui/status-received.png"
+                            : selectedOrder.status === "delivering"
+                              ? "/brand/pos-ui/status-delivering.png"
+                              : "/brand/pos-ui/status-completed.png"
+                        }
+                        alt={selectedOrder.status}
+                        height={22}
+                        decoding="async"
+                        className="h-[22px] w-auto shrink-0 select-none object-contain"
+                      />
+                    </div>
                     <button
                       type="button"
                       onClick={() => setSelectedOrder(null)}

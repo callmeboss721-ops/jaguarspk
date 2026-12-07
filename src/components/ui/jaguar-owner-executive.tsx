@@ -292,45 +292,57 @@ export function JaguarOwnerExecutive({
                 แตะปุ่มกลมเพื่อเข้าหน้าขาย บัญชี เซฟ หรือปิดกะทันที
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                playSfx("save");
-                onExportCsv();
-              }}
-              className="fy-ghost-btn !min-h-[36px] !px-2.5 !text-[11px]"
-            >
-              <Download size={13} /> CSV
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => navigate("shift")}
+                className="fy-ghost-btn !min-h-[34px] !px-2.5 !text-[11px]"
+              >
+                <ClipboardCheck size={13} /> ปิดกะ
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playSfx("save");
+                  onExportCsv();
+                }}
+                className="fy-ghost-btn !min-h-[34px] !px-2.5 !text-[11px]"
+              >
+                <Download size={13} /> CSV
+              </button>
+            </div>
           </div>
 
-          <div className="my-3 grid grid-cols-5 gap-2 text-center">
+          <div className="my-3 grid grid-cols-3 gap-2.5 text-center sm:grid-cols-6 sm:gap-2">
             {(
               [
-                { id: "pos", label: "เปิดบิล", icon: Plus },
-                { id: "orders", label: "ออเดอร์", icon: ShoppingBag },
-                { id: "vault", label: "ตู้เซฟ", icon: Vault },
-                { id: "ledger", label: "บัญชีเงิน", icon: Wallet },
-                { id: "shift", label: "ปิดกะ", icon: ClipboardCheck },
+                { id: "pos", label: "เปิดบิล", img: "/brand/pos-ui/action-pos.png" },
+                { id: "orders", label: "ออเดอร์", img: "/brand/pos-ui/action-orders.png" },
+                { id: "stamp", label: "สมาชิก", img: "/brand/pos-ui/action-stamp.png" },
+                { id: "stock", label: "สต็อก", img: "/brand/pos-ui/action-stock.png" },
+                { id: "ledger", label: "บัญชีเงิน", img: "/brand/pos-ui/action-account.png" },
+                { id: "vault", label: "ตู้เซฟ", img: "/brand/pos-ui/action-vault.png" },
               ] as const
-            ).map((act) => {
-              const Icon = act.icon;
-              return (
-                <button
-                  key={act.id}
-                  type="button"
-                  onClick={() => navigate(act.id)}
-                  className="group flex flex-col items-center gap-1.5"
-                >
-                  <span className="ft-action-circle">
-                    <Icon size={18} />
-                  </span>
-                  <span className="truncate text-[11px] font-semibold text-[var(--fy-fg)] group-hover:text-[var(--fintech-cobalt)]">
-                    {act.label}
-                  </span>
-                </button>
-              );
-            })}
+            ).map((act) => (
+              <button
+                key={act.id}
+                type="button"
+                onClick={() => navigate(act.id)}
+                className="group flex flex-col items-center gap-1.5 rounded-2xl py-1 transition active:scale-95"
+              >
+                <img
+                  src={act.img}
+                  alt={act.label}
+                  width={44}
+                  height={44}
+                  decoding="async"
+                  className="size-11 shrink-0 select-none object-contain drop-shadow-xs transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105"
+                />
+                <span className="truncate text-[11px] font-semibold text-[var(--fy-fg)] group-hover:text-[var(--fintech-cobalt)]">
+                  {act.label}
+                </span>
+              </button>
+            ))}
           </div>
 
           <div className="grid grid-cols-2 gap-2 border-t border-[var(--fy-border)] pt-3 text-xs">

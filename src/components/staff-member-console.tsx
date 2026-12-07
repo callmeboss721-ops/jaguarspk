@@ -593,6 +593,7 @@ export function StaffMemberConsole({
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-member-console">
       <MedallionSectionHeader
+        icon="/brand/pos-ui/action-stamp.png"
         className="min-w-0"
         title="สมาชิก & ตอกบัตรสะสมแต้ม"
         subtitle="แสดง 10 รายการต่อหน้า · ปั๊มแต้ม 1 แตะ · แก้ไขข้อมูลลูกค้า"

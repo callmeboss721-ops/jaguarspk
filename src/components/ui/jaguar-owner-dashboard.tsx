@@ -825,6 +825,7 @@ export function JaguarOwnerDashboard({
             {canonicalView === "orders" && (
               <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-orders-panel">
                 <MedallionSectionHeader
+                  icon="/brand/pos-ui/action-orders.png"
                   title="คิวออเดอร์ & จัดส่ง"
                   subtitle="ตรวจสอบบิลสด อัปเดตสถานะไรเดอร์ และแก้ไขยอดบิล"
                   badge={`${filteredOrders.filter((o) => o.status !== "cancelled").length} บิล`}
@@ -844,15 +845,35 @@ export function JaguarOwnerDashboard({
                   }
                   const totalSum = cashSum + qrSum + otherSum;
                   return (
-                    <div className="grid grid-cols-3 gap-3" id="orders-live-cash-strip">
-                      <div className="fy-card p-3.5 sm:p-4">
-                        <p className="text-xs font-medium text-[var(--fy-fg-m)]">รับเงินสด</p>
+                    <div className="grid grid-cols-3 gap-2.5 sm:gap-3" id="orders-live-cash-strip">
+                      <div className="fy-card p-3 sm:p-4">
+                        <div className="flex items-center justify-between gap-1">
+                          <p className="whitespace-nowrap text-[11px] font-semibold text-[var(--fy-fg-m)] sm:text-xs">รับเงินสด</p>
+                          <img
+                            src="/brand/pos-ui/action-cash.png"
+                            alt=""
+                            width={28}
+                            height={28}
+                            decoding="async"
+                            className="size-5 shrink-0 select-none object-contain sm:size-7"
+                          />
+                        </div>
                         <p className="mt-1.5 truncate font-mono text-lg font-extrabold tabular-nums text-[var(--fy-fg)] sm:text-2xl">
                           ฿{cashSum.toLocaleString("th-TH")}
                         </p>
                       </div>
-                      <div className="fy-card p-3.5 sm:p-4">
-                        <p className="text-xs font-medium text-[var(--fy-fg-m)]">โอน / QR</p>
+                      <div className="fy-card p-3 sm:p-4">
+                        <div className="flex items-center justify-between gap-1">
+                          <p className="whitespace-nowrap text-[11px] font-semibold text-[var(--fy-fg-m)] sm:text-xs">โอน / QR</p>
+                          <img
+                            src="/brand/pos-ui/action-qr.png"
+                            alt=""
+                            width={28}
+                            height={28}
+                            decoding="async"
+                            className="size-5 shrink-0 select-none object-contain sm:size-7"
+                          />
+                        </div>
                         <p className="mt-1.5 truncate font-mono text-lg font-extrabold tabular-nums text-[var(--fintech-cobalt)] sm:text-2xl">
                           ฿{qrSum.toLocaleString("th-TH")}
                         </p>
@@ -959,20 +980,20 @@ export function JaguarOwnerDashboard({
                             : /เงินสด|cash/i.test(areaStr)
                               ? "เงินสด"
                               : areaStr;
-                          const statusMeta =
+                          const statusBadge =
                             o.status === "received"
                               ? {
-                                  pill: "bg-amber-500/15 text-amber-600 dark:text-amber-300",
-                                  text: "รอจัดส่ง",
+                                  src: "/brand/pos-ui/status-received.png",
+                                  alt: "รับบิล",
                                 }
                               : o.status === "delivering"
                                 ? {
-                                    pill: "bg-[var(--fintech-cobalt)]/15 text-[var(--fintech-cobalt)]",
-                                    text: "กำลังส่ง",
+                                    src: "/brand/pos-ui/status-delivering.png",
+                                    alt: "กำลังส่ง",
                                   }
                                 : {
-                                    pill: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300",
-                                    text: "ส่งสำเร็จ",
+                                    src: "/brand/pos-ui/status-completed.png",
+                                    alt: "สำเร็จ",
                                   };
                           const stepIdx = o.status === "delivered" ? 2 : o.status === "delivering" ? 1 : 0;
 
@@ -983,7 +1004,7 @@ export function JaguarOwnerDashboard({
                               id={`staff-order-${o.orderCode}`}
                             >
                               <div>
-                                {/* Header: Order Code + Timestamp + Status Pill */}
+                                {/* Header: Order Code + Timestamp + @2x Status Badge */}
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="min-w-0">
                                     <div className="flex flex-wrap items-center gap-2">
@@ -1000,9 +1021,13 @@ export function JaguarOwnerDashboard({
                                   </div>
 
                                   <div className="flex shrink-0 items-center gap-1.5">
-                                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusMeta.pill}`}>
-                                      {statusMeta.text}
-                                    </span>
+                                    <img
+                                      src={statusBadge.src}
+                                      alt={statusBadge.alt}
+                                      height={26}
+                                      decoding="async"
+                                      className="h-6 w-auto shrink-0 select-none object-contain sm:h-[26px]"
+                                    />
                                     {isOwner && (
                                       <button
                                         type="button"
@@ -1333,7 +1358,7 @@ export function JaguarOwnerDashboard({
             {canonicalView === "stock" && (
               <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-stock-panel">
                 <MedallionSectionHeader
-                  icon="/brand/staff/nav-png/stock.png"
+                  icon="/brand/pos-ui/action-stock.png"
                   title="คลังสต็อก & หม้อต้ม"
                   subtitle="JAGUAR SPK · สต็อกสดและบันทึกรอบต้มน้ำสมุนไพร"
                   badge="สต็อกสด"
@@ -1353,7 +1378,7 @@ export function JaguarOwnerDashboard({
             {canonicalView === "ledger" && (
               <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-ledger-panel">
                 <MedallionSectionHeader
-                  icon="/brand/staff/nav-png/ledger.png"
+                  icon="/brand/pos-ui/action-account.png"
                   title="บัญชีรายรับ-รายจ่าย"
                   subtitle="JAGUAR SPK · บัญชี 3 กระเป๋าเงินและรายจ่ายร้านอัปเดตสด"
                   badge="อัปเดตสด"
@@ -1372,7 +1397,7 @@ export function JaguarOwnerDashboard({
             {canonicalView === "vault" && (
               <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-vault-panel">
                 <MedallionSectionHeader
-                  icon="/brand/staff/nav-png/vault.png"
+                  icon="/brand/pos-ui/action-vault.png"
                   title="ตู้เซฟ & โอนเก็บกำไร"
                   subtitle="JAGUAR SPK · เงินเก็บกำไรเจ้าของร้าน"
                   badge="เฉพาะเจ้าของ"

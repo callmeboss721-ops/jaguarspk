@@ -42,6 +42,7 @@ export interface StaffNavItem {
   hint: string;
   drawerHint?: string;
   img: string;
+  medallion?: string;
   icon: LucideIcon;
   group: StaffNavGroup;
   activeCls: string;
@@ -83,7 +84,8 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
     label: "ขายหน้าร้าน POS",
     short: "ขาย POS",
     hint: "คิดเงินด่วน ออกบิลหน้าร้าน และพิมพ์การ์ดสลิป VIP",
-    img: "/brand/staff/nav-png/pos.png",
+    img: "/brand/pos-ui/action-pos.png",
+    medallion: "/brand/pos-ui/action-pos.png",
     icon: ShoppingCart,
     group: "front",
     activeCls: CORBEL_ACTIVE_PILL,
@@ -96,7 +98,8 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
     label: "รายการออเดอร์",
     short: "ออเดอร์",
     hint: "รับบิล จัดส่งเดลิเวอรี่ และอัปเดตสถานะออเดอร์สด",
-    img: "/brand/staff/nav-png/orders.png",
+    img: "/brand/pos-ui/action-orders.png",
+    medallion: "/brand/pos-ui/action-orders.png",
     icon: ShoppingBag,
     group: "front",
     activeCls: CORBEL_ACTIVE_PILL,
@@ -109,7 +112,8 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
     label: "สมาชิก & ตอกบัตร",
     short: "สมาชิก",
     hint: "ค้นหาสมาชิก ตอกบัตร 10 แถม 1 และแก้ไขข้อมูลลูกค้า",
-    img: "/brand/staff/nav-png/stamp.png",
+    img: "/brand/pos-ui/action-stamp.png",
+    medallion: "/brand/pos-ui/action-stamp.png",
     icon: Stamp,
     group: "front",
     activeCls: CORBEL_ACTIVE_PILL,
@@ -123,7 +127,8 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
     short: "สต็อก",
     drawerHint: "นับสต็อก · รับของเข้า · หม้อต้ม",
     hint: "นับสต็อก รับของเข้า และติดตามรอบต้มน้ำสมุนไพร",
-    img: "/brand/staff/nav-png/stock.png",
+    img: "/brand/pos-ui/action-stock.png",
+    medallion: "/brand/pos-ui/action-stock.png",
     icon: Package,
     group: "stock",
     activeCls: CORBEL_ACTIVE_PILL,
@@ -165,7 +170,8 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
     short: "บัญชี",
     drawerHint: "รายรับ-จ่าย · 3 กระเป๋าเงิน",
     hint: "บันทึกค่าใช้จ่าย 3 กระเป๋าเงิน เบิกเงิน และเช็กกำไรสุทธิ",
-    img: "/brand/staff/nav-png/ledger.png",
+    img: "/brand/pos-ui/action-account.png",
+    medallion: "/brand/pos-ui/action-account.png",
     icon: Wallet,
     group: "finance",
     activeCls: CORBEL_ACTIVE_PILL,
@@ -179,7 +185,8 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
     short: "ตู้เซฟ",
     drawerHint: "โอนเก็บกำไร · เงินสำรองเจ้าของ",
     hint: "แยกเงินทุนหมุนเวียนและโอนเก็บกำไรเข้าตู้เซฟเจ้าของร้าน",
-    img: "/brand/staff/nav-png/vault.png",
+    img: "/brand/pos-ui/action-vault.png",
+    medallion: "/brand/pos-ui/action-vault.png",
     icon: Vault,
     group: "finance",
     activeCls: CORBEL_ACTIVE_PILL,
@@ -344,20 +351,22 @@ export function StaffLayout({
                 className="size-7 shrink-0 rounded-lg object-cover"
               />
               <span className="font-display text-sm font-bold tracking-tight">JAGUAR</span>
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                  isOwner
-                    ? isLight
-                      ? "bg-[#2A67E8]/12 text-[#2A67E8]"
-                      : "bg-[#2D5BFF]/18 text-[#7DA0FF]"
-                    : isLight
-                      ? "bg-[#EEF2F7] text-[#5B677D]"
-                      : "bg-[#1F2636] text-[#94A3B8]"
-                }`}
-              >
-                {isOwner ? <Crown size={10} /> : <ShieldCheck size={10} />}
-                {isOwner ? "เจ้าของ" : staffName || "พนักงาน"}
-              </span>
+              <img
+                src={isOwner ? "/brand/pos-ui/badge-owner.png" : "/brand/pos-ui/badge-staff.png"}
+                alt={isOwner ? "เจ้าของ" : "พนักงาน"}
+                height={26}
+                decoding="async"
+                className="h-6 w-auto shrink-0 select-none object-contain sm:h-[26px]"
+              />
+              {!isOwner && staffName && (
+                <span
+                  className={`hidden max-w-[96px] truncate rounded-full px-2 py-0.5 text-[10px] font-semibold sm:inline-block ${
+                    isLight ? "bg-[#EEF2F7] text-[#5B677D]" : "bg-[#1F2636] text-[#94A3B8]"
+                  }`}
+                >
+                  {staffName}
+                </span>
+              )}
             </div>
           </div>
 
@@ -384,7 +393,7 @@ export function StaffLayout({
                     id={`staff-tab-${item.id}`}
                     aria-current={on ? "page" : undefined}
                     onClick={() => handleSelectView(item.id)}
-                    className={`relative inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-4 text-xs font-semibold whitespace-nowrap transition active:scale-[0.98] ${
+                    className={`relative inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap transition active:scale-[0.98] ${
                       on
                         ? "text-white"
                         : isLight
@@ -401,7 +410,18 @@ export function StaffLayout({
                         }`}
                       />
                     )}
-                    <Icon size={14} className="relative z-10 shrink-0" />
+                    {item.medallion ? (
+                      <img
+                        src={item.medallion}
+                        alt=""
+                        width={20}
+                        height={20}
+                        decoding="async"
+                        className="relative z-10 size-5 shrink-0 select-none object-contain"
+                      />
+                    ) : (
+                      <Icon size={14} className="relative z-10 shrink-0" />
+                    )}
                     <span className="relative z-10">{item.short}</span>
                     {item.id === "orders" && activeOrders.length > 0 && (
                       <span
@@ -422,7 +442,7 @@ export function StaffLayout({
                 <button
                   type="button"
                   onClick={toggleDrawer}
-                  className="relative inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap text-white transition active:scale-[0.98]"
+                  className="relative inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap text-white transition active:scale-[0.98]"
                 >
                   <motion.span
                     layoutId="staff-corbel-dock-pill"
@@ -431,7 +451,18 @@ export function StaffLayout({
                       isLight ? "bg-[#2A67E8]" : "bg-[#2D5BFF]"
                     }`}
                   />
-                  <activeDrawerItem.icon size={14} className="relative z-10 shrink-0" />
+                  {activeDrawerItem.medallion ? (
+                    <img
+                      src={activeDrawerItem.medallion}
+                      alt=""
+                      width={20}
+                      height={20}
+                      decoding="async"
+                      className="relative z-10 size-5 shrink-0 select-none object-contain"
+                    />
+                  ) : (
+                    <activeDrawerItem.icon size={14} className="relative z-10 shrink-0" />
+                  )}
                   <span className="relative z-10">{activeDrawerItem.short}</span>
                 </button>
               )}
@@ -465,7 +496,7 @@ export function StaffLayout({
               <button
                 type="button"
                 onClick={() => handleSelectView("pos")}
-                className={`inline-flex min-h-[38px] items-center gap-1 whitespace-nowrap rounded-xl px-3.5 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.24)] transition active:scale-95 ${
+                className={`inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.24)] transition active:scale-95 ${
                   isLight
                     ? "bg-[#2A67E8] shadow-[#2A67E8]/25 hover:bg-[#1E56D5]"
                     : "bg-[#2D5BFF] shadow-[#2D5BFF]/30 hover:bg-[#4770FF]"
@@ -560,9 +591,18 @@ export function StaffLayout({
                         isLight ? "border-[#E2E8F0]" : "border-[#252C3D]"
                       }`}
                     >
-                      <div>
-                        <p className="font-display text-sm font-bold">เมนูจัดการร้าน &amp; การเงิน</p>
-                        <p className="text-[11px] opacity-65">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="truncate font-display text-sm font-bold">เมนูจัดการร้าน &amp; การเงิน</p>
+                          <img
+                            src={isOwner ? "/brand/pos-ui/badge-owner.png" : "/brand/pos-ui/badge-staff.png"}
+                            alt={isOwner ? "เจ้าของ" : "พนักงาน"}
+                            height={22}
+                            decoding="async"
+                            className="h-[22px] w-auto shrink-0 select-none object-contain"
+                          />
+                        </div>
+                        <p className="mt-0.5 text-[11px] opacity-65">
                           {isOwner ? "สิทธิ์เจ้าของร้าน · Dual-Mode Fintech" : `กะพนักงาน · ${staffName || "ออนไลน์"}`}
                         </p>
                       </div>
@@ -604,19 +644,30 @@ export function StaffLayout({
                                   : "border-transparent hover:border-[#2D5BFF]/25 hover:bg-[#1F2636]"
                             }`}
                           >
-                            <span
-                              className={`grid size-8 shrink-0 place-items-center rounded-xl transition ${
-                                on
-                                  ? isLight
-                                    ? "bg-[#2A67E8] text-white"
-                                    : "bg-[#2D5BFF] text-white"
-                                  : isLight
-                                    ? "bg-[#EEF2F7] text-[#5B677D]"
-                                    : "bg-[#1F2636] text-[#94A3B8]"
-                              }`}
-                            >
-                              <Icon size={16} />
-                            </span>
+                            {item.medallion ? (
+                              <img
+                                src={item.medallion}
+                                alt=""
+                                width={32}
+                                height={32}
+                                decoding="async"
+                                className="size-8 shrink-0 select-none object-contain"
+                              />
+                            ) : (
+                              <span
+                                className={`grid size-8 shrink-0 place-items-center rounded-xl transition ${
+                                  on
+                                    ? isLight
+                                      ? "bg-[#2A67E8] text-white"
+                                      : "bg-[#2D5BFF] text-white"
+                                    : isLight
+                                      ? "bg-[#EEF2F7] text-[#5B677D]"
+                                      : "bg-[#1F2636] text-[#94A3B8]"
+                                }`}
+                              >
+                                <Icon size={16} />
+                              </span>
+                            )}
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-xs font-semibold">{item.label}</span>
                               {item.drawerHint && (
@@ -736,7 +787,7 @@ export function StaffLayout({
               id={`staff-bottom-${item.id}`}
               aria-current={on ? "page" : undefined}
               onClick={() => handleSelectView(item.id)}
-              className={`relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl py-1 text-[11px] font-semibold transition active:scale-95 ${
+              className={`relative flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-xl py-1 text-[11px] font-semibold transition active:scale-95 ${
                 on
                   ? isLight
                     ? "bg-[#2A67E8]/10 text-[#2A67E8]"
@@ -746,7 +797,18 @@ export function StaffLayout({
                     : "hover:bg-[#161B26] hover:text-white"
               }`}
             >
-              <Icon size={18} strokeWidth={on ? 2.4 : 1.9} />
+              {item.medallion ? (
+                <img
+                  src={item.medallion}
+                  alt=""
+                  width={22}
+                  height={22}
+                  decoding="async"
+                  className="size-[22px] shrink-0 select-none object-contain"
+                />
+              ) : (
+                <Icon size={18} strokeWidth={on ? 2.4 : 1.9} />
+              )}
               <span className="truncate">{item.short}</span>
               {item.id === "orders" && activeOrders.length > 0 && (
                 <span className="absolute right-2.5 top-1 grid min-w-4 place-items-center rounded-full bg-amber-400 px-1 text-[9px] font-bold tabular-nums text-zinc-950">
