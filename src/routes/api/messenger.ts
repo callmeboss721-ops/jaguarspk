@@ -30,17 +30,34 @@ export const Route = createFileRoute("/api/messenger")({
       },
       POST: async ({ request }) => {
         const raw = await request.text();
-        const { getMessengerConfig, verifyFbSignature, handleMessengerWebhook } = await import("@/lib/messenger.server");
+        const { getMessengerConfig, verifyFbSignature, handleMessengerWebhook, handleMessengerGroupRelay } = await import("@/lib/messenger.server");
         const cfg = await getMessengerConfig();
 
-        const sig = request.headers.get("x-hub-signature-256");
-        if (!verifyFbSignature(raw, sig, cfg.appSecret)) {
-          return new Response("invalid signature", { status: 403 });
-        }
-
         try {
-          const payload = JSON.parse(raw);
-          await handleMessengerWebhook(payload);
+          const payload = JSON.parse(raw) as Record<string, unknown>;
+          if (payload?.object === "messenger_group") {
+            const suppliedToken =
+              request.headers.get("x-jaguar-verify-token") ||
+              new URL(request.url).searchParams.get("verify_token") ||
+              String(payload.verify_token ?? "");
+            if (suppliedToken !== cfg.verifyToken) {
+              return new Response(JSON.stringify({ ok: false, error: "invalid verify_token" }), {
+                status: 403,
+                headers: { "content-type": "application/json" },
+              });
+            }
+            const res = await handleMessengerGroupRelay(payload as Parameters<typeof handleMessengerGroupRelay>[0]);
+            return new Response(JSON.stringify(res), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            });
+          }
+
+          const sig = request.headers.get("x-hub-signature-256");
+          if (!verifyFbSignature(raw, sig, cfg.appSecret)) {
+            return new Response("invalid signature", { status: 403 });
+          }
+          await handleMessengerWebhook(payload as Parameters<typeof handleMessengerWebhook>[0]);
         } catch (e) {
           console.error("messenger webhook error", e);
         }

@@ -43,20 +43,27 @@ export type MessengerConfig = {
   pageAccessToken: string | null;
   verifyToken: string;
   appSecret: string | null;
+  groupThreadId: string | null;
+  groupWebhookUrl: string | null;
+  groupAutoBroadcast: boolean;
 };
 
 export async function getMessengerConfig(sql?: Sql): Promise<MessengerConfig> {
   const q = sql ?? (await getSql());
   await ensureChatPosTables(q);
   const rows = await q<{ key: string; value: string }>`
-    select key, value from bot_config where key in ('fb_page_token', 'fb_verify_token', 'fb_app_secret')`;
+    select key, value from bot_config
+    where key in ('fb_page_token', 'fb_verify_token', 'fb_app_secret', 'fb_group_thread_id', 'fb_group_webhook_url', 'fb_group_broadcast')`;
   const map = new Map(rows.map((r) => [r.key, r.value.trim()]));
 
   const pageAccessToken = map.get("fb_page_token") || process.env.FB_PAGE_ACCESS_TOKEN?.trim() || null;
   const verifyToken = map.get("fb_verify_token") || process.env.FB_VERIFY_TOKEN?.trim() || "jaguarspk-fb-verify";
   const appSecret = map.get("fb_app_secret") || process.env.FB_APP_SECRET?.trim() || null;
+  const groupThreadId = map.get("fb_group_thread_id") || process.env.FB_GROUP_THREAD_ID?.trim() || null;
+  const groupWebhookUrl = map.get("fb_group_webhook_url") || process.env.FB_GROUP_WEBHOOK_URL?.trim() || null;
+  const groupAutoBroadcast = (map.get("fb_group_broadcast") ?? "true") !== "false";
 
-  return { pageAccessToken, verifyToken, appSecret };
+  return { pageAccessToken, verifyToken, appSecret, groupThreadId, groupWebhookUrl, groupAutoBroadcast };
 }
 
 export function verifyFbSignature(rawBody: string, signatureHeader: string | null, appSecret: string | null): boolean {
@@ -78,8 +85,14 @@ function stripHtml(html: string): string {
     .trim();
 }
 
-/** Send text + Quick Replies (up to 13 chips) on Facebook Messenger. */
-export async function sendMessenger(psid: string, textHtml: string, buttons?: PosBtn[][], tokenOverride?: string): Promise<boolean> {
+/** Send text + Quick Replies (up to 13 chips) on Facebook Messenger (1:1 PSID or Group thread_key). */
+export async function sendMessenger(
+  recipientId: string,
+  textHtml: string,
+  buttons?: PosBtn[][],
+  tokenOverride?: string,
+  isGroupThread = false,
+): Promise<boolean> {
   const sql = await getSql();
   const cfg = await getMessengerConfig(sql);
   const token = tokenOverride || cfg.pageAccessToken;
@@ -89,7 +102,7 @@ export async function sendMessenger(psid: string, textHtml: string, buttons?: Po
   const flatBtns = (buttons ?? []).flat().slice(0, 13);
 
   const message: Record<string, unknown> = { text };
-  if (flatBtns.length > 0) {
+  if (flatBtns.length > 0 && !isGroupThread) {
     message.quick_replies = flatBtns.map((b) => ({
       content_type: "text",
       title: b.text.slice(0, 20),
@@ -97,16 +110,26 @@ export async function sendMessenger(psid: string, textHtml: string, buttons?: Po
     }));
   }
 
+  const recipient = isGroupThread ? { thread_key: recipientId } : { id: recipientId };
   try {
     const r = await fetch(`${GRAPH_API}/me/messages?access_token=${encodeURIComponent(token)}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        recipient: { id: psid },
+        recipient,
         messaging_type: "RESPONSE",
         message,
       }),
     });
+    if (!r.ok && isGroupThread) {
+      // Fallback: some Meta Workplace/Group threads use recipient.id instead of thread_key
+      const r2 = await fetch(`${GRAPH_API}/me/messages?access_token=${encodeURIComponent(token)}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ recipient: { id: recipientId }, messaging_type: "RESPONSE", message }),
+      });
+      return r2.ok;
+    }
     if (!r.ok) console.error("messenger send http", r.status, await r.text());
     return r.ok;
   } catch (e) {
@@ -115,15 +138,21 @@ export async function sendMessenger(psid: string, textHtml: string, buttons?: Po
   }
 }
 
-/** Upload a rendered PNG card image directly into a Messenger thread. */
-export async function sendMessengerImage(psid: string, png: Buffer, tokenOverride?: string): Promise<boolean> {
+/** Upload a rendered PNG card image directly into a Messenger 1:1 or Group thread. */
+export async function sendMessengerImage(
+  recipientId: string,
+  png: Buffer,
+  tokenOverride?: string,
+  isGroupThread = false,
+): Promise<boolean> {
   const sql = await getSql();
   const cfg = await getMessengerConfig(sql);
   const token = tokenOverride || cfg.pageAccessToken;
   if (!token) return false;
+  const recipient = isGroupThread ? { thread_key: recipientId } : { id: recipientId };
   try {
     const f = new FormData();
-    f.set("recipient", JSON.stringify({ id: psid }));
+    f.set("recipient", JSON.stringify(recipient));
     f.set("message", JSON.stringify({ attachment: { type: "image", payload: { is_reusable: false } } }));
     f.set("filedata", new Blob([new Uint8Array(png)], { type: "image/png" }), "card.png");
     const r = await fetch(`${GRAPH_API}/me/messages?access_token=${encodeURIComponent(token)}`, {
@@ -133,6 +162,88 @@ export async function sendMessengerImage(psid: string, png: Buffer, tokenOverrid
     return r.ok;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Push a message + optional v2 PNG Card to the configured Messenger Group:
+ * 1) Via Group Bridge / Relay Webhook URL (`fb_group_webhook_url`, e.g. Make/n8n/fb-chat-api) if configured
+ * 2) Via Meta Graph API Group Thread (`fb_group_thread_id`) if Page Token + Thread ID are set
+ * 3) Optionally broadcast to all linked Messenger staff chats (`messenger_chats`)
+ */
+export async function sendMessengerGroup(
+  textHtml: string,
+  opts?: { png?: Buffer; threadId?: string; includeStaffChats?: boolean },
+): Promise<{ sent: number; channels: string[] }> {
+  const sql = await getSql();
+  const cfg = await getMessengerConfig(sql);
+  const text = stripHtml(textHtml).slice(0, 1900);
+  const targetThread = opts?.threadId || cfg.groupThreadId;
+  let sent = 0;
+  const channels: string[] = [];
+
+  if (cfg.groupWebhookUrl) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5000);
+      const r = await fetch(cfg.groupWebhookUrl, {
+        method: "POST",
+        signal: ctrl.signal,
+        headers: {
+          "content-type": "application/json",
+          "x-jaguar-verify-token": cfg.verifyToken,
+        },
+        body: JSON.stringify({
+          source: "jaguar-spk",
+          thread_id: targetThread || "default-group",
+          text,
+          image_base64: opts?.png ? opts.png.toString("base64") : null,
+          image_mime: opts?.png ? "image/png" : null,
+          sent_at: new Date().toISOString(),
+        }),
+      }).finally(() => clearTimeout(timer));
+      if (r.ok) {
+        sent++;
+        channels.push("Group Relay Webhook");
+      }
+    } catch (e) {
+      console.error("messenger group relay failed", e);
+    }
+  }
+
+  if (cfg.pageAccessToken && targetThread) {
+    let ok = false;
+    if (opts?.png) ok = (await sendMessengerImage(targetThread, opts.png, cfg.pageAccessToken, true)) || ok;
+    ok = (await sendMessenger(targetThread, text, undefined, cfg.pageAccessToken, true)) || ok;
+    if (ok) {
+      sent++;
+      channels.push(`Messenger Group (${targetThread.slice(0, 12)})`);
+    }
+  }
+
+  if (opts?.includeStaffChats && cfg.pageAccessToken) {
+    const chats = await sql<{ psid: string }>`select psid from messenger_chats where notify = true limit 20`;
+    for (const c of chats) {
+      if (opts?.png) await sendMessengerImage(c.psid, opts.png, cfg.pageAccessToken);
+      if (await sendMessenger(c.psid, text, FB_HOME_BTNS, cfg.pageAccessToken)) sent++;
+    }
+    if (chats.length > 0) channels.push(`${chats.length} แชทพนักงาน FB`);
+  }
+
+  return { sent, channels };
+}
+
+/** Broadcast a rendered v2 PNG card to Messenger Group & linked Messenger staff if Auto-Broadcast is enabled. */
+export async function broadcastMessengerCard(renderPng: () => Promise<Buffer>, captionHtml: string): Promise<void> {
+  try {
+    const sql = await getSql();
+    const cfg = await getMessengerConfig(sql);
+    if (!cfg.groupAutoBroadcast) return;
+    if (!cfg.groupWebhookUrl && !cfg.groupThreadId && !cfg.pageAccessToken) return;
+    const png = await renderPng();
+    await sendMessengerGroup(captionHtml, { png, includeStaffChats: Boolean(cfg.pageAccessToken) });
+  } catch {
+    /* best-effort */
   }
 }
 
@@ -592,4 +703,171 @@ async function sendFbCardCommand(sql: Sql, psid: string, kind: string) {
   const png = await cards.summaryCard(snap, "สรุปยอดวันนี้");
   await sendMessengerImage(psid, png);
   await sendMessenger(psid, `💰 วันนี้ รายรับ ${baht(snap.income)} · รายจ่าย ${baht(snap.expense)} · คงเหลือ ${baht(snap.income - snap.expense)}`, FB_HOME_BTNS);
+}
+
+export type MessengerGroupRelayPayload = {
+  object: "messenger_group";
+  group_id?: string;
+  sender_id?: string;
+  sender_name?: string;
+  text?: string;
+  image_url?: string;
+  image_base64?: string;
+  image_mime?: string;
+};
+
+/**
+ * Unified handler for Facebook Messenger Group bridges (Make / n8n / fb-chat-api / Workplace Group).
+ * Runs Smart POS, Thai Cash/Slip Vision OCR, 3-Pocket Expenses, and Thai Shop Brain,
+ * returning plain text + Obsidian Glass v2.0 PNG card (base64) for immediate posting in the group.
+ */
+export async function handleMessengerGroupRelay(
+  payload: MessengerGroupRelayPayload,
+): Promise<{ ok: boolean; handled: boolean; reply: string; image_base64: string | null; image_mime: string | null }> {
+  const sql = await getSql();
+  await ensureChatPosTables(sql);
+  const groupId = String(payload.group_id || "default-group").slice(0, 80);
+  const senderId = String(payload.sender_id || groupId).slice(0, 80);
+  const staffName = String(payload.sender_name || "ทีมร้าน FB Group").slice(0, 40);
+  const rawText = String(payload.text || "").trim();
+
+  if (payload.image_url || payload.image_base64) {
+    try {
+      let buf: Buffer | null = null;
+      let mime = payload.image_mime || "image/jpeg";
+      if (payload.image_base64) {
+        buf = Buffer.from(payload.image_base64.replace(/^data:[^;]+;base64,/, ""), "base64");
+      } else if (payload.image_url) {
+        const r = await fetch(payload.image_url);
+        if (r.ok) {
+          buf = Buffer.from(await r.arrayBuffer());
+          mime = r.headers.get("content-type")?.split(";")[0] || mime;
+        }
+      }
+      if (buf) {
+        const info = await ocrSlipWithVision(buf, mime, sql);
+        if (info?.amount) {
+          const isCash = info.sourceType === "cash";
+          const isReceipt = info.sourceType === "receipt";
+          const detail = isCash
+            ? info.cashBreakdown
+              ? ` (${info.cashBreakdown})`
+              : ""
+            : [info.bank, info.ref ? `Ref:${info.ref.slice(-8)}` : null].filter(Boolean).join(" · ");
+          if (isReceipt) {
+            return {
+              ok: true,
+              handled: true,
+              reply: `🧾 อ่านใบเสร็จได้ ${baht(info.amount)}${detail ? `\n📝 ${detail}` : ""}\nพิมพ์ลงรายจ่ายต่อได้เลย เช่น "ค่าของ ${Math.round(info.amount)} พักทุน"`,
+              image_base64: null,
+              image_mime: null,
+            };
+          }
+          const matches = await suggestSlipMatches(sql, info.amount);
+          const hint = matches.products.slice(0, 3).map((p) => `• ${p.shortLabel}`).join("\n");
+          return {
+            ok: true,
+            handled: true,
+            reply:
+              `${isCash ? "💵 ตรวจพบภาพเงินสด" : "📲 ตรวจพบสลิปโอน"} +${baht(info.amount)}${detail ? `\n📝 ${detail}` : ""}` +
+              `${hint ? `\n\n🎯 สินค้าที่ตรงยอด:\n${hint}` : ""}\n\nพิมพ์ยืนยันสั้นๆ ได้เลย เช่น "${isCash ? "แดง 1 สด" : "แดง 1 โอน"}"`,
+            image_base64: null,
+            image_mime: null,
+          };
+        }
+      }
+    } catch {
+      /* fall through */
+    }
+  }
+
+  if (!rawText) {
+    return { ok: true, handled: false, reply: "", image_base64: null, image_mime: null };
+  }
+
+  if (/^\/?(?:today|ยอด|สรุป)$/i.test(rawText)) {
+    const cards = await import("@/lib/bot-cards.server");
+    const snap = await ledgerSnapshot(sql);
+    const png = await cards.summaryCard(snap, "สรุปยอดวันนี้");
+    return {
+      ok: true,
+      handled: true,
+      reply: `📊 สรุปยอดวันนี้\n💰 รายรับ ${baht(snap.income)} · 💸 รายจ่าย ${baht(snap.expense)}\n🏦 คงเหลือ ${baht(snap.income - snap.expense)} · 🛵 ออเดอร์ ${snap.orders}`,
+      image_base64: png.toString("base64"),
+      image_mime: "image/png",
+    };
+  }
+  if (/^\/?(?:stock|menu|สต๊อก|เมนู)$/i.test(rawText)) {
+    const cards = await import("@/lib/bot-cards.server");
+    const rows = await listStock(sql);
+    const png = await cards.stockCard(rows, "JAGUAR SPK · เมนู & สต๊อก");
+    return {
+      ok: true,
+      handled: true,
+      reply: "📦 อัปเดตสต๊อกหน้าร้านล่าสุดครับ",
+      image_base64: png.toString("base64"),
+      image_mime: "image/png",
+    };
+  }
+
+  const posRes = await handleSmartPosText(sql, "fb", groupId, senderId, staffName, rawText);
+  if (posRes.handled) {
+    if (posRes.saleCompleted) {
+      const cards = await import("@/lib/bot-cards.server");
+      const receipt = await buildSaleReceiptData(sql, {
+        orderCode: posRes.saleCompleted.orderCode,
+        total: posRes.saleCompleted.total,
+        method: posRes.saleCompleted.method,
+        items: posRes.saleCompleted.items,
+        staffName,
+      });
+      const png = await cards.saleReceiptCard(receipt);
+      await Promise.all([
+        posRes.saleCompleted.lowStock.length > 0 ? notifyLowStock(posRes.saleCompleted.lowStock) : Promise.resolve(),
+        refreshLiveBoards(),
+      ]);
+      return {
+        ok: true,
+        handled: true,
+        reply: `✅ ออเดอร์ ${receipt.orderCode} · เสร็จสิ้น\n💰 รายรับ +${baht(receipt.incomeAmount)} · ${receipt.productSummary}\n👤 ทำรายการโดย ${receipt.staffName} · วันที่ ${receipt.dateText}\n📦 คงเหลือ ${receipt.remainingText} · ขายแล้ววันนี้ ${receipt.soldTodayText}`,
+        image_base64: png.toString("base64"),
+        image_mime: "image/png",
+      };
+    }
+    return { ok: true, handled: true, reply: stripHtml(posRes.text ?? ""), image_base64: null, image_mime: null };
+  }
+
+  const exp = parseNaturalExpense(rawText);
+  if (exp?.autoCommit) {
+    const cat = BOT_CATS.find((c) => c.key === exp.catKey) ?? BOT_CATS[BOT_CATS.length - 1];
+    const res = await addEntry(sql, {
+      kind: "expense",
+      amount: exp.amount,
+      category: cat.label,
+      note: exp.note,
+      slipRef: null,
+      staff: `fb:${staffName}`.slice(0, 40),
+      pocket: exp.pocket,
+      pocketAmount: exp.pocketAmount,
+      pocket2: exp.pocket2,
+    });
+    const snap = await ledgerSnapshot(sql);
+    await refreshLiveBoards();
+    return {
+      ok: true,
+      handled: true,
+      reply: `✅ บันทึกรายจ่าย -${baht(exp.amount)} · ${cat.label} (${res.pocketLabel})${exp.note ? ` · ${exp.note}` : ""}\n📒 วันนี้ รับ ${baht(snap.income)} · จ่าย ${baht(snap.expense)}`,
+      image_base64: null,
+      image_mime: null,
+    };
+  }
+
+  const qa = await answerShopConversation(sql, rawText, staffName, { isPrivate: false, isMentioned: true, allowAi: true });
+  return {
+    ok: true,
+    handled: qa.handled,
+    reply: qa.handled ? stripHtml(qa.html) : "",
+    image_base64: null,
+    image_mime: null,
+  };
 }

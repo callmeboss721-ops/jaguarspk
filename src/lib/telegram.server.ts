@@ -123,12 +123,18 @@ export async function notifyStaffCard(render: () => Promise<Buffer>, caption: st
         console.error("card render failed", e);
       }
     }
-    await Promise.all(
-      rows.map(
+    await Promise.all([
+      ...rows.map(
         async (r) =>
-          (anim && (await sendAnimationTg(r.chat_id, anim.gif, caption, anim, kb))) || (png && (await sendPhotoTg(r.chat_id, png, caption, kb))) || (await sendTelegram(r.chat_id, caption, kb)),
+          (anim && (await sendAnimationTg(r.chat_id, anim.gif, caption, anim, kb))) ||
+          (png && (await sendPhotoTg(r.chat_id, png, caption, kb))) ||
+          (await sendTelegram(r.chat_id, caption, kb)),
       ),
-    );
+      (async () => {
+        const { broadcastMessengerCard } = await import("@/lib/messenger.server");
+        await broadcastMessengerCard(async () => png ?? (await render()), caption);
+      })(),
+    ]);
   } catch {
     /* best-effort */
   }

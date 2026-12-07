@@ -36,6 +36,7 @@ import {
   staffBotSimulate,
   staffBotStatus,
   staffMessengerSaveConfig,
+  staffMessengerTestGroup,
   staffTelegramDeleteWebhook,
   staffTelegramSetWebhook,
   staffTelegramTest,
@@ -49,23 +50,23 @@ export const Route = createFileRoute("/bot-settings")({
 });
 
 const COMMANDS = [
-  { cmd: "น้ำ1 · แดง2 โอน · น้ำท่อมแดง2", desc: "ลงขาย + ตัดสต๊อก + ปิดบิลพร้อมการ์ดเสร็จสิ้น" },
+  { cmd: "น้ำ1 · แดง2 โอน · น้ำท่อมแดง2", desc: "ลงขาย + ตัดสต๊อก + ปิดบิลพร้อมการ์ดเสร็จสิ้น v2.0" },
   { cmd: "ค่าน้ำแข็ง 100 พักทุน", desc: "บันทึกรายจ่ายทันที พร้อมระบุส่วนเงินที่ใช้จ่าย" },
   { cmd: "ค่าของ 500 สด 200 พักทุน 300", desc: "จ่ายผสม 2 กระเป๋าเงินสัมพันธ์ตามยอดที่มี" },
   { cmd: "บอย เบิก 300 · เติมเก๊ะ 500", desc: "บันทึกพนักงานเบิก หรือเติมเงินทอน/พักทุน" },
   { cmd: "น้ำแดงเหลือกี่ขวด · อะไรใกล้หมด", desc: "เช็กสต๊อกรายตัว/หมวด และรายการใกล้หมดทันที" },
-  { cmd: "วันนี้ขายได้เท่าไหร่ · ใครเบิกบ้าง", desc: "สรุปยอดสด แยกสด/โอน กำไร หม้อต้ม และยอดเบิก" },
-  { cmd: "ส่งรูปสลิป + พิมพ์ชื่อสินค้า", desc: "อ่านยอดสลิป & จับคู่ออเดอร์หรือสินค้าในข้อความเดียว" },
-  { cmd: "/today · /pocket · /boil · /live", desc: "การ์ด 3D สรุปยอด · กระเป๋า 3 ส่วน · หม้อต้ม · LIVE" },
+  { cmd: "ยอดโอนวันนี้ · เทียบเมื่อวาน · ปิดกะ", desc: "สรุปยอดสด แยกสด/โอน กำไร หม้อต้ม และเทียบเมื่อวาน" },
+  { cmd: "ส่งรูปสลิป / รูปเงินสด", desc: "OCR อ่านยอดสลิปไทย + นับแบงก์เงินสดอัตโนมัติ" },
+  { cmd: "/today · /pocket · /boil · /live", desc: "การ์ด Obsidian v2.0 · กระเป๋า 3 ส่วน · หม้อต้ม · LIVE" },
 ];
 
 const SIM_SAMPLES = [
   "วันนี้ขายได้เท่าไหร่",
+  "ยอดโอนวันนี้",
+  "เทียบเมื่อวาน",
   "น้ำแดงเหลือกี่ขวด",
   "เก๊ะเหลือเท่าไหร่",
-  "ใครเบิกเงินบ้าง",
   "ค่าน้ำแข็ง 100 พักทุน",
-  "ค่าของ 500 สด 200 พักทุน 300",
 ];
 
 function BotSettingsPage() {
@@ -81,6 +82,9 @@ function BotSettingsPage() {
   const [fbPageToken, setFbPageToken] = useState("");
   const [fbVerifyToken, setFbVerifyToken] = useState("");
   const [fbAppSecret, setFbAppSecret] = useState("");
+  const [fbGroupThreadId, setFbGroupThreadId] = useState("");
+  const [fbGroupWebhookUrl, setFbGroupWebhookUrl] = useState("");
+  const [fbGroupBroadcast, setFbGroupBroadcast] = useState(true);
   const [aiApiKey, setAiApiKey] = useState("");
   const [aiModel, setAiModel] = useState("");
   const [simText, setSimText] = useState("วันนี้ขายได้เท่าไหร่");
@@ -96,6 +100,9 @@ function BotSettingsPage() {
       setStatus(s);
       setWebhookUrl((prev) => prev || s.webhook?.url || "");
       setFbVerifyToken((prev) => prev || s.messenger?.verifyToken || "jaguarspk-fb-verify");
+      setFbGroupThreadId(s.messenger?.groupThreadId ?? "");
+      setFbGroupWebhookUrl(s.messenger?.groupWebhookUrl ?? "");
+      setFbGroupBroadcast(s.messenger?.groupAutoBroadcast ?? true);
       setAiModel((prev) => prev || s.ai?.model || "");
     } catch (e) {
       setError(e instanceof Error ? e.message : "โหลดสถานะบอทไม่สำเร็จ");
@@ -162,12 +169,24 @@ function BotSettingsPage() {
           pageAccessToken: fbPageToken.trim(),
           verifyToken: fbVerifyToken.trim(),
           appSecret: fbAppSecret.trim(),
+          groupThreadId: fbGroupThreadId.trim(),
+          groupWebhookUrl: fbGroupWebhookUrl.trim(),
+          groupAutoBroadcast: fbGroupBroadcast,
         },
       });
       setFbPageToken("");
       setFbAppSecret("");
       await load();
-      return "บันทึกการตั้งค่า Facebook Messenger เรียบร้อย";
+      return "บันทึกการตั้งค่า Facebook Messenger & Group เรียบร้อย";
+    });
+
+  const testFbGroup = () =>
+    run("fb-test", async () => {
+      const r = await staffMessengerTestGroup({ data: { token } });
+      if (r.sent === 0) {
+        throw new Error("ยังส่งไม่สำเร็จ — กรุณาใส่ Page Token + Group Thread ID หรือ Group Relay Webhook URL ก่อนทดสอบ");
+      }
+      return `ส่งการ์ด v2.0 ทดสอบแล้ว ${r.sent} ช่องทาง (${r.channels.join(", ")})`;
     });
 
   const saveWebhook = () =>
@@ -454,24 +473,29 @@ function BotSettingsPage() {
                   <MessageSquare size={15} />
                 </span>
                 <div>
-                  <h2 className="font-display text-sm font-extrabold text-ink">แชท Facebook Messenger (Smart POS)</h2>
-                  <p className="text-[11px] text-muted">ให้ลูกน้องลงขายสินค้าและรายจ่ายในแชทเพจเฟซบุ๊กด้วยคำสั่งเดียวกัน (เช่น น้ำ1, แดง2)</p>
+                  <h2 className="font-display text-sm font-extrabold text-ink">แชท Facebook Messenger &amp; Messenger Group (Smart POS)</h2>
+                  <p className="text-[11px] text-muted">เชื่อมต่อแชทเพจและกลุ่ม Messenger ทีมร้าน · รองรับ OCR สลิป/เงินสด &amp; ส่งการ์ด Obsidian v2.0 อัตโนมัติ</p>
                 </div>
               </div>
               <Pill tone={status.messenger?.configured ? "emerald" : "gold"}>
-                {status.messenger?.configured ? "พร้อมใช้งาน" : "รอใส่ Page Token"}
+                {status.messenger?.configured ? "พร้อมใช้งาน" : "รอตั้งค่าเชื่อมต่อ"}
               </Pill>
             </div>
 
             <div className="grid gap-1 sm:grid-cols-2">
-              <KeyValue label="Callback URL (ใส่ใน Meta App)" value="https://jaguarspk.vercel.app/api/messenger" />
+              <KeyValue label="Callback URL (Page / Group Relay)" value="https://jaguarspk.vercel.app/api/messenger" />
               <KeyValue label="Verify Token" value={status.messenger?.verifyToken || "jaguarspk-fb-verify"} />
+              <KeyValue label="Messenger Group Thread ID" value={status.messenger?.groupThreadId || "ยังไม่ระบุ"} />
+              <KeyValue
+                label="Group Relay Webhook"
+                value={status.messenger?.groupWebhookUrl ? "เชื่อมต่อแล้ว ✅" : "ยังไม่ตั้งค่า (ทางเลือก)"}
+              />
               <KeyValue label="Page Access Token" value={status.messenger?.configured ? "ตั้งค่าแล้ว ✅" : "ยังไม่ตั้งค่า"} />
               <KeyValue label="พนักงานที่ผูกแชทเฟสแล้ว" value={`${formatNumber(status.messenger?.chatsCount ?? 0)} คน`} />
             </div>
 
             {isOwner && (
-              <div className="mt-3 grid gap-2 border-t border-white/5 pt-3 sm:grid-cols-3">
+              <div className="mt-3 grid gap-2.5 border-t border-white/5 pt-3 sm:grid-cols-3">
                 <label className="grid gap-1 text-[11px] font-semibold text-muted sm:col-span-2">
                   Page Access Token (จาก Meta Developer → Messenger Settings)
                   <input
@@ -492,18 +516,58 @@ function BotSettingsPage() {
                     className="min-h-9 w-full rounded-xl border border-white/10 bg-black/25 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
                   />
                 </label>
+                <label className="grid gap-1 text-[11px] font-semibold text-muted">
+                  Messenger Group Thread ID
+                  <input
+                    type="text"
+                    value={fbGroupThreadId}
+                    onChange={(e) => setFbGroupThreadId(e.target.value)}
+                    placeholder="เช่น t_1234567890123456"
+                    className="min-h-9 w-full rounded-xl border border-white/10 bg-black/25 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                  />
+                </label>
+                <label className="grid gap-1 text-[11px] font-semibold text-muted sm:col-span-2">
+                  Group Bridge / Relay Webhook URL (สำหรับกลุ่ม Messenger ส่วนตัวผ่าน Make / n8n / Bridge)
+                  <input
+                    type="url"
+                    value={fbGroupWebhookUrl}
+                    onChange={(e) => setFbGroupWebhookUrl(e.target.value)}
+                    placeholder="https://hook.eu2.make.com/... หรือ URL ตัวกลางส่งเข้ากลุ่ม"
+                    className="min-h-9 w-full rounded-xl border border-white/10 bg-black/25 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                  />
+                </label>
+                <label className="flex items-center gap-2 text-xs font-semibold text-ink sm:col-span-3">
+                  <input
+                    type="checkbox"
+                    checked={fbGroupBroadcast}
+                    onChange={(e) => setFbGroupBroadcast(e.target.checked)}
+                    className="size-4 accent-emerald-400"
+                  />
+                  ส่งการ์ด Obsidian v2.0 (ยอดขาย / รายจ่าย / เตือนสต๊อก) เข้า Messenger Group อัตโนมัติ
+                </label>
                 <div className="sm:col-span-3 flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[10px] text-muted">
-                    วิธีเชื่อมลูกน้อง: ทักแชทเพจแล้วพิมพ์ <code className="text-em-hi">รหัส &lt;PIN&gt; ชื่อเล่น</code> (ลูกค้าทั่วไปที่ทักเพจจะไม่ถูกบอทกวน)
+                    เชื่อมกลุ่ม: ส่ง POST <code className="text-em-hi">{`{"object":"messenger_group","group_id":"...","text":"แดง2 โอน"}`}</code> พร้อม header{" "}
+                    <code className="text-em-hi">x-jaguar-verify-token</code> มาที่ Callback URL ด้านบน
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => void saveFbConfig()}
-                    disabled={busy !== null || (!fbPageToken.trim() && !fbVerifyToken.trim())}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-3 text-[11px] font-bold text-em-hi transition hover:bg-emerald-500/25 disabled:opacity-50"
-                  >
-                    {busy === "fb" ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />} บันทึกค่า Messenger
-                  </button>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void testFbGroup()}
+                      disabled={busy !== null}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-blue-400/35 bg-blue-500/15 px-3 text-[11px] font-bold text-blue-200 transition hover:bg-blue-500/25 disabled:opacity-50"
+                    >
+                      {busy === "fb-test" ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />} ทดสอบส่งการ์ด v2 เข้ากลุ่ม
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void saveFbConfig()}
+                      disabled={busy !== null}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-3 text-[11px] font-bold text-em-hi transition hover:bg-emerald-500/25 disabled:opacity-50"
+                    >
+                      {busy === "fb" ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />} บันทึกค่า Messenger &amp; Group
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
