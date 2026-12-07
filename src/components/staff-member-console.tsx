@@ -695,6 +695,7 @@ export function StaffMemberConsole({
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="ค้นหาชื่อเล่น เบอร์โทร หรือหมายเหตุ..."
+              aria-label="ค้นหาชื่อเล่น เบอร์โทร หรือหมายเหตุสมาชิก"
               autoComplete="off"
               className="min-h-[40px] w-full rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-10 text-sm text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none"
             />

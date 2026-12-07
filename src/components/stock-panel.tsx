@@ -562,10 +562,10 @@ export function StaffStockPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="flex items-center gap-2 font-display text-base font-bold tracking-tight text-[var(--fy-fg)]">
+              <h2 className="flex items-center gap-2 font-display text-base font-bold tracking-tight text-[var(--fy-fg)]">
                 <ClipboardCheck size={17} className="text-emerald-600 dark:text-emerald-400" />
                 เช็กสต๊อก &amp; คลังสินค้า
-              </h3>
+              </h2>
               {!canEdit && (
                 <span
                   className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/12 px-2.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200"
@@ -681,6 +681,7 @@ export function StaffStockPanel({
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
               placeholder="ค้นหาชื่อสินค้า / รหัส..."
+              aria-label="ค้นหาชื่อสินค้าหรือรหัสสินค้า"
               className="min-h-[42px] w-full rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3.5 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none sm:text-xs"
               id="stock-search-input"
             />
@@ -1328,10 +1329,10 @@ export function StaffStockPanel({
       <section className="fy-card p-4 sm:p-5" id="stock-history-section">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="flex items-center gap-2 font-display text-base font-extrabold text-[var(--fy-fg)]">
+            <h2 className="flex items-center gap-2 font-display text-base font-extrabold text-[var(--fy-fg)]">
               <History size={17} className="text-emerald-600 dark:text-emerald-400" />
               ประวัติเช็กสต๊อก &amp; ความเคลื่อนไหวสินค้า
-            </h3>
+            </h2>
             <p className="text-[11px] text-[var(--fy-fg-m)]">
               บันทึกครบทุกครั้งที่รับของเข้า · ตัดขายอัตโนมัติ · เช็กนับจริง · ตัดเสีย พร้อมมูลค่าธนบัตรไทย
             </p>
@@ -1376,6 +1377,7 @@ export function StaffStockPanel({
               value={moveSearch}
               onChange={(e) => setMoveSearch(e.target.value)}
               placeholder="ค้นหาชื่อสินค้า, รหัสบิล SPK-XXXX, พนักงาน, หมายเหตุ..."
+              aria-label="ค้นหาประวัติความเคลื่อนไหวสต๊อก"
               className="min-h-[42px] w-full rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3.5 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none sm:text-xs"
               id="stock-move-search"
             />
@@ -1552,9 +1554,9 @@ export function StaffStockPanel({
       {/* 5. Telegram Stock Bot Quick Commands Reference */}
       <section className="fy-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="flex items-center gap-2 font-display text-sm font-extrabold text-[var(--fy-fg)]">
+          <h2 className="flex items-center gap-2 font-display text-sm font-extrabold text-[var(--fy-fg)]">
             <Send size={15} className="text-sky-600 dark:text-sky-400" /> คำสั่งเช็กสต๊อกผ่านบอท Telegram
-          </h3>
+          </h2>
           <span className="rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
             {data?.telegram.configured ? `เชื่อมแล้ว ${data.telegram.linked} แชท` : "ยังไม่ตั้งค่าบอท"}
           </span>

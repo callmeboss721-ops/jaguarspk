@@ -238,22 +238,23 @@ export function BatchBoilCard({
     <section className="fy-card grid gap-4 p-4 sm:p-5" id="boil-batch-card">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="flex items-center gap-1.5 font-display text-base font-extrabold text-[var(--fy-fg)]">
+          <h2 className="flex items-center gap-1.5 font-display text-base font-extrabold text-[var(--fy-fg)]">
             <Flame size={17} className="text-orange-500" /> คำนวณต้นทุนหม้อต้ม & มิกเซอร์ (Syrup แดง / เงิน / ไก่)
-          </p>
+          </h2>
           <p className="text-xs text-[var(--fy-fg-m)]">
             บันทึกว่าหม้อนี้ใช้น้ำตาลสด (25฿) · ติ่งฟง (85฿) · น้ำแข็ง (50฿/กระสอบ) · ไซรัป 3 รสชาติ กี่บาท ได้กี่ขวด ต้มกี่นาที
           </p>
         </div>
 
         {/* Built-in Boil Stopwatch */}
-        <div className="flex items-center gap-1.5 rounded-xl border border-orange-500/35 bg-orange-500/10 px-2.5 py-1.5 text-xs">
+        <div className="flex items-center gap-1.5 rounded-full border border-orange-500/35 bg-orange-500/10 px-3 py-1 text-xs">
           <Clock size={14} className="text-orange-500" />
           <span className="font-mono font-bold text-[var(--fy-fg)]">{timerDisplay}</span>
           <button
             type="button"
             onClick={() => setTimerRunning((v) => !v)}
-            className="rounded-lg bg-orange-500 px-2 py-0.5 text-[11px] font-bold text-white"
+            className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-full bg-orange-500 px-2.5 text-[11px] font-bold text-white"
+            aria-label={timerRunning ? "หยุดจับเวลาต้มชั่วคราว" : "เริ่มจับเวลาต้ม"}
             title={timerRunning ? "หยุดชั่วคราว" : "เริ่มจับเวลาต้ม"}
           >
             {timerRunning ? <Pause size={12} /> : <Play size={12} />}
@@ -263,7 +264,7 @@ export function BatchBoilCard({
               <button
                 type="button"
                 onClick={applyTimerMinutes}
-                className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300"
+                className="inline-flex min-h-[32px] items-center rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300"
               >
                 ใช้เวลา
               </button>
@@ -273,7 +274,7 @@ export function BatchBoilCard({
                   setTimerRunning(false);
                   setElapsedSec(0);
                 }}
-                className="rounded-lg p-1 text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+                className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-full text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                 aria-label="รีเซ็ตเวลา"
               >
                 <RotateCcw size={12} />
@@ -315,15 +316,30 @@ export function BatchBoilCard({
             <span className="font-mono text-emerald-600 dark:text-emerald-400">{baht(calc.palmCost)}</span>
           </div>
           <div className="mt-2 flex items-center gap-1.5">
-            <button type="button" onClick={() => setPalmQty((v) => Math.max(0, v - 1))} className="fy-ghost-btn !min-h-9 !px-3">-</button>
+            <button
+              type="button"
+              aria-label="ลดจำนวนขวดน้ำตาลสด"
+              onClick={() => setPalmQty((v) => Math.max(0, v - 1))}
+              className="fy-ghost-btn !min-h-[38px] !min-w-[38px] !px-0"
+            >
+              -
+            </button>
             <input
               type="number"
               min={0}
+              aria-label="จำนวนขวดน้ำตาลสด"
               value={palmQty}
               onChange={(e) => setPalmQty(Math.max(0, Number(e.target.value) || 0))}
-              className="min-h-9 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 text-center font-mono text-sm font-extrabold"
+              className="min-h-[38px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 text-center font-mono text-sm font-extrabold"
             />
-            <button type="button" onClick={() => setPalmQty((v) => v + 1)} className="fy-ghost-btn !min-h-9 !px-3">+</button>
+            <button
+              type="button"
+              aria-label="เพิ่มจำนวนขวดน้ำตาลสด"
+              onClick={() => setPalmQty((v) => v + 1)}
+              className="fy-ghost-btn !min-h-[38px] !min-w-[38px] !px-0"
+            >
+              +
+            </button>
           </div>
         </div>
 
@@ -333,15 +349,30 @@ export function BatchBoilCard({
             <span className="font-mono text-emerald-600 dark:text-emerald-400">{baht(calc.dingCost)}</span>
           </div>
           <div className="mt-2 flex items-center gap-1.5">
-            <button type="button" onClick={() => setDingQty((v) => Math.max(0, v - 1))} className="fy-ghost-btn !min-h-9 !px-3">-</button>
+            <button
+              type="button"
+              aria-label="ลดจำนวนขวดติ่งฟง"
+              onClick={() => setDingQty((v) => Math.max(0, v - 1))}
+              className="fy-ghost-btn !min-h-[38px] !min-w-[38px] !px-0"
+            >
+              -
+            </button>
             <input
               type="number"
               min={0}
+              aria-label="จำนวนขวดติ่งฟง"
               value={dingQty}
               onChange={(e) => setDingQty(Math.max(0, Number(e.target.value) || 0))}
-              className="min-h-9 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 text-center font-mono text-sm font-extrabold"
+              className="min-h-[38px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 text-center font-mono text-sm font-extrabold"
             />
-            <button type="button" onClick={() => setDingQty((v) => v + 1)} className="fy-ghost-btn !min-h-9 !px-3">+</button>
+            <button
+              type="button"
+              aria-label="เพิ่มจำนวนขวดติ่งฟง"
+              onClick={() => setDingQty((v) => v + 1)}
+              className="fy-ghost-btn !min-h-[38px] !min-w-[38px] !px-0"
+            >
+              +
+            </button>
           </div>
         </div>
 
@@ -351,16 +382,31 @@ export function BatchBoilCard({
             <span className="font-mono text-emerald-600 dark:text-emerald-400">{baht(calc.syrupCost)}</span>
           </div>
           <div className="mt-2 flex items-center gap-1.5">
-            <button type="button" onClick={() => setSyrupQty((v) => Math.max(0, v - 1))} className="fy-ghost-btn !min-h-9 !px-2.5">-</button>
+            <button
+              type="button"
+              aria-label="ลดจำนวนขวดไซรัป"
+              onClick={() => setSyrupQty((v) => Math.max(0, v - 1))}
+              className="fy-ghost-btn !min-h-[38px] !min-w-[38px] !px-0"
+            >
+              -
+            </button>
             <input
               type="number"
               min={0}
+              aria-label="จำนวนขวดไซรัป"
               value={syrupQty}
               onChange={(e) => setSyrupQty(Math.max(0, Number(e.target.value) || 0))}
-              className="min-h-9 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-1.5 text-center font-mono text-sm font-extrabold"
+              className="min-h-[38px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-1.5 text-center font-mono text-sm font-extrabold"
               title="จำนวนขวดไซรัป"
             />
-            <button type="button" onClick={() => setSyrupQty((v) => v + 1)} className="fy-ghost-btn !min-h-9 !px-2.5">+</button>
+            <button
+              type="button"
+              aria-label="เพิ่มจำนวนขวดไซรัป"
+              onClick={() => setSyrupQty((v) => v + 1)}
+              className="fy-ghost-btn !min-h-[38px] !min-w-[38px] !px-0"
+            >
+              +
+            </button>
           </div>
           <label className="mt-1.5 flex items-center justify-between text-[11px] text-[var(--fy-fg-m)]">
             <span>ราคา/ขวด (฿)</span>
@@ -369,7 +415,7 @@ export function BatchBoilCard({
               min={0}
               value={syrupUnitCost}
               onChange={(e) => setSyrupUnitCost(Math.max(0, Number(e.target.value) || 0))}
-              className="w-20 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-0.5 text-right font-mono text-xs font-bold"
+              className="min-h-[32px] w-20 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-0.5 text-right font-mono text-xs font-bold"
             />
           </label>
         </div>
@@ -380,15 +426,30 @@ export function BatchBoilCard({
             <span className="font-mono text-emerald-600 dark:text-emerald-400">{baht(calc.iceCost)}</span>
           </div>
           <div className="mt-2 flex items-center gap-1.5">
-            <button type="button" onClick={() => setIceSackQty((v) => Math.max(0, v - 1))} className="fy-ghost-btn !min-h-9 !px-3">-</button>
+            <button
+              type="button"
+              aria-label="ลดจำนวนกระสอบน้ำแข็ง"
+              onClick={() => setIceSackQty((v) => Math.max(0, v - 1))}
+              className="fy-ghost-btn !min-h-[38px] !min-w-[38px] !px-0"
+            >
+              -
+            </button>
             <input
               type="number"
               min={0}
+              aria-label="จำนวนกระสอบน้ำแข็ง"
               value={iceSackQty}
               onChange={(e) => setIceSackQty(Math.max(0, Number(e.target.value) || 0))}
-              className="min-h-9 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 text-center font-mono text-sm font-extrabold"
+              className="min-h-[38px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 text-center font-mono text-sm font-extrabold"
             />
-            <button type="button" onClick={() => setIceSackQty((v) => v + 1)} className="fy-ghost-btn !min-h-9 !px-3">+</button>
+            <button
+              type="button"
+              aria-label="เพิ่มจำนวนกระสอบน้ำแข็ง"
+              onClick={() => setIceSackQty((v) => v + 1)}
+              className="fy-ghost-btn !min-h-[38px] !min-w-[38px] !px-0"
+            >
+              +
+            </button>
           </div>
         </div>
       </div>
@@ -396,7 +457,7 @@ export function BatchBoilCard({
       {/* Yield (ได้กี่ขวด), Boil Time (ต้มกี่นาที), Other cost (ใบ/แก๊ส/ขวด) */}
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-3">
-          <label className="text-xs font-bold text-[var(--fy-fg)]">ได้ทั้งหมดกี่ขวด</label>
+          <label htmlFor="boil-bottles-yield" className="text-xs font-bold text-[var(--fy-fg)]">ได้ทั้งหมดกี่ขวด</label>
           <input
             type="number"
             min={1}
@@ -405,13 +466,13 @@ export function BatchBoilCard({
             onChange={(e) => setBottlesYield(Math.max(1, Number(e.target.value) || 1))}
             className="mt-1.5 min-h-10 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 font-mono text-base font-extrabold"
           />
-          <div className="mt-1.5 flex flex-wrap gap-1">
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
             {[20, 25, 30, 40, 50].map((n) => (
               <button
                 key={n}
                 type="button"
                 onClick={() => setBottlesYield(n)}
-                className={`rounded-lg px-2 py-0.5 font-mono text-[11px] font-bold ${bottlesYield === n ? "bg-emerald-600 text-white" : "border border-[var(--fy-border)] bg-[var(--fy-card)]"}`}
+                className={`min-h-[32px] rounded-full px-2.5 font-mono text-[11px] font-bold ${bottlesYield === n ? "bg-emerald-500 text-zinc-950" : "border border-[var(--fy-border)] bg-[var(--fy-card)]"}`}
               >
                 {n} ขวด
               </button>
@@ -420,7 +481,7 @@ export function BatchBoilCard({
         </div>
 
         <div className="rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-3">
-          <label className="text-xs font-bold text-[var(--fy-fg)]">ต้มกี่นาที</label>
+          <label htmlFor="boil-minutes" className="text-xs font-bold text-[var(--fy-fg)]">ต้มกี่นาที</label>
           <input
             type="number"
             min={1}
@@ -429,13 +490,13 @@ export function BatchBoilCard({
             onChange={(e) => setBoilMinutes(Math.max(1, Number(e.target.value) || 1))}
             className="mt-1.5 min-h-10 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 font-mono text-base font-extrabold"
           />
-          <div className="mt-1.5 flex flex-wrap gap-1">
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
             {[30, 45, 60, 90, 120].map((n) => (
               <button
                 key={n}
                 type="button"
                 onClick={() => setBoilMinutes(n)}
-                className={`rounded-lg px-2 py-0.5 font-mono text-[11px] font-bold ${boilMinutes === n ? "bg-orange-500 text-white" : "border border-[var(--fy-border)] bg-[var(--fy-card)]"}`}
+                className={`min-h-[32px] rounded-full px-2.5 font-mono text-[11px] font-bold ${boilMinutes === n ? "bg-orange-500 text-white" : "border border-[var(--fy-border)] bg-[var(--fy-card)]"}`}
               >
                 {n} นาที
               </button>
@@ -444,21 +505,22 @@ export function BatchBoilCard({
         </div>
 
         <div className="rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-3">
-          <label className="text-xs font-bold text-[var(--fy-fg)]">ค่าใบ / แก๊ส / ขวดเปล่า (฿)</label>
+          <label htmlFor="boil-other-cost" className="text-xs font-bold text-[var(--fy-fg)]">ค่าใบ / แก๊ส / ขวดเปล่า (฿)</label>
           <input
             type="number"
             min={0}
+            id="boil-other-cost"
             value={leafOtherCost}
             onChange={(e) => setLeafOtherCost(Math.max(0, Number(e.target.value) || 0))}
             className="mt-1.5 min-h-10 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 font-mono text-base font-extrabold"
           />
-          <div className="mt-1.5 flex flex-wrap gap-1">
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
             {[0, 100, 150, 200, 300].map((n) => (
               <button
                 key={n}
                 type="button"
                 onClick={() => setLeafOtherCost(n)}
-                className={`rounded-lg px-2 py-0.5 font-mono text-[11px] font-bold ${leafOtherCost === n ? "bg-emerald-600 text-white" : "border border-[var(--fy-border)] bg-[var(--fy-card)]"}`}
+                className={`min-h-[32px] rounded-full px-2.5 font-mono text-[11px] font-bold ${leafOtherCost === n ? "bg-emerald-500 text-zinc-950" : "border border-[var(--fy-border)] bg-[var(--fy-card)]"}`}
               >
                 ฿{n}
               </button>
@@ -504,7 +566,7 @@ export function BatchBoilCard({
             type="button"
             id="boil-clone-btn"
             onClick={cloneLastBatch}
-            className="inline-flex items-center gap-1 rounded-xl border border-amber-500/35 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-500/25 dark:text-amber-200"
+            className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/15 px-3 text-[11px] font-bold text-amber-800 hover:bg-amber-500/25 dark:text-amber-200"
           >
             <CopyCheck size={12} /> ดึงสูตรจากหม้อล่าสุด
           </button>
@@ -532,8 +594,9 @@ export function BatchBoilCard({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="หมายเหตุหม้อนี้ (ถ้ามี)"
+              aria-label="หมายเหตุหม้อต้ม"
               maxLength={100}
-              className="min-h-10 flex-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-xs sm:w-48"
+              className="min-h-10 flex-1 rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3.5 text-xs sm:w-48"
             />
             <button
               type="button"

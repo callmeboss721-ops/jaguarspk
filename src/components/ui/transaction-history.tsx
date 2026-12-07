@@ -393,10 +393,10 @@ export function TransactionHistoryList({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="flex items-center gap-2 font-display text-base font-bold tracking-tight text-[var(--fy-fg)]">
+            <h2 className="flex items-center gap-2 font-display text-base font-bold tracking-tight text-[var(--fy-fg)]">
               <ReceiptText size={17} className="text-emerald-600 dark:text-emerald-400" />
               {title}
-            </h3>
+            </h2>
             {!canEdit && (
               <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--fy-fg-m)]">
                 <Lock size={10} /> โหมดดูข้อมูล (แก้ไขได้เฉพาะเจ้าของ)
@@ -476,6 +476,7 @@ export function TransactionHistoryList({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="ค้นหารหัสออเดอร์ SPK-XXXX, ยอดเงิน, หมายเหตุ..."
+            aria-label="ค้นหารหัสออเดอร์ ยอดเงิน หรือหมายเหตุ"
             className="min-h-[42px] w-full rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3.5 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none sm:text-xs"
             id="tx-search"
           />

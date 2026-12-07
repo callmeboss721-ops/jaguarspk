@@ -515,6 +515,7 @@ export function StaffLayout({
                 value={search}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="ค้นหาสินค้า หรือรหัสออเดอร์..."
+                aria-label="ค้นหาสินค้า หรือรหัสออเดอร์"
                 className={`min-h-[40px] w-full rounded-full border pl-9 pr-4 text-sm focus:outline-none ${
                   isLight
                     ? "border-slate-200 bg-white text-slate-900 placeholder:text-slate-400"

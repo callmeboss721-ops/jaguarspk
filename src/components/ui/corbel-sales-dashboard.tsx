@@ -733,7 +733,7 @@ export function CorbelSalesDashboard({
                     <button
                       type="button"
                       onClick={() => liveShop.onQuickAction?.("ledger")}
-                      className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
+                      className="-my-1.5 -mr-2 inline-flex min-h-[32px] min-w-[36px] items-center justify-center gap-0.5 rounded-full px-2.5 text-[11px] font-semibold text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
                     >
                       บัญชี <ArrowUpRight size={12} />
                     </button>
@@ -762,7 +762,7 @@ export function CorbelSalesDashboard({
                     <button
                       type="button"
                       onClick={() => liveShop.onQuickAction?.("orders")}
-                      className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
+                      className="-my-1.5 -mr-2 inline-flex min-h-[32px] min-w-[36px] items-center justify-center gap-0.5 rounded-full px-2.5 text-[11px] font-semibold text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
                     >
                       ดูบิล <ArrowUpRight size={12} />
                     </button>
@@ -791,7 +791,7 @@ export function CorbelSalesDashboard({
                     <button
                       type="button"
                       onClick={() => liveShop.onQuickAction?.("stamp")}
-                      className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
+                      className="-my-1.5 -mr-2 inline-flex min-h-[32px] min-w-[36px] items-center justify-center gap-0.5 rounded-full px-2.5 text-[11px] font-semibold text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
                     >
                       ตอกบัตร <ArrowUpRight size={12} />
                     </button>
@@ -818,7 +818,7 @@ export function CorbelSalesDashboard({
                       type="button"
                       id="dash-goto-vault"
                       onClick={() => liveShop.onQuickAction?.("vault")}
-                      className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
+                      className="-my-1.5 -mr-2 inline-flex min-h-[32px] min-w-[36px] items-center justify-center gap-0.5 rounded-full px-2.5 text-[11px] font-semibold text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
                     >
                       ตู้เซฟ <ArrowUpRight size={12} />
                     </button>
@@ -834,7 +834,7 @@ export function CorbelSalesDashboard({
                       type="button"
                       id="owner-quick-pos"
                       onClick={() => liveShop.onQuickAction?.("pos")}
-                      className="inline-flex min-h-[28px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[11px] font-bold transition active:scale-95"
+                      className="inline-flex min-h-[32px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[11px] font-bold transition active:scale-95"
                       style={{ background: tok.accent, color: tok.accentFg }}
                     >
                       <Plus size={12} /> ขาย POS
@@ -965,7 +965,7 @@ export function CorbelSalesDashboard({
                       <button
                         type="button"
                         onClick={() => liveShop.onQuickAction?.("menu")}
-                        className="text-xs font-medium text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
+                        className="-my-1.5 -mr-2 inline-flex min-h-[32px] min-w-[44px] items-center justify-center rounded-full px-2.5 text-xs font-medium text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
                       >
                         เมนู →
                       </button>

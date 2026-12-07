@@ -281,7 +281,7 @@ export function TeslaMarketingShowcase() {
             type="button"
             onClick={() => handleSlideAction(activeSlide)}
             id={`promo-slide-cta-${activeSlide.id}`}
-            className="flex min-w-0 flex-1 items-center gap-2 text-left transition hover:opacity-90 sm:flex-initial"
+            className="flex min-h-[36px] min-w-0 flex-1 items-center gap-2 text-left transition hover:opacity-90 sm:flex-initial"
           >
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300 sm:px-2.5 sm:text-[11px]">
               <Flame size={11} />
@@ -296,7 +296,7 @@ export function TeslaMarketingShowcase() {
             <button
               type="button"
               onClick={() => void handleCopyAndApplyPromo(activeSlide.promoCode!)}
-              className="shrink-0 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-200 transition hover:border-amber-300/50"
+              className="inline-flex min-h-[36px] shrink-0 items-center rounded-full border border-white/15 bg-white/5 px-3 font-mono text-[11px] font-semibold text-amber-200 transition hover:border-amber-300/50"
             >
               {copiedCode === activeSlide.promoCode ? "ใช้แล้ว ✓" : "เก็บโค้ด"}
             </button>

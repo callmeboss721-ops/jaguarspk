@@ -1180,6 +1180,7 @@ export function JaguarPosCounter({
                   }
                 }}
                 placeholder="ผูกสมาชิก (ชื่อเล่น / เบอร์โทร)"
+                aria-label="ผูกสมาชิกด้วยชื่อเล่นหรือเบอร์โทร"
                 className="min-h-10 w-full rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-10 text-sm text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:outline-none"
                 id="pos-member-code"
                 autoComplete="off"
