@@ -267,7 +267,11 @@ export function StaffGate({
   if (state === "open" || !isStaffPath) return <>{children}</>;
   return (
     <div
-      className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#0D1117] bg-[radial-gradient(90%_55%_at_50%_0%,rgba(45,91,255,0.16),transparent_60%)] px-4 pb-10 pt-16 text-[#F8FAFC]"
+      className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#090D0B] bg-cover bg-center px-4 pb-10 pt-16 text-[#F8FAFC]"
+      style={{
+        backgroundImage:
+          'linear-gradient(180deg, rgba(9,13,11,0.72), rgba(9,13,11,0.88)), url("/brand/locked/bg-mobile-jaguar-neon.png")',
+      }}
       id="staff-gate"
     >
       <Link

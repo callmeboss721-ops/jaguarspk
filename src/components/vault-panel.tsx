@@ -41,6 +41,10 @@ import {
 } from "@/components/ui/thai-cash";
 import { JaguarDonutChart } from "@/components/ui/jaguar-donut-chart";
 import { FintechAmountKeypad } from "@/components/ui/fintech-keypad";
+import {
+  BrandPngButton,
+  brandCardStyle,
+} from "@/components/ui/brand-locked-assets";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
 type Toast = { msg: string; error?: boolean } | null;
@@ -119,12 +123,14 @@ export function StaffVaultPanel({
   token,
   staffName,
   canEdit = true,
+  onRequestOwnerUnlock,
   onError,
   setToast,
 }: {
   token: string;
   staffName: string;
   canEdit?: boolean;
+  onRequestOwnerUnlock?: () => void;
   onError: (e: unknown) => void;
   setToast: (t: Toast) => void;
 }) {
@@ -332,16 +338,15 @@ export function StaffVaultPanel({
           })}
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={exportCsv}
-            disabled={!data?.sweeps.length}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <BrandPngButton
             id="vault-export-csv"
-            className="fy-ghost-btn !min-h-[44px] !px-3.5 !text-xs disabled:opacity-40"
-          >
-            <Download size={14} /> ส่งออก CSV
-          </button>
+            asset="export-csv"
+            size="md"
+            disabled={!data?.sweeps.length}
+            ariaLabel="ส่งออกประวัติโอนเก็บ CSV"
+            onClick={exportCsv}
+          />
           <button
             type="button"
             onClick={() => {
@@ -351,7 +356,7 @@ export function StaffVaultPanel({
             }}
             disabled={loading}
             id="vault-refresh"
-            className="fy-ghost-btn !min-h-[44px] !px-3.5 !text-xs"
+            className="fy-ghost-btn !min-h-[40px] !px-3.5 !text-xs"
           >
             <RefreshCw size={14} className={loading ? "animate-spin text-[var(--fintech-cobalt)]" : ""} /> รีเฟรช
           </button>
@@ -367,19 +372,34 @@ export function StaffVaultPanel({
           <span className="inline-flex items-center gap-1.5 font-extrabold text-amber-800 dark:text-amber-200">
             <Lock size={14} /> โหมดพนักงาน: ดูยอดกำไรสะสมและประวัติตัดโอนเก็บได้ครบทุกส่วน
           </span>
-          <span className="text-[var(--fy-fg-m)]">การกดตัดยอดโอนเก็บสงวนสิทธิ์เฉพาะเจ้าของร้าน (PIN เจ้าของร้าน)</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[var(--fy-fg-m)]">ตัดยอดโอนเก็บเฉพาะเจ้าของร้าน</span>
+            {onRequestOwnerUnlock && (
+              <BrandPngButton
+                id="vault-enable-write-btn"
+                asset="enable-write"
+                size="xs"
+                ariaLabel="ปลดล็อกสิทธิ์เจ้าของร้าน (ENABLE WRITE)"
+                onClick={onRequestOwnerUnlock}
+              />
+            )}
+          </div>
         </div>
       )}
 
       {/* ── 1. Fintech Banking & X-Wallet 4 Hero Vault KPI Cards ── */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4" id="vault-kpi-grid">
         {/* Card 1: Total Saved in Profit Vault */}
-        <div className="fy-hero flex min-w-0 flex-col justify-between p-4 sm:p-5" id="vault-total-saved-card">
+        <div
+          className="flex min-w-0 flex-col justify-between rounded-[20px] border border-[#FFC400]/45 p-4 text-white shadow-lg sm:p-5"
+          style={brandCardStyle("crown-gold")}
+          id="vault-total-saved-card"
+        >
           <div className="flex items-center justify-between gap-1.5">
-            <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-[11px] font-bold text-white/80 sm:text-xs">
+            <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-[11px] font-bold text-white/85 sm:text-xs">
               <PiggyBank size={15} className="shrink-0" /> <span className="truncate">เงินโอนเก็บสะสมในเซฟ</span>
             </span>
-            <Sparkles size={14} className="shrink-0 text-amber-300" />
+            <Sparkles size={14} className="shrink-0 text-[#FFC400]" />
           </div>
           <div className="mt-2.5">
             <p className="font-mono text-xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl" id="vault-total-saved">
@@ -389,7 +409,7 @@ export function StaffVaultPanel({
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-white/15 pt-2 text-[10px] text-white/80 sm:text-[11px]">
             <span className="tabular-nums">เก็บแล้ว {savedPct}%</span>
-            <span className="font-mono font-bold tabular-nums text-[#6EE7B7]">
+            <span className="font-mono font-bold tabular-nums text-[#FFC400]">
               {data?.allTime.byDestination.reduce((s, d) => s + d.count, 0) ?? 0} ครั้ง
             </span>
           </div>

@@ -39,6 +39,10 @@ import {
 } from "@/lib/loyalty-api";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
+import {
+  BrandPngButton,
+  BrandStatusBadge,
+} from "@/components/ui/brand-locked-assets";
 
 export const MEMBER_PAGE_SIZE = 10;
 
@@ -1295,8 +1299,11 @@ function StampKindCard({
 
   return (
     <section className="fy-card grid min-w-0 gap-3.5 p-4" id={`panel-${kind}`}>
-      <div className="flex items-center justify-between gap-2">
-        <p className="truncate text-sm font-bold text-[var(--fy-fg)]">{meta.label}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <p className="truncate text-sm font-bold text-[var(--fy-fg)]">{meta.label}</p>
+          {full && <BrandStatusBadge kind="ready" size="xs" alt="ครบ 10/10 พร้อมแลกฟรี" />}
+        </div>
         <p className="shrink-0 font-mono text-base font-bold tabular-nums text-[var(--fintech-cobalt)]" id={`points-${kind}`}>
           {points}/{STAMP_GOAL}
         </p>
@@ -1315,22 +1322,61 @@ function StampKindCard({
       </div>
 
       {full ? (
-        <button
-          type="button"
-          className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 text-xs font-bold text-zinc-950 transition hover:bg-amber-300 active:scale-[0.99] disabled:opacity-50"
-          disabled={busyAction !== null}
-          onClick={() => void onApply("redeem")}
-          id={`redeem-${kind}`}
-        >
-          {busyAction === `card-${kind}-redeem` ? (
-            <Loader2 size={15} className="animate-spin" />
-          ) : (
-            <Gift size={15} />
+        <div className="grid min-w-0 gap-2">
+          <button
+            type="button"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 text-xs font-bold text-zinc-950 transition hover:bg-amber-300 active:scale-[0.99] disabled:opacity-50"
+            disabled={busyAction !== null}
+            onClick={() => void onApply("redeem")}
+            id={`redeem-${kind}`}
+          >
+            {busyAction === `card-${kind}-redeem` ? (
+              <Loader2 size={15} className="animate-spin" />
+            ) : (
+              <Gift size={15} />
+            )}
+            <span>แลกของฟรี 10/10 · รับฟรี 1 ชิ้น</span>
+          </button>
+          {kind === "kratom" && (
+            <div className="flex justify-center">
+              <BrandPngButton
+                id="bottle-return-kratom"
+                asset="bottle-return"
+                size="md"
+                disabled={busyAction !== null}
+                loading={busyAction === `card-${kind}-redeem`}
+                ariaLabel="คืนขวดเปล่า 10 ขวด แลกรับน้ำสมุนไพร 1 ลิตรฟรีทันที"
+                onClick={() => void onApply("redeem")}
+              />
+            </div>
           )}
-          <span>แลกของฟรี 10/10 · รับฟรี 1 ชิ้น</span>
-        </button>
+        </div>
       ) : (
-        <div className="grid min-w-0 grid-cols-1 gap-2">
+        <div className="grid min-w-0 grid-cols-1 gap-2.5">
+          {/* Brand-Locked Quick +1 Stamp & 10-Bottle Return Action Bar */}
+          <div className="flex flex-wrap items-center gap-2">
+            <BrandPngButton
+              id={`quick-stamp-plus-${kind}`}
+              asset="stamp-plus"
+              size="md"
+              disabled={busyAction !== null || room < 1}
+              loading={busyAction === `card-${kind}-stamp`}
+              ariaLabel={`ปั๊มแต้ม +1 บัตร${meta.shortLabel}`}
+              onClick={() => void onApply("stamp", 1)}
+            />
+            {kind === "kratom" && (
+              <BrandPngButton
+                id="bottle-return-kratom"
+                asset="bottle-return"
+                size="md"
+                disabled={busyAction !== null}
+                loading={busyAction === `card-${kind}-stamp`}
+                ariaLabel="คืนขวดเปล่า 10 ขวด (เติมเต็ม 10/10 แต้มพร้อมแลกขวดฟรี)"
+                onClick={() => void onApply("stamp", Math.max(1, room))}
+              />
+            )}
+          </div>
+
           <div className="grid min-w-0 grid-cols-3 gap-1.5">
             {[1, 2, 3].map((quick) => (
               <button

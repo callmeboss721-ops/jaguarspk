@@ -28,6 +28,10 @@ import {
   type CorbelLiveProduct,
   type CorbelTheme,
 } from "@/components/ui/corbel-sales-dashboard";
+import {
+  BrandPngButton,
+  brandCardStyle,
+} from "@/components/ui/brand-locked-assets";
 
 export type StaffToast = { msg: string; error?: boolean } | null;
 
@@ -41,6 +45,7 @@ export interface JaguarOwnerExecutiveProps {
   onViewChange: (v: LegacyOwnerView) => void;
   onPickMember: (code: string) => void;
   onExportCsv: () => void;
+  onRequestOwnerUnlock?: () => void;
   onEditOrder?: (payload: TxEditPayload) => Promise<void>;
   token?: string;
   setToast?: (t: StaffToast) => void;
@@ -54,7 +59,7 @@ const CAT_LABEL: Record<string, string> = {
   addon: "มิกเซอร์ & เสริม",
 };
 
-type HeroCardVariant = "navy" | "azure" | "crypto";
+type HeroCardVariant = "jaguar" | "crown" | "navy" | "crypto";
 
 export function JaguarOwnerExecutive({
   isOwner = true,
@@ -65,6 +70,7 @@ export function JaguarOwnerExecutive({
   onViewChange,
   onPickMember,
   onExportCsv,
+  onRequestOwnerUnlock,
   onEditOrder,
   token,
   setToast,
@@ -73,11 +79,11 @@ export function JaguarOwnerExecutive({
   const [fallbackToken, setFallbackToken] = useState<string>("");
   const [detailTab, setDetailTab] = useState<"tx" | "vip" | "members" | "heatmap">("tx");
   const [heroStyle, setHeroStyle] = useState<HeroCardVariant>(
-    theme === "dark" ? "crypto" : "navy",
+    theme === "dark" ? "jaguar" : "navy",
   );
 
   useEffect(() => {
-    setHeroStyle(theme === "dark" ? "crypto" : "navy");
+    setHeroStyle(theme === "dark" ? "jaguar" : "navy");
   }, [theme]);
 
   useEffect(() => {
@@ -191,12 +197,18 @@ export function JaguarOwnerExecutive({
     onViewChange(view);
   };
 
-  const heroClass =
-    heroStyle === "azure"
-      ? "ft-hero-azure"
-      : heroStyle === "crypto"
-        ? "ft-hero-crypto"
-        : "ft-hero-navy";
+  const isBrandHero = heroStyle === "jaguar" || heroStyle === "crown";
+  const heroClass = isBrandHero
+    ? "rounded-[20px] border border-white/15 text-white shadow-lg"
+    : heroStyle === "crypto"
+      ? "ft-hero-crypto"
+      : "ft-hero-navy";
+  const heroInlineStyle =
+    heroStyle === "jaguar"
+      ? brandCardStyle("jaguar-green")
+      : heroStyle === "crown"
+        ? brandCardStyle("crown-gold")
+        : undefined;
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-5" id="staff-dash-panel">
@@ -208,26 +220,41 @@ export function JaguarOwnerExecutive({
           <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--fintech-cobalt)]">
             <CheckCircle2 size={14} /> โหมดพนักงาน · ดูสถิติยอดขายสดได้ครบทุกหมวด
           </span>
-          <span className="inline-flex items-center gap-1 opacity-70">
-            <Lock size={11} /> แก้ไขยอดบิลเฉพาะเจ้าของร้าน
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 opacity-70">
+              <Lock size={11} /> แก้ไขยอดบิลเฉพาะเจ้าของร้าน
+            </span>
+            {onRequestOwnerUnlock && (
+              <BrandPngButton
+                id="dash-enable-write-btn"
+                asset="enable-write"
+                size="xs"
+                ariaLabel="ปลดล็อกสิทธิ์เจ้าของร้าน (ENABLE WRITE)"
+                onClick={onRequestOwnerUnlock}
+              />
+            )}
+          </div>
         </div>
       )}
 
       {/* Fintech Balance & Portfolio Hero Card + Circular Quick Action Dock (Refs 753, 751, 749) */}
       <section className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-12" id="fintech-portfolio-hero">
-        <div className={`${heroClass} flex flex-col justify-between p-5 sm:p-6 lg:col-span-7`}>
+        <div
+          className={`${heroClass} flex flex-col justify-between p-5 sm:p-6 lg:col-span-7`}
+          style={heroInlineStyle}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-white/75">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-white/80">
                 PORTFOLIO BALANCE · ยอดขายวันนี้
               </span>
             </div>
-            <div className="inline-flex items-center gap-1 rounded-xl bg-black/25 p-1 backdrop-blur-xs">
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-black/35 p-1 backdrop-blur-xs">
               {(
                 [
+                  { id: "jaguar", label: "Jaguar" },
+                  { id: "crown", label: "Crown" },
                   { id: "navy", label: "Navy" },
-                  { id: "azure", label: "Azure" },
                   { id: "crypto", label: "X-Wallet" },
                 ] as const
               ).map((v) => (
@@ -240,8 +267,8 @@ export function JaguarOwnerExecutive({
                   }}
                   className={`rounded-lg px-2 py-0.5 text-[10px] font-semibold transition ${
                     heroStyle === v.id
-                      ? "bg-white text-[#0A1A36]"
-                      : "text-white/75 hover:text-white"
+                      ? "bg-[#A6FF00] text-[#090D0B]"
+                      : "text-white/80 hover:text-white"
                   }`}
                 >
                   {v.label}
@@ -254,26 +281,26 @@ export function JaguarOwnerExecutive({
             <p className="font-mono text-3xl font-extrabold tracking-tight tabular-nums text-white sm:text-4xl">
               ฿{Math.round(todayRev).toLocaleString("th-TH")}
             </p>
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-[#10B981]/22 px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums text-[#6EE7B7]">
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-[#10B981]/25 px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums text-[#A6FF00]">
               <ArrowUpRight size={13} /> สำเร็จ {completionPct}%
             </span>
           </div>
 
           <div className="grid grid-cols-3 gap-2 border-t border-white/15 pt-3.5 text-xs">
             <div>
-              <span className="block text-[10px] text-white/65">ยอดสะสม 7 วัน</span>
+              <span className="block text-[10px] text-white/70">ยอดสะสม 7 วัน</span>
               <b className="font-mono text-sm font-bold tabular-nums text-white">
                 ฿{Math.round(weekRev).toLocaleString("th-TH")}
               </b>
             </div>
             <div>
-              <span className="block text-[10px] text-white/65">เฉลี่ยต่อบิล</span>
+              <span className="block text-[10px] text-white/70">เฉลี่ยต่อบิล</span>
               <b className="font-mono text-sm font-bold tabular-nums text-white">
                 ฿{avgBill.toLocaleString("th-TH")}
               </b>
             </div>
             <div>
-              <span className="block text-[10px] text-white/65">ส่งสำเร็จวันนี้</span>
+              <span className="block text-[10px] text-white/70">ส่งสำเร็จวันนี้</span>
               <b className="font-mono text-sm font-bold tabular-nums text-white">
                 {dash?.todayDelivered ?? 0} บิล
               </b>
@@ -283,7 +310,7 @@ export function JaguarOwnerExecutive({
 
         {/* Circular Fintech Quick Services Card (Ref 749 Nefo / Ref 753 Personal Banking) */}
         <div className="fy-card flex flex-col justify-between p-5 lg:col-span-5">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold tracking-tight text-[var(--fy-fg)]">
                 เมนูลัดการเงิน &amp; ปฏิบัติการ
@@ -292,24 +319,24 @@ export function JaguarOwnerExecutive({
                 แตะปุ่มกลมเพื่อเข้าหน้าขาย บัญชี เซฟ หรือปิดกะทันที
               </p>
             </div>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
+            <div className="flex flex-wrap items-center gap-1.5">
+              <BrandPngButton
+                id="dash-quick-close-shift"
+                asset="close-shift"
+                size="xs"
+                ariaLabel="ปิดกะและสรุปยอด"
                 onClick={() => navigate("shift")}
-                className="fy-ghost-btn !min-h-[34px] !px-2.5 !text-[11px]"
-              >
-                <ClipboardCheck size={13} /> ปิดกะ
-              </button>
-              <button
-                type="button"
+              />
+              <BrandPngButton
+                id="dash-export-csv"
+                asset="export-csv"
+                size="xs"
+                ariaLabel="ส่งออกไฟล์ยอดขาย CSV"
                 onClick={() => {
                   playSfx("save");
                   onExportCsv();
                 }}
-                className="fy-ghost-btn !min-h-[34px] !px-2.5 !text-[11px]"
-              >
-                <Download size={13} /> CSV
-              </button>
+              />
             </div>
           </div>
 

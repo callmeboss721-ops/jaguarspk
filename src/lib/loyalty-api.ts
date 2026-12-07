@@ -111,7 +111,9 @@ export const staffApply = createServerFn({ method: "POST" })
       if (kind !== "kratom" && kind !== "cannabis") throw new Error("ประเภทบัตรไม่ถูกต้อง");
       if (action !== "stamp" && action !== "redeem" && action !== "adjust") throw new Error("คำสั่งไม่ถูกต้อง");
       const count = Math.floor(Number(input?.count ?? 1));
-      if (action === "stamp" && !(count >= 1 && count <= 5)) throw new Error("ปั๊มได้ครั้งละ 1–5 แต้ม");
+      if (action === "stamp" && !(count >= 1 && count <= STAMP_GOAL)) {
+        throw new Error(`ปั๊มได้ครั้งละ 1–${STAMP_GOAL} แต้ม`);
+      }
       return {
         token: String(input?.token ?? ""),
         code: parseMemberCode(String(input?.code ?? "")),

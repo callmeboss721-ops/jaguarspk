@@ -4,6 +4,10 @@ import { MENU, type MenuCat } from "@/lib/catalog";
 import { useShop, type LiveMenuItem } from "@/lib/loyalty";
 import { staffResetMenuItem, staffSaveMenuItem } from "@/lib/ops-api";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import {
+  BrandPngButton,
+  BrandStatusBadge,
+} from "@/components/ui/brand-locked-assets";
 
 type Toast = { msg: string; error?: boolean } | null;
 
@@ -24,11 +28,13 @@ const MENU_CAT_ZONES: {
 export function StaffMenuPanel({
   token,
   canEdit = true,
+  onRequestOwnerUnlock,
   onError,
   setToast,
 }: {
   token: string;
   canEdit?: boolean;
+  onRequestOwnerUnlock?: () => void;
   onError: (e: unknown) => void;
   setToast: (t: Toast) => void;
 }) {
@@ -190,13 +196,24 @@ export function StaffMenuPanel({
             <Plus size={14} /> เพิ่มสินค้าใหม่
           </button>
         ) : (
-          <span
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 py-1.5 text-xs font-medium text-[var(--fy-fg-m)]"
-            id="staff-menu-readonly-badge"
-          >
-            <Lock size={12} />
-            โหมดพนักงาน: ดูราคาและสถานะสินค้า
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 py-1.5 text-xs font-medium text-[var(--fy-fg-m)]"
+              id="staff-menu-readonly-badge"
+            >
+              <Lock size={12} />
+              โหมดพนักงาน: ดูราคาและสถานะสินค้า
+            </span>
+            {onRequestOwnerUnlock && (
+              <BrandPngButton
+                id="menu-enable-write-btn"
+                asset="enable-write"
+                size="xs"
+                ariaLabel="ปลดล็อกสิทธิ์เจ้าของร้าน (ENABLE WRITE)"
+                onClick={onRequestOwnerUnlock}
+              />
+            )}
+          </div>
         )}
       </div>
 
@@ -399,9 +416,15 @@ export function StaffMenuPanel({
                       className="size-9 shrink-0 rounded-xl bg-[var(--fy-muted)] p-1 object-contain"
                     />
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-[var(--fy-fg)] sm:text-sm">
-                        {item.name}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="truncate text-xs font-semibold text-[var(--fy-fg)] sm:text-sm">
+                          {item.name}
+                        </p>
+                        <BrandStatusBadge
+                          kind={item.inStock ? "ready" : "out-stock"}
+                          size="xs"
+                        />
+                      </div>
                       <p className="truncate text-[11px] text-[var(--fy-fg-m)]">
                         <span className="font-mono font-bold tabular-nums text-[var(--fintech-cobalt)] sm:hidden">
                           ฿{item.price} ·{" "}

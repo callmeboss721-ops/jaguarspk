@@ -30,6 +30,10 @@ import {
 } from "@/components/admin/admin-ui";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 import {
+  BrandPngButton,
+  brandCardStyle,
+} from "@/components/ui/brand-locked-assets";
+import {
   staffBotSaveAiConfig,
   staffBotSimulate,
   staffBotStatus,
@@ -77,6 +81,7 @@ const SIM_SAMPLES = [
 ];
 
 export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwner: boolean }) {
+  const navigate = useNavigate();
 
   const [status, setStatus] = useState<BotStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -294,20 +299,24 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
           </div>
 
           {!status.configured && (
-            <AdminCard className="border-rose-500/35 p-3.5">
+            <div
+              className="rounded-[20px] border border-rose-500/50 p-4 text-white shadow-md"
+              style={brandCardStyle("alert-crimson")}
+              id="bot-unconfigured-alert"
+            >
               <div className="flex items-start gap-2.5">
-                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-300">
+                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-rose-500/25 text-rose-200">
                   <ShieldAlert size={15} />
                 </span>
                 <div>
-                  <p className="font-display text-sm font-extrabold text-[var(--fy-fg)]">ยังไม่ได้ตั้งค่าโทเคนบอท Telegram</p>
-                  <p className="mt-0.5 text-xs text-[var(--fy-fg-m)]">
+                  <p className="font-display text-sm font-extrabold text-white">ยังไม่ได้ตั้งค่าโทเคนบอท Telegram</p>
+                  <p className="mt-0.5 text-xs text-white/80">
                     เพิ่มโทเคนจาก BotFather ในตัวแปรระบบของโปรเจกต์เพื่อเปิดใช้งานบอท
                     (หน้าเว็บร้านยังทำงานได้ตามปกติ)
                   </p>
                 </div>
               </div>
-            </AdminCard>
+            </div>
           )}
 
           <div className="grid gap-4 xl:grid-cols-2">
@@ -392,14 +401,17 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
                 <KeyValue label="การ์ดสรุปสดที่ใช้งาน" value={`${formatNumber(status.liveBoards.count)} การ์ด`} />
                 <KeyValue label="อัปเดตสดล่าสุด" value={status.liveBoards.lastUpdatedAt ? relativeTime(status.liveBoards.lastUpdatedAt) : "—"} />
               </div>
-              <button
-                type="button"
-                onClick={() => void sendTest()}
-                disabled={busy !== null || !status.configured || status.chats.notifyOn === 0}
-                className="fy-pill-btn mt-3 !min-h-[42px] w-full !text-xs disabled:opacity-50"
-              >
-                {busy === "test" ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} ส่งข้อความทดสอบ
-              </button>
+              <div className="mt-3 flex justify-start">
+                <BrandPngButton
+                  id="bot-telegram-send-btn"
+                  asset="telegram-send"
+                  size="md"
+                  loading={busy === "test"}
+                  disabled={busy !== null || !status.configured || status.chats.notifyOn === 0}
+                  ariaLabel="ส่งแจ้งเตือนทดสอบเข้า Telegram"
+                  onClick={() => void sendTest()}
+                />
+              </div>
             </AdminCard>
           </div>
 
@@ -603,9 +615,22 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
                   </p>
                 </div>
               </div>
-              <Pill tone={status.ai?.configured ? "emerald" : "gold"}>
-                {status.ai?.configured ? `AI พร้อม (${status.ai.provider?.toUpperCase()} · ${status.ai.model})` : "โหมดสมองร้านภาษาไทย"}
-              </Pill>
+              <div className="flex flex-wrap items-center gap-2">
+                <BrandPngButton
+                  id="bot-ocr-slip-shortcut"
+                  asset="ocr-slip"
+                  size="xs"
+                  ariaLabel="เปิดเครื่องสแกนตรวจสลิป OCR ในหน้าบัญชี"
+                  onClick={() => {
+                    unlockSfx();
+                    playSfx("tap");
+                    void navigate({ to: "/staff", search: { view: "ledger" } });
+                  }}
+                />
+                <Pill tone={status.ai?.configured ? "emerald" : "gold"}>
+                  {status.ai?.configured ? `AI พร้อม (${status.ai.provider?.toUpperCase()} · ${status.ai.model})` : "โหมดสมองร้านภาษาไทย"}
+                </Pill>
+              </div>
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">

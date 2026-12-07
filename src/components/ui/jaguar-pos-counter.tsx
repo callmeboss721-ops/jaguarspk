@@ -43,6 +43,7 @@ import { FintechAmountKeypad } from "@/components/ui/fintech-keypad";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 import { THAI_DENOMS, ThaiCashBreakdownStrip, ThaiMoneyIcon } from "@/components/ui/thai-cash";
 import { VipSlipModal } from "@/components/ui/vip-slip-modal";
+import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 
 type PosCat = "all" | "bottle" | "flower" | "smoke" | "addon" | "combo";
 
@@ -788,8 +789,8 @@ export function JaguarPosCounter({
                           </span>
                         )}
                         {!item.inStock && (
-                          <span className="absolute right-2.5 top-2.5 z-10 rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-500">
-                            หมด
+                          <span className="absolute right-2 top-2 z-10">
+                            <BrandStatusBadge kind="out-stock" size="xs" />
                           </span>
                         )}
                         {item.inStock &&
@@ -797,10 +798,15 @@ export function JaguarPosCounter({
                           item.stockQty <= (item.stockLow ?? 5) && (
                             <span
                               className={`absolute ${
-                                qty > 0 ? "left-2.5 top-2.5" : "right-2.5 top-2.5"
-                              } z-10 rounded-full bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-amber-600 dark:text-amber-300`}
+                                qty > 0 ? "left-2 top-2" : "right-2 top-2"
+                              } z-10`}
+                              title={`เหลือ ${item.stockQty}`}
                             >
-                              เหลือ {item.stockQty}
+                              <BrandStatusBadge
+                                kind="low-stock"
+                                size="xs"
+                                alt={`สต็อกใกล้หมด (เหลือ ${item.stockQty})`}
+                              />
                             </span>
                           )}
 
@@ -842,7 +848,10 @@ export function JaguarPosCounter({
         >
           <div className="flex items-center justify-between border-b border-[var(--fy-border)] pb-3">
             <div>
-              <p className="text-sm font-bold text-[var(--fy-fg)]">บิลปัจจุบัน</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm font-bold text-[var(--fy-fg)]">บิลปัจจุบัน</p>
+                {totalCount > 0 && <BrandStatusBadge kind="preparing" size="xs" />}
+              </div>
               <p className="text-xs tabular-nums text-[var(--fy-fg-m)]">{totalCount} ชิ้นในรายการ</p>
             </div>
             {ticketEntries.length > 0 && (
@@ -871,7 +880,7 @@ export function JaguarPosCounter({
             >
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-300">
-                  <CheckCircle2 size={14} /> ปิดบิลสำเร็จ
+                  <BrandStatusBadge kind="paid" size="xs" />
                 </span>
                 <span className="font-mono font-bold tabular-nums">{receipt.orderCode}</span>
               </div>
@@ -1456,10 +1465,11 @@ export function JaguarPosCounter({
                     className="flex min-w-0 items-center justify-between gap-2.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)]/50 p-3"
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-xs font-bold tabular-nums text-[var(--fy-fg)]">
                           {bill.orderCode}
                         </span>
+                        <BrandStatusBadge kind="paid" size="xs" />
                         <span className="rounded-full bg-[var(--fy-card)] px-2 py-0.5 text-[10px] font-medium text-[var(--fy-fg-m)]">
                           {method === "cash" ? "เงินสด" : "โอน/QR"}
                         </span>

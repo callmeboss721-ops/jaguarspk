@@ -31,6 +31,11 @@ import {
 import type { OrderView } from "@/lib/ops-api";
 import type { OwnerView } from "@/lib/staff-views";
 import { AlignRightIcon } from "@/components/ui/align-right-icon";
+import {
+  BRAND_CONSOLE_BACKDROPS,
+  BrandPngButton,
+  useBrandBackdrop,
+} from "@/components/ui/brand-locked-assets";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export type StaffNavGroup = "front" | "stock" | "finance";
@@ -282,6 +287,11 @@ export function StaffLayout({
   const isLight = theme === "light";
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [iconReplayKey, setIconReplayKey] = useState(0);
+  const [brandBg] = useBrandBackdrop();
+
+  const activeBackdrop =
+    BRAND_CONSOLE_BACKDROPS.find((b) => b.id === brandBg) ??
+    BRAND_CONSOLE_BACKDROPS[0];
 
   const activeDrawerItem = DRAWER_ADMIN_ITEMS.find((i) => i.id === activeView);
 
@@ -310,9 +320,17 @@ export function StaffLayout({
 
   return (
     <div
-      className={`min-h-[88vh] min-w-0 overflow-x-clip ${
-        isLight ? "bg-[#F5F7FB] text-[#0A1A36]" : "bg-[#0D1117] text-[#F8FAFC]"
+      data-brand-backdrop={brandBg}
+      className={`min-h-[88vh] min-w-0 overflow-x-clip bg-cover bg-fixed bg-center ${
+        isLight ? "bg-[#F5F7FB] text-[#0A1A36]" : "bg-[#090D0B] text-[#F8FAFC]"
       }`}
+      style={
+        isLight
+          ? undefined
+          : {
+              backgroundImage: `linear-gradient(180deg, rgba(13,17,23,0.82), rgba(9,13,11,0.90)), url("${activeBackdrop.src}")`,
+            }
+      }
     >
       {/* Dual-Mode Fintech & Crypto Sticky Top Bar */}
       <header
@@ -578,11 +596,20 @@ export function StaffLayout({
                   exit={{ x: "100%" }}
                   transition={{ duration: 0.28, ease: EXPO }}
                   onClick={(e) => e.stopPropagation()}
-                  className={`flex h-full w-full max-w-[340px] flex-col justify-between overflow-y-auto border-l p-5 shadow-2xl ${
+                  className={`flex h-full w-full max-w-[340px] flex-col justify-between overflow-y-auto border-l bg-cover bg-center p-5 shadow-2xl ${
                     isLight
                       ? "border-[#E2E8F0] bg-white bg-[radial-gradient(120%_40%_at_100%_0%,rgb(42_103_232/0.08),transparent_60%)] text-[#0A1A36]"
-                      : "border-[#252C3D] bg-[#161B26] bg-[radial-gradient(120%_40%_at_100%_0%,rgb(45_91_255/0.16),transparent_60%)] text-[#F8FAFC]"
+                      : "border-[#252C3D] bg-[#0D1310] text-[#F8FAFC]"
                   }`}
+                  style={
+                    isLight
+                      ? undefined
+                      : {
+                          backgroundImage: isOwner
+                            ? 'linear-gradient(180deg, rgba(13,17,23,0.88), rgba(9,13,11,0.93)), url("/brand/locked/bg-mobile-crown-gold.png")'
+                            : 'linear-gradient(180deg, rgba(13,17,23,0.88), rgba(9,13,11,0.93)), url("/brand/locked/bg-mobile-jaguar-neon.png")',
+                        }
+                  }
                 >
                   <div className="grid gap-4">
                     {/* Drawer Top Header */}
@@ -741,24 +768,20 @@ export function StaffLayout({
                       </button>
                     </div>
 
-                    <button
-                      type="button"
-                      id="staff-logout"
-                      onClick={() => {
-                        unlockSfx();
-                        playSfx("tap");
-                        setDrawerOpen(false);
-                        onLogout();
-                      }}
-                      className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border text-xs font-semibold transition active:scale-[0.985] ${
-                        isLight
-                          ? "border-rose-300 bg-rose-50 text-rose-700 hover:border-rose-400 hover:bg-rose-100"
-                          : "border-rose-500/30 bg-rose-500/12 text-rose-300 hover:border-rose-400/50 hover:bg-rose-500/20"
-                      }`}
-                    >
-                      <LogOut size={14} />
-                      <span>ออกจากระบบหลังบ้าน</span>
-                    </button>
+                    <div className="flex justify-center pt-1">
+                      <BrandPngButton
+                        id="staff-logout"
+                        asset="logout"
+                        size="lg"
+                        ariaLabel="ออกจากระบบหลังบ้าน"
+                        onClick={() => {
+                          unlockSfx();
+                          playSfx("tap");
+                          setDrawerOpen(false);
+                          onLogout();
+                        }}
+                      />
+                    </div>
                   </div>
                 </motion.aside>
               </motion.div>

@@ -15,6 +15,11 @@ import {
 } from "@/components/ui/thai-cash";
 import { FintechAmountKeypad } from "@/components/ui/fintech-keypad";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
+import {
+  BrandPngButton,
+  brandCardStyle,
+} from "@/components/ui/brand-locked-assets";
+import { staffTelegramTest } from "@/lib/admin-api";
 
 function fmtDateTime(iso: string) {
   try {
@@ -436,7 +441,8 @@ export function JaguarShiftClose({
       {/* Fintech Banking Shift Portfolio Summary Card */}
       <section
         id="golden-vip-shift-card"
-        className="fy-hero p-4 sm:p-5"
+        className="rounded-[20px] border border-[#00A651]/45 p-4 text-white shadow-lg sm:p-5"
+        style={brandCardStyle("jaguar-green")}
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3.5">
           <div className="flex items-center gap-3">
@@ -659,11 +665,35 @@ export function JaguarShiftClose({
             />
           </label>
 
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <button type="submit" disabled={busy} className="fy-pill-btn !min-h-[46px] !px-5 !text-sm" id="shift-close-submit">
-              {busy ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />}
-              ยืนยันบันทึกปิดกะ
-            </button>
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <BrandPngButton
+              id="shift-close-submit"
+              type="submit"
+              asset="close-shift"
+              size="lg"
+              loading={busy}
+              ariaLabel="ยืนยันบันทึกปิดกะและสรุปยอด"
+            />
+            <BrandPngButton
+              id="shift-telegram-send"
+              type="button"
+              asset="telegram-send"
+              size="md"
+              ariaLabel="ส่งแจ้งเตือนสรุปกะเข้า Telegram"
+              onClick={() => {
+                unlockSfx();
+                playSfx("tap");
+                void staffTelegramTest({ data: { token } })
+                  .then((r) => {
+                    playSfx("save");
+                    setToast({ msg: r.sent > 0 ? `ส่งแจ้งเตือนสรุปกะเข้า Telegram (${r.sent} แชท) แล้ว` : "คัดลอกสรุปกะพร้อมส่งแชทแล้ว" });
+                    if (r.sent === 0) void copySummary(lastClosed);
+                  })
+                  .catch(() => {
+                    void copySummary(lastClosed);
+                  });
+              }}
+            />
             {lastClosed && (
               <span className="text-xs font-semibold tabular-nums text-[#10B981]" id="shift-closed-badge">
                 ปิดกะล่าสุด #{lastClosed.id} แล้ว · ยอด ฿{lastClosed.grandTotal}

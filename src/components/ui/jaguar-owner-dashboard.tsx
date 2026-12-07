@@ -67,6 +67,13 @@ import { playSfx, unlockSfx, useSfxMuted } from "@/lib/sfx";
 import { formatDateTime, formatNumber, relativeTime } from "@/components/admin/admin-ui";
 import { StaffLayout } from "@/components/staff-layout";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
+import {
+  BRAND_CONSOLE_BACKDROPS,
+  BrandPngButton,
+  BrandStatusBadge,
+  brandCardStyle,
+  useBrandBackdrop,
+} from "@/components/ui/brand-locked-assets";
 
 const JaguarPosCounter = lazy(() =>
   import("@/components/ui/jaguar-pos-counter").then((m) => ({ default: m.JaguarPosCounter })),
@@ -544,7 +551,10 @@ export function JaguarOwnerDashboard({
       return "dark";
     }
   });
-  const [orderFilter, setOrderFilter] = useState<"all" | "received" | "delivering" | "delivered" | "cash" | "qr">("all");
+  const [brandBg, setBrandBg] = useBrandBackdrop();
+  const [orderFilter, setOrderFilter] = useState<
+    "all" | "received" | "delivering" | "delivered" | "cancelled" | "cash" | "qr"
+  >("all");
   const [accent, setAccent] = useState<string>(() => {
     try {
       const saved = localStorage.getItem("jg-pos-accent");
@@ -570,6 +580,13 @@ export function JaguarOwnerDashboard({
   const lastFetchRef = useRef<number>(0);
   const inFlightRef = useRef(false);
   const reqSeqRef = useRef(0);
+
+  const requestOwnerUnlock = useCallback(() => {
+    unlockSfx();
+    playSfx("tap");
+    setToast({ msg: "กรุณาใส่รหัส PIN เจ้าของร้านเพื่อเปิดโหมดแก้ไข (ENABLE WRITE)" });
+    onLogout();
+  }, [onLogout, setToast]);
 
   const loadData = useCallback(
     async (silent = false) => {
@@ -750,10 +767,7 @@ export function JaguarOwnerDashboard({
                 className="fy-card mb-4 flex flex-wrap items-center justify-between gap-3 border-amber-500/35 px-4 py-3"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="relative flex size-2.5 shrink-0">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
-                    <span className="relative inline-flex size-2.5 rounded-full bg-amber-400" />
-                  </span>
+                  <BrandStatusBadge kind="pending" size="sm" />
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 text-xs font-bold text-[var(--fy-fg)] sm:text-sm">
                       <span>ออเดอร์ใหม่รอจัดส่ง {receivedOrders.length} บิล</span>
@@ -767,16 +781,15 @@ export function JaguarOwnerDashboard({
                     </p>
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={busyCode === first.orderCode}
-                    onClick={() => void setOrderStatus(first.orderCode, "delivering")}
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <BrandPngButton
                     id="incoming-banner-accept"
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-amber-400 px-4 text-xs font-bold text-zinc-950 transition hover:bg-amber-300 active:scale-95 disabled:opacity-60"
-                  >
-                    <Bike size={14} /> ออกส่งเลย
-                  </button>
+                    asset="approve-neon"
+                    size="sm"
+                    loading={busyCode === first.orderCode}
+                    ariaLabel={`อนุมัติออเดอร์ ${first.orderCode} และออกส่ง`}
+                    onClick={() => void setOrderStatus(first.orderCode, "delivering")}
+                  />
                   <button
                     type="button"
                     onClick={() => {
@@ -784,7 +797,7 @@ export function JaguarOwnerDashboard({
                       playSfx("tap");
                       onViewChange("orders");
                     }}
-                    className="fy-ghost-btn !min-h-[38px] !px-3.5 !text-xs"
+                    className="fy-ghost-btn !min-h-[36px] !px-3.5 !text-xs"
                   >
                     ดูบิล
                   </button>
@@ -878,8 +891,11 @@ export function JaguarOwnerDashboard({
                           ฿{qrSum.toLocaleString("th-TH")}
                         </p>
                       </div>
-                      <div className="fy-hero p-3.5 text-white sm:p-4">
-                        <p className="truncate text-xs font-medium text-white/75">
+                      <div
+                        className="rounded-[20px] border border-[#00A651]/45 p-3.5 text-white shadow-md sm:p-4"
+                        style={brandCardStyle("jaguar-green")}
+                      >
+                        <p className="truncate text-xs font-medium text-white/80">
                           <span className="sm:hidden">ยอดรวมสุทธิ</span>
                           <span className="hidden sm:inline">ยอดรวม · {nonCancelled.length} บิล</span>
                         </p>
@@ -897,11 +913,12 @@ export function JaguarOwnerDashboard({
                     {(
                       [
                         { id: "all", label: "ทั้งหมด" },
-                        { id: "received", label: "รอส่ง" },
-                        { id: "delivering", label: "กำลังส่ง" },
-                        { id: "delivered", label: "ส่งสำเร็จ" },
+                        { id: "received", label: "รอยืนยัน" },
+                        { id: "delivering", label: "กำลังเตรียม" },
+                        { id: "delivered", label: "พร้อมส่ง/สำเร็จ" },
                         { id: "cash", label: "เงินสด" },
                         { id: "qr", label: "โอน/QR" },
+                        { id: "cancelled", label: "ยกเลิก" },
                       ] as const
                     ).map((f) => {
                       const on = orderFilter === f.id;
@@ -950,6 +967,7 @@ export function JaguarOwnerDashboard({
                 ) : (
                   (() => {
                     const visibleList = filteredOrders.filter((o) => {
+                      if (orderFilter === "cancelled") return o.status === "cancelled";
                       if (o.status === "cancelled") return false;
                       if (orderFilter === "all") return true;
                       if (orderFilter === "received") return o.status === "received";
@@ -975,26 +993,27 @@ export function JaguarOwnerDashboard({
                           const isBusy = busyCode === o.orderCode;
                           const isEditingThis = editingOrder?.code === o.orderCode;
                           const areaStr = o.area || "เดลิเวอรี่";
+                          const isPosOrPaid =
+                            /qr|โอน|หน้าร้าน|pos/i.test(areaStr) || o.status === "delivered";
                           const payLabel = /qr|โอน/i.test(areaStr)
                             ? "โอน/QR"
                             : /เงินสด|cash/i.test(areaStr)
                               ? "เงินสด"
                               : areaStr;
-                          const statusBadge =
-                            o.status === "received"
-                              ? {
-                                  src: "/brand/pos-ui/status-received.png",
-                                  alt: "รับบิล",
-                                }
-                              : o.status === "delivering"
-                                ? {
-                                    src: "/brand/pos-ui/status-delivering.png",
-                                    alt: "กำลังส่ง",
-                                  }
-                                : {
-                                    src: "/brand/pos-ui/status-completed.png",
-                                    alt: "สำเร็จ",
-                                  };
+                          const fulfilmentKind =
+                            o.status === "cancelled"
+                              ? "cancelled"
+                              : o.status === "received"
+                                ? "pending"
+                                : o.status === "delivering"
+                                  ? "preparing"
+                                  : "ready";
+                          const paymentKind =
+                            o.status === "cancelled"
+                              ? null
+                              : isPosOrPaid
+                                ? "paid"
+                                : "unpaid";
                           const stepIdx = o.status === "delivered" ? 2 : o.status === "delivering" ? 1 : 0;
 
                           return (
@@ -1004,16 +1023,19 @@ export function JaguarOwnerDashboard({
                               id={`staff-order-${o.orderCode}`}
                             >
                               <div>
-                                {/* Header: Order Code + Timestamp + @2x Status Badge */}
+                                {/* Header: Order Code + Timestamp + @2x Brand-Locked Status Badges */}
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="min-w-0">
-                                    <div className="flex flex-wrap items-center gap-2">
+                                    <div className="flex flex-wrap items-center gap-1.5">
                                       <span className="font-mono text-sm font-bold tabular-nums text-[var(--fy-fg)]">
                                         {o.orderCode}
                                       </span>
                                       <span className="rounded-full bg-[var(--fy-muted)] px-2 py-0.5 text-[10px] font-semibold text-[var(--fy-fg-m)]">
                                         {payLabel}
                                       </span>
+                                      {paymentKind && (
+                                        <BrandStatusBadge kind={paymentKind} size="xs" />
+                                      )}
                                     </div>
                                     <p className="mt-0.5 font-mono text-[11px] tabular-nums text-[var(--fy-fg-m)]">
                                       {fmtTime(o.createdAt)} · {areaStr}
@@ -1021,13 +1043,7 @@ export function JaguarOwnerDashboard({
                                   </div>
 
                                   <div className="flex shrink-0 items-center gap-1.5">
-                                    <img
-                                      src={statusBadge.src}
-                                      alt={statusBadge.alt}
-                                      height={26}
-                                      decoding="async"
-                                      className="h-6 w-auto shrink-0 select-none object-contain sm:h-[26px]"
-                                    />
+                                    <BrandStatusBadge kind={fulfilmentKind} size="sm" />
                                     {isOwner && (
                                       <button
                                         type="button"
@@ -1057,31 +1073,33 @@ export function JaguarOwnerDashboard({
                                 </div>
 
                                 {/* Fintech 3-Segment Fulfilment Progress Bar */}
-                                <div className="mt-3 grid grid-cols-3 gap-1.5" aria-label="ความคืบหน้าการจัดส่ง">
-                                  {["รับบิล", "กำลังส่ง", "สำเร็จ"].map((lbl, idx) => {
-                                    const done = idx <= stepIdx;
-                                    return (
-                                      <div key={lbl} className="grid gap-1">
-                                        <span
-                                          className={`h-1.5 rounded-full transition-colors ${
-                                            done
-                                              ? stepIdx === 2
-                                                ? "bg-[#10B981]"
-                                                : "bg-[var(--fintech-cobalt)]"
-                                              : "bg-[var(--fy-muted)]"
-                                          }`}
-                                        />
-                                        <span
-                                          className={`text-[10px] font-medium ${
-                                            done ? "text-[var(--fy-fg)]" : "text-[var(--fy-fg-m)] opacity-60"
-                                          }`}
-                                        >
-                                          {lbl}
-                                        </span>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
+                                {o.status !== "cancelled" && (
+                                  <div className="mt-3 grid grid-cols-3 gap-1.5" aria-label="ความคืบหน้าการจัดส่ง">
+                                    {["รอยืนยัน", "กำลังเตรียม", "พร้อมส่ง"].map((lbl, idx) => {
+                                      const done = idx <= stepIdx;
+                                      return (
+                                        <div key={lbl} className="grid gap-1">
+                                          <span
+                                            className={`h-1.5 rounded-full transition-colors ${
+                                              done
+                                                ? stepIdx === 2
+                                                  ? "bg-[#10B981]"
+                                                  : "bg-[var(--fintech-cobalt)]"
+                                                : "bg-[var(--fy-muted)]"
+                                            }`}
+                                          />
+                                          <span
+                                            className={`text-[10px] font-medium ${
+                                              done ? "text-[var(--fy-fg)]" : "text-[var(--fy-fg-m)] opacity-60"
+                                            }`}
+                                          >
+                                            {lbl}
+                                          </span>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                )}
 
                                 {/* Clean Line Items */}
                                 <ul className="mt-3 space-y-1.5 border-t border-[var(--fy-border)] pt-3 text-xs">
@@ -1218,8 +1236,8 @@ export function JaguarOwnerDashboard({
                                 </form>
                               )}
 
-                              {/* Footer: Total + Fulfilment Action Buttons */}
-                              <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-[var(--fy-border)] pt-3">
+                              {/* Footer: Total + Brand-Locked Fulfilment Action Buttons */}
+                              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--fy-border)] pt-3">
                                 <div>
                                   <span className="text-[11px] tabular-nums text-[var(--fy-fg-m)]">
                                     {o.items.reduce((s, i) => s + i.qty, 0)} ชิ้น
@@ -1230,23 +1248,21 @@ export function JaguarOwnerDashboard({
                                 </div>
 
                                 {(o.status === "received" || o.status === "delivering") && (
-                                  <div className="flex items-center gap-1.5">
+                                  <div className="flex flex-wrap items-center gap-1.5">
                                     {o.status === "received" && (
-                                      <button
-                                        type="button"
-                                        className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-3.5 text-xs font-bold text-zinc-950 transition hover:bg-amber-300 active:scale-95 disabled:opacity-50"
-                                        disabled={isBusy}
-                                        onClick={() => void setOrderStatus(o.orderCode, "delivering")}
+                                      <BrandPngButton
                                         id={`order-ship-${o.orderCode}`}
-                                      >
-                                        {isBusy ? <Loader2 size={13} className="animate-spin" /> : <Bike size={13} />}
-                                        ออกส่ง
-                                      </button>
+                                        asset="approve-neon"
+                                        size="xs"
+                                        loading={isBusy}
+                                        ariaLabel={`อนุมัติออเดอร์ ${o.orderCode}`}
+                                        onClick={() => void setOrderStatus(o.orderCode, "delivering")}
+                                      />
                                     )}
                                     {o.status === "delivering" && (
                                       <button
                                         type="button"
-                                        className="fy-pill-btn !min-h-[38px] !px-3.5 !text-xs"
+                                        className="fy-pill-btn !min-h-[34px] !px-3 !text-xs"
                                         disabled={isBusy}
                                         onClick={() => void setOrderStatus(o.orderCode, "delivered")}
                                         id={`order-done-${o.orderCode}`}
@@ -1259,15 +1275,14 @@ export function JaguarOwnerDashboard({
                                         ส่งสำเร็จ
                                       </button>
                                     )}
-                                    <button
-                                      type="button"
-                                      className="grid size-9 place-items-center rounded-xl border border-[var(--fy-border)] text-rose-500 transition hover:bg-rose-500/10"
+                                    <BrandPngButton
+                                      id={`order-cancel-${o.orderCode}`}
+                                      asset="reject-bill"
+                                      size="xs"
                                       disabled={isBusy}
+                                      ariaLabel={`ยกเลิกบิล ${o.orderCode}`}
                                       onClick={() => void setOrderStatus(o.orderCode, "cancelled")}
-                                      aria-label="ยกเลิกออเดอร์"
-                                    >
-                                      <XCircle size={15} />
-                                    </button>
+                                    />
                                   </div>
                                 )}
                               </div>
@@ -1296,6 +1311,7 @@ export function JaguarOwnerDashboard({
                 onViewChange={onViewChange}
                 onPickMember={onPickMember}
                 onExportCsv={exportSalesCsv}
+                onRequestOwnerUnlock={requestOwnerUnlock}
                 token={token}
                 setToast={setToast}
                 onError={onError}
@@ -1350,7 +1366,13 @@ export function JaguarOwnerDashboard({
                   subtitle="JAGUAR SPK · เพิ่มสินค้า แก้ราคา และเปิด/ปิดของหน้าร้าน"
                   badge={isOwner ? "เจ้าของแก้ไขได้" : "ดูอย่างเดียว"}
                 />
-                <StaffMenuPanel token={token} canEdit={isOwner} onError={onError} setToast={setToast} />
+                <StaffMenuPanel
+                  token={token}
+                  canEdit={isOwner}
+                  onRequestOwnerUnlock={requestOwnerUnlock}
+                  onError={onError}
+                  setToast={setToast}
+                />
               </div>
             )}
 
@@ -1368,6 +1390,7 @@ export function JaguarOwnerDashboard({
                   staffName={staffName}
                   search={search}
                   canEdit={isOwner}
+                  onRequestOwnerUnlock={requestOwnerUnlock}
                   onError={onError}
                   setToast={setToast}
                 />
@@ -1387,6 +1410,7 @@ export function JaguarOwnerDashboard({
                   token={token}
                   staffName={staffName}
                   canEdit={isOwner}
+                  onRequestOwnerUnlock={requestOwnerUnlock}
                   onError={onError}
                   setToast={setToast}
                 />
@@ -1406,6 +1430,7 @@ export function JaguarOwnerDashboard({
                   token={token}
                   staffName={staffName}
                   canEdit={isOwner}
+                  onRequestOwnerUnlock={requestOwnerUnlock}
                   onError={onError}
                   setToast={setToast}
                 />
@@ -1494,6 +1519,67 @@ export function JaguarOwnerDashboard({
                         >
                           <Sun size={14} /> Light Banking (#F5F7FB)
                         </button>
+                      </div>
+
+                      {/* Brand-Locked 3 Dark Console Backdrops Picker */}
+                      <div className="mt-3.5 border-t border-[var(--fy-border)] pt-3.5" id="settings-brand-backdrops">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs font-extrabold text-[var(--fy-fg)]">
+                            พื้นหลัง JAGUAR Brand-Locked (โหมด Dark Console)
+                          </p>
+                          <span className="text-[10px] font-semibold text-[var(--fy-fg-m)]">
+                            แสดงผลในโหมด Dark
+                          </span>
+                        </div>
+                        <div className="mt-2 grid grid-cols-3 gap-2">
+                          {BRAND_CONSOLE_BACKDROPS.map((bg) => {
+                            const active = brandBg === bg.id;
+                            return (
+                              <button
+                                key={bg.id}
+                                type="button"
+                                id={`brand-bg-${bg.id}`}
+                                onClick={() => {
+                                  unlockSfx();
+                                  playSfx("tap");
+                                  setBrandBg(bg.id);
+                                  if (theme !== "dark") {
+                                    setTheme("dark");
+                                    try {
+                                      localStorage.setItem("jg-pos-theme-v2", "dark");
+                                    } catch {
+                                      /* ignore */
+                                    }
+                                  }
+                                  setToast({ msg: `เปลี่ยนพื้นหลัง Brand-Locked: ${bg.label}` });
+                                }}
+                                className={`group relative overflow-hidden rounded-2xl border p-2 text-left transition active:scale-[0.98] ${
+                                  active
+                                    ? "border-[#A6FF00] ring-2 ring-[#A6FF00]/45"
+                                    : "border-[var(--fy-border)] hover:border-[var(--fintech-cobalt)]/45"
+                                }`}
+                              >
+                                <div className="relative h-14 w-full overflow-hidden rounded-xl bg-[#090D0B]">
+                                  <img
+                                    src={bg.src}
+                                    alt={bg.label}
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                                  />
+                                  {active && (
+                                    <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[#A6FF00] text-[#090D0B] shadow">
+                                      <CheckCircle2 size={12} />
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="mt-1.5 truncate text-[11px] font-bold text-[var(--fy-fg)]">
+                                  {bg.label}
+                                </p>
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
 
                       <div className="mt-3.5 grid gap-2 border-t border-[var(--fy-border)] pt-3.5">

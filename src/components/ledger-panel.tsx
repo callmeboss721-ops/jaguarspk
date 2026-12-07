@@ -23,6 +23,10 @@ import { BatchBoilCard } from "@/components/batch-boil-card";
 import { TransactionHistoryList, type TxEditPayload } from "@/components/ui/transaction-history";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDonutChart } from "@/components/ui/jaguar-donut-chart";
+import {
+  BrandPngButton,
+  BrandStatusBadge,
+} from "@/components/ui/brand-locked-assets";
 
 type Toast = { msg: string; error?: boolean } | null;
 const baht = (n: number) => `฿${Math.round(n).toLocaleString("th-TH")}`;
@@ -62,12 +66,14 @@ export function StaffLedgerPanel({
   token,
   staffName,
   canEdit = true,
+  onRequestOwnerUnlock,
   onError,
   setToast,
 }: {
   token: string;
   staffName: string;
   canEdit?: boolean;
+  onRequestOwnerUnlock?: () => void;
   onError: (e: unknown) => void;
   setToast: (t: Toast) => void;
 }) {
@@ -77,6 +83,7 @@ export function StaffLedgerPanel({
   const lastVersion = useRef("");
   const inFlightRef = useRef(false);
   const reqSeqRef = useRef(0);
+  const ocrInputRef = useRef<HTMLInputElement | null>(null);
   const [live, setLive] = useState(true);
 
   // expense form
@@ -533,15 +540,14 @@ export function StaffLedgerPanel({
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={exportLedgerCsv}
-            disabled={!s?.feed?.length}
+          <BrandPngButton
             id="ledger-export-csv"
-            className="led-chip !min-h-[44px] px-3.5 inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-40"
-          >
-            <Download size={14} /> ส่งออก CSV
-          </button>
+            asset="export-csv"
+            size="md"
+            disabled={!s?.feed?.length}
+            ariaLabel="ส่งออกบัญชีรายรับรายจ่าย CSV"
+            onClick={exportLedgerCsv}
+          />
           <span className={`led-live whitespace-nowrap ${live ? "" : "is-off"}`}>
             <i />
             {live ? "สด · อัปเดตอัตโนมัติ" : "ขาดการเชื่อมต่อ"}
@@ -716,34 +722,60 @@ export function StaffLedgerPanel({
           <span className="inline-flex items-center gap-1.5 font-extrabold">
             <Lock size={14} /> โหมดพนักงาน: ดูสรุปบัญชีและรายการธุรกรรมได้ครบทุกจุด
           </span>
-          <span className="text-[var(--fy-fg-m)]">การเพิ่ม/แก้ไข/ลบรายการบัญชี สงวนสิทธิ์เฉพาะเจ้าของร้าน (PIN เจ้าของร้าน)</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[var(--fy-fg-m)]">เพิ่ม/แก้ไขบัญชีเฉพาะเจ้าของร้าน</span>
+            {onRequestOwnerUnlock && (
+              <BrandPngButton
+                id="ledger-enable-write-btn"
+                asset="enable-write"
+                size="xs"
+                ariaLabel="ปลดล็อกสิทธิ์เจ้าของร้าน (ENABLE WRITE)"
+                onClick={onRequestOwnerUnlock}
+              />
+            )}
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 min-w-0 gap-4 lg:grid-cols-2">
           {/* Slip Income Calculation + Smart Product Matching + Completed Receipt Card */}
           <section className="led-card">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3>
                 <ScanLine size={16} className="text-emerald-600 dark:text-emerald-400" /> สแกนสลิป & แนะนำจับคู่สินค้า
               </h3>
-              {!slip && (
-                <button
-                  type="button"
+              <div className="flex flex-wrap items-center gap-1.5">
+                <BrandPngButton
+                  id="ledger-ocr-slip-btn"
+                  asset="ocr-slip"
+                  size="xs"
+                  loading={ocrBusy}
+                  ariaLabel="เลือกรูปสลิปเพื่อตรวจสลิป OCR"
                   onClick={() => {
                     unlockSfx();
                     playSfx("tap");
-                    setSlip({ amount: 50, ref: null, bank: "PromptPay", dateIso: new Date().toISOString(), raw: "" });
+                    ocrInputRef.current?.click();
                   }}
-                  className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300"
-                >
-                  กรอกยอดสลิปเอง
-                </button>
-              )}
+                />
+                {!slip && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      unlockSfx();
+                      playSfx("tap");
+                      setSlip({ amount: 50, ref: null, bank: "PromptPay", dateIso: new Date().toISOString(), raw: "" });
+                    }}
+                    className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300"
+                  >
+                    กรอกยอดเอง
+                  </button>
+                )}
+              </div>
             </div>
             <label className="led-drop mt-2">
               {ocrBusy ? <Loader2 className="animate-spin" size={22} /> : <Camera size={22} />}
               <span>{ocrBusy ? `กำลังอ่านสลิป ${Math.round(ocrPct * 100)}%` : "ถ่าย/เลือกรูปสลิป (คำนวณรายรับ & จับคู่สินค้าอัตโนมัติ)"}</span>
               <input
+                ref={ocrInputRef}
                 type="file"
                 accept="image/*"
                 capture="environment"
@@ -764,9 +796,7 @@ export function StaffLedgerPanel({
                     <p className="text-lg font-black text-emerald-400">รายรับ +{baht(completedReceipt.incomeAmount)}</p>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/60 bg-emerald-500/25 px-2.5 py-1 text-xs font-extrabold text-emerald-300">
-                      <CheckCircle2 size={13} /> เสร็จสิ้น
-                    </span>
+                    <BrandStatusBadge kind="paid" size="xs" />
                     <button type="button" onClick={() => setCompletedReceipt(null)} className="rounded-lg p-1 text-white/60 hover:text-white">
                       <X size={14} />
                     </button>
@@ -1046,9 +1076,17 @@ export function StaffLedgerPanel({
                   className="min-h-[44px] text-base sm:text-sm"
                 />
               </label>
-              <button type="submit" className="led-save is-out" disabled={busy || !(Number(exAmt) > 0)}>
-                {busy ? <Loader2 size={15} className="animate-spin" /> : null} บันทึกรายจ่าย
-              </button>
+              <div className="flex justify-start pt-1">
+                <BrandPngButton
+                  id="ledger-log-expense-submit"
+                  type="submit"
+                  asset="log-expense"
+                  size="lg"
+                  loading={busy}
+                  disabled={busy || !(Number(exAmt) > 0)}
+                  ariaLabel="บันทึกค่าใช้จ่าย"
+                />
+              </div>
             </form>
           </section>
         </div>
