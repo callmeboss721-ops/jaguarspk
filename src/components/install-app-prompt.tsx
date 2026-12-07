@@ -179,12 +179,11 @@ export function InstallAppPrompt({
     <>
       {!online && (
         <div
-          id="offline-toast"
           role="status"
-          aria-live="polite"
-          className="fixed top-20 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-amber-400/50 bg-[#051a0f]/92 px-3.5 py-1.5 text-xs font-bold text-[#FFF0A8] shadow-[0_12px_30px_rgba(0,0,0,0.7)] backdrop-blur-md"
+          id="offline-toast"
+          className="jg-glass-pill pointer-events-none fixed right-4 top-20 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-[#D4AF37]/45 bg-[#0b120e]/90 px-3.5 py-1.5 text-xs font-semibold text-[#FFF0A8] shadow-[0_12px_30px_rgba(0,0,0,0.65)] backdrop-blur-md"
         >
-          <WifiOff size={14} className="shrink-0 text-amber-300" />
+          <WifiOff size={13} className="shrink-0 text-amber-300" />
           <span className="truncate">ขาดการเชื่อมต่อเน็ต · รอเชื่อมต่ออัตโนมัติ</span>
         </div>
       )}

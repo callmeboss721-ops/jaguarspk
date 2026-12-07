@@ -4,6 +4,7 @@ import { Check, Copy, Crown, Gift, History, Loader2, QrCode, RefreshCw, Shopping
 import { QrNight } from "@/components/qr-night";
 import { MemberAuthForm } from "@/components/member-auth-form";
 import { JaguarMascot } from "@/components/jaguar-mascot";
+import { useHoloTilt } from "@/components/ui/holo-tilt";
 import { STAMP_GOAL, type StampEvent, type StampKind } from "@/lib/loyalty-api";
 import { useMyCard } from "@/lib/use-my-card";
 import { playSfx } from "@/lib/sfx";
@@ -63,6 +64,7 @@ function when(ts: string) {
 
 export function StampCard({ kind }: { kind: StampKind }) {
   const copy = COPY[kind];
+  const holo = useHoloTilt<HTMLDivElement>(6);
   const [night, setNight] = useState(false);
   const [copied, setCopied] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -165,29 +167,14 @@ export function StampCard({ kind }: { kind: StampKind }) {
 
         {/* New VIP Holographic Tiered Card */}
         <div
-          className={`vip-stage vip-card-v2 holo-tilt ${copy.skin} ${ready ? "is-ready" : ""}`}
-          onPointerMove={(e) => {
-            if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-            const rect = e.currentTarget.getBoundingClientRect();
-            const px = (e.clientX - rect.left) / rect.width;
-            const py = (e.clientY - rect.top) / rect.height;
-            const rx = (0.5 - py) * 10;
-            const ry = (px - 0.5) * 12;
-            e.currentTarget.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
-            e.currentTarget.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
-            e.currentTarget.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
-            e.currentTarget.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
-            e.currentTarget.setAttribute("data-tilting", "1");
-          }}
-          onPointerLeave={(e) => {
-            e.currentTarget.style.setProperty("--rx", "0deg");
-            e.currentTarget.style.setProperty("--ry", "0deg");
-            e.currentTarget.removeAttribute("data-tilting");
-          }}
+          ref={holo.ref}
+          {...holo.handlers}
+          className={`vip-stage vip-card-v2 holo-tilt-card ${copy.skin} ${ready ? "is-ready" : ""}`}
         >
           <div className="vip-scrim" />
           <div className="vip-shine" aria-hidden="true" />
-          <div className="holo-foil" aria-hidden="true" />
+          <span className="holo-foil" aria-hidden="true" />
+          <span className="holo-glare" aria-hidden="true" />
           <div className="relative z-10 flex h-full flex-col justify-between gap-4">
             {/* Card Header: Admin Girl + Title + Tier Badge */}
             <div className="flex items-center justify-between gap-2">
