@@ -728,7 +728,7 @@ export function JaguarOwnerDashboard({
                               ? {
                                   bar: "from-sky-500 to-cyan-400",
                                   box: "bg-sky-500/15 ring-1 ring-sky-500/30",
-                                  img: "/brand/menu/smoke-kruengthip.webp",
+                                  img: "/brand/menu/smoke-krongthip.webp",
                                 }
                               : orderCat === "combo"
                                 ? {

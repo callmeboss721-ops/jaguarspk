@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { useRouterState } from "@tanstack/react-router";
-import { Delete, Loader2, ShieldCheck } from "lucide-react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { ArrowLeft, Delete, Loader2, ShieldCheck } from "lucide-react";
 import { playSfx } from "@/lib/sfx";
 
 // Staff backoffice pages are PIN-locked; every customer page is public.
@@ -98,8 +98,11 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
   });
 
   return (
-    <div className="gate-card mx-auto mt-8 w-full max-w-sm" style={{ animation: "none" }} id="staff-pin">
-      <p className="font-display text-lg font-bold">ใส่รหัส PIN ร้าน / เจ้าของ</p>
+    <div
+      className="mx-auto mt-7 w-full max-w-sm rounded-3xl border border-[#D4AF37]/45 bg-[#0b120e]/85 p-6 text-center shadow-[0_0_40px_rgba(0,166,81,0.18)] backdrop-blur-xl"
+      id="staff-pin"
+    >
+      <p className="font-display text-lg font-bold text-[#F3EFE6]">ใส่รหัส PIN ร้าน / เจ้าของ</p>
       <p className="mt-1 text-sm text-muted">ปลดล็อกด้วยรหัสพนักงาน หรือ รหัสเจ้าของร้าน (12 ชม.)</p>
       <div className="pin-dots mt-5" aria-label={`ใส่แล้ว ${pin.length} หลัก`}>
         {Array.from({ length: Math.max(4, pin.length) }, (_, i) => (
@@ -107,11 +110,11 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
         ))}
       </div>
       {error && (
-        <p className="mt-4 rounded-xl bg-bg/60 p-2.5 text-sm text-gold ring-1 ring-line" role="alert" id="staff-pin-error">
+        <p className="mt-4 rounded-xl border border-[#D4AF37]/35 bg-black/55 p-2.5 text-sm text-[#FFF0A8]" role="alert" id="staff-pin-error">
           {error}
         </p>
       )}
-      <div className="pinpad mt-5">
+      <div className="pinpad pinpad-glass mt-5">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
           <button key={d} type="button" onClick={() => setPin((p) => (p.length < 12 ? p + d : p))} id={`pin-${d}`}>
             {d}
@@ -126,7 +129,7 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
         <button
           type="button"
           aria-label="ยืนยัน"
-          className="!bg-em !text-white"
+          className="!border-[#00A651]/70 !bg-[#00A651] !text-white hover:!bg-[#0fb961]"
           disabled={pin.length < 4 || busy}
           onClick={() => void submit()}
           id="pin-ok"
@@ -136,7 +139,7 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
       </div>
       {previewPin && (
         <p className="mt-4 text-xs text-muted" id="staff-preview-pin">
-          โหมดพรีวิว: PIN ทดลอง <b className="text-ink">{previewPin}</b> (ใช้ไม่ได้บนเว็บจริง)
+          โหมดพรีวิว: PIN ทดลอง <b className="text-[#FFF0A8]">{previewPin}</b> (ใช้ไม่ได้บนเว็บจริง)
         </p>
       )}
     </div>
@@ -202,7 +205,15 @@ export function StaffGate({
 
   if (state === "open" || !isStaffPath) return <>{children}</>;
   return (
-    <div className="wrap flex min-h-screen max-w-lg flex-col items-center justify-center py-10" id="staff-gate">
+    <div className="wrap relative flex min-h-screen max-w-lg flex-col items-center justify-center py-14" id="staff-gate">
+      <Link
+        to="/"
+        id="staff-back-home"
+        className="fixed top-4 left-4 z-30 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#D4AF37]/40 bg-[#0b120e]/80 px-3.5 py-1.5 text-xs font-semibold text-[#F3EFE6] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md transition hover:border-[#D4AF37]/75 hover:bg-[#0b120e]/95 hover:text-[#FFF0A8]"
+      >
+        <ArrowLeft size={14} className="text-[#D4AF37]" /> กลับหน้าหลัก
+      </Link>
+
       <img
         src="/brand/logo-hd-2026/logo-hero.webp"
         alt="JAGUAR SPK"

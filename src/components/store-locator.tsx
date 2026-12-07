@@ -47,14 +47,19 @@ export function StoreLocator() {
 
       <div className="panel mt-4 overflow-hidden p-0">
         {/* Interactive Google Maps Embed pinned to exact Place coords */}
-        <div className="relative h-64 w-full bg-[#041a0e] sm:h-72">
+        <div className="relative h-64 w-full overflow-hidden bg-[#041a0e] sm:h-72">
           <iframe
             title={SHOP_LOCATION.title}
             src={EMBED_SRC}
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
-            className="h-full w-full border-0"
+            className="h-full w-full border-0 transition-[filter] duration-300"
+            style={{ filter: "invert(92%) hue-rotate(180deg) brightness(0.92) contrast(0.95)" }}
             allowFullScreen
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-emerald-400/20"
           />
         </div>
 

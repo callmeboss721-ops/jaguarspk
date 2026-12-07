@@ -177,10 +177,10 @@ function Home() {
             </div>
             <Link
               to="/track"
-              className="rise rise-3 mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-gold hover:underline"
+              className="rise rise-3 mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/15 bg-black/60 px-4 py-1.5 text-sm font-semibold text-[#FFF0A8] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md transition hover:border-[#D4AF37]/50 hover:bg-black/75"
               id="hero-track-link"
             >
-              <Package size={15} /> สั่งแล้ว? ติดตามสถานะออเดอร์ <ArrowRight size={14} />
+              <Package size={15} className="text-[#D4AF37]" /> สั่งแล้ว? ติดตามสถานะออเดอร์ <ArrowRight size={14} />
             </Link>
           </div>
         </div>
@@ -387,6 +387,7 @@ function Home() {
             {visible.map((item, i) => (
               <ProductCard key={`${filter}-${item.id}`} item={item} index={i} />
             ))}
+            {filter === "all" && <ComboGridCard index={visible.length} />}
           </div>
           {filter !== "bottle" && (
             <p className="mt-4 text-xs text-muted">
@@ -537,7 +538,7 @@ function ClubSection() {
               {my.card ? `สมาชิก ${my.card.memberCode}` : my.signedOut ? "ยังไม่เป็นสมาชิก" : "····"}
             </p>
           </div>
-          <p className="lede mt-2">
+          <p className="mt-2.5 inline-block rounded-2xl border border-white/15 bg-black/60 px-4 py-1.5 text-sm leading-relaxed text-[#F3EFE6] shadow-[0_8px_24px_rgba(0,0,0,0.4)] backdrop-blur-md sm:rounded-full">
             ทุก ฿100 = 1 แต้ม · ครบ {STAMP_GOAL} แต้มรับฟรี 1 ชิ้น · แต้มเก็บในบัญชี ใช้ได้ทุกเครื่อง พนักงานเป็นคนปั๊มให้ตอนรับของ
           </p>
         </div>
@@ -590,12 +591,63 @@ function QtyStepper({ id, qty, label }: { id: string; qty: number; label: string
   );
 }
 
+function useRevealOnScroll() {
+  const ref = useRef<HTMLElement | null>(null);
+  const [revealed, setRevealed] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof window === "undefined") {
+      setRevealed(true);
+      return;
+    }
+    if (
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
+      typeof IntersectionObserver === "undefined"
+    ) {
+      setRevealed(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setRevealed(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "0px 0px -24px 0px", threshold: 0.05 },
+    );
+    observer.observe(el);
+    // Safety fallback so cards are always revealed even in non-scrolling viewports
+    const fallback = window.setTimeout(() => setRevealed(true), 700);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(fallback);
+    };
+  }, []);
+
+  return { ref, revealed };
+}
+
+function applySpotlight(e: React.PointerEvent<HTMLElement>) {
+  const rect = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty("--spot-x", `${(e.clientX - rect.left).toFixed(1)}px`);
+  e.currentTarget.style.setProperty("--spot-y", `${(e.clientY - rect.top).toFixed(1)}px`);
+  e.currentTarget.setAttribute("data-spotting", "1");
+}
+
+function clearSpotlight(e: React.PointerEvent<HTMLElement>) {
+  e.currentTarget.removeAttribute("data-spotting");
+}
+
 function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
   const shop = useShop();
+  const { ref, revealed } = useRevealOnScroll();
   const [burstKey, setBurstKey] = useState(0);
   const [pulsing, setPulsing] = useState(false);
   const qty = shop.qty(item.id);
-  const hot = item.id === "red" || item.id === "superboof";
+  const isSuperboof3g = item.id === "superboof";
+  const hot = item.id === "red" || isSuperboof3g;
   const isTopHot = Boolean(item.hotRank && item.hotRank <= 3 && item.inStock);
 
   const handleAdd = () => {
@@ -606,25 +658,41 @@ function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
     shop.add(item.id);
   };
 
+  const tagClass = !item.inStock
+    ? "p-tag is-out"
+    : isSuperboof3g
+      ? "p-tag is-promo-gold"
+      : hot || isTopHot
+        ? "p-tag is-hot"
+        : "p-tag";
+
+  const tagLabel = !item.inStock
+    ? "หมดชั่วคราว"
+    : isSuperboof3g
+      ? "★ โปร 3G ร้อย"
+      : isTopHot
+        ? item.hotRank === 1
+          ? "TOP #1 ขายดี"
+          : item.soldCount && item.soldCount >= 3
+            ? `ขายดี · ออก ${item.soldCount}`
+            : "TOP ขายดี"
+        : item.tag;
+
   return (
     <article
+      ref={ref}
       data-cat={item.cat}
-      className={`p-card transition-all duration-150 ${isTopHot ? "is-hot-card" : ""} ${!item.inStock ? "opacity-65" : ""} ${
+      onPointerMove={applySpotlight}
+      onPointerLeave={clearSpotlight}
+      className={`p-card reveal-card ${revealed ? "is-revealed" : ""} ${isTopHot ? "is-hot-card" : ""} ${!item.inStock ? "opacity-75" : ""} ${
         pulsing ? "scale-[0.97] !border-amber-400 ring-4 ring-emerald-400/50" : ""
       }`}
-      style={{ animationDelay: `${index * 60}ms` }}
+      style={{ transitionDelay: `${Math.min(index, 8) * 45}ms` }}
     >
+      <span className="p-spot-ring" aria-hidden="true" />
       <div className="p-media">
-        <span className={`p-tag ${hot || isTopHot ? "is-hot" : ""}`} aria-label={isTopHot ? "สินค้าขายดี" : undefined}>
-          {!item.inStock
-            ? "หมดชั่วคราว"
-            : isTopHot
-              ? item.hotRank === 1
-                ? "TOP #1 ขายดี"
-                : item.soldCount && item.soldCount >= 3
-                  ? `ขายดี · ออก ${item.soldCount}`
-                  : "TOP ขายดี"
-              : item.tag}
+        <span className={tagClass} aria-label={isSuperboof3g ? "โปร 3G ร้อย" : isTopHot ? "สินค้าขายดี" : undefined}>
+          {tagLabel}
         </span>
         <img src={item.image} alt={item.name} className="p-img" loading="lazy" width={768} height={768} />
       </div>
@@ -659,7 +727,7 @@ function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
               </span>
             )}
             {!item.inStock ? (
-              <span className="inline-flex min-h-11 items-center rounded-full bg-bg/70 px-3 text-xs font-semibold text-muted ring-1 ring-line">
+              <span className="inline-flex min-h-11 items-center rounded-full border border-white/15 bg-black/75 px-3 text-xs font-semibold text-[#FFF0A8]">
                 หมด
               </span>
             ) : qty > 0 ? (
@@ -682,6 +750,101 @@ function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
   );
 }
 
+function ComboGridCard({ index }: { index: number }) {
+  const shop = useShop();
+  const { ref, revealed } = useRevealOnScroll();
+  const [pulsing, setPulsing] = useState(false);
+  const qty = shop.qty(COMBO.id);
+
+  const handleAdd = () => {
+    setPulsing(true);
+    window.setTimeout(() => setPulsing(false), 220);
+    shop.add(COMBO.id);
+  };
+
+  return (
+    <article
+      ref={ref}
+      id="menu-combo-card"
+      data-cat="bottle"
+      onPointerMove={applySpotlight}
+      onPointerLeave={clearSpotlight}
+      className={`p-card p-card-combo reveal-card is-hot-card ${
+        revealed ? "is-revealed" : ""
+      } ${pulsing ? "scale-[0.98] !border-amber-400 ring-4 ring-emerald-400/50" : ""}`}
+      style={{
+        transitionDelay: `${Math.min(index, 8) * 45}ms`,
+        background:
+          "radial-gradient(120% 85% at 0% 0%, rgba(212,175,55,0.18), transparent 55%), radial-gradient(95% 80% at 100% 100%, rgba(0,166,81,0.22), transparent 55%), linear-gradient(180deg, #102018, #070d09)",
+      }}
+    >
+      <span className="p-spot-ring" aria-hidden="true" />
+      <div className="p-media">
+        <span className="p-tag is-promo-gold">★ ชุดสุดคุ้ม · ส่งฟรี</span>
+        <div className="grid h-full w-full grid-cols-2">
+          <img
+            src="/brand/menu/kratom-red.webp"
+            alt="น้ำกระท่อม 1 ลิตร"
+            className="p-img h-full w-full object-cover"
+            loading="lazy"
+            width={384}
+            height={384}
+          />
+          <img
+            src="/brand/menu/cannabis-superboof.webp"
+            alt="ดอกกัญชาคัดเกรด"
+            className="p-img h-full w-full object-cover"
+            loading="lazy"
+            width={384}
+            height={384}
+          />
+        </div>
+      </div>
+      <div className="p-body md:!mt-0 md:justify-center md:!p-6">
+        <div className="flex items-center justify-between gap-2">
+          <p className="p-kind !text-[#FFF0A8]">COMBO · ส่งฟรี</p>
+          <span className="p-stock hidden md:inline-flex">
+            <i aria-hidden />
+            ส่งฟรีทันที
+          </span>
+        </div>
+        <h3 className="p-name md:!min-h-0 md:!text-2xl">ชุดคอมโบ ฿{COMBO.price} ส่งฟรี</h3>
+        <p className="p-note md:!line-clamp-3 md:!text-sm">
+          ครบยอดส่งฟรีในกดเดียว — จับคู่น้ำสมุนไพร 1L + ดอกกัญชาคัดเกรด ทักแชทเลือกสูตรที่ชอบหลังสั่งได้ทันที
+        </p>
+        <div className="p-foot relative md:!pt-4">
+          <span className="inline-flex items-center rounded-lg border border-amber-400/60 bg-gradient-to-r from-amber-500/20 via-yellow-400/15 to-emerald-500/20 px-2.5 py-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
+            <BrandPrice amount={COMBO.price} size="md" />
+          </span>
+          {qty > 0 ? (
+            <QtyStepper id={COMBO.id} qty={qty} label={COMBO.name} />
+          ) : (
+            <>
+              <button
+                type="button"
+                className="add-btn md:!hidden"
+                aria-label={`เพิ่ม ${COMBO.name} ลงตะกร้า`}
+                onClick={handleAdd}
+                id="add-combo-grid-mobile"
+              >
+                <span className="sr-only">เพิ่ม</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleAdd}
+                className="btn btn-gold !hidden !min-h-11 !px-5 !text-sm md:!inline-flex"
+                id="add-combo-grid"
+              >
+                <Plus size={16} /> ใส่ตะกร้า
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
 function PassCard({
   to,
   skin,
@@ -697,20 +860,52 @@ function PassCard({
   points: number;
   icon: string;
 }) {
+  const handlePointerMove = (e: React.PointerEvent<HTMLAnchorElement>) => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    const rx = (0.5 - py) * 12;
+    const ry = (px - 0.5) * 14;
+    e.currentTarget.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
+    e.currentTarget.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
+    e.currentTarget.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
+    e.currentTarget.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+    e.currentTarget.setAttribute("data-tilting", "1");
+  };
+
+  const handlePointerLeave = (e: React.PointerEvent<HTMLAnchorElement>) => {
+    e.currentTarget.style.setProperty("--rx", "0deg");
+    e.currentTarget.style.setProperty("--ry", "0deg");
+    e.currentTarget.removeAttribute("data-tilting");
+  };
+
   return (
-    <Link to={to} className={`pass ${skin}`} id={`pass-${to.slice(1)}`}>
+    <Link
+      to={to}
+      className={`pass holo-tilt ${skin}`}
+      id={`pass-${to.slice(1)}`}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      onTouchEnd={(e) => {
+        e.currentTarget.style.setProperty("--rx", "0deg");
+        e.currentTarget.style.setProperty("--ry", "0deg");
+        e.currentTarget.removeAttribute("data-tilting");
+      }}
+    >
+      <span className="holo-foil" aria-hidden="true" />
       <img src={icon} alt="" className="pass-icon" loading="lazy" />
-      <div className="relative">
+      <div className="relative z-10">
         <p className="kicker">{label}</p>
         <p className="mt-1 font-display text-2xl font-semibold">{title}</p>
       </div>
-      <div className="relative">
+      <div className="relative z-10">
         <div className="pips" aria-label={`${points} จาก ${STAMP_GOAL} แต้ม`}>
           {Array.from({ length: STAMP_GOAL }, (_, i) => (
             <i key={i} className={i < points ? "on" : ""} />
           ))}
         </div>
-        <p className="mt-2 flex items-center gap-1 text-sm text-ink/80">
+        <p className="mt-2 flex items-center gap-1 text-sm text-ink/90">
           {points}/{STAMP_GOAL} แต้ม · เปิดบัตร <ArrowRight size={14} />
         </p>
       </div>
