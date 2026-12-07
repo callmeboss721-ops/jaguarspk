@@ -276,46 +276,13 @@ export function TransactionHistoryList({
     id: TxFilter;
     label: string;
     count: number;
-    activeCls: string;
-    dotCls?: string;
-    icon?: string;
   }[] = [
-    { id: "all", label: "ทั้งหมด", count: counts.all, activeCls: "border-emerald-600 bg-emerald-600 text-white" },
-    {
-      id: "income",
-      label: "รายรับ",
-      count: counts.income,
-      activeCls: "border-emerald-600 bg-emerald-600 text-white",
-      dotCls: "bg-emerald-400",
-    },
-    {
-      id: "expense",
-      label: "รายจ่าย",
-      count: counts.expense,
-      activeCls: "border-rose-600 bg-rose-600 text-white",
-      dotCls: "bg-rose-400",
-    },
-    {
-      id: "cash",
-      label: "เงินสด",
-      count: counts.cash,
-      activeCls: "border-emerald-600 bg-emerald-600 text-white",
-      icon: "/brand/pos/pos-pay-cash-2026.webp",
-    },
-    {
-      id: "qr",
-      label: "โอน/QR",
-      count: counts.qr,
-      activeCls: "border-sky-600 bg-sky-600 text-white",
-      icon: "/brand/pos/pos-pay-qr-2026.webp",
-    },
-    {
-      id: "slip",
-      label: "สลิปโอน",
-      count: counts.slip,
-      activeCls: "border-violet-600 bg-violet-600 text-white",
-      icon: "/brand/v4/png/128/qr-scan.png",
-    },
+    { id: "all", label: "ทั้งหมด", count: counts.all },
+    { id: "income", label: "รายรับ", count: counts.income },
+    { id: "expense", label: "รายจ่าย", count: counts.expense },
+    { id: "cash", label: "เงินสด", count: counts.cash },
+    { id: "qr", label: "โอน/QR", count: counts.qr },
+    { id: "slip", label: "สลิปโอน", count: counts.slip },
   ];
 
   // TanStack Data Table Columns
@@ -341,7 +308,7 @@ export function TransactionHistoryList({
         cell: ({ row }) => {
           const ch = detectChannel(row.original);
           return (
-            <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${ch.badgeCls}`}>
+            <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${ch.badgeCls}`}>
               {ch.label}
             </span>
           );
@@ -356,7 +323,7 @@ export function TransactionHistoryList({
           const ch = detectChannel(it);
           return (
             <div className="min-w-[180px]">
-              <p className={`font-display text-xs font-extrabold ${ch.textCls}`}>{it.label}</p>
+              <p className={`font-display text-xs font-bold ${ch.textCls}`}>{it.label}</p>
               <p className="line-clamp-1 text-[11px] text-[var(--fy-fg-m)]">{it.sub}</p>
               {showNotesOnAll && it.amount >= 1 && (
                 <ThaiCashBreakdownStrip amount={it.amount} maxChips={4} size="xs" className="mt-1" />
@@ -392,7 +359,7 @@ export function TransactionHistoryList({
           if (!editable) return <span className="text-[10px] text-[var(--fy-fg-m)]">—</span>;
           if (!canEdit) {
             return (
-              <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2 py-1 text-[10px] text-[var(--fy-fg-m)]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 py-1 text-[10px] text-[var(--fy-fg-m)]">
                 <Lock size={10} /> ดูอย่างเดียว
               </span>
             );
@@ -406,7 +373,7 @@ export function TransactionHistoryList({
                 setViewMode("timeline");
                 openEditor(it);
               }}
-              className="fy-ghost-btn !min-h-[44px] !min-w-[44px] !px-3 !text-xs"
+              className="fy-ghost-btn !min-h-[38px] !min-w-[44px] !px-3 !text-xs"
             >
               <Pencil size={12} /> แก้ไข
             </button>
@@ -422,11 +389,11 @@ export function TransactionHistoryList({
       className="fy-card p-4 sm:p-5"
       id="tx-history-section"
     >
-      {/* Clean Header + View Switcher (Timeline vs Data Table) */}
+      {/* Clean Corbel Header + View Switcher (Timeline vs Data Table) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="flex items-center gap-2 font-display text-base font-extrabold text-[var(--fy-fg)]">
+            <h3 className="flex items-center gap-2 font-display text-base font-bold tracking-tight text-[var(--fy-fg)]">
               <ReceiptText size={17} className="text-emerald-600 dark:text-emerald-400" />
               {title}
             </h3>
@@ -436,17 +403,13 @@ export function TransactionHistoryList({
               </span>
             )}
           </div>
-          <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--fy-fg-m)]">
-            <span className="font-semibold text-emerald-600 dark:text-emerald-400">● เงินสด</span>
-            <span className="font-semibold text-sky-600 dark:text-sky-400">● โอน/QR</span>
-            <span className="font-semibold text-amber-600 dark:text-amber-400">● เดลิเวอรี่</span>
-            <span className="font-semibold text-violet-600 dark:text-violet-400">● สลิป</span>
-            <span className="font-semibold text-rose-600 dark:text-rose-400">● รายจ่าย</span>
+          <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">
+            เงินสด · โอน/QR · เดลิเวอรี่ · สลิป · รายจ่าย
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-0.5">
+          <div className="inline-flex rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] p-1">
             <button
               type="button"
               onClick={() => {
@@ -455,9 +418,9 @@ export function TransactionHistoryList({
                 setViewMode("timeline");
               }}
               id="tx-view-timeline"
-              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition ${
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition ${
                 viewMode === "timeline"
-                  ? "bg-emerald-600 text-white shadow-2xs"
+                  ? "bg-emerald-500 text-zinc-950 shadow-2xs"
                   : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
               }`}
             >
@@ -471,9 +434,9 @@ export function TransactionHistoryList({
                 setViewMode("table");
               }}
               id="tx-view-table"
-              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition ${
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition ${
                 viewMode === "table"
-                  ? "bg-emerald-600 text-white shadow-2xs"
+                  ? "bg-emerald-500 text-zinc-950 shadow-2xs"
                   : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
               }`}
             >
@@ -488,45 +451,37 @@ export function TransactionHistoryList({
               playSfx("tap");
               setShowNotesOnAll((v) => !v);
             }}
-            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
+            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition ${
               showNotesOnAll
                 ? "border-emerald-500/45 bg-emerald-500/12 text-emerald-700 dark:text-emerald-200"
                 : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)]"
             }`}
             id="tx-toggle-banknotes"
           >
-            <img
-              src="/brand/pos/pos-pay-cash-2026.webp"
-              alt=""
-              aria-hidden="true"
-              width={16}
-              height={16}
-              decoding="async"
-              className="size-4 shrink-0 object-contain"
-            />
+            <Banknote size={14} className="shrink-0" />
             <span>{showNotesOnAll ? "ซ่อนรูปแบงค์" : "แสดงรูปแบงค์"}</span>
           </button>
         </div>
       </div>
 
-      {/* Search + Color-Coded Category Chips */}
-      <div className="mt-3 grid gap-2">
+      {/* Search + Calm Corbel Segmented Filter Pills */}
+      <div className="mt-3.5 grid gap-2.5">
         <div className="relative">
           <Search
             size={14}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]"
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]"
           />
           <input
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="ค้นหารหัสออเดอร์ SPK-XXXX, ยอดเงิน, หมายเหตุ..."
-            className="min-h-[44px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none sm:text-xs"
+            className="min-h-[42px] w-full rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3.5 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none sm:text-xs"
             id="tx-search"
           />
         </div>
 
-        <div className="flex gap-1.5 overflow-x-auto pb-1">
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
           {FILTERS.map((f) => {
             const on = filter === f.id;
             return (
@@ -539,28 +494,16 @@ export function TransactionHistoryList({
                   setFilter(f.id);
                 }}
                 id={`tx-filter-${f.id}`}
-                className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold transition ${
+                className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
                   on
-                    ? f.activeCls
+                    ? "border-emerald-500 bg-emerald-500 text-zinc-950"
                     : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                 }`}
               >
-                {f.icon && (
-                  <img
-                    src={f.icon}
-                    alt=""
-                    aria-hidden="true"
-                    width={16}
-                    height={16}
-                    decoding="async"
-                    className="size-4 shrink-0 object-contain"
-                  />
-                )}
-                {f.dotCls && <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${f.dotCls}`} />}
                 <span>{f.label}</span>
                 <span
                   className={`rounded-full px-1.5 font-mono text-[10px] font-black ${
-                    on ? "bg-white/25 text-white" : "bg-[var(--fy-card)] text-[var(--fy-fg)]"
+                    on ? "bg-zinc-950/15 text-zinc-950" : "bg-[var(--fy-card)] text-[var(--fy-fg)]"
                   }`}
                 >
                   {f.count}
@@ -588,7 +531,7 @@ export function TransactionHistoryList({
           {emptyText}
         </div>
       ) : (
-        /* Mode B: Clean Color-Zoned Day Timeline */
+        /* Mode B: Calm Corbel Day Timeline */
         <div className="mt-4 grid gap-4">
           {groupedByDay.map((group) => (
             <div key={group.dayKey} className="grid gap-2">
@@ -629,10 +572,8 @@ export function TransactionHistoryList({
                               : Bike;
 
                   return (
-                    <li key={item.key} className={`relative overflow-hidden rounded-2xl border p-3 transition ${ch.cardCls}`}>
-                      <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${ch.stripeCls}`} />
-
-                      <div className="flex items-start justify-between gap-2.5 pl-2">
+                    <li key={item.key} className="relative overflow-hidden rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-3.5 transition hover:border-emerald-500/40">
+                      <div className="flex items-start justify-between gap-2.5">
                         {/* Left: Channel Icon + Clear Typography */}
                         <div className="flex min-w-0 flex-1 items-start gap-2.5">
                           <div className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl border ${ch.badgeCls}`}>

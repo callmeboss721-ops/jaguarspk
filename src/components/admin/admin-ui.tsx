@@ -3,7 +3,7 @@ import { AlertTriangle, Inbox, Loader2, Search, type LucideIcon } from "lucide-r
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export const ADMIN_CARD =
-  "relative overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(180deg,#141b18,#0d1210)] shadow-[0_24px_60px_-38px_rgb(0_0_0/0.95)]";
+  "relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#101714]";
 
 export function formatBaht(n: number) {
   return `฿${Math.round(n).toLocaleString("th-TH")}`;
@@ -65,9 +65,9 @@ export function PageHeader({
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <p className="kicker">{kicker}</p>
-        <h1 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-sm text-muted">{description}</p>}
+        <p className="text-[11px] font-medium text-zinc-400">{kicker}</p>
+        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-zinc-100 sm:text-3xl">{title}</h1>
+        {description && <p className="mt-1 max-w-2xl text-sm text-zinc-400">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -75,11 +75,11 @@ export function PageHeader({
 }
 
 const TONES = {
-  emerald: { ring: "border-emerald-400/25", text: "text-em-hi", glow: "from-emerald-500/20", icon: "bg-emerald-500/15 text-em-hi" },
-  gold: { ring: "border-amber-400/25", text: "text-gold", glow: "from-amber-400/15", icon: "bg-amber-400/15 text-gold" },
-  sky: { ring: "border-sky-400/25", text: "text-sky-300", glow: "from-sky-500/15", icon: "bg-sky-500/15 text-sky-300" },
-  rose: { ring: "border-rose-400/25", text: "text-rose-300", glow: "from-rose-500/15", icon: "bg-rose-500/15 text-rose-300" },
-  violet: { ring: "border-violet-400/25", text: "text-violet-300", glow: "from-violet-500/15", icon: "bg-violet-500/15 text-violet-300" },
+  emerald: { text: "text-emerald-400", icon: "bg-emerald-500/12 text-emerald-400" },
+  gold: { text: "text-amber-300", icon: "bg-amber-500/12 text-amber-300" },
+  sky: { text: "text-zinc-100", icon: "bg-white/[0.05] text-zinc-300" },
+  rose: { text: "text-rose-300", icon: "bg-rose-500/12 text-rose-300" },
+  violet: { text: "text-zinc-100", icon: "bg-white/[0.05] text-zinc-300" },
 } as const;
 
 export type Tone = keyof typeof TONES;
@@ -99,19 +99,15 @@ export function StatCard({
 }) {
   const t = TONES[tone];
   return (
-    <div className={`${ADMIN_CARD} ${t.ring} p-3.5`}>
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute -right-6 -top-8 size-24 rounded-full bg-gradient-to-br ${t.glow} to-transparent blur-xl`}
-      />
-      <div className="relative flex items-start justify-between gap-2">
+    <div className={`${ADMIN_CARD} p-4`}>
+      <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted">{label}</p>
-          <p className={`mt-1 truncate font-display text-xl font-extrabold tabular-nums sm:text-2xl ${t.text}`}>{value}</p>
-          {hint && <p className="mt-0.5 truncate text-[11px] text-muted">{hint}</p>}
+          <p className="truncate text-xs font-medium text-zinc-400">{label}</p>
+          <p className={`mt-1.5 truncate font-mono text-xl font-bold tabular-nums sm:text-2xl ${t.text}`}>{value}</p>
+          {hint && <p className="mt-1 truncate text-[11px] text-zinc-400">{hint}</p>}
         </div>
-        <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${t.icon}`}>
-          <Icon size={17} />
+        <span className={`grid size-8 shrink-0 place-items-center rounded-xl ${t.icon}`}>
+          <Icon size={16} />
         </span>
       </div>
     </div>
@@ -119,17 +115,17 @@ export function StatCard({
 }
 
 const PILL_TONES = {
-  emerald: "bg-emerald-500/15 text-em-hi border-emerald-400/25",
-  gold: "bg-amber-400/15 text-gold border-amber-400/25",
-  sky: "bg-sky-500/15 text-sky-300 border-sky-400/25",
-  rose: "bg-rose-500/15 text-rose-300 border-rose-400/25",
-  slate: "bg-white/5 text-muted border-white/10",
-  violet: "bg-violet-500/15 text-violet-300 border-violet-400/25",
+  emerald: "bg-emerald-500/15 text-emerald-300 border-emerald-500/25",
+  gold: "bg-amber-500/15 text-amber-300 border-amber-500/25",
+  sky: "bg-sky-500/15 text-sky-300 border-sky-500/25",
+  rose: "bg-rose-500/15 text-rose-300 border-rose-500/25",
+  slate: "bg-white/[0.05] text-zinc-300 border-white/10",
+  violet: "bg-white/[0.05] text-zinc-300 border-white/10",
 } as const;
 
 export function Pill({ tone = "slate", children }: { tone?: keyof typeof PILL_TONES; children: ReactNode }) {
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${PILL_TONES[tone]}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${PILL_TONES[tone]}`}>
       {children}
     </span>
   );
@@ -137,8 +133,8 @@ export function Pill({ tone = "slate", children }: { tone?: keyof typeof PILL_TO
 
 export function Spinner({ label }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted">
-      <Loader2 size={18} className="animate-spin" />
+    <div className="flex items-center justify-center gap-2 py-12 text-sm text-zinc-400">
+      <Loader2 size={18} className="animate-spin text-emerald-400" />
       {label ?? "กำลังโหลดข้อมูล..."}
     </div>
   );
@@ -148,7 +144,7 @@ export function InlineError({ message }: { message: string }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-2 rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2.5 text-sm text-rose-200"
+      className="flex items-start gap-2 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-200"
     >
       <AlertTriangle size={16} className="mt-0.5 shrink-0" />
       <span>{message}</span>
@@ -159,11 +155,11 @@ export function InlineError({ message }: { message: string }) {
 export function EmptyState({ title, hint, icon: Icon = Inbox }: { title: string; hint?: string; icon?: LucideIcon }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center">
-      <span className="grid size-11 place-items-center rounded-2xl bg-white/5 text-muted">
+      <span className="grid size-11 place-items-center rounded-2xl bg-white/[0.04] text-zinc-400">
         <Icon size={20} />
       </span>
-      <p className="font-display text-sm font-bold text-ink">{title}</p>
-      {hint && <p className="max-w-sm text-xs text-muted">{hint}</p>}
+      <p className="font-display text-sm font-bold text-zinc-100">{title}</p>
+      {hint && <p className="max-w-sm text-xs text-zinc-400">{hint}</p>}
     </div>
   );
 }
@@ -179,13 +175,13 @@ export function SearchBox({
 }) {
   return (
     <label className="relative block min-w-0 flex-1 sm:max-w-xs">
-      <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+      <Search size={14} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
       <input
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="min-h-[44px] w-full rounded-xl border border-white/10 bg-black/25 pl-9 pr-3 text-base text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none sm:text-sm"
+        className="min-h-[42px] w-full rounded-full border border-white/10 bg-[#16201c] pl-9 pr-3.5 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none sm:text-xs"
       />
     </label>
   );
@@ -214,15 +210,15 @@ export function Tabs<T extends string>({
               playSfx("tap");
               onChange(o.id);
             }}
-            className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition active:scale-95 ${
+            className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
               on
-                ? "border-emerald-400/50 bg-emerald-500/20 text-em-hi"
-                : "border-white/10 bg-white/5 text-muted hover:text-ink"
+                ? "border-emerald-500 bg-emerald-500 text-zinc-950"
+                : "border-white/10 bg-[#101714] text-zinc-400 hover:text-zinc-100"
             }`}
           >
             {o.label}
             {typeof o.count === "number" && (
-              <span className={`rounded-full px-1.5 text-[10px] font-black ${on ? "bg-emerald-400 text-emerald-950" : "bg-white/10"}`}>
+              <span className={`rounded-full px-1.5 font-mono text-[10px] font-black ${on ? "bg-zinc-950/15 text-zinc-950" : "bg-white/10 text-zinc-200"}`}>
                 {o.count}
               </span>
             )}

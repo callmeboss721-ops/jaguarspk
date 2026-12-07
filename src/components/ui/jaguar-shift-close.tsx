@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Calculator, CheckCircle2, ClipboardCopy, Download, History, Loader2, Printer, RefreshCw, ShieldCheck } from "lucide-react";
+import { Banknote, Bike, Calculator, CheckCircle2, ClipboardCopy, Download, History, Loader2, Printer, QrCode, RefreshCw, ShieldCheck } from "lucide-react";
 import {
   staffCloseShift,
   staffShiftSummary,
@@ -386,22 +386,21 @@ export function JaguarShiftClose({
   return (
     <div className="grid grid-cols-1 min-w-0 gap-4" id="staff-shift-panel">
       <MedallionSectionHeader
-        icon="/brand/staff/nav-png/shift.png"
-        title="สรุปยอดปิดกะ VIP"
+        title="สรุปยอดปิดกะ"
         subtitle={`นับยอดตั้งแต่ ${summary ? fmtDateTime(summary.sinceAt) : "—"} · ${summary?.orderCount ?? 0} บิล${summary && summary.cancelledCount > 0 ? ` (ยกเลิก ${summary.cancelledCount})` : ""}`}
         actions={
           <>
             <button
               type="button"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-500/20 px-3 text-xs font-extrabold text-amber-200 transition hover:bg-amber-500/30"
+              className="fy-pill-btn !min-h-[40px] !px-3.5 !text-xs"
               onClick={() => void exportVipCardPng(lastClosed)}
               id="shift-export-vip-png"
             >
-              <Download size={14} /> ภาพ VIP (PNG)
+              <Download size={14} /> ภาพสรุปกะ (PNG)
             </button>
             <button
               type="button"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-white/20"
+              className="fy-ghost-btn !min-h-[40px] !px-3.5 !text-xs"
               onClick={() => void copySummary(lastClosed)}
               id="shift-copy-summary"
             >
@@ -409,7 +408,7 @@ export function JaguarShiftClose({
             </button>
             <button
               type="button"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-white/20"
+              className="fy-ghost-btn !min-h-[40px] !px-3.5 !text-xs"
               onClick={() => printReport(lastClosed)}
               id="shift-print-report"
             >
@@ -417,7 +416,7 @@ export function JaguarShiftClose({
             </button>
             <button
               type="button"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-white/20"
+              className="fy-ghost-btn !min-h-[40px] !min-w-[40px] !px-3 !text-xs"
               onClick={() => {
                 unlockSfx();
                 playSfx("tap");
@@ -432,113 +431,81 @@ export function JaguarShiftClose({
         }
       />
 
-      {/* Golden VIP Shift Receipt Card */}
+      {/* Calm Corbel Shift Summary Receipt Card */}
       <section
         id="golden-vip-shift-card"
-        className="relative overflow-hidden rounded-2xl border-2 border-amber-400/75 bg-gradient-to-br from-[#071f13] via-[#0c2d1c] to-[#1a1507] p-4 text-white shadow-[0_16px_38px_-14px_rgb(0_0_0/0.75)] sm:p-5"
+        className="fy-card p-4 sm:p-5"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-amber-400/20 blur-2xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-12 -left-8 size-36 rounded-full bg-emerald-500/20 blur-2xl"
-        />
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/25 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--fy-border)] pb-3.5">
           <div className="flex items-center gap-3">
             <img
               src="/icons/icon-192.png"
               alt="JAGUAR SPK"
-              width={44}
-              height={44}
+              width={40}
+              height={40}
               decoding="async"
-              className="size-11 rounded-xl border border-amber-400/70 shadow-md"
+              className="size-10 rounded-xl border border-[var(--fy-border)] object-cover"
             />
             <div>
-              <p className="text-[10px] font-extrabold tracking-[0.14em] text-amber-300">
-                JAGUAR SPK · ใบเสร็จทองปิดกะ
+              <p className="text-[11px] font-medium text-[var(--fy-fg-m)]">
+                JAGUAR SPK · ใบสรุปยอดประจำกะ
               </p>
-              <p className="font-display text-base font-extrabold text-white">
-                ใบสรุปยอดปิดกะ VIP {lastClosed ? `#${lastClosed.id}` : "(กะปัจจุบัน)"}
+              <p className="font-display text-base font-bold tracking-tight text-[var(--fy-fg)]">
+                สรุปยอดปิดกะ {lastClosed ? `#${lastClosed.id}` : "(กะปัจจุบัน)"}
               </p>
             </div>
           </div>
           <div className="text-right">
-            <p className="text-[10px] font-bold text-emerald-200/80">ยอดรวมสุทธิประจำกะ</p>
-            <p className="font-mono text-2xl font-black text-amber-300 sm:text-3xl" id="shift-grand-total">
+            <p className="text-[11px] font-medium text-[var(--fy-fg-m)]">ยอดรวมสุทธิประจำกะ</p>
+            <p className="font-mono text-2xl font-black text-emerald-600 dark:text-emerald-400 sm:text-3xl" id="shift-grand-total">
               ฿{(lastClosed?.grandTotal ?? summary?.grandTotal ?? 0).toLocaleString("th-TH")}
             </p>
           </div>
         </div>
 
-        <div className="relative z-10 mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <div className="rounded-xl border border-white/10 bg-black/25 p-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-emerald-200/80">เงินสดในเก๊ะ</span>
-              <img
-                src="/brand/pos/pos-pay-cash-2026.webp"
-                alt=""
-                aria-hidden="true"
-                width={20}
-                height={20}
-                decoding="async"
-                className="size-5 object-contain"
-              />
+        <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-3">
+            <div className="flex items-center justify-between text-[var(--fy-fg-m)]">
+              <span className="text-xs font-medium">เงินสดในเก๊ะ</span>
+              <Banknote size={15} className="text-emerald-500" />
             </div>
-            <p className="mt-1 font-mono text-lg font-black text-emerald-300" id="shift-cash-expected">
+            <p className="mt-1.5 font-mono text-lg font-bold text-[var(--fy-fg)]" id="shift-cash-expected">
               ฿{(lastClosed?.cashExpected ?? summary?.cashExpected ?? 0).toLocaleString("th-TH")}
             </p>
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-black/25 p-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-sky-200/80">โอน / QR</span>
-              <img
-                src="/brand/pos/pos-pay-qr-2026.webp"
-                alt=""
-                aria-hidden="true"
-                width={20}
-                height={20}
-                decoding="async"
-                className="size-5 object-contain"
-              />
+          <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-3">
+            <div className="flex items-center justify-between text-[var(--fy-fg-m)]">
+              <span className="text-xs font-medium">โอน / QR</span>
+              <QrCode size={15} className="text-sky-500" />
             </div>
-            <p className="mt-1 font-mono text-lg font-black text-sky-300" id="shift-qr-total">
+            <p className="mt-1.5 font-mono text-lg font-bold text-[var(--fy-fg)]" id="shift-qr-total">
               ฿{(lastClosed?.qrTotal ?? summary?.qrTotal ?? 0).toLocaleString("th-TH")}
             </p>
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-black/25 p-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-amber-200/80">เดลิเวอรี่</span>
-              <img
-                src="/brand/v4/png/128/delivery-24h.png"
-                alt=""
-                aria-hidden="true"
-                width={20}
-                height={20}
-                decoding="async"
-                className="size-5 object-contain"
-              />
+          <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-3">
+            <div className="flex items-center justify-between text-[var(--fy-fg-m)]">
+              <span className="text-xs font-medium">เดลิเวอรี่</span>
+              <Bike size={15} className="text-amber-500" />
             </div>
-            <p className="mt-1 font-mono text-lg font-black text-amber-200" id="shift-delivery-total">
+            <p className="mt-1.5 font-mono text-lg font-bold text-[var(--fy-fg)]" id="shift-delivery-total">
               ฿{(lastClosed?.deliveryTotal ?? summary?.deliveryTotal ?? 0).toLocaleString("th-TH")}
             </p>
           </div>
 
-          <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-amber-200">ผลต่างเงินสด</span>
-              <ShieldCheck size={15} className="text-amber-300" />
+          <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-3">
+            <div className="flex items-center justify-between text-[var(--fy-fg-m)]">
+              <span className="text-xs font-medium">ผลต่างเงินสด</span>
+              <ShieldCheck size={15} className="text-emerald-500" />
             </div>
             <p
-              className={`mt-1 font-mono text-lg font-black ${
+              className={`mt-1.5 font-mono text-lg font-bold ${
                 (lastClosed?.cashDiff ?? diff) === 0
-                  ? "text-emerald-300"
+                  ? "text-emerald-600 dark:text-emerald-400"
                   : (lastClosed?.cashDiff ?? diff) > 0
-                    ? "text-amber-300"
-                    : "text-rose-300"
+                    ? "text-amber-600 dark:text-amber-300"
+                    : "text-rose-600 dark:text-rose-400"
               }`}
             >
               {(lastClosed?.cashDiff ?? diff) === 0
@@ -548,12 +515,12 @@ export function JaguarShiftClose({
           </div>
         </div>
 
-        <div className="relative z-10 mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-100/75">
-          <span>พนักงาน: <b className="text-white">{lastClosed?.staffLabel || staffName || "กะดึก"}</b></span>
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--fy-fg-m)]">
+          <span>พนักงาน: <b className="text-[var(--fy-fg)]">{lastClosed?.staffLabel || staffName || "กะดึก"}</b></span>
           <span>
-            บิลทั้งหมด <b className="text-amber-300">{lastClosed?.orderCount ?? summary?.orderCount ?? 0}</b> · ปั๊มแต้ม{" "}
-            <b className="text-emerald-300">+{lastClosed?.stampCount ?? summary?.stampCount ?? 0}</b> · แลกฟรี{" "}
-            <b className="text-amber-300">{lastClosed?.redeemCount ?? summary?.redeemCount ?? 0}</b>
+            บิลทั้งหมด <b className="font-mono text-[var(--fy-fg)]">{lastClosed?.orderCount ?? summary?.orderCount ?? 0}</b> · ปั๊มแต้ม{" "}
+            <b className="font-mono text-emerald-600 dark:text-emerald-400">+{lastClosed?.stampCount ?? summary?.stampCount ?? 0}</b> · แลกฟรี{" "}
+            <b className="font-mono text-[var(--fy-fg)]">{lastClosed?.redeemCount ?? summary?.redeemCount ?? 0}</b>
           </span>
         </div>
       </section>

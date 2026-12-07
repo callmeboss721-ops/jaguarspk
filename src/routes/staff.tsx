@@ -92,21 +92,13 @@ function BackofficeLoadingFallback({ label = "กำลังโหลดระ�
     <div
       role="status"
       aria-busy="true"
-      className="flex min-h-[55dvh] flex-col items-center justify-center gap-3 rounded-2xl border border-emerald-500/25 bg-[linear-gradient(180deg,#0c1712,#070d0a)] px-6 py-12 text-center text-emerald-100 shadow-xl"
+      className="flex min-h-[55dvh] flex-col items-center justify-center gap-3 rounded-2xl border border-white/[0.08] bg-[#101714] px-6 py-12 text-center text-zinc-100"
     >
-      <div className="flex size-14 items-center justify-center rounded-full border-2 border-amber-400/70 bg-black/50 p-1.5 shadow-[0_0_24px_rgba(245,158,11,0.25)]">
-        <img
-          src="/brand/staff/nav-png/stamp.png"
-          alt=""
-          aria-hidden="true"
-          width={40}
-          height={40}
-          decoding="async"
-          className="h-full w-full rounded-full object-cover"
-        />
+      <div className="flex size-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-emerald-400">
+        <ShieldCheck size={22} />
       </div>
-      <div className="flex items-center gap-2 text-sm font-bold text-emerald-200">
-        <Loader2 size={16} className="animate-spin text-amber-300" />
+      <div className="flex items-center gap-2 text-sm font-semibold text-zinc-300">
+        <Loader2 size={16} className="animate-spin text-emerald-400" />
         <span>{label}</span>
       </div>
     </div>

@@ -491,15 +491,7 @@ export function StaffVaultPanel({
       <section className="fy-card min-w-0 p-3.5 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--fy-fg)]">
-            <img
-              src="/brand/staff/nav-png/dash.png"
-              alt=""
-              aria-hidden="true"
-              width={16}
-              height={16}
-              decoding="async"
-              className="size-4 shrink-0 rounded object-contain"
-            />
+            <ShieldCheck size={15} className="shrink-0 text-emerald-500" />
             <span>
               สมการคำนวณกำไรจริงช่วง {RANGES.find((r) => r.id === range)?.label} ({data?.period.orderCount ?? 0} บิล)
             </span>

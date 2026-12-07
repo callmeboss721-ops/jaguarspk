@@ -243,9 +243,8 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
   return (
     <div className="grid grid-cols-1 min-w-0 gap-4" id="staff-bot-panel">
       <MedallionSectionHeader
-        icon="/brand/v4/png/128/line-chat.png"
         title="บอทแชทอัจฉริยะ · Telegram & Messenger"
-        subtitle="JAGUAR SPK · AI VISION OCR & GROUP RELAY"
+        subtitle="JAGUAR SPK · AI Vision OCR & Group Relay"
         actions={
           <button
             type="button"
@@ -255,7 +254,7 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
               void load();
             }}
             disabled={loading}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-500/20 px-3 text-xs font-extrabold text-amber-200 transition hover:bg-amber-500/30 disabled:opacity-50"
+            className="fy-ghost-btn !min-h-[38px] !px-3.5 !text-xs disabled:opacity-50"
           >
             <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> รีเฟรช
           </button>

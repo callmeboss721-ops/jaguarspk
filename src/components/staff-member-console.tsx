@@ -1775,7 +1775,6 @@ function EditMemberModal({
                   name="kratomPoints"
                   label="น้ำกระท่อม 1L"
                   ariaLabel="จำนวนแต้มกระท่อม น้ำกระท่อม 1L"
-                  icon="/brand/pos/pos-cat-bottle.webp"
                   value={kratomPoints}
                   onChange={setKratomPoints}
                 />
@@ -1783,35 +1782,16 @@ function EditMemberModal({
                   name="cannabisPoints"
                   label="กัญชา"
                   ariaLabel="จำนวนแต้มกัญชา"
-                  icon="/brand/pos/pos-cat-flower.webp"
                   value={cannabisPoints}
                   onChange={setCannabisPoints}
                 />
               </div>
             ) : (
               <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-[var(--fy-fg-m)]">
-                <span className="inline-flex items-center gap-1.5">
-                  <img
-                    src="/brand/pos/pos-cat-bottle.webp"
-                    alt=""
-                    aria-hidden="true"
-                    width={16}
-                    height={16}
-                    decoding="async"
-                    className="size-4 object-contain"
-                  />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 py-1">
                   น้ำ 1L: <b className="font-mono text-[var(--fy-fg)]">{target.kratomPoints}/10</b>
                 </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <img
-                    src="/brand/pos/pos-cat-flower.webp"
-                    alt=""
-                    aria-hidden="true"
-                    width={16}
-                    height={16}
-                    decoding="async"
-                    className="size-4 object-contain"
-                  />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 py-1">
                   กัญชา: <b className="font-mono text-[var(--fy-fg)]">{target.cannabisPoints}/10</b>
                 </span>
               </div>
@@ -1849,30 +1829,20 @@ function PointStepper({
   name,
   label,
   ariaLabel,
-  icon,
   value,
   onChange,
 }: {
   name?: string;
   label: string;
   ariaLabel?: string;
-  icon: string;
   value: number;
   onChange: (next: number) => void;
 }) {
   return (
     <div className="grid grid-cols-1 min-w-0 gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-2.5">
-      <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--fy-fg)]">
-        <img
-          src={icon}
-          alt=""
-          aria-hidden="true"
-          width={18}
-          height={18}
-          decoding="async"
-          className="size-[18px] object-contain"
-        />
+      <div className="flex items-center justify-between gap-1.5 text-xs font-bold text-[var(--fy-fg)]">
         <span>{label}</span>
+        <span className="font-mono text-[11px] text-[var(--fy-fg-m)]">{value}/10</span>
       </div>
       <div className="flex items-center gap-1.5">
         <button

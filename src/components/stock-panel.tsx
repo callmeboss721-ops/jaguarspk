@@ -4,6 +4,7 @@ import {
   ArrowDownToLine,
   ArrowUpDown,
   ArrowUpRight,
+  Banknote,
   Boxes,
   CheckCircle2,
   ClipboardCheck,
@@ -1354,21 +1355,13 @@ export function StaffStockPanel({
                 playSfx("tap");
                 setShowMoveNotes((v) => !v);
               }}
-              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
+              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition ${
                 showMoveNotes
                   ? "border-emerald-500/45 bg-emerald-500/12 text-emerald-700 dark:text-emerald-200"
                   : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)]"
               }`}
             >
-              <img
-                src="/brand/pos/pos-pay-cash-2026.webp"
-                alt=""
-                aria-hidden="true"
-                width={16}
-                height={16}
-                decoding="async"
-                className="size-4 shrink-0 object-contain"
-              />
+              <Banknote size={14} className="shrink-0" />
               <span>{showMoveNotes ? "ซ่อนรูปแบงค์มูลค่า" : "แสดงรูปแบงค์มูลค่า"}</span>
             </button>
           </div>
@@ -1377,13 +1370,13 @@ export function StaffStockPanel({
         {/* Search + Filter Chips */}
         <div className="mt-3 grid gap-2">
           <div className="relative">
-            <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]" />
+            <Search size={14} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]" />
             <input
               type="search"
               value={moveSearch}
               onChange={(e) => setMoveSearch(e.target.value)}
               placeholder="ค้นหาชื่อสินค้า, รหัสบิล SPK-XXXX, พนักงาน, หมายเหตุ..."
-              className="min-h-[44px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none sm:text-xs"
+              className="min-h-[42px] w-full rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3.5 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none sm:text-xs"
               id="stock-move-search"
             />
           </div>
