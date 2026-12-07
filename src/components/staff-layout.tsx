@@ -1,17 +1,16 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeft,
   Bot,
   ChartColumn,
-  ChevronDown,
   ClipboardCheck,
   Crown,
   LayoutGrid,
   LogOut,
   Moon,
-  MoreHorizontal,
   Package,
   Plus,
   RefreshCw,
@@ -31,6 +30,7 @@ import {
 } from "lucide-react";
 import type { OrderView } from "@/lib/ops-api";
 import type { OwnerView } from "@/lib/staff-views";
+import { AlignRightIcon } from "@/components/ui/align-right-icon";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export type StaffNavGroup = "front" | "stock" | "finance";
@@ -219,22 +219,13 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
 
 const SHOW_SEARCH_VIEWS: OwnerView[] = ["pos", "orders"];
 
-/** Desktop Corbel Dock: 5 calm primary pills + 1 clean "จัดการร้าน ▾" menu for the remaining 6 tools */
-const DESKTOP_PRIMARY_IDS: OwnerView[] = ["dash", "pos", "orders", "stamp", "stock"];
-const DESKTOP_PRIMARY_ITEMS = DESKTOP_PRIMARY_IDS.map(
+/** Ultra-clean 4 Core Daily Workspaces in the main Dock; all 7 admin/management workspaces & utility toggles live neatly in the Top-Right AlignRightIcon Drawer */
+const CORE_DOCK_IDS: OwnerView[] = ["dash", "pos", "orders", "stamp"];
+const CORE_DOCK_ITEMS = CORE_DOCK_IDS.map(
   (id) => STAFF_NAV_ITEMS.find((i) => i.id === id)!,
 ).filter(Boolean);
-const DESKTOP_OVERFLOW_ITEMS = STAFF_NAV_ITEMS.filter(
-  (i) => !DESKTOP_PRIMARY_IDS.includes(i.id),
-);
-
-/** Mobile Corbel Bottom Dock: 4 clean primary slots + 1 "จัดการ" sheet trigger (5 clean spacious slots, zero cramping) */
-const MOBILE_PRIMARY_IDS: OwnerView[] = ["dash", "pos", "orders", "stamp"];
-const MOBILE_PRIMARY_ITEMS = MOBILE_PRIMARY_IDS.map(
-  (id) => STAFF_NAV_ITEMS.find((i) => i.id === id)!,
-).filter(Boolean);
-const MOBILE_SHEET_ITEMS = STAFF_NAV_ITEMS.filter(
-  (i) => !MOBILE_PRIMARY_IDS.includes(i.id),
+const DRAWER_ADMIN_ITEMS = STAFF_NAV_ITEMS.filter(
+  (i) => !CORE_DOCK_IDS.includes(i.id),
 );
 
 const EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -282,49 +273,33 @@ export function StaffLayout({
 }: StaffLayoutProps) {
   const showSearch = SHOW_SEARCH_VIEWS.includes(activeView);
   const isLight = theme === "light";
-  const headerMenuRef = useRef<HTMLDivElement>(null);
-  const desktopMoreRef = useRef<HTMLDivElement>(null);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const [desktopMoreOpen, setDesktopMoreOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [iconReplayKey, setIconReplayKey] = useState(0);
 
-  const activeDesktopOverflow = DESKTOP_OVERFLOW_ITEMS.find((i) => i.id === activeView);
-  const isMobileSheetActive = MOBILE_SHEET_ITEMS.some((i) => i.id === activeView);
+  const activeDrawerItem = DRAWER_ADMIN_ITEMS.find((i) => i.id === activeView);
 
   const handleSelectView = (id: OwnerView) => {
     unlockSfx();
     playSfx("tap");
     onViewChange(id);
-    setDesktopMoreOpen(false);
-    setMoreOpen(false);
+    setDrawerOpen(false);
   };
 
-  // Dismiss popovers on Escape / outside pointerdown
+  const toggleDrawer = () => {
+    unlockSfx();
+    playSfx("tap");
+    setIconReplayKey((k) => k + 1);
+    setDrawerOpen((v) => !v);
+  };
+
   useEffect(() => {
-    if (!mobileMenuOpen && !desktopMoreOpen && !moreOpen) return;
+    if (!drawerOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setMobileMenuOpen(false);
-        setDesktopMoreOpen(false);
-        setMoreOpen(false);
-      }
-    };
-    const onPointerDown = (e: PointerEvent) => {
-      const target = e.target as Node;
-      if (mobileMenuOpen && !headerMenuRef.current?.contains(target)) {
-        setMobileMenuOpen(false);
-      }
-      if (desktopMoreOpen && !desktopMoreRef.current?.contains(target)) {
-        setDesktopMoreOpen(false);
-      }
+      if (e.key === "Escape") setDrawerOpen(false);
     };
     window.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [mobileMenuOpen, desktopMoreOpen, moreOpen]);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawerOpen]);
 
   return (
     <div
@@ -332,7 +307,7 @@ export function StaffLayout({
         isLight ? "bg-[#f6f8f7] text-slate-900" : "bg-[#090e0c] text-[#eef3f0]"
       }`}
     >
-      {/* Single-Row Minimalist Corbel Top Bar */}
+      {/* Ultra-Clean Single-Row Corbel Top Bar */}
       <header
         className={`sticky top-0 z-30 border-b px-3 py-2 backdrop-blur-md sm:px-5 ${
           isLight
@@ -368,9 +343,7 @@ export function StaffLayout({
                 decoding="async"
                 className="size-7 shrink-0 rounded-lg object-cover"
               />
-              <span className="font-display text-sm font-bold tracking-tight">
-                JAGUAR
-              </span>
+              <span className="font-display text-sm font-bold tracking-tight">JAGUAR</span>
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                   isOwner
@@ -388,7 +361,7 @@ export function StaffLayout({
             </div>
           </div>
 
-          {/* Center (md+): Calm Corbel Floating Segmented Pill Dock (5 Primary + 1 Clean "จัดการร้าน ▾" Menu) */}
+          {/* Center (md+): Calm Corbel 4-Pill Core Dock */}
           <nav
             id="staff-direct-nav"
             aria-label="แถบนำทางหลักหลังบ้าน"
@@ -401,7 +374,7 @@ export function StaffLayout({
                   : "border-white/8 bg-[#101714]"
               }`}
             >
-              {DESKTOP_PRIMARY_ITEMS.map((item) => {
+              {CORE_DOCK_ITEMS.map((item) => {
                 const on = activeView === item.id;
                 const Icon = item.icon;
                 return (
@@ -411,7 +384,7 @@ export function StaffLayout({
                     id={`staff-tab-${item.id}`}
                     aria-current={on ? "page" : undefined}
                     onClick={() => handleSelectView(item.id)}
-                    className={`relative inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold whitespace-nowrap transition ${
+                    className={`relative inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-4 text-xs font-semibold whitespace-nowrap transition ${
                       on
                         ? isLight
                           ? "text-white"
@@ -449,103 +422,30 @@ export function StaffLayout({
                 );
               })}
 
-              {/* Clean Overflow Popover for Secondary Management Tools */}
-              <div ref={desktopMoreRef} className="relative">
+              {activeDrawerItem && (
                 <button
                   type="button"
-                  id="staff-tab-more"
-                  aria-expanded={desktopMoreOpen}
-                  onClick={() => {
-                    unlockSfx();
-                    playSfx("tap");
-                    setDesktopMoreOpen((v) => !v);
-                  }}
-                  className={`relative inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold whitespace-nowrap transition ${
-                    activeDesktopOverflow
-                      ? isLight
-                        ? "text-white"
-                        : "text-[#04130d]"
-                      : isLight
-                        ? "text-slate-600 hover:text-slate-900"
-                        : "text-[#8fa399] hover:text-white"
+                  onClick={toggleDrawer}
+                  className={`relative inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold whitespace-nowrap ${
+                    isLight ? "text-white" : "text-[#04130d]"
                   }`}
                 >
-                  {activeDesktopOverflow && (
-                    <motion.span
-                      layoutId="staff-corbel-dock-pill"
-                      transition={{ duration: 0.26, ease: EXPO }}
-                      className={`absolute inset-0 rounded-full ${
-                        isLight ? "bg-emerald-600" : "bg-emerald-400"
-                      }`}
-                    />
-                  )}
-                  <span className="relative z-10">
-                    {activeDesktopOverflow ? activeDesktopOverflow.short : "จัดการร้าน"}
-                  </span>
-                  <ChevronDown
-                    size={13}
-                    className={`relative z-10 transition-transform ${desktopMoreOpen ? "rotate-180" : ""}`}
-                  />
-                </button>
-
-                {desktopMoreOpen && (
-                  <div
-                    role="menu"
-                    aria-label="เมนูจัดการร้านเพิ่มเติม"
-                    className={`absolute right-0 top-11 z-50 grid w-[360px] grid-cols-2 gap-1.5 rounded-2xl border p-2 shadow-2xl ${
-                      isLight
-                        ? "border-slate-200 bg-white text-slate-900"
-                        : "border-white/10 bg-[#101714] text-[#eef3f0]"
+                  <motion.span
+                    layoutId="staff-corbel-dock-pill"
+                    transition={{ duration: 0.26, ease: EXPO }}
+                    className={`absolute inset-0 rounded-full ${
+                      isLight ? "bg-emerald-600" : "bg-emerald-400"
                     }`}
-                  >
-                    {DESKTOP_OVERFLOW_ITEMS.map((item) => {
-                      const on = activeView === item.id;
-                      const Icon = item.icon;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          role="menuitem"
-                          id={`staff-tab-${item.id}`}
-                          onClick={() => handleSelectView(item.id)}
-                          className={`flex items-start gap-2.5 rounded-xl p-2.5 text-left transition ${
-                            on
-                              ? isLight
-                                ? "bg-emerald-50 text-emerald-800"
-                                : "bg-emerald-500/15 text-emerald-300"
-                              : isLight
-                                ? "hover:bg-slate-50"
-                                : "hover:bg-white/5"
-                          }`}
-                        >
-                          <span
-                            className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg ${
-                              on
-                                ? "bg-emerald-500/20 text-emerald-400"
-                                : isLight
-                                  ? "bg-slate-100 text-slate-600"
-                                  : "bg-white/6 text-[#8fa399]"
-                            }`}
-                          >
-                            <Icon size={15} />
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-xs font-semibold">{item.short}</span>
-                            <span className="mt-0.5 block truncate text-[10px] opacity-65">
-                              {item.drawerHint ?? item.label}
-                            </span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+                  />
+                  <activeDrawerItem.icon size={14} className="relative z-10 shrink-0" />
+                  <span className="relative z-10">{activeDrawerItem.short}</span>
+                </button>
+              )}
             </div>
           </nav>
 
-          {/* Right: Compact Search + Quick POS + Clean Utility Icons */}
-          <div ref={headerMenuRef} className="relative flex shrink-0 items-center gap-1.5">
+          {/* Right: ONLY Quick POS (when not on POS) + Animated AlignRightIcon Drawer Trigger */}
+          <div className="flex shrink-0 items-center gap-2">
             {showSearch && (
               <div className="relative hidden w-44 xl:block">
                 <Search
@@ -558,7 +458,7 @@ export function StaffLayout({
                   onChange={(e) => onSearchChange(e.target.value)}
                   placeholder="ค้นหา..."
                   aria-label="ค้นหาสินค้า หรือรหัสออเดอร์"
-                  className={`h-8 w-full rounded-full border pl-8 pr-3 text-xs focus:outline-none ${
+                  className={`h-9 w-full rounded-full border pl-8 pr-3 text-xs focus:outline-none ${
                     isLight
                       ? "border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400"
                       : "border-white/10 bg-white/5 text-white placeholder:text-white/40"
@@ -571,171 +471,34 @@ export function StaffLayout({
               <button
                 type="button"
                 onClick={() => handleSelectView("pos")}
-                className={`inline-flex min-h-[36px] items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-semibold transition active:scale-95 ${
+                className={`inline-flex min-h-[38px] items-center gap-1 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold transition active:scale-95 ${
                   isLight
                     ? "bg-emerald-600 text-white hover:bg-emerald-700"
                     : "bg-emerald-400 text-[#04130d] hover:bg-emerald-300"
                 }`}
                 id="header-quick-new-order"
               >
-                <Plus size={13} /> เปิดบิล
+                <Plus size={14} /> เปิดบิล
               </button>
             )}
 
-            {/* Mobile Utility Menu Trigger */}
             <button
               type="button"
-              onClick={() => {
-                unlockSfx();
-                playSfx("tap");
-                setMobileMenuOpen((v) => !v);
-              }}
-              aria-label="ตั้งค่าด่วน"
-              aria-expanded={mobileMenuOpen}
-              id="mobile-header-more"
-              className={`inline-flex size-9 items-center justify-center rounded-full border transition md:hidden ${
-                isLight
-                  ? "border-slate-200 bg-slate-50 text-slate-700"
-                  : "border-white/10 bg-white/5 text-white/80"
+              id="staff-drawer-toggle"
+              aria-label="เปิดเมนูจัดการร้านและตั้งค่า"
+              aria-expanded={drawerOpen}
+              onClick={toggleDrawer}
+              className={`inline-flex size-10 items-center justify-center rounded-full border transition active:scale-95 ${
+                drawerOpen || activeDrawerItem
+                  ? isLight
+                    ? "border-emerald-500/40 bg-emerald-50 text-emerald-700"
+                    : "border-emerald-400/40 bg-emerald-500/15 text-emerald-300"
+                  : isLight
+                    ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                    : "border-white/10 bg-[#101714] text-[#eef3f0] hover:border-emerald-400/40"
               }`}
             >
-              {mobileMenuOpen ? <X size={16} /> : <MoreHorizontal size={16} />}
-            </button>
-
-            {mobileMenuOpen && (
-              <div
-                className={`absolute right-0 top-11 z-50 w-52 rounded-2xl border p-1.5 shadow-xl md:hidden ${
-                  isLight
-                    ? "border-slate-200 bg-white text-slate-900"
-                    : "border-white/10 bg-[#101714] text-white"
-                }`}
-                id="mobile-header-popover"
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    unlockSfx();
-                    playSfx("tap");
-                    onRefresh();
-                    setMobileMenuOpen(false);
-                  }}
-                  disabled={loading}
-                  className="flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 text-xs font-medium hover:bg-emerald-500/10"
-                >
-                  <RefreshCw size={14} className={loading ? "animate-spin text-emerald-500" : ""} />
-                  รีเฟรชข้อมูล
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    unlockSfx();
-                    playSfx("tap");
-                    onToggleTheme();
-                    setMobileMenuOpen(false);
-                  }}
-                  className="flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 text-xs font-medium hover:bg-emerald-500/10"
-                >
-                  {isLight ? <Moon size={14} /> : <Sun size={14} />}
-                  {isLight ? "โหมดมืด" : "โหมดสว่าง"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onToggleSound();
-                    setMobileMenuOpen(false);
-                  }}
-                  className="flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 text-xs font-medium hover:bg-emerald-500/10"
-                >
-                  {soundOn ? <Volume2 size={14} /> : <VolumeX size={14} className="opacity-50" />}
-                  {soundOn ? "ปิดเสียง" : "เปิดเสียง"}
-                </button>
-                <div className="my-1 border-t border-white/10" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    unlockSfx();
-                    playSfx("tap");
-                    setMobileMenuOpen(false);
-                    onLogout();
-                  }}
-                  className="flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 text-xs font-medium text-rose-500 hover:bg-rose-500/10"
-                >
-                  <LogOut size={14} />
-                  ออกจากระบบ
-                </button>
-              </div>
-            )}
-
-            {/* Desktop Utility Icons */}
-            <button
-              type="button"
-              onClick={() => {
-                unlockSfx();
-                playSfx("tap");
-                onToggleTheme();
-              }}
-              aria-label={isLight ? "สลับเป็นโหมดมืด" : "สลับเป็นโหมดสว่าง"}
-              className={`hidden size-8 items-center justify-center rounded-full border transition md:inline-flex ${
-                isLight
-                  ? "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                  : "border-white/10 bg-white/5 text-[#8fa399] hover:text-white"
-              }`}
-              id="owner-theme-toggle"
-            >
-              {isLight ? <Moon size={14} /> : <Sun size={14} />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                unlockSfx();
-                playSfx("tap");
-                onRefresh();
-              }}
-              disabled={loading}
-              aria-label="รีเฟรชข้อมูล"
-              className={`hidden size-8 items-center justify-center rounded-full border transition md:inline-flex ${
-                isLight
-                  ? "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                  : "border-white/10 bg-white/5 text-[#8fa399] hover:text-white"
-              }`}
-              id="owner-refresh"
-            >
-              <RefreshCw size={14} className={loading ? "animate-spin text-emerald-500" : ""} />
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleSound}
-              aria-label={soundOn ? "ปิดเสียงแจ้งเตือน" : "เปิดเสียงแจ้งเตือน"}
-              aria-pressed={soundOn}
-              className={`hidden size-8 items-center justify-center rounded-full border transition md:inline-flex ${
-                isLight
-                  ? "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                  : "border-white/10 bg-white/5 text-[#8fa399] hover:text-white"
-              }`}
-              id="owner-sound-toggle"
-            >
-              {soundOn ? <Volume2 size={14} /> : <VolumeX size={14} className="opacity-45" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                unlockSfx();
-                playSfx("tap");
-                onLogout();
-              }}
-              className={`hidden size-8 items-center justify-center rounded-full border transition md:inline-flex ${
-                isLight
-                  ? "border-slate-200 bg-slate-50 text-slate-600 hover:bg-rose-50 hover:text-rose-600"
-                  : "border-white/10 bg-white/5 text-[#8fa399] hover:bg-rose-500/15 hover:text-rose-300"
-              }`}
-              id="staff-logout"
-              aria-label="ออกจากระบบ"
-              title="ออกจากระบบ"
-            >
-              <LogOut size={14} />
+              <AlignRightIcon key={iconReplayKey} size={20} />
             </button>
           </div>
         </div>
@@ -766,80 +529,191 @@ export function StaffLayout({
         <div className="min-w-0 pb-24 md:pb-10">{children}</div>
       </div>
 
-      {/* Mobile Clean Corbel Management Sheet */}
-      {moreOpen && (
-        <div
-          className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-xs md:hidden"
-          onClick={() => setMoreOpen(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="เมนูจัดการร้าน"
-            onClick={(e) => e.stopPropagation()}
-            className={`rounded-t-3xl border-t p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl ${
-              isLight ? "border-slate-200 bg-white text-slate-900" : "border-white/10 bg-[#101714] text-white"
-            }`}
-            id="mobile-more-drawer"
-          >
-            <div className="mb-3.5 flex items-center justify-between">
-              <div>
-                <p className="font-display text-sm font-bold">จัดการร้าน &amp; ระบบหลังบ้าน</p>
-                <p className="text-[11px] opacity-60">เลือกหมวดเพื่อเข้าใช้งานทันที</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setMoreOpen(false)}
-                className="grid size-8 place-items-center rounded-full border border-white/10 bg-white/5"
-                aria-label="ปิดเมนูจัดการ"
+      {/* Unified Right-Side Slide-Over Corbel Drawer (Desktop & Mobile) */}
+      {typeof document !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {drawerOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                onClick={() => setDrawerOpen(false)}
+                className="fixed inset-0 z-[120] flex justify-end bg-black/60 backdrop-blur-xs"
               >
-                <X size={16} />
-              </button>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {MOBILE_SHEET_ITEMS.map((item) => {
-                const on = activeView === item.id;
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    id={`staff-more-${item.id}`}
-                    onClick={() => handleSelectView(item.id)}
-                    className={`flex min-h-[54px] items-center gap-2.5 rounded-2xl border px-3 py-2 text-left transition active:scale-[0.98] ${
-                      on
-                        ? isLight
-                          ? "border-emerald-500/40 bg-emerald-50 text-emerald-800"
-                          : "border-emerald-400/40 bg-emerald-500/15 text-emerald-300"
-                        : isLight
-                          ? "border-slate-200 bg-slate-50 text-slate-800"
-                          : "border-white/8 bg-[#16201c] text-white/90"
-                    }`}
-                  >
-                    <span
-                      className={`grid size-8 shrink-0 place-items-center rounded-xl ${
-                        on
-                          ? "bg-emerald-500/20 text-emerald-400"
-                          : isLight
-                            ? "bg-white text-slate-600"
-                            : "bg-white/6 text-[#8fa399]"
+                <motion.aside
+                  id="staff-right-drawer"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="เมนูจัดการร้านหลังบ้าน"
+                  initial={{ x: "100%" }}
+                  animate={{ x: 0 }}
+                  exit={{ x: "100%" }}
+                  transition={{ duration: 0.28, ease: EXPO }}
+                  onClick={(e) => e.stopPropagation()}
+                  className={`flex h-full w-full max-w-[340px] flex-col justify-between overflow-y-auto border-l p-5 shadow-2xl ${
+                    isLight
+                      ? "border-slate-200 bg-white text-slate-900"
+                      : "border-white/10 bg-[#0d1411] text-[#eef3f0]"
+                  }`}
+                >
+                  <div className="grid gap-4">
+                    {/* Drawer Top Header */}
+                    <div
+                      className={`flex items-center justify-between border-b pb-3.5 ${
+                        isLight ? "border-slate-200" : "border-white/10"
                       }`}
                     >
-                      <Icon size={16} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-semibold">{item.short}</span>
-                      {item.drawerHint && (
-                        <span className="block truncate text-[10px] opacity-60">{item.drawerHint}</span>
-                      )}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
+                      <div>
+                        <p className="font-display text-sm font-bold">เมนูจัดการร้าน</p>
+                        <p className="text-[11px] opacity-60">
+                          {isOwner ? "สิทธิ์เจ้าของร้าน" : `กะพนักงาน · ${staffName || "ออนไลน์"}`}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="ปิดเมนูจัดการ"
+                        onClick={() => setDrawerOpen(false)}
+                        className={`grid size-9 place-items-center rounded-full border ${
+                          isLight
+                            ? "border-slate-200 bg-slate-50 text-slate-600"
+                            : "border-white/10 bg-white/5 text-white/80"
+                        }`}
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+
+                    {/* All 7 Management Workspaces */}
+                    <div className="grid gap-1">
+                      <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider opacity-50">
+                        คลัง · บัญชี · ระบบร้าน
+                      </p>
+                      {DRAWER_ADMIN_ITEMS.map((item) => {
+                        const on = activeView === item.id;
+                        const Icon = item.icon;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            id={`staff-more-${item.id}`}
+                            onClick={() => handleSelectView(item.id)}
+                            className={`flex min-h-[48px] items-center gap-3 rounded-2xl px-3 py-2 text-left transition ${
+                              on
+                                ? isLight
+                                  ? "bg-emerald-50 text-emerald-800"
+                                  : "bg-emerald-500/15 text-emerald-300"
+                                : isLight
+                                  ? "hover:bg-slate-50"
+                                  : "hover:bg-white/5"
+                            }`}
+                          >
+                            <span
+                              className={`grid size-8 shrink-0 place-items-center rounded-xl ${
+                                on
+                                  ? "bg-emerald-500/20 text-emerald-400"
+                                  : isLight
+                                    ? "bg-slate-100 text-slate-600"
+                                    : "bg-white/6 text-[#8fa399]"
+                              }`}
+                            >
+                              <Icon size={16} />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-xs font-semibold">{item.label}</span>
+                              {item.drawerHint && (
+                                <span className="block truncate text-[10px] opacity-60">
+                                  {item.drawerHint}
+                                </span>
+                              )}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Clean Quick Utility Toggles (replaces crowded header circles) */}
+                  <div
+                    className={`mt-6 grid gap-2 border-t pt-4 ${
+                      isLight ? "border-slate-200" : "border-white/10"
+                    }`}
+                  >
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <button
+                        type="button"
+                        id="owner-refresh"
+                        disabled={loading}
+                        onClick={() => {
+                          unlockSfx();
+                          playSfx("tap");
+                          onRefresh();
+                        }}
+                        className={`flex min-h-[42px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition ${
+                          isLight
+                            ? "border-slate-200 bg-slate-50 hover:bg-slate-100"
+                            : "border-white/10 bg-[#141d19] hover:bg-white/8"
+                        }`}
+                      >
+                        <RefreshCw size={14} className={loading ? "animate-spin text-emerald-500" : ""} />
+                        <span>รีเฟรช</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        id="owner-theme-toggle"
+                        onClick={() => {
+                          unlockSfx();
+                          playSfx("tap");
+                          onToggleTheme();
+                        }}
+                        className={`flex min-h-[42px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition ${
+                          isLight
+                            ? "border-slate-200 bg-slate-50 hover:bg-slate-100"
+                            : "border-white/10 bg-[#141d19] hover:bg-white/8"
+                        }`}
+                      >
+                        {isLight ? <Moon size={14} /> : <Sun size={14} />}
+                        <span>{isLight ? "โหมดมืด" : "โหมดสว่าง"}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        id="owner-sound-toggle"
+                        onClick={onToggleSound}
+                        className={`flex min-h-[42px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition ${
+                          isLight
+                            ? "border-slate-200 bg-slate-50 hover:bg-slate-100"
+                            : "border-white/10 bg-[#141d19] hover:bg-white/8"
+                        }`}
+                      >
+                        {soundOn ? <Volume2 size={14} /> : <VolumeX size={14} className="opacity-50" />}
+                        <span>{soundOn ? "เสียงเปิด" : "เสียงปิด"}</span>
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      id="staff-logout"
+                      onClick={() => {
+                        unlockSfx();
+                        playSfx("tap");
+                        setDrawerOpen(false);
+                        onLogout();
+                      }}
+                      className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-rose-500/25 bg-rose-500/10 text-xs font-semibold text-rose-400 transition hover:bg-rose-500/20"
+                    >
+                      <LogOut size={14} />
+                      <span>ออกจากระบบหลังบ้าน</span>
+                    </button>
+                  </div>
+                </motion.aside>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body,
+        )}
 
       {/* Mobile Clean 5-Slot Corbel Bottom Dock (< md) */}
       <nav
@@ -851,7 +725,7 @@ export function StaffLayout({
             : "border-white/10 bg-[#090e0c]/95 text-[#8fa399]"
         }`}
       >
-        {MOBILE_PRIMARY_ITEMS.map((item) => {
+        {CORE_DOCK_ITEMS.map((item) => {
           const on = activeView === item.id;
           const Icon = item.icon;
           return (
@@ -862,11 +736,7 @@ export function StaffLayout({
               aria-current={on ? "page" : undefined}
               onClick={() => handleSelectView(item.id)}
               className={`relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl py-1 text-[11px] font-semibold transition active:scale-95 ${
-                on
-                  ? isLight
-                    ? "text-emerald-700"
-                    : "text-emerald-300"
-                  : ""
+                on ? (isLight ? "text-emerald-700" : "text-emerald-300") : ""
               }`}
             >
               <Icon size={18} strokeWidth={on ? 2.4 : 1.9} />
@@ -883,22 +753,18 @@ export function StaffLayout({
         <button
           type="button"
           id="staff-bottom-more"
-          onClick={() => {
-            unlockSfx();
-            playSfx("tap");
-            setMoreOpen((v) => !v);
-          }}
-          aria-expanded={moreOpen}
+          onClick={toggleDrawer}
+          aria-expanded={drawerOpen}
           className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl py-1 text-[11px] font-semibold transition active:scale-95 ${
-            isMobileSheetActive || moreOpen
+            Boolean(activeDrawerItem) || drawerOpen
               ? isLight
                 ? "text-emerald-700"
                 : "text-emerald-300"
               : ""
           }`}
         >
-          <LayoutGrid size={18} strokeWidth={isMobileSheetActive || moreOpen ? 2.4 : 1.9} />
-          <span className="truncate">จัดการ</span>
+          <AlignRightIcon size={19} />
+          <span className="truncate">เมนูขวา</span>
         </button>
       </nav>
     </div>
