@@ -161,7 +161,7 @@ export function MemberAuthForm({ onDone }: { onDone: () => void }) {
               <span className="inline-flex items-center gap-1 text-[11px] font-bold text-em-hi">
                 <Sparkles size={12} /> ใส่อย่างเดียวเข้าได้เลย:
               </span>
-              <div className="flex gap-1" role="group" aria-label="เลือกวิธีกรอก 1 อย่าง">
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="เลือกวิธีกรอก 1 อย่าง">
                 {(
                   [
                     { id: "pin", label: "PIN 6 หลัก" },
@@ -175,7 +175,7 @@ export function MemberAuthForm({ onDone }: { onDone: () => void }) {
                       key={chip.id}
                       type="button"
                       onClick={() => selectChannel(on ? "any" : chip.id)}
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                      className={`inline-flex min-h-11 items-center rounded-full px-3 py-2 text-xs font-bold transition ${
                         on
                           ? "bg-emerald-500 text-[#03180c] shadow"
                           : "border border-emerald-400/30 bg-black/35 text-emerald-200/85"

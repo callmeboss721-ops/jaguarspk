@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { Delete, Loader2, ShieldCheck } from "lucide-react";
-import { playSfx } from "@/lib/sfx";
+import { safeSessionStorageSet } from "@/lib/ops-validators";
+import { playSfx, unlockSfx } from "@/lib/sfx";
 
 // Staff backoffice pages are PIN-locked; every customer page is public.
 export const BACKOFFICE_PATHS = [
@@ -28,16 +29,30 @@ function msgOf(e: unknown) {
   return e instanceof Error ? e.message : "รหัส PIN ไม่ถูกต้อง";
 }
 
+let restrictedFallbackSession: StaffSession | null = null;
+
+function writeStaffSession(s: StaffSession) {
+  const persisted =
+    typeof sessionStorage !== "undefined" &&
+    safeSessionStorageSet(sessionStorage, STAFF_TOKEN_KEY, JSON.stringify(s));
+  // Keep in-memory fallback strictly when sessionStorage is blocked (e.g. Safari Private / iframe).
+  restrictedFallbackSession = persisted ? null : s;
+}
+
 export function readStaffSession(): StaffSession | null {
   try {
     const s = JSON.parse(sessionStorage.getItem(STAFF_TOKEN_KEY) ?? "null") as StaffSession | null;
-    return s && s.expiresAt > Date.now() ? s : null;
+    if (s && s.expiresAt > Date.now()) return s;
   } catch {
-    return null;
+    /* ignore restricted storage; fall back to in-memory session if present */
   }
+  return restrictedFallbackSession && restrictedFallbackSession.expiresAt > Date.now()
+    ? restrictedFallbackSession
+    : null;
 }
 
 export async function logoutStaffSession() {
+  restrictedFallbackSession = null;
   try {
     sessionStorage.removeItem(STAFF_TOKEN_KEY);
   } catch {
@@ -54,6 +69,7 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
 
   const submit = async (value = pin) => {
     if (value.length < 4 || busy) return;
+    unlockSfx();
     setBusy(true);
     setError(null);
     try {
@@ -87,15 +103,38 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
     }
   };
 
+  const submitRef = useRef(submit);
+  submitRef.current = submit;
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (/^\d$/.test(e.key)) setPin((p) => (p.length < 12 ? p + e.key : p));
-      else if (e.key === "Backspace") setPin((p) => p.slice(0, -1));
-      else if (e.key === "Enter") void submit();
+      if (/^\d$/.test(e.key)) {
+        unlockSfx();
+        playSfx("tap");
+        setPin((p) => (p.length < 12 ? p + e.key : p));
+      } else if (e.key === "Backspace") {
+        unlockSfx();
+        playSfx("tap");
+        setPin((p) => p.slice(0, -1));
+      } else if (e.key === "Enter") {
+        void submitRef.current();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, []);
+
+  const tapDigit = (d: string) => {
+    unlockSfx();
+    playSfx("tap");
+    setPin((p) => (p.length < 12 ? p + d : p));
+  };
+
+  const tapDelete = () => {
+    unlockSfx();
+    playSfx("tap");
+    setPin((p) => p.slice(0, -1));
+  };
 
   return (
     <div className="gate-card mx-auto mt-8 w-full max-w-sm" style={{ animation: "none" }} id="staff-pin">
@@ -113,14 +152,14 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
       )}
       <div className="pinpad mt-5">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
-          <button key={d} type="button" onClick={() => setPin((p) => (p.length < 12 ? p + d : p))} id={`pin-${d}`}>
+          <button key={d} type="button" onClick={() => tapDigit(d)} id={`pin-${d}`}>
             {d}
           </button>
         ))}
-        <button type="button" aria-label="ลบ" onClick={() => setPin((p) => p.slice(0, -1))} id="pin-del">
+        <button type="button" aria-label="ลบ" onClick={tapDelete} id="pin-del">
           <Delete className="mx-auto" size={22} />
         </button>
-        <button type="button" onClick={() => setPin((p) => (p.length < 12 ? p + "0" : p))} id="pin-0">
+        <button type="button" onClick={() => tapDigit("0")} id="pin-0">
           0
         </button>
         <button
@@ -131,7 +170,7 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
           onClick={() => void submit()}
           id="pin-ok"
         >
-          {busy ? <Loader2 className="mx-auto animate-spin" size={22} /> : "OK"}
+          {busy ? <Loader2 className="mx-auto animate-spin" size={22} /> : "ตกลง"}
         </button>
       </div>
       {previewPin && (
@@ -154,12 +193,19 @@ export function StaffGate({
   const [mode, setMode] = useState<{ previewPin: string | null; configured: boolean } | null>(null);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isStaffPath = isBackofficePath(pathname);
+  const getModeRef = useRef(getMode);
+  getModeRef.current = getMode;
 
   useEffect(() => {
+    if (!isStaffPath) return;
+
+    let active = true;
     const syncCookieAndStorage = async () => {
       const local = readStaffSession();
       if (local) {
-        setState("open");
+        if (active) setState("open");
+      } else if (active) {
+        setState("loading");
       }
       // Verify server-side HttpOnly cookie via /api/staff-pin
       try {
@@ -172,33 +218,39 @@ export function StaffGate({
           expiresAt?: number | null;
           role?: "staff" | "owner" | null;
         };
+        if (!active) return;
         setMode({ configured: Boolean(data.configured), previewPin: data.previewPin ?? null });
         if (data.authenticated && data.token && data.expiresAt) {
-          sessionStorage.setItem(
-            STAFF_TOKEN_KEY,
-            JSON.stringify({ token: data.token, expiresAt: data.expiresAt, role: data.role ?? undefined }),
-          );
+          writeStaffSession({ token: data.token, expiresAt: data.expiresAt, role: data.role ?? undefined });
           setState("open");
         } else if (!local) {
           setState("locked");
         }
       } catch {
-        getMode()
-          .then((m) => setMode(m))
-          .catch(() => setMode({ configured: false, previewPin: null }));
-        if (!local) setState("locked");
+        getModeRef
+          .current()
+          .then((m) => {
+            if (active) setMode(m);
+          })
+          .catch(() => {
+            if (active) setMode({ configured: false, previewPin: null });
+          });
+        if (active && !local) setState("locked");
       }
     };
 
     void syncCookieAndStorage();
-    const checkLocal = () => setState(readStaffSession() ? "open" : "locked");
+    const checkLocal = () => {
+      if (active) setState(readStaffSession() ? "open" : "locked");
+    };
     window.addEventListener(STAFF_EVENT, checkLocal);
     window.addEventListener("focus", checkLocal);
     return () => {
+      active = false;
       window.removeEventListener(STAFF_EVENT, checkLocal);
       window.removeEventListener("focus", checkLocal);
     };
-  }, [getMode, isStaffPath]);
+  }, [isStaffPath]);
 
   if (state === "open" || !isStaffPath) return <>{children}</>;
   return (
@@ -206,11 +258,14 @@ export function StaffGate({
       <img
         src="/brand/logo-hd-2026/logo-hero.webp"
         alt="JAGUAR SPK"
+        width={720}
+        height={318}
+        decoding="async"
         className="h-24 w-auto"
         onError={(e) => (e.currentTarget.style.display = "none")}
       />
       <p className="kicker mt-4 flex items-center gap-1.5">
-        <ShieldCheck size={14} /> เฉพาะพนักงาน &amp; เจ้าของ · Staff &amp; Owner
+        <ShieldCheck size={14} /> เฉพาะพนักงาน &amp; เจ้าของร้าน
       </p>
       <h1 className="mt-1 font-display text-2xl font-extrabold italic">JAGUAR SPK ระบบภายในร้าน</h1>
       {state === "loading" || !mode ? (
@@ -223,7 +278,7 @@ export function StaffGate({
         <PinScreen
           previewPin={mode.previewPin}
           onUnlock={(s) => {
-            sessionStorage.setItem(STAFF_TOKEN_KEY, JSON.stringify(s));
+            writeStaffSession(s);
             setState("open");
             window.dispatchEvent(new Event(STAFF_EVENT));
           }}

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Bike, Calculator, CheckCircle2, ClipboardCopy, Download, History, Loader2, Printer, RefreshCw, ShieldCheck } from "lucide-react";
+import { Calculator, CheckCircle2, ClipboardCopy, Download, History, Loader2, Printer, RefreshCw, ShieldCheck } from "lucide-react";
 import {
   staffCloseShift,
   staffShiftSummary,
   type ShiftCloseRecord,
   type ShiftSummary,
 } from "@/lib/ops-api";
+import { playSfx, unlockSfx } from "@/lib/sfx";
 import {
   FastCashCounter,
   THAI_DENOMS,
@@ -75,6 +76,7 @@ export function JaguarShiftClose({
   const submitClose = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    unlockSfx();
     setBusy(true);
     try {
       const fullNote = [note.trim(), denomNoteSummary ? `[นับแบงค์: ${denomNoteSummary}]` : ""]
@@ -87,6 +89,7 @@ export function JaguarShiftClose({
       setLastClosed(rec);
       setNote("");
       setDenomCounts({});
+      playSfx("vipFanfare");
       setToast({ msg: `บันทึกปิดกะ #${rec.id} เรียบร้อยแล้ว` });
       onClosed?.();
       const fresh = await staffShiftSummary({ data: { token } });
@@ -146,20 +149,26 @@ export function JaguarShiftClose({
   };
 
   const copySummary = async (rec?: ShiftCloseRecord | null) => {
+    unlockSfx();
     try {
       await navigator.clipboard.writeText(buildReportText(rec));
+      playSfx("save");
       setToast({ msg: "คัดลอกสรุปปิดกะแล้ว วางส่ง LINE เจ้าของร้านได้เลย" });
     } catch {
+      playSfx("error");
       setToast({ msg: "คัดลอกไม่สำเร็จ", error: true });
     }
   };
 
   const printReport = (rec?: ShiftCloseRecord | null) => {
+    unlockSfx();
     const win = window.open("", "_blank", "width=340,height=640");
     if (!win) {
+      playSfx("error");
       setToast({ msg: "เบราว์เซอร์บล็อกหน้าต่างพิมพ์", error: true });
       return;
     }
+    playSfx("tap");
     const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const text = esc(buildReportText(rec)).replace(/\n/g, "<br>");
     const topRows = (summary?.topItems ?? [])
@@ -174,7 +183,7 @@ export function JaguarShiftClose({
         table { width: 100%; border-collapse: collapse; }
         td { padding: 2px 0; }
       </style></head><body>
-      <h1>JAGUAR SPK · SHIFT CLOSE</h1>
+      <h1>JAGUAR SPK · ใบสรุปปิดกะ</h1>
       <div>${text}</div>
       ${topRows ? `<hr><p style="margin:0 0 4px;font-weight:700">สินค้าขายดีในกะ</p><table>${topRows}</table>` : ""}
       <script>window.onload=()=>{window.print();}</script></body></html>`);
@@ -182,6 +191,7 @@ export function JaguarShiftClose({
   };
 
   const exportVipCardPng = async (rec?: ShiftCloseRecord | null) => {
+    unlockSfx();
     const s = summary;
     const grand = rec ? rec.grandTotal : (s?.grandTotal ?? 0);
     const cash = rec ? rec.cashExpected : (s?.cashExpected ?? 0);
@@ -197,7 +207,11 @@ export function JaguarShiftClose({
     canvas.width = 1200;
     canvas.height = 680;
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!ctx) {
+      playSfx("error");
+      setToast({ msg: "ไม่สามารถสร้างภาพใบเสร็จได้", error: true });
+      return;
+    }
 
     // Luxury Emerald-Obsidian gradient backdrop
     const bg = ctx.createLinearGradient(0, 0, 1200, 680);
@@ -259,7 +273,7 @@ export function JaguarShiftClose({
     // Header typography
     ctx.fillStyle = "#fcd34d";
     ctx.font = "800 18px system-ui, -apple-system, sans-serif";
-    ctx.fillText("JAGUAR SPK · VIP SHIFT RECEIPT", 170, 86);
+    ctx.fillText("JAGUAR SPK · ใบเสร็จปิดกะ VIP", 170, 86);
     ctx.fillStyle = "#ffffff";
     ctx.font = "900 34px system-ui, -apple-system, sans-serif";
     ctx.fillText("ใบเสร็จทองสรุปยอดปิดกะ", 170, 128);
@@ -268,7 +282,7 @@ export function JaguarShiftClose({
     ctx.textAlign = "right";
     ctx.fillStyle = "rgba(253,230,138,0.85)";
     ctx.font = "700 16px system-ui, -apple-system, sans-serif";
-    ctx.fillText("ยอดขายรวมทั้งกะ (GRAND TOTAL)", 1134, 82);
+    ctx.fillText("ยอดขายรวมทั้งกะ", 1134, 82);
     ctx.fillStyle = "#fbbf24";
     ctx.font = "900 54px ui-monospace, SFMono-Regular, monospace";
     ctx.fillText(`฿${grand.toLocaleString("th-TH")}`, 1134, 138);
@@ -284,12 +298,12 @@ export function JaguarShiftClose({
 
     // 4 KPI Cards
     const cards = [
-      { label: "เงินสดหน้าร้าน (CASH)", val: `฿${cash.toLocaleString("th-TH")}`, color: "#6ee7b7", border: "rgba(52,211,153,0.45)" },
-      { label: "โอน / QR CODE", val: `฿${qr.toLocaleString("th-TH")}`, color: "#7dd3fc", border: "rgba(56,189,248,0.45)" },
-      { label: "จัดส่งถึงบ้าน (DELIVERY)", val: `฿${deliv.toLocaleString("th-TH")}`, color: "#fde68a", border: "rgba(251,191,36,0.45)" },
+      { label: "เงินสดหน้าร้าน", val: `฿${cash.toLocaleString("th-TH")}`, color: "#6ee7b7", border: "rgba(52,211,153,0.45)" },
+      { label: "โอน / คิวอาร์โค้ด", val: `฿${qr.toLocaleString("th-TH")}`, color: "#7dd3fc", border: "rgba(56,189,248,0.45)" },
+      { label: "จัดส่งถึงบ้าน (เดลิเวอรี่)", val: `฿${deliv.toLocaleString("th-TH")}`, color: "#fde68a", border: "rgba(251,191,36,0.45)" },
       {
-        label: "ส่วนต่างเงินสด (DIFF)",
-        val: diffVal === null ? "รอตรวจนับ" : diffVal === 0 ? "ครบตรงยอด ✓" : `${diffVal > 0 ? "+" : ""}฿${diffVal.toLocaleString("th-TH")}`,
+        label: "ส่วนต่างเงินสด",
+        val: diffVal === null ? "รอตรวจนับ" : diffVal === 0 ? "ครบตรงยอด" : `${diffVal > 0 ? "+" : ""}฿${diffVal.toLocaleString("th-TH")}`,
         color: diffVal === null ? "#cbd5e1" : diffVal === 0 ? "#6ee7b7" : diffVal > 0 ? "#7dd3fc" : "#fda4af",
         border: "rgba(255,255,255,0.22)",
       },
@@ -331,16 +345,24 @@ export function JaguarShiftClose({
     ctx.fillText(period, 1134, 610);
 
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-    if (!blob) return;
+    if (!blob) {
+      playSfx("error");
+      setToast({ msg: "บันทึกภาพใบเสร็จไม่สำเร็จ", error: true });
+      return;
+    }
     const filename = `JAGUAR-SPK-VIP-SHIFT-${new Date().toISOString().slice(0, 10)}.png`;
     try {
       const file = new File([blob], filename, { type: "image/png" });
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: "JAGUAR SPK · ใบเสร็จทองปิดกะ VIP" });
+        playSfx("vipFanfare");
         setToast({ msg: "แชร์ภาพใบเสร็จทอง VIP เรียบร้อย" });
         return;
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
       // Fallback to direct download
     }
     const url = URL.createObjectURL(blob);
@@ -349,6 +371,7 @@ export function JaguarShiftClose({
     a.download = filename;
     a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    playSfx("vipFanfare");
     setToast({ msg: "บันทึกภาพใบเสร็จทอง VIP (PNG) แล้ว ส่งเข้า Telegram/LINE ได้เลย" });
   };
 
@@ -361,16 +384,16 @@ export function JaguarShiftClose({
   }
 
   return (
-    <div className="grid gap-4" id="staff-shift-panel">
+    <div className="grid grid-cols-1 min-w-0 gap-4" id="staff-shift-panel">
       <MedallionSectionHeader
         icon="/brand/staff/nav-png/shift.png"
-        title="สรุปยอดปิดกะ · VIP Shift Closing"
+        title="สรุปยอดปิดกะ VIP"
         subtitle={`นับยอดตั้งแต่ ${summary ? fmtDateTime(summary.sinceAt) : "—"} · ${summary?.orderCount ?? 0} บิล${summary && summary.cancelledCount > 0 ? ` (ยกเลิก ${summary.cancelledCount})` : ""}`}
         actions={
           <>
             <button
               type="button"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-500/20 px-3 text-xs font-extrabold text-amber-200 transition hover:bg-amber-500/30"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-500/20 px-3 text-xs font-extrabold text-amber-200 transition hover:bg-amber-500/30"
               onClick={() => void exportVipCardPng(lastClosed)}
               id="shift-export-vip-png"
             >
@@ -378,7 +401,7 @@ export function JaguarShiftClose({
             </button>
             <button
               type="button"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-white/20"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-white/20"
               onClick={() => void copySummary(lastClosed)}
               id="shift-copy-summary"
             >
@@ -386,16 +409,20 @@ export function JaguarShiftClose({
             </button>
             <button
               type="button"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-white/20"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-white/20"
               onClick={() => printReport(lastClosed)}
               id="shift-print-report"
             >
-              <Printer size={14} /> 80mm
+              <Printer size={14} /> พิมพ์ 80 มม.
             </button>
             <button
               type="button"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 text-xs font-bold text-white transition hover:bg-white/20"
-              onClick={() => void load()}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-white/20"
+              onClick={() => {
+                unlockSfx();
+                playSfx("tap");
+                void load();
+              }}
               disabled={loading}
               aria-label="อัปเดตยอด"
             >
@@ -405,7 +432,7 @@ export function JaguarShiftClose({
         }
       />
 
-      {/* Golden VIP Shift Receipt Card (ใบเสร็จทอง VIP) */}
+      {/* Golden VIP Shift Receipt Card */}
       <section
         id="golden-vip-shift-card"
         className="relative overflow-hidden rounded-2xl border-2 border-amber-400/75 bg-gradient-to-br from-[#071f13] via-[#0c2d1c] to-[#1a1507] p-4 text-white shadow-[0_16px_38px_-14px_rgb(0_0_0/0.75)] sm:p-5"
@@ -423,11 +450,14 @@ export function JaguarShiftClose({
             <img
               src="/icons/icon-192.png"
               alt="JAGUAR SPK"
+              width={44}
+              height={44}
+              decoding="async"
               className="size-11 rounded-xl border border-amber-400/70 shadow-md"
             />
             <div>
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-amber-300">
-                JAGUAR SPK · GOLDEN SHIFT RECEIPT
+              <p className="text-[10px] font-extrabold tracking-[0.14em] text-amber-300">
+                JAGUAR SPK · ใบเสร็จทองปิดกะ
               </p>
               <p className="font-display text-base font-extrabold text-white">
                 ใบสรุปยอดปิดกะ VIP {lastClosed ? `#${lastClosed.id}` : "(กะปัจจุบัน)"}
@@ -446,7 +476,15 @@ export function JaguarShiftClose({
           <div className="rounded-xl border border-white/10 bg-black/25 p-2.5">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold text-emerald-200/80">เงินสดในเก๊ะ</span>
-              <img src="/brand/pos/pos-pay-cash-2026.webp" alt="" className="size-5 object-contain" />
+              <img
+                src="/brand/pos/pos-pay-cash-2026.webp"
+                alt=""
+                aria-hidden="true"
+                width={20}
+                height={20}
+                decoding="async"
+                className="size-5 object-contain"
+              />
             </div>
             <p className="mt-1 font-mono text-lg font-black text-emerald-300" id="shift-cash-expected">
               ฿{(lastClosed?.cashExpected ?? summary?.cashExpected ?? 0).toLocaleString("th-TH")}
@@ -456,7 +494,15 @@ export function JaguarShiftClose({
           <div className="rounded-xl border border-white/10 bg-black/25 p-2.5">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold text-sky-200/80">โอน / QR</span>
-              <img src="/brand/pos/pos-pay-qr-2026.webp" alt="" className="size-5 object-contain" />
+              <img
+                src="/brand/pos/pos-pay-qr-2026.webp"
+                alt=""
+                aria-hidden="true"
+                width={20}
+                height={20}
+                decoding="async"
+                className="size-5 object-contain"
+              />
             </div>
             <p className="mt-1 font-mono text-lg font-black text-sky-300" id="shift-qr-total">
               ฿{(lastClosed?.qrTotal ?? summary?.qrTotal ?? 0).toLocaleString("th-TH")}
@@ -466,7 +512,15 @@ export function JaguarShiftClose({
           <div className="rounded-xl border border-white/10 bg-black/25 p-2.5">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold text-amber-200/80">เดลิเวอรี่</span>
-              <Bike size={15} className="text-amber-300" />
+              <img
+                src="/brand/v4/png/128/delivery-24h.png"
+                alt=""
+                aria-hidden="true"
+                width={20}
+                height={20}
+                decoding="async"
+                className="size-5 object-contain"
+              />
             </div>
             <p className="mt-1 font-mono text-lg font-black text-amber-200" id="shift-delivery-total">
               ฿{(lastClosed?.deliveryTotal ?? summary?.deliveryTotal ?? 0).toLocaleString("th-TH")}
@@ -505,23 +559,27 @@ export function JaguarShiftClose({
       </section>
 
       {/* Cash Drawer Count Form + Top Items */}
-      <div className="grid gap-3 xl:grid-cols-12">
-        <form onSubmit={submitClose} className="fy-card grid gap-3 p-4 xl:col-span-7" id="shift-close-form">
+      <div className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-12">
+        <form onSubmit={submitClose} className="fy-card grid min-w-0 grid-cols-1 gap-3 p-4 xl:col-span-7" id="shift-close-form">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">
               <ShieldCheck size={14} /> ตรวจนับเงินสดจริง &amp; บันทึกปิดกะ
             </p>
             <button
               type="button"
-              onClick={() => setShowFastCounter((v) => !v)}
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-extrabold transition ${
+              onClick={() => {
+                unlockSfx();
+                playSfx("tap");
+                setShowFastCounter((v) => !v);
+              }}
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-extrabold transition ${
                 showFastCounter
                   ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-700 dark:text-emerald-200"
                   : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)]"
               }`}
               id="shift-toggle-fast-counter"
             >
-              <Calculator size={12} /> {showFastCounter ? "ซ่อนแผงนับแบงค์ไว" : "เปิดแผงนับแบงค์ไว"}
+              <Calculator size={13} /> {showFastCounter ? "ซ่อนแผงนับแบงค์ไว" : "เปิดแผงนับแบงค์ไว"}
             </button>
           </div>
 
@@ -537,7 +595,7 @@ export function JaguarShiftClose({
             />
           )}
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 min-w-0 gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
               เงินสดที่นับได้จริงในลิ้นชัก (บาท)
               <input
@@ -549,7 +607,7 @@ export function JaguarShiftClose({
                   setCashCounted(e.target.value);
                   setDenomCounts({});
                 }}
-                className="min-h-11 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-lg font-extrabold text-[var(--fy-fg)]"
+                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-lg font-extrabold text-[var(--fy-fg)]"
                 id="shift-cash-input"
               />
               {countedNum > 0 && <ThaiCashBreakdownStrip amount={countedNum} maxChips={5} size="xs" className="mt-1" />}
@@ -582,13 +640,13 @@ export function JaguarShiftClose({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="พิมพ์หมายเหตุถึงเจ้าของร้านหรือกะถัดไป..."
-              className="min-h-11 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
+              className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] sm:text-sm"
               id="shift-note-input"
             />
           </label>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <button type="submit" disabled={busy} className="fy-pill-btn !min-h-11 !px-5" id="shift-close-submit">
+            <button type="submit" disabled={busy} className="fy-pill-btn !min-h-[44px] !px-5" id="shift-close-submit">
               {busy ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />}
               ยืนยันบันทึกปิดกะ
             </button>
@@ -627,7 +685,7 @@ export function JaguarShiftClose({
         {!summary?.recentCloses.length ? (
           <p className="mt-3 text-xs text-[var(--fy-fg-m)]">ยังไม่มีประวัติการปิดกะ</p>
         ) : (
-          <div className="mt-2.5 grid gap-2.5">
+          <div className="mt-2.5 grid grid-cols-1 min-w-0 gap-2.5">
             {summary.recentCloses.map((c) => (
               <div
                 key={c.id}
@@ -646,7 +704,11 @@ export function JaguarShiftClose({
                     <b className="text-[var(--fy-fg)]">฿{c.cashCounted.toLocaleString("th-TH")}</b> · โอน ฿
                     {c.qrTotal.toLocaleString("th-TH")} · ส่งดึก ฿{c.deliveryTotal.toLocaleString("th-TH")} · {c.orderCount} บิล
                   </p>
-                  {c.note && <p className="mt-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-200/90">📝 {c.note}</p>}
+                  {c.note && (
+                    <p className="mt-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-200/90">
+                      หมายเหตุ: {c.note}
+                    </p>
+                  )}
                   {c.cashCounted > 0 && <ThaiCashBreakdownStrip amount={c.cashCounted} maxChips={5} size="xs" className="mt-1.5" />}
                 </div>
                 <div className="flex items-center gap-2">
@@ -667,10 +729,10 @@ export function JaguarShiftClose({
                   <button
                     type="button"
                     onClick={() => printReport(c)}
-                    className="fy-ghost-btn !min-h-8 !px-2"
+                    className="fy-ghost-btn !min-h-[44px] !min-w-[44px] !px-3"
                     aria-label={`พิมพ์ใบสรุปกะ ${c.id}`}
                   >
-                    <Printer size={13} />
+                    <Printer size={14} />
                   </button>
                 </div>
               </div>

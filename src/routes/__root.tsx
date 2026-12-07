@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
@@ -5,9 +6,37 @@ import { ShopProvider } from "@/lib/loyalty";
 import { ShopShell } from "@/components/shop-shell";
 import { StaffGate } from "@/components/staff-gate";
 import { getStaffMode } from "@/lib/loyalty-api";
+import { unlockSfx } from "@/lib/sfx";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "JAGUAR SPK";
+
+function RootDocument() {
+  useEffect(() => {
+    unlockSfx();
+  }, []);
+
+  return (
+    <html lang="th" suppressHydrationWarning>
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        <PreviewHostBridge />
+        <AuthProvider>
+          <StaffGate getMode={getStaffMode}>
+            <ShopProvider>
+              <ShopShell>
+                <Outlet />
+              </ShopShell>
+            </ShopProvider>
+          </StaffGate>
+        </AuthProvider>
+        <Scripts />
+      </body>
+    </html>
+  );
+}
 
 export const Route = createRootRoute({
   head: () => ({
@@ -27,7 +56,7 @@ export const Route = createRootRoute({
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700;800&family=Kanit:ital,wght@0,500;0,600;0,700;0,800;0,900;1,700;1,800;1,900&family=Prompt:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Kanit:ital,wght@0,600;0,700;0,800;0,900;1,700;1,800;1,900&family=Prompt:wght@400;500;600;700&display=swap",
       },
       { rel: "icon", href: "/favicon.ico", sizes: "any" },
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
@@ -40,24 +69,5 @@ export const Route = createRootRoute({
       { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
     ],
   }),
-  component: () => (
-    <html lang="th" suppressHydrationWarning>
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <PreviewHostBridge />
-        <AuthProvider>
-          <StaffGate getMode={() => getStaffMode()}>
-            <ShopProvider>
-              <ShopShell>
-                <Outlet />
-              </ShopShell>
-            </ShopProvider>
-          </StaffGate>
-        </AuthProvider>
-        <Scripts />
-      </body>
-    </html>
-  ),
+  component: RootDocument,
 });

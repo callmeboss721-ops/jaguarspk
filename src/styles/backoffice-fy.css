@@ -1,0 +1,325 @@
+/* JAGUAR SPK — Backoffice Workspace Tokens & Utility Classes
+ * Extracted from jaguar-owner-dashboard.tsx so backoffice styles code-split
+ * strictly with the lazy-loaded staff console and never ship to storefront routes.
+ */
+
+.fy-root {
+  --fy-950: color-mix(in srgb, var(--fy-a) 46%, #000);
+  --fy-800: color-mix(in srgb, var(--fy-a) 76%, #000);
+  --fy-700: var(--fy-a);
+  --fy-600: color-mix(in oklab, var(--fy-a) 86%, #fff);
+  --fy-400: color-mix(in oklab, var(--fy-a) 60%, #fff);
+  --fy-100: color-mix(in oklab, var(--fy-a) 10%, #fff);
+  --fy-bg: #f4f7f5;
+  --fy-muted: #ecf2ef;
+  --fy-card: #ffffff;
+  --fy-fg: #0b1310;
+  --fy-fg-m: #52655d;
+  --fy-border: #d7e3dd;
+  --fy-hatch: #94a3b8;
+  --fy-soft: var(--fy-100);
+  --fy-deep: color-mix(in srgb, var(--fy-950) 58%, #000);
+  --fy-swirl: color-mix(in srgb, var(--fy-400) 24%, transparent);
+  --fy-shadow: 0 1px 2px rgb(6 24 16 / 0.06), 0 10px 24px -14px rgb(6 24 16 / 0.12);
+  color: var(--fy-fg);
+  background:
+    radial-gradient(65% 32% at 8% 0%, rgb(16 185 129 / 0.1), transparent 65%),
+    radial-gradient(55% 28% at 92% 0%, rgb(245 158 11 / 0.09), transparent 65%),
+    var(--fy-bg);
+  border-radius: 1.35rem;
+  border: 1px solid var(--fy-border);
+  box-shadow: var(--fy-shadow);
+}
+
+.fy-root.fy-dark {
+  --fy-bg: #070d0a;
+  --fy-muted: #101a15;
+  --fy-card: #131f19;
+  --fy-fg: #f4f8f6;
+  --fy-fg-m: #96aba1;
+  --fy-border: #23362c;
+  --fy-hatch: #55665c;
+  --fy-soft: color-mix(in oklab, var(--fy-a) 22%, #131f19);
+  --fy-shadow: 0 1px 2px rgb(0 0 0 / 0.45), 0 18px 36px -18px rgb(0 0 0 / 0.82);
+  background:
+    radial-gradient(60% 35% at 10% 0%, rgb(16 185 129 / 0.16), transparent 65%),
+    radial-gradient(50% 30% at 90% 0%, rgb(245 158 11 / 0.12), transparent 65%),
+    var(--fy-bg);
+}
+
+.fy-card {
+  background: var(--fy-card);
+  border: 1px solid var(--fy-border);
+  border-radius: 1rem;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), var(--fy-shadow);
+}
+
+.fy-hero {
+  position: relative;
+  overflow: hidden;
+  color: #f1f8f3;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, var(--fy-800) 0%, var(--fy-950) 100%);
+  box-shadow: 0 14px 30px -16px color-mix(in srgb, var(--fy-950) 75%, transparent);
+}
+
+.fy-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(90% 80% at 100% 100%, color-mix(in srgb, var(--fy-400) 30%, transparent), transparent 60%);
+}
+
+.fy-swirl {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #eef6f1;
+  border-radius: 1rem;
+  background: var(--fy-deep);
+}
+
+.fy-hatch {
+  background: repeating-linear-gradient(-45deg, var(--fy-hatch) 0 2.5px, transparent 2.5px 7px);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--fy-hatch) 38%, transparent);
+}
+
+.fy-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: #059669;
+  transition: transform 150ms ease, background 150ms ease;
+}
+
+.fy-pill-btn:hover {
+  background: #047857;
+}
+
+.fy-pill-btn:active {
+  transform: scale(0.98);
+}
+
+.fy-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 0.85rem;
+  border-radius: 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--fy-fg);
+  background: var(--fy-card);
+  border: 1px solid var(--fy-border);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.fy-ghost-btn:hover {
+  background: var(--fy-muted);
+}
+
+.fy-nav-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--fy-fg-m);
+  transition: color 150ms ease, background 150ms ease;
+}
+
+.fy-nav-btn:hover {
+  color: var(--fy-fg);
+  background: var(--fy-muted);
+}
+
+.fy-root .led-chip {
+  min-height: 2.75rem;
+  padding: 0 0.85rem;
+  border-radius: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--fy-fg);
+  background: var(--fy-card);
+  border: 1px solid var(--fy-border);
+  box-shadow: none;
+}
+
+.fy-root .led-chip.is-on {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgb(5 150 105 / 0.25);
+}
+
+.fy-root .led-live {
+  color: #059669;
+  font-weight: 700;
+}
+
+.fy-root.fy-dark .led-live {
+  color: #34d399;
+}
+
+.fy-root .led-kpi {
+  background: var(--fy-card);
+  color: var(--fy-fg);
+  border: 1px solid var(--fy-border);
+  box-shadow: var(--fy-shadow);
+}
+
+.fy-root .led-kpi span,
+.fy-root .led-kpi small {
+  color: var(--fy-fg-m);
+}
+
+.fy-root .led-kpi b {
+  color: #059669;
+}
+
+.fy-root.fy-dark .led-kpi b {
+  color: #34d399;
+}
+
+.fy-root .led-kpi.is-out b {
+  color: #e11d48;
+}
+
+.fy-root.fy-dark .led-kpi.is-out b {
+  color: #fb7185;
+}
+
+.fy-root .led-kpi.is-net b {
+  color: var(--fy-fg);
+}
+
+.fy-root .led-kpi.is-neg b {
+  color: #e11d48;
+}
+
+.fy-root .led-card {
+  background: var(--fy-card);
+  color: var(--fy-fg);
+  border: 1px solid var(--fy-border);
+  box-shadow: var(--fy-shadow);
+  border-radius: 1rem;
+}
+
+.fy-root .led-card h3 {
+  color: var(--fy-fg);
+  font-weight: 800;
+}
+
+.fy-root .led-card label {
+  color: var(--fy-fg-m);
+  font-weight: 600;
+}
+
+.fy-root .led-card input:not([type="file"]) {
+  min-height: 2.75rem;
+  color: var(--fy-fg);
+  background: var(--fy-muted);
+  border: 1px solid var(--fy-border);
+  box-shadow: none;
+}
+
+.fy-root .led-drop {
+  border-color: color-mix(in srgb, #059669 45%, transparent);
+  color: #059669;
+  background: color-mix(in srgb, #059669 8%, transparent);
+  font-weight: 700;
+}
+
+.fy-root.fy-dark .led-drop {
+  color: #34d399;
+}
+
+.fy-root .led-match {
+  min-height: 2.75rem;
+  color: var(--fy-fg);
+  background: var(--fy-muted);
+  border: 1px solid var(--fy-border);
+  box-shadow: none;
+}
+
+.fy-root .led-match.is-on {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+}
+
+.fy-root .led-save {
+  border-radius: 0.75rem;
+  background: #059669;
+  box-shadow: none;
+}
+
+.fy-root .led-save.is-out {
+  background: #e11d48;
+}
+
+.fy-root .led-bar {
+  color: var(--fy-fg-m);
+  font-weight: 600;
+}
+
+.fy-root button:focus-visible,
+.fy-root a:focus-visible,
+.fy-root input:focus-visible,
+.fy-root select:focus-visible,
+.fy-root textarea:focus-visible,
+.fy-root [tabindex]:focus-visible,
+.fy-pill-btn:focus-visible,
+.fy-ghost-btn:focus-visible,
+.fy-nav-btn:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fy-root *,
+  .fy-root *::before,
+  .fy-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .fy-root {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .fy-root .fy-card {
+    border-radius: 0.9rem;
+  }
+
+  .fy-root .fy-pill-btn,
+  .fy-root .fy-ghost-btn {
+    min-height: 2.75rem;
+  }
+
+  .fy-root .led-card input:not([type="file"]),
+  .fy-root .led-card select,
+  .fy-root .led-card textarea {
+    font-size: 1rem;
+    min-height: 2.75rem;
+  }
+}

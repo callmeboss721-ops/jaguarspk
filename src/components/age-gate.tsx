@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ShieldCheck } from "lucide-react";
 
-const KEY = "jaguar-spk-age-ok-v1";
+export const AGE_OK_KEY = "jaguar-spk-age-ok-v1";
+export const AGE_OK_EVENT = "jg-age-ok";
 
 /** Thai law: cannabis & kratom sales are 20+ only. Remember the answer per device. */
 export function AgeGate() {
@@ -20,7 +21,7 @@ export function AgeGate() {
 
   useEffect(() => {
     try {
-      if (localStorage.getItem(KEY) !== "1") setOpen(true);
+      if (localStorage.getItem(AGE_OK_KEY) !== "1") setOpen(true);
     } catch {
       setOpen(true);
     }
@@ -28,17 +29,25 @@ export function AgeGate() {
 
   useEffect(() => {
     document.documentElement.style.overflow = open ? "hidden" : "";
+    return () => {
+      document.documentElement.style.overflow = "";
+    };
   }, [open]);
 
   if (!open) return null;
 
   const accept = () => {
     try {
-      localStorage.setItem(KEY, "1");
+      localStorage.setItem(AGE_OK_KEY, "1");
     } catch {
       /* private mode — just close */
     }
     setOpen(false);
+    try {
+      window.dispatchEvent(new Event(AGE_OK_EVENT));
+    } catch {
+      /* ignore */
+    }
   };
 
   // Keep Tab / Shift+Tab cycling inside the dialog (focus trap)
@@ -70,9 +79,13 @@ export function AgeGate() {
         <img
           src="/brand/mascot/pose-chill.webp"
           alt="มาสคอต JAGUAR SPK"
+          width={514}
+          height={760}
+          loading="lazy"
+          decoding="async"
           className="mx-auto -mt-16 h-36 w-auto object-contain drop-shadow-[0_10px_14px_rgb(0_0_0/0.7)]"
         />
-        <p className="kicker mt-4">JAGUAR SPK · 20+ only</p>
+        <p className="kicker mt-4">JAGUAR SPK · เฉพาะผู้มีอายุ 20 ปีขึ้นไป</p>
         <h2 id="gate-title" className="mt-2 font-display text-2xl font-semibold">
           คุณอายุ 20 ปีขึ้นไปหรือไม่?
         </h2>

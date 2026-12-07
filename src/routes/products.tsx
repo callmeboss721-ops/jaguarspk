@@ -19,6 +19,7 @@ import { readStaffSession } from "@/components/staff-gate";
 import { staffStockOverview, type StockOverview } from "@/lib/stock-api";
 import { getMenuOverrides } from "@/lib/ops-api";
 import { staffSetProductAvailability } from "@/lib/admin-api";
+import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export const Route = createFileRoute("/products")({
   head: () => ({ meta: [{ title: "สินค้า & สต๊อกขาย · JAGUAR SPK" }, { name: "robots", content: "noindex" }] }),
@@ -101,6 +102,7 @@ function ProductsPage() {
   }, [items, filter, search]);
 
   const toggle = async (item: StockItem) => {
+    unlockSfx();
     const next = !(stockState.get(item.id) ?? true);
     setBusy(item.id);
     setError(null);
@@ -111,7 +113,9 @@ function ProductsPage() {
         nextMap.set(item.id, next);
         return nextMap;
       });
+      playSfx("save");
     } catch (e) {
+      playSfx("error");
       setError(e instanceof Error ? e.message : "อัปเดตสถานะสินค้าไม่สำเร็จ");
     } finally {
       setBusy(null);
@@ -121,15 +125,19 @@ function ProductsPage() {
   return (
     <AdminShell>
       <PageHeader
-        kicker="Products"
+        kicker="จัดการสินค้า"
         title="สินค้า & สถานะการขาย"
         description="ดูสินค้าทั้งหมดในเมนู ตรวจสต๊อกคงเหลือ และเปิด/ปิดการขายรายรายการ"
         actions={
           <button
             type="button"
-            onClick={() => void load()}
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+              void load();
+            }}
             disabled={loading}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold text-ink transition hover:bg-white/10 disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs font-bold text-ink transition hover:bg-white/10 disabled:opacity-50"
           >
             <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> รีเฟรช
           </button>
@@ -148,7 +156,14 @@ function ProductsPage() {
       <AdminCard className="p-3 sm:p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <SearchBox value={search} onChange={setSearch} placeholder="ค้นหาชื่อหรือรหัสสินค้า..." />
-          <Link to="/inventory" className="text-[11px] font-bold text-em-hi no-underline">
+          <Link
+            to="/inventory"
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+            }}
+            className="inline-flex min-h-[44px] items-center px-2 text-xs font-bold text-em-hi no-underline"
+          >
             ไปที่คลังสินค้า / เติมสต๊อก →
           </Link>
         </div>
@@ -179,8 +194,11 @@ function ProductsPage() {
                     <img
                       src={item.image}
                       alt=""
+                      aria-hidden="true"
                       width={72}
                       height={72}
+                      loading="lazy"
+                      decoding="async"
                       className="size-16 shrink-0 rounded-xl bg-black/30 object-cover"
                       onError={(e) => (e.currentTarget.style.opacity = "0.3")}
                     />
@@ -207,18 +225,18 @@ function ProductsPage() {
                             onClick={() => void toggle(item)}
                             disabled={isBusy}
                             aria-pressed={on}
-                            className={`inline-flex min-h-8 items-center gap-1 rounded-lg border px-2 text-[11px] font-bold transition disabled:opacity-50 ${
+                            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition disabled:opacity-50 ${
                               on
                                 ? "border-emerald-400/30 bg-emerald-500/15 text-em-hi hover:bg-emerald-500/25"
                                 : "border-white/10 bg-white/5 text-muted hover:text-ink"
                             }`}
                           >
                             {isBusy ? (
-                              <Loader2 size={12} className="animate-spin" />
+                              <Loader2 size={13} className="animate-spin" />
                             ) : on ? (
-                              <ToggleRight size={14} />
+                              <ToggleRight size={15} />
                             ) : (
-                              <ToggleLeft size={14} />
+                              <ToggleLeft size={15} />
                             )}
                             {on ? "เปิดขาย" : "ปิดขาย"}
                           </button>

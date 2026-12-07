@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Ticket, ArrowRight, Download, LogOut, Package, Volume2, VolumeX } from "lucide-react";
 import { LINE_URL, STAMP_GOAL } from "@/lib/catalog";
 import { useMyCard } from "@/lib/use-my-card";
 import { useShop } from "@/lib/loyalty";
-import { CartSheet } from "@/components/cart-sheet";
 import { AgeGate } from "@/components/age-gate";
 import { isBackofficePath } from "@/components/staff-gate";
 import { InstallAppPrompt, usePwaInstall } from "@/components/install-app-prompt";
@@ -13,6 +12,10 @@ import { playSfx, useSfxMuted } from "@/lib/sfx";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { signOut } from "@/lib/auth/client";
 import { hasGateSessionMarker } from "@/lib/auth/gate-session-marker";
+
+const CartSheet = lazy(() =>
+  import("@/components/cart-sheet").then((m) => ({ default: m.CartSheet })),
+);
 
 function AccountButton() {
   const { user, isPending } = useCurrentUserState();
@@ -41,7 +44,7 @@ function AccountButton() {
   if (!user)
     return (
       <Link to="/login" className="icon-btn" aria-label="เข้าสู่ระบบสมาชิก" id="header-login">
-        <img src="/brand/ui/ic-user.webp" alt="" className="icon-img" />
+        <img src="/brand/ui/ic-user.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="icon-img" />
       </Link>
     );
   const initial = (user.displayName || user.primaryEmail || "?").trim().charAt(0).toUpperCase();
@@ -123,6 +126,11 @@ export function ShopShell({ children }: { children: ReactNode }) {
   const { standalone } = usePwaInstall();
   const [sfxMuted, toggleSfx] = useSfxMuted();
   const [forceInstallOpen, setForceInstallOpen] = useState(false);
+  const [cartMounted, setCartMounted] = useState(false);
+  useEffect(() => {
+    if (shop.cartOpen) setCartMounted(true);
+  }, [shop.cartOpen]);
+
   const topStamps = Math.max(myCard.card?.balances.kratom ?? 0, myCard.card?.balances.cannabis ?? 0);
   const hasFree = topStamps >= STAMP_GOAL;
   const onHome = path === "/";
@@ -131,7 +139,10 @@ export function ShopShell({ children }: { children: ReactNode }) {
   const isStaffPath = isBackofficePath(path);
 
   return (
-    <div className={isStaffPath ? "min-h-dvh" : "safe-dock min-h-dvh"}>
+    <div
+      className={isStaffPath ? "min-h-dvh" : "safe-dock min-h-dvh"}
+      data-backoffice={isStaffPath ? "true" : undefined}
+    >
       {!isStaffPath && (
       <header className={`topbar ${scrolled || !onHome ? "is-scrolled" : ""}`}>
         <div className="wrap flex h-16 items-center justify-between gap-3">
@@ -139,13 +150,14 @@ export function ShopShell({ children }: { children: ReactNode }) {
             <img
               src="/brand/logo-hd-2026/logo-nav.webp"
               alt="JAGUAR SPK"
-              width={512}
-              height={226}
+              width={384}
+              height={170}
+              decoding="async"
               className="h-12 w-auto object-contain drop-shadow-[0_3px_0_rgb(0_0_0/0.6)]"
             />
             <span className="nav-live-pill hidden sm:inline-flex" aria-label="เปิดบริการ 24 ชั่วโมง">
               <i aria-hidden="true" />
-              <span>{standalone ? "APP" : "24H"}</span>
+              <span>{standalone ? "แอป" : "24 ชม."}</span>
             </span>
           </Link>
           <div className="flex items-center gap-1.5 sm:gap-2">
@@ -163,7 +175,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => setForceInstallOpen(true)}
-                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 text-[11px] font-extrabold text-amber-200 transition active:scale-95 sm:min-h-9"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 text-[11px] font-extrabold text-amber-200 transition active:scale-95 sm:min-h-9 sm:min-w-0"
                 aria-label="ติดตั้งแอปลงหน้าจอ"
                 id="header-install"
               >
@@ -179,7 +191,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
               aria-label="แชท LINE"
               id="header-line"
             >
-              <img src="/brand/ui/ic-line-3d.webp" alt="" className="icon-img" />
+              <img src="/brand/ui/ic-line-3d.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="icon-img" />
             </a>
             <AccountButton />
             <button
@@ -189,7 +201,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
               onClick={() => shop.setCartOpen(true)}
               id="header-cart"
             >
-              <img src="/brand/ui/ic-bag.webp" alt="" className="icon-img" />
+              <img src="/brand/ui/ic-bag.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="icon-img" />
               {shop.count > 0 && (
                 <span className={`badge-count ${bump ? "pop" : ""}`}>{shop.count}</span>
               )}
@@ -218,7 +230,15 @@ export function ShopShell({ children }: { children: ReactNode }) {
             onClick={() => shop.setCartOpen(true)}
             id="dock-cartbar"
           >
-            <img src="/brand/ui/ic-bag.webp" alt="" className="size-10 shrink-0 object-contain drop-shadow-[0_3px_0_rgb(0_0_0/0.5)]" />
+            <img
+              src="/brand/ui/ic-bag.webp"
+              alt=""
+              width={40}
+              height={40}
+              loading="lazy"
+              decoding="async"
+              className="size-10 shrink-0 object-contain drop-shadow-[0_3px_0_rgb(0_0_0/0.5)]"
+            />
             <span className="leading-tight">
               <span className="block text-xs opacity-60">{shop.count} ชิ้นในตะกร้า</span>
               <span className="price block text-lg">฿{shop.total}</span>
@@ -242,7 +262,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
             className={`nav-link ${onHome && !menuOn ? "is-on" : ""}`}
             id="dock-home"
           >
-            <img src="/brand/ui/ic-home.webp" alt="" className="nav-ic" />
+            <img src="/brand/ui/ic-home.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
             <span>หน้าแรก</span>
           </Link>
           <Link
@@ -252,7 +272,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
             className={`nav-link ${menuOn ? "is-on" : ""}`}
             id="dock-menu"
           >
-            <img src="/brand/ui/ic-menu.webp" alt="" className="nav-ic" />
+            <img src="/brand/ui/ic-menu.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
             <span>เมนู</span>
           </Link>
           <Link
@@ -262,10 +282,10 @@ export function ShopShell({ children }: { children: ReactNode }) {
             id="dock-kratom-card"
           >
             <span className="nav-vip-orb">
-              <img src="/brand/ui/ic-stamp-coin.webp" alt="" className="nav-ic" />
+              <img src="/brand/ui/ic-stamp-coin.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
               {topStamps > 0 && (
                 <span className={`nav-vip-badge ${hasFree ? "is-free" : ""}`} id="dock-stamp-badge">
-                  {hasFree ? "FREE!" : `${topStamps}/${STAMP_GOAL}`}
+                  {hasFree ? "ฟรี!" : `${topStamps}/${STAMP_GOAL}`}
                 </span>
               )}
             </span>
@@ -277,18 +297,22 @@ export function ShopShell({ children }: { children: ReactNode }) {
             className={`nav-link ${path === "/cannabis-card" ? "is-on" : ""}`}
             id="dock-cannabis-card"
           >
-            <img src="/brand/ui/ic-cannabis-pass.webp" alt="" className="nav-ic" />
+            <img src="/brand/ui/ic-cannabis-pass.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
             <span>บัตรกัญชา</span>
           </Link>
           <a href={LINE_URL} target="_blank" rel="noopener noreferrer" className="nav-link" id="dock-line">
-            <img src="/brand/ui/ic-line-3d.webp" alt="" className="nav-ic" />
+            <img src="/brand/ui/ic-line-3d.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
             <span>LINE</span>
           </a>
         </nav>
       </div>
       )}
 
-      {!isStaffPath && <CartSheet />}
+      {!isStaffPath && (cartMounted || shop.cartOpen) && (
+        <Suspense fallback={null}>
+          <CartSheet />
+        </Suspense>
+      )}
       {!isStaffPath && <AgeGate />}
       {!isStaffPath && <FloatingMascot />}
       {!isStaffPath && <InstallAppPrompt forceOpen={forceInstallOpen} onCloseForce={() => setForceInstallOpen(false)} />}

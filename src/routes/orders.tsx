@@ -18,6 +18,7 @@ import {
 } from "@/components/admin/admin-ui";
 import { readStaffSession } from "@/components/staff-gate";
 import { staffListOrders, staffUpdateOrderStatus, type OrderStatus, type OrderView } from "@/lib/ops-api";
+import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export const Route = createFileRoute("/orders")({
   head: () => ({ meta: [{ title: "จัดการออเดอร์ · JAGUAR SPK" }, { name: "robots", content: "noindex" }] }),
@@ -89,6 +90,7 @@ function OrdersPage() {
   }, [orders, filter, search]);
 
   const setStatus = async (orderCode: string, status: OrderStatus) => {
+    unlockSfx();
     setBusy(orderCode);
     setError(null);
     try {
@@ -96,7 +98,9 @@ function OrdersPage() {
         data: { token, orderCode, status, staffLabel: staffName || undefined },
       });
       setOrders((prev) => prev.map((o) => (o.orderCode === orderCode ? updated : o)));
+      playSfx(status === "delivered" ? "cashier" : status === "cancelled" ? "remove" : "stamp");
     } catch (e) {
+      playSfx("error");
       setError(e instanceof Error ? e.message : "อัปเดตสถานะไม่สำเร็จ");
     } finally {
       setBusy(null);
@@ -108,15 +112,19 @@ function OrdersPage() {
   return (
     <AdminShell>
       <PageHeader
-        kicker="Order management"
+        kicker="จัดการออเดอร์"
         title="จัดการออเดอร์"
         description="ติดตามออเดอร์เข้าใหม่ อัปเดตสถานะจัดส่ง และดูรายละเอียดสำหรับเตรียมสินค้า"
         actions={
           <button
             type="button"
-            onClick={() => void load()}
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+              void load();
+            }}
             disabled={loading}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold text-ink transition hover:bg-white/10 disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs font-bold text-ink transition hover:bg-white/10 disabled:opacity-50"
           >
             <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> รีเฟรช
           </button>
@@ -159,7 +167,7 @@ function OrdersPage() {
               icon={Search}
             />
           ) : (
-            <ul className="grid gap-2.5 xl:grid-cols-2">
+            <ul className="grid grid-cols-1 min-w-0 gap-2.5 xl:grid-cols-2">
               {filtered.map((o) => {
                 const meta = STATUS_META[o.status];
                 const isBusy = busy === o.orderCode;
@@ -179,7 +187,7 @@ function OrdersPage() {
                       <Pill tone={meta.tone}>{meta.label}</Pill>
                     </div>
 
-                    <ul className="mt-2.5 grid gap-1 border-t border-white/5 pt-2 text-xs">
+                    <ul className="mt-2.5 grid grid-cols-1 min-w-0 gap-1 border-t border-white/5 pt-2 text-xs">
                       {o.items.map((it, idx) => (
                         <li key={`${it.id}-${idx}`} className="flex justify-between gap-2">
                           <span className="min-w-0 truncate text-ink">
@@ -207,9 +215,9 @@ function OrdersPage() {
                             type="button"
                             disabled={isBusy}
                             onClick={() => void setStatus(o.orderCode, "delivering")}
-                            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-sky-400/30 bg-sky-500/15 px-2.5 text-[11px] font-bold text-sky-300 transition hover:bg-sky-500/25 disabled:opacity-50"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-sky-400/30 bg-sky-500/15 px-3 text-xs font-bold text-sky-300 transition hover:bg-sky-500/25 disabled:opacity-50"
                           >
-                            {isBusy ? <Loader2 size={12} className="animate-spin" /> : <Bike size={12} />} เริ่มส่ง
+                            {isBusy ? <Loader2 size={13} className="animate-spin" /> : <Bike size={13} />} เริ่มส่ง
                           </button>
                         )}
                         {o.status === "delivering" && (
@@ -217,9 +225,9 @@ function OrdersPage() {
                             type="button"
                             disabled={isBusy}
                             onClick={() => void setStatus(o.orderCode, "delivered")}
-                            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-2.5 text-[11px] font-bold text-em-hi transition hover:bg-emerald-500/25 disabled:opacity-50"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3 text-xs font-bold text-em-hi transition hover:bg-emerald-500/25 disabled:opacity-50"
                           >
-                            {isBusy ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />} ส่งถึงแล้ว
+                            {isBusy ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />} ส่งถึงแล้ว
                           </button>
                         )}
                         {(o.status === "received" || o.status === "delivering") && (
@@ -227,9 +235,9 @@ function OrdersPage() {
                             type="button"
                             disabled={isBusy}
                             onClick={() => void setStatus(o.orderCode, "cancelled")}
-                            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-white/10 px-2 text-[11px] font-bold text-muted transition hover:border-rose-400/30 hover:bg-rose-500/15 hover:text-rose-200 disabled:opacity-50"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 px-3 text-xs font-bold text-muted transition hover:border-rose-400/30 hover:bg-rose-500/15 hover:text-rose-200 disabled:opacity-50"
                           >
-                            <XCircle size={12} /> ยกเลิก
+                            <XCircle size={13} /> ยกเลิก
                           </button>
                         )}
                       </div>

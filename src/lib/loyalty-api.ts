@@ -1,149 +1,58 @@
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql, type Sql } from "@/lib/db";
+import {
+  clampMemberPagination,
+  cleanDigitsPhone,
+  cleanMemberNickname,
+  cleanMemberPin,
+  cleanOptionalText,
+  KINDS,
+  normalizeMemberFilter,
+  normalizeMemberSort,
+  parseMemberCode,
+  parseOptionalStampPoints,
+  qrPayload,
+  STAMP_GOAL,
+  type MemberCard,
+  type MemberSearchFilter,
+  type MemberSearchResult,
+  type MemberSearchSort,
+  type PosMemberSnapshot,
+  type StaffMemberRow,
+  type StaffMemberView,
+  type StampAction,
+  type StampEvent,
+  type StampKind,
+} from "./member-helpers.ts";
 
-export type StampKind = "kratom" | "cannabis";
-export type StampAction = "stamp" | "redeem" | "adjust";
-export const STAMP_GOAL = 10;
-export const KINDS: StampKind[] = ["kratom", "cannabis"];
-
-export type StampEvent = {
-  id: number;
-  kind: StampKind;
-  action: StampAction;
-  delta: number;
-  pointsAfter: number;
-  staffLabel: string | null;
-  createdAt: string;
+export {
+  KINDS,
+  parseMemberCode,
+  qrPayload,
+  STAMP_GOAL,
+  type MemberCard,
+  type MemberSearchFilter,
+  type MemberSearchResult,
+  type MemberSearchSort,
+  type PosMemberSnapshot,
+  type StaffMemberRow,
+  type StaffMemberView,
+  type StampAction,
+  type StampEvent,
+  type StampKind,
 };
-
-export type MemberCard = {
-  /** Primary display identity: Nickname (preferred), Phone, or User label — never a generated JG-XXXXXX code. */
-  memberCode: string;
-  nickname: string | null;
-  phone: string | null;
-  /** Internal QR / lookup key (phone or userId) so QR scanning & 1-tap lookup are unambiguous. */
-  qrKey: string;
-  balances: Record<StampKind, number>;
-  history: StampEvent[];
-};
-
-const MEMBER_DOMAIN = "@member.jaguarspk.app";
-
-/** QR payload a customer shows; staff scanner parses it back. */
-export function qrPayload(qrKey: string) {
-  return `JAGUARSPK|M|${qrKey}`;
-}
 
 /**
- * Extracts a lookup query from either a scanned QR payload (`JAGUARSPK|M|<key>`)
- * or direct staff input: Nickname, 10-digit Phone, or 6-digit PIN!
+ * Server-only helper consumed by `src/lib/ops-api.ts` (`staffCreatePosSale`) to resolve a
+ * member lookup query (phone, nickname, 6-digit PIN, QR key, or userId) into a card snapshot.
  */
-export function parseMemberCode(input: string): string | null {
-  const raw = String(input ?? "").trim();
-  if (!raw) return null;
-  const qrMatch = raw.match(/^JAGUARSPK\|M\|(.+)$/i);
-  if (qrMatch) return qrMatch[1].trim();
-  return raw.slice(0, 64);
-}
-
-type MemberProfile = {
-  userId: string;
-  nickname: string | null;
-  phone: string | null;
-  displayLabel: string;
-  qrKey: string;
-  since: string;
-};
-
-function cleanDigitsPhone(raw: string): string | null {
-  const d = raw.replace(/\D/g, "");
-  const p = d.startsWith("66") && d.length === 11 ? `0${d.slice(2)}` : d;
-  return /^0\d{9}$/.test(p) ? p : null;
-}
-
-async function resolveProfile(sql: Sql, userId: string): Promise<MemberProfile> {
-  const uRows = await sql<{ name: string | null; email: string | null; created_at: string }>`
-    select name, email, "createdAt"::text as created_at from "user" where id = ${userId} limit 1`;
-  const u = uRows[0];
-
-  let qPhone: string | null = null;
-  try {
-    const qRows = await sql<{ phone: string }>`
-      select phone from member_quick_keys where user_id = ${userId} limit 1`;
-    qPhone = qRows[0]?.phone ?? null;
-  } catch {
-    /* member_quick_keys may not exist before first signup */
-  }
-
-  const emailPhone =
-    u?.email && u.email.endsWith(MEMBER_DOMAIN)
-      ? cleanDigitsPhone(u.email.slice(0, -MEMBER_DOMAIN.length))
-      : null;
-
-  const phone = qPhone ?? emailPhone;
-  const rawName = (u?.name ?? "").trim();
-  const nickname = rawName && !/^JG-[A-Z0-9]{6}$/i.test(rawName) ? rawName : null;
-  const displayLabel = nickname || phone || (u?.email ? u.email.split("@")[0] : "สมาชิก");
-  const qrKey = phone || nickname || userId;
-
-  // Ensure stamp_balances & members row exist (storing natural label instead of random JG- code)
-  await sql`
-    insert into members (user_id, member_code)
-    values (${userId}, ${qrKey.slice(0, 48)})
-    on conflict (user_id) do nothing`;
-  await sql`
-    insert into stamp_balances (user_id, kind)
-    values (${userId}, 'kratom'), (${userId}, 'cannabis')
-    on conflict do nothing`;
-
-  const mRow = await sql<{ created_at: string }>`
-    select created_at::text as created_at from members where user_id = ${userId} limit 1`;
-
-  return {
-    userId,
-    nickname,
-    phone,
-    displayLabel,
-    qrKey,
-    since: mRow[0]?.created_at ?? u?.created_at ?? new Date().toISOString(),
-  };
-}
-
-async function readCard(sql: Sql, profile: MemberProfile, limit: number): Promise<MemberCard> {
-  const bal = await sql<{ kind: StampKind; points: number }>`
-    select kind, points from stamp_balances where user_id = ${profile.userId}`;
-  const ev = await sql<{
-    id: number;
-    kind: StampKind;
-    action: StampAction;
-    delta: number;
-    points_after: number;
-    staff_label: string | null;
-    created_at: string;
-  }>`
-    select id, kind, action, delta, points_after, staff_label, created_at::text as created_at
-    from stamp_events where user_id = ${profile.userId}
-    order by created_at desc, id desc limit ${limit}`;
-  const balances: Record<StampKind, number> = { kratom: 0, cannabis: 0 };
-  for (const b of bal) balances[b.kind] = b.points;
-  return {
-    memberCode: profile.displayLabel,
-    nickname: profile.nickname,
-    phone: profile.phone,
-    qrKey: profile.qrKey,
-    balances,
-    history: ev.map((e) => ({
-      id: e.id,
-      kind: e.kind,
-      action: e.action,
-      delta: e.delta,
-      pointsAfter: e.points_after,
-      staffLabel: e.staff_label,
-      createdAt: e.created_at,
-    })),
-  };
-}
+export const resolveMemberSnapshot = createServerOnlyFn(
+  async (sql: Sql, rawInput: string | null | undefined): Promise<PosMemberSnapshot | null> => {
+    const { resolveMemberSnapshot: resolveSnapshotInDb } = await import("./member-ops.server.ts");
+    return resolveSnapshotInDb(sql, rawInput);
+  },
+);
 
 // ── Customer ─────────────────────────────────────────────────────────────
 
@@ -152,6 +61,7 @@ export const getMyCard = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }): Promise<MemberCard> => {
     const sql = await getSql();
+    const { resolveProfile, readCard } = await import("./member-ops.server.ts");
     const profile = await resolveProfile(sql, context.userId);
     return readCard(sql, profile, 15);
   });
@@ -170,81 +80,6 @@ export const staffLogin = createServerFn({ method: "POST" })
     return loginStaff(data.pin);
   });
 
-export type StaffMemberView = MemberCard & { since: string };
-
-async function hashMemberPin(pin: string): Promise<string> {
-  const { createHash, createHmac } = await import("node:crypto");
-  const s = process.env.BETTER_AUTH_SECRET ?? "jaguar-spk-member-secret";
-  const key = createHash("sha256").update(`jg-member-v1|${s}`).digest();
-  return createHmac("sha256", key).update(pin).digest("hex");
-}
-
-/**
- * Finds a member by ANY of:
- *  1. 10-digit Phone (`0812345678`)
- *  2. 6-digit PIN (`123456`)
- *  3. Nickname (exact case-insensitive, e.g. `บอส`, `ต้น`)
- *  4. Scanned QR key (`user_id`, phone, or legacy code)
- */
-async function findMemberByQuery(sql: Sql, rawInput: string): Promise<MemberProfile | null> {
-  const q = parseMemberCode(rawInput);
-  if (!q) return null;
-
-  // 1. Direct user_id match (from QR scan)
-  const byUid = await sql<{ id: string }>`select id from "user" where id = ${q} limit 1`;
-  if (byUid[0]) return resolveProfile(sql, byUid[0].id);
-
-  // 2. 10-digit Thai phone number
-  const phone = cleanDigitsPhone(q);
-  if (phone) {
-    try {
-      const qk = await sql<{ user_id: string }>`
-        select user_id from member_quick_keys where phone = ${phone} limit 1`;
-      if (qk[0]) return resolveProfile(sql, qk[0].user_id);
-    } catch {
-      /* ignore */
-    }
-    const uByPhone = await sql<{ id: string }>`
-      select id from "user" where email = ${phone + MEMBER_DOMAIN} limit 1`;
-    if (uByPhone[0]) return resolveProfile(sql, uByPhone[0].id);
-  }
-
-  // 3. 6-digit PIN lookup
-  if (/^\d{6}$/.test(q)) {
-    try {
-      const pHash = await hashMemberPin(q);
-      const matches = await sql<{ user_id: string }>`
-        select user_id from member_quick_keys where pin_hash = ${pHash} limit 2`;
-      if (matches.length > 1) {
-        throw new Error("มีสมาชิกใช้รหัส 6 หลักนี้มากกว่า 1 คน กรุณาค้นหาด้วยชื่อเล่นหรือเบอร์โทรแทนครับ");
-      }
-      if (matches[0]) return resolveProfile(sql, matches[0].user_id);
-    } catch (e) {
-      if (e instanceof Error && e.message.includes("มากกว่า 1 คน")) throw e;
-    }
-  }
-
-  // 4. Nickname lookup (case-insensitive)
-  const lower = q.toLowerCase();
-  try {
-    const byNickKey = await sql<{ user_id: string }>`
-      select user_id from member_quick_keys where nickname_lower = ${lower} limit 1`;
-    if (byNickKey[0]) return resolveProfile(sql, byNickKey[0].user_id);
-  } catch {
-    /* ignore */
-  }
-  const byUserName = await sql<{ id: string }>`
-    select id from "user" where lower(name) = ${lower} order by "createdAt" desc limit 1`;
-  if (byUserName[0]) return resolveProfile(sql, byUserName[0].id);
-
-  // 5. Fallback for any existing QR / member row
-  const legacy = await sql<{ user_id: string }>`
-    select user_id from members where lower(member_code) = ${lower} limit 1`;
-  if (legacy[0]) return resolveProfile(sql, legacy[0].user_id);
-
-  return null;
-}
-
 export const staffLookup = createServerFn({ method: "POST" })
   .validator((input: { token: string; code: string }) => ({
     token: String(input?.token ?? ""),
@@ -255,10 +90,17 @@ export const staffLookup = createServerFn({ method: "POST" })
     assertStaff(data.token);
     if (!data.code) throw new Error("กรุณากรอกชื่อเล่น เบอร์โทร หรือรหัส 6 หลัก");
     const sql = await getSql();
+    const { findMemberByQuery, readCard } = await import("./member-ops.server.ts");
     const profile = await findMemberByQuery(sql, data.code);
     if (!profile) throw new Error(`ไม่พบสมาชิก “${data.code}”`);
     const card = await readCard(sql, profile, 8);
-    return { ...card, since: profile.since };
+    return {
+      ...card,
+      since: profile.since,
+      userId: profile.userId,
+      note: profile.note,
+      vipTag: profile.vipTag,
+    };
   });
 
 export const staffApply = createServerFn({ method: "POST" })
@@ -285,6 +127,7 @@ export const staffApply = createServerFn({ method: "POST" })
     assertStaff(data.token);
     if (!data.code) throw new Error("กรุณาระบุชื่อเล่นหรือเบอร์โทรสมาชิก");
     const sql = await getSql();
+    const { findMemberByQuery, readCard } = await import("./member-ops.server.ts");
     const profile = await findMemberByQuery(sql, data.code);
     if (!profile) throw new Error(`ไม่พบสมาชิก “${data.code}”`);
 
@@ -316,5 +159,203 @@ export const staffApply = createServerFn({ method: "POST" })
       insert into stamp_events (user_id, kind, action, delta, points_after, staff_label)
       values (${profile.userId}, ${data.kind}, ${data.action}, ${delta}, ${rows[0].points}, ${data.staffLabel})`;
     const card = await readCard(sql, profile, 8);
-    return { ...card, since: profile.since };
+    return {
+      ...card,
+      since: profile.since,
+      userId: profile.userId,
+      note: profile.note,
+      vipTag: profile.vipTag,
+    };
+  });
+
+/** Paginated member directory & partial live search (default 10 members per page). */
+export const staffSearchMembers = createServerFn({ method: "POST" })
+  .validator(
+    (input: {
+      token: string;
+      q?: string;
+      page?: number;
+      pageSize?: number;
+      filter?: MemberSearchFilter;
+      sort?: MemberSearchSort;
+    }) => {
+      const pag = clampMemberPagination(input?.page, input?.pageSize);
+      return {
+        token: String(input?.token ?? ""),
+        q: parseMemberCode(String(input?.q ?? "")) ?? "",
+        page: pag.page,
+        pageSize: pag.pageSize,
+        filter: normalizeMemberFilter(input?.filter),
+        sort: normalizeMemberSort(input?.sort),
+      };
+    },
+  )
+  .handler(async ({ data }): Promise<MemberSearchResult> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const { searchMembersInDb } = await import("./member-ops.server.ts");
+    return searchMembersInDb(sql, {
+      q: data.q,
+      page: data.page,
+      pageSize: data.pageSize,
+      filter: data.filter,
+      sort: data.sort,
+    });
+  });
+
+/** Counter member registration with 100% `/api/member` 1-of-3 login parity and zero staff cookie hijack. */
+export const staffCreateMember = createServerFn({ method: "POST" })
+  .validator(
+    (input: {
+      token: string;
+      nickname: string;
+      phone: string;
+      pin?: string;
+      note?: string;
+      vipTag?: string;
+      staffLabel?: string;
+    }) => {
+      if (typeof input?.phone !== "string") {
+        throw new Error("เบอร์โทรต้องเป็นตัวเลข 10 หลัก เช่น 0812345678");
+      }
+      const phone = cleanDigitsPhone(input.phone);
+      if (!phone) throw new Error("เบอร์โทรต้องเป็นตัวเลข 10 หลัก เช่น 0812345678");
+
+      if (typeof input?.nickname !== "string") {
+        throw new Error("กรอกชื่อเล่น 1–30 ตัวอักษร");
+      }
+      const rawNick = input.nickname.trim().replace(/\s+/g, " ");
+      if (/^\d+$/.test(rawNick)) throw new Error("ชื่อเล่นต้องมีตัวอักษร ไม่ใช่ตัวเลขล้วน");
+      const nickname = cleanMemberNickname(rawNick);
+      if (!nickname) throw new Error("กรอกชื่อเล่น 1–30 ตัวอักษร");
+
+      let pin: string | null = null;
+      if (input?.pin !== undefined && input?.pin !== null) {
+        if (typeof input.pin !== "string") {
+          throw new Error("รหัส PIN ต้องเป็นตัวเลข 6 หลัก");
+        }
+        const rawPin = input.pin.trim();
+        if (rawPin.length > 0) {
+          pin = cleanMemberPin(rawPin);
+          if (!pin) throw new Error("รหัส PIN ต้องเป็นตัวเลข 6 หลัก");
+        }
+      }
+
+      return {
+        token: String(input?.token ?? ""),
+        nickname,
+        phone,
+        pin,
+        note: cleanOptionalText(input?.note, 200),
+        vipTag: cleanOptionalText(input?.vipTag, 32),
+        staffLabel: cleanOptionalText(input?.staffLabel, 40),
+      };
+    },
+  )
+  .handler(async ({ data }): Promise<{ member: StaffMemberView; generatedPin?: string }> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const { createMemberInDb } = await import("./member-ops.server.ts");
+    return createMemberInDb(sql, {
+      nickname: data.nickname,
+      phone: data.phone,
+      pin: data.pin,
+      note: data.note,
+      vipTag: data.vipTag,
+      staffLabel: data.staffLabel,
+    });
+  });
+
+/**
+ * Synchronized member profile & balance editor:
+ *  - Staff role may edit `nickname`, `note`, `vipTag` (and pass unchanged `phone`).
+ *  - Owner role is enforced on server whenever `phone` changes OR direct `kratomPoints` / `cannabisPoints` override is passed.
+ */
+export const staffUpdateMember = createServerFn({ method: "POST" })
+  .validator(
+    (input: {
+      token: string;
+      userId: string;
+      nickname?: string;
+      phone?: string;
+      note?: string | null;
+      vipTag?: string | null;
+      kratomPoints?: number;
+      cannabisPoints?: number;
+      staffLabel?: string;
+    }) => {
+      const userId = typeof input?.userId === "string" ? input.userId.trim().slice(0, 80) : "";
+      if (!userId) throw new Error("ไม่พบรหัสสมาชิก (userId)");
+
+      let nickname: string | undefined;
+      if (input?.nickname !== undefined) {
+        if (typeof input.nickname !== "string") {
+          throw new Error("กรอกชื่อเล่น 1–30 ตัวอักษร");
+        }
+        const rawNick = input.nickname.trim().replace(/\s+/g, " ");
+        if (/^\d+$/.test(rawNick)) throw new Error("ชื่อเล่นต้องมีตัวอักษร ไม่ใช่ตัวเลขล้วน");
+        const clean = cleanMemberNickname(rawNick);
+        if (!clean) throw new Error("กรอกชื่อเล่น 1–30 ตัวอักษร");
+        nickname = clean;
+      }
+
+      let phone: string | undefined;
+      if (input?.phone !== undefined) {
+        if (typeof input.phone !== "string") {
+          throw new Error("เบอร์โทรต้องเป็นตัวเลข 10 หลัก เช่น 0812345678");
+        }
+        const clean = cleanDigitsPhone(input.phone);
+        if (!clean) throw new Error("เบอร์โทรต้องเป็นตัวเลข 10 หลัก เช่น 0812345678");
+        phone = clean;
+      }
+
+      const hasNote = input !== null && typeof input === "object" && "note" in input && input.note !== undefined;
+      const note = hasNote ? cleanOptionalText(input.note, 200) : null;
+
+      const hasVipTag = input !== null && typeof input === "object" && "vipTag" in input && input.vipTag !== undefined;
+      const vipTag = hasVipTag ? cleanOptionalText(input.vipTag, 32) : null;
+
+      const kratomPoints = parseOptionalStampPoints(input?.kratomPoints, "แต้มน้ำกระท่อม");
+      const cannabisPoints = parseOptionalStampPoints(input?.cannabisPoints, "แต้มกัญชา");
+
+      return {
+        token: String(input?.token ?? ""),
+        userId,
+        nickname,
+        phone,
+        hasNote,
+        note,
+        hasVipTag,
+        vipTag,
+        kratomPoints,
+        cannabisPoints,
+        staffLabel: cleanOptionalText(input?.staffLabel, 40),
+      };
+    },
+  )
+  .handler(async ({ data }): Promise<StaffMemberView> => {
+    const { assertStaff, assertOwner } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const { updateMemberInDb } = await import("./member-ops.server.ts");
+    return updateMemberInDb(
+      sql,
+      {
+        userId: data.userId,
+        nickname: data.nickname,
+        phone: data.phone,
+        hasNote: data.hasNote,
+        note: data.note,
+        hasVipTag: data.hasVipTag,
+        vipTag: data.vipTag,
+        kratomPoints: data.kratomPoints,
+        cannabisPoints: data.cannabisPoints,
+        staffLabel: data.staffLabel,
+      },
+      () => {
+        assertOwner(data.token);
+      },
+    );
   });

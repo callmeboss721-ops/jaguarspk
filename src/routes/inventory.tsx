@@ -27,6 +27,7 @@ import {
 } from "@/components/admin/admin-ui";
 import { readStaffSession } from "@/components/staff-gate";
 import { staffMoveStock, staffStockOverview, type StockOverview } from "@/lib/stock-api";
+import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export const Route = createFileRoute("/inventory")({
   head: () => ({ meta: [{ title: "คลังสินค้า · JAGUAR SPK" }, { name: "robots", content: "noindex" }] }),
@@ -106,9 +107,11 @@ function InventoryPage() {
   }, [items, lowItems, overview]);
 
   const move = async (item: StockItem, kind: "receive" | "adjust") => {
+    unlockSfx();
     const raw = amounts[item.id] ?? (kind === "receive" ? "10" : String(item.qty));
     const amount = Math.floor(Number(raw));
     if (!Number.isFinite(amount) || amount < 0 || (kind === "receive" && amount < 1)) {
+      playSfx("error");
       setError("จำนวนไม่ถูกต้อง");
       return;
     }
@@ -116,8 +119,10 @@ function InventoryPage() {
     setError(null);
     try {
       await staffMoveStock({ data: { token, itemId: item.id, kind, amount, staffLabel: staffName || undefined } });
+      playSfx("save");
       await load();
     } catch (e) {
+      playSfx("error");
       setError(e instanceof Error ? e.message : "อัปเดตสต๊อกไม่สำเร็จ");
     } finally {
       setBusy(null);
@@ -127,15 +132,19 @@ function InventoryPage() {
   return (
     <AdminShell>
       <PageHeader
-        kicker="Inventory"
+        kicker="คลังสินค้า"
         title="คลังสินค้า"
         description="ตรวจจำนวนคงเหลือ แจ้งเตือนของใกล้หมด และบันทึกรับเข้า/นับสต๊อกใหม่"
         actions={
           <button
             type="button"
-            onClick={() => void load()}
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+              void load();
+            }}
             disabled={loading}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold text-ink transition hover:bg-white/10 disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs font-bold text-ink transition hover:bg-white/10 disabled:opacity-50"
           >
             <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> รีเฟรช
           </button>
@@ -178,9 +187,9 @@ function InventoryPage() {
                         type="button"
                         disabled={busy === item.id}
                         onClick={() => void move(item, "receive")}
-                        className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border border-amber-400/30 bg-amber-400/15 px-2 text-[11px] font-bold text-gold transition hover:bg-amber-400/25 disabled:opacity-50"
+                        className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-400/15 px-3 text-xs font-bold text-gold transition hover:bg-amber-400/25 disabled:opacity-50"
                       >
-                        {busy === item.id ? <Loader2 size={12} className="animate-spin" /> : <PackagePlus size={12} />} +10
+                        {busy === item.id ? <Loader2 size={13} className="animate-spin" /> : <PackagePlus size={13} />} +10
                       </button>
                     ) : (
                       <Pill tone="gold">{item.qty <= 0 ? "หมด" : "ใกล้หมด"}</Pill>
@@ -210,8 +219,11 @@ function InventoryPage() {
                           <img
                             src={item.image}
                             alt=""
+                            aria-hidden="true"
                             width={44}
                             height={44}
+                            loading="lazy"
+                            decoding="async"
                             className="size-10 shrink-0 rounded-lg bg-black/30 object-cover"
                             onError={(e) => (e.currentTarget.style.opacity = "0.3")}
                           />
@@ -232,7 +244,7 @@ function InventoryPage() {
                       </div>
 
                       {isOwner && (
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-white/5 pt-2">
+                        <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-white/5 pt-2">
                           <input
                             type="number"
                             min={0}
@@ -241,23 +253,23 @@ function InventoryPage() {
                             value={amounts[item.id] ?? ""}
                             placeholder={item.tracked ? String(item.qty) : "0"}
                             onChange={(e) => setAmounts((prev) => ({ ...prev, [item.id]: e.target.value }))}
-                            className="min-h-8 w-20 rounded-lg border border-white/10 bg-black/25 px-2 text-xs font-bold text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                            className="min-h-[44px] w-24 rounded-xl border border-white/10 bg-black/25 px-3 text-base font-bold text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none sm:text-xs"
                           />
                           <button
                             type="button"
                             disabled={isBusy}
                             onClick={() => void move(item, "receive")}
-                            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-2 text-[11px] font-bold text-em-hi transition hover:bg-emerald-500/25 disabled:opacity-50"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3 text-xs font-bold text-em-hi transition hover:bg-emerald-500/25 disabled:opacity-50"
                           >
-                            {isBusy ? <Loader2 size={12} className="animate-spin" /> : <ArrowUpRight size={12} />} รับเข้า
+                            {isBusy ? <Loader2 size={13} className="animate-spin" /> : <ArrowUpRight size={13} />} รับเข้า
                           </button>
                           <button
                             type="button"
                             disabled={isBusy}
                             onClick={() => void move(item, "adjust")}
-                            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 text-[11px] font-bold text-muted transition hover:text-ink disabled:opacity-50"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold text-muted transition hover:text-ink disabled:opacity-50"
                           >
-                            <ArrowDownRight size={12} /> ตั้งจำนวน
+                            <ArrowDownRight size={13} /> ตั้งจำนวน
                           </button>
                         </div>
                       )}
@@ -271,7 +283,7 @@ function InventoryPage() {
           <AdminCard className="p-3.5">
             <div className="mb-2.5 flex items-center justify-between">
               <h2 className="font-display text-sm font-extrabold text-ink">ความเคลื่อนไหวสต๊อกล่าสุด</h2>
-              <span className="text-[10px] uppercase tracking-wider text-muted">Stock moves</span>
+              <span className="text-[11px] font-semibold text-muted">รายการล่าสุด</span>
             </div>
             {(overview?.moves.length ?? 0) === 0 ? (
               <EmptyState title="ยังไม่มีการเคลื่อนไหว" hint="การรับเข้า ขายออก และนับสต๊อกจะแสดงที่นี่" icon={Boxes} />

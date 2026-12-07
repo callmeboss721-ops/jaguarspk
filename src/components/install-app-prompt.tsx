@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { Check, Copy, Download, ExternalLink, Share, Smartphone, Sparkles, WifiOff, X } from "lucide-react";
+import { AGE_OK_EVENT, AGE_OK_KEY } from "@/components/age-gate";
+import { isBackofficePath } from "@/components/staff-gate";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -101,15 +103,31 @@ export function InstallAppPrompt({
   onCloseForce?: () => void;
 }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const isUtilityRoute = path.startsWith("/staff") || path.startsWith("/qr");
+  const isUtilityRoute = isBackofficePath(path) || path.startsWith("/qr");
   const { standalone, deferred, ios, android, inAppName, isLine, online, triggerNativeInstall } = usePwaInstall();
+  const [ageOk, setAgeOk] = useState(false);
   const [open, setOpen] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Auto-popup immediately in customer browser (skip on /staff & /qr)
+  // Wait until AgeGate has been accepted so the two dialogs never collide
   useEffect(() => {
-    if (standalone || isUtilityRoute) return;
+    try {
+      if (localStorage.getItem(AGE_OK_KEY) === "1") {
+        setAgeOk(true);
+        return;
+      }
+    } catch {
+      /* ignore */
+    }
+    const onAgeOk = () => setAgeOk(true);
+    window.addEventListener(AGE_OK_EVENT, onAgeOk);
+    return () => window.removeEventListener(AGE_OK_EVENT, onAgeOk);
+  }, []);
+
+  // Auto-popup in customer browser only after AgeGate is accepted (skip on backoffice & /qr)
+  useEffect(() => {
+    if (standalone || isUtilityRoute || !ageOk) return;
     try {
       const last = Number(localStorage.getItem(DISMISS_KEY) ?? "0");
       if (last && Date.now() - last < DISMISS_TTL_MS) return;
@@ -118,7 +136,7 @@ export function InstallAppPrompt({
     }
     const t = window.setTimeout(() => setOpen(true), 1200);
     return () => window.clearTimeout(t);
-  }, [standalone, isUtilityRoute]);
+  }, [standalone, isUtilityRoute, ageOk]);
 
   const visible = !standalone && ((open && !isUtilityRoute) || Boolean(forceOpen));
 
@@ -190,19 +208,23 @@ export function InstallAppPrompt({
         <div
           role="dialog"
           aria-label="ติดตั้งแอป JAGUAR SPK ลงหน้าจอ"
-          className="pwa-banner fixed inset-x-3 bottom-22 z-50 mx-auto max-w-md rounded-2xl border border-amber-400/60 bg-[#061f12] p-3 shadow-[0_18px_40px_rgb(0_0_0/0.82)] sm:bottom-6 sm:p-3.5"
+          className="pwa-banner fixed inset-x-3 top-[calc(4.5rem+env(safe-area-inset-top))] bottom-auto z-50 mx-auto max-w-md rounded-2xl border border-amber-400/60 bg-[#061f12] p-3 shadow-[0_18px_40px_rgb(0_0_0/0.82)] sm:p-3.5"
           id="pwa-install-banner"
         >
           <div className="flex items-start gap-3">
             <img
               src="/apple-touch-icon.png"
-              alt="JAGUAR SPK App"
+              alt="แอป JAGUAR SPK"
+              width={48}
+              height={48}
+              loading="lazy"
+              decoding="async"
               className="size-10 shrink-0 rounded-xl border border-amber-400/50 object-cover shadow sm:size-12"
             />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-extrabold text-amber-300">
-                  <Sparkles size={10} /> {inAppName ? `เปิดใน ${inAppName}` : "APP VERSION"}
+                  <Sparkles size={10} /> {inAppName ? `เปิดใน ${inAppName}` : "เวอร์ชันแอป"}
                 </span>
                 <span className="text-[10px] font-semibold text-emerald-300">
                   {inAppName ? "เปิดนอกแอปเพื่อติดตั้ง" : "เปิดไว · ลื่นกว่า"}
@@ -221,10 +243,10 @@ export function InstallAppPrompt({
               type="button"
               onClick={dismiss}
               aria-label="ปิดหน้าต่างติดตั้ง"
-              className="grid size-6 shrink-0 place-items-center rounded-full bg-white/10 text-ink/80 hover:bg-white/20 sm:size-7"
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-white/10 text-ink/80 hover:bg-white/20"
               id="pwa-install-close"
             >
-              <X size={14} />
+              <X size={16} />
             </button>
           </div>
 
@@ -233,7 +255,7 @@ export function InstallAppPrompt({
               <button
                 type="button"
                 onClick={() => void handleInstall()}
-                className="btn btn-primary !min-h-10 flex-1 !text-xs"
+                className="btn btn-primary !min-h-11 flex-1 !text-xs"
                 id="pwa-install-cta"
               >
                 {inAppName ? (
@@ -250,14 +272,14 @@ export function InstallAppPrompt({
                 <button
                   type="button"
                   onClick={() => void copyLink()}
-                  className="btn btn-ghost !min-h-10 !px-3 !text-xs"
+                  className="btn btn-ghost !min-h-11 !px-3 !text-xs"
                   id="pwa-copy-link"
                 >
                   {copied ? <Check size={14} className="text-em-hi" /> : <Copy size={14} />}
                   {copied ? "คัดลอกแล้ว" : "คัดลอกลิงก์"}
                 </button>
               ) : (
-                <button type="button" onClick={dismiss} className="btn btn-ghost !min-h-10 !px-3 !text-xs">
+                <button type="button" onClick={dismiss} className="btn btn-ghost !min-h-11 !px-3 !text-xs">
                   ไว้ทีหลัง
                 </button>
               )}
@@ -274,7 +296,7 @@ export function InstallAppPrompt({
                   <button
                     type="button"
                     onClick={() => void copyLink()}
-                    className="btn btn-gold !min-h-9 w-full !text-xs"
+                    className="btn btn-gold !min-h-11 w-full !text-xs"
                   >
                     {copied ? <Check size={14} /> : <Copy size={14} />}
                     {copied ? "คัดลอกลิงก์แล้ว เอาไปวางใน Safari/Chrome ได้เลย" : "คัดลอกลิงก์ไปเปิดใน Safari / Chrome"}

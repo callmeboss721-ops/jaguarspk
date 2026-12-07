@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Check, Truck } from "lucide-react";
 import { COMBO, FREE_SHIP, MENU, STAMP_GOAL } from "@/lib/catalog";
-import { shipCopy, useShop } from "@/lib/loyalty";
+import { shipCopy, useShopCart } from "@/lib/loyalty";
 import { BrandDisplay, BrandEyebrow, BrandPrice } from "@/components/ui/brand-typography";
 
 export const Route = createFileRoute("/promo")({
@@ -14,6 +14,7 @@ export const Route = createFileRoute("/promo")({
         content: "รวมโปรโมชัน JAGUAR SPK: คอมโบ 150฿ ส่งฟรี, ซุปเปอร์บูฟ 3 กรัม 100฿, 3 ขวดส่งฟรี และสะสม 10 แถม 1",
       },
     ],
+    links: [{ rel: "canonical", href: "https://jaguarspk.vercel.app/promo" }],
   }),
   component: PromoPage,
 });
@@ -31,7 +32,7 @@ function useAdded() {
 }
 
 function PromoPage() {
-  const shop = useShop();
+  const shop = useShopCart();
   const { added, flash } = useAdded();
   const [bottle, setBottle] = useState(BOTTLES[0].id);
   const fill = Math.min(100, (shop.total / FREE_SHIP) * 100);
@@ -48,18 +49,25 @@ function PromoPage() {
       {/* ── Banner ── */}
       <section className="promo-hero" aria-labelledby="promo-title">
         <picture>
-          <source media="(min-width: 768px)" srcSet="/brand/promo/banner-wide.webp" />
+          <source media="(min-width: 768px)" srcSet="/brand/promo/banner-wide.webp" width={1280} height={714} />
           <img
             src="/brand/promo/banner-mobile.webp"
             alt="มาสคอตเสือจากัวร์ถือขวดน้ำกระท่อมและกระปุกดอก หน้ากำแพงกราฟฟิตี้"
             className="promo-hero-img"
             width={640}
             height={602}
-            fetchPriority="high"
+            decoding="async"
           />
         </picture>
         <div className="promo-hero-copy wrap">
-          <img src="/brand/ui/tag-drop-2026.webp" alt="Drop 2026" className="promo-hero-tag" width={320} height={64} />
+          <img
+            src="/brand/ui/tag-drop-2026.webp"
+            alt="โปรเด็ด 2026"
+            className="promo-hero-tag"
+            width={320}
+            height={64}
+            decoding="async"
+          />
           <h1 id="promo-title" className="street-title mt-3">
             <span className="hl">โปรเด็ด</span>
             <br />
@@ -87,7 +95,7 @@ function PromoPage() {
 
         {/* ── Deals ── */}
         <section id="deals" className="section wall wall-menu" aria-labelledby="deals-title">
-          <BrandEyebrow tone="gold">Tonight&apos;s Deals</BrandEyebrow>
+          <BrandEyebrow tone="gold">ดีลพิเศษคืนนี้</BrandEyebrow>
           <BrandDisplay as="h2" id="deals-title" className="mt-2 text-3xl sm:text-4xl">
             เลือกโปรได้เลย
           </BrandDisplay>
@@ -95,10 +103,18 @@ function PromoPage() {
           <div className="deal-grid mt-5">
             {/* Combo */}
             <article className="deal deal-gold" id="deal-combo">
-              <img src="/brand/ui/tag-combo-150.webp" alt="Combo 150฿" className="deal-patch" width={280} height={60} />
+              <img
+                src="/brand/ui/tag-combo-150.webp"
+                alt="ชุดคอมโบ 150฿"
+                className="deal-patch"
+                width={280}
+                height={60}
+                loading="lazy"
+                decoding="async"
+              />
               <div className="deal-media duo">
-                <img src="/brand/menu-v2/kratom-red.webp" alt="" loading="lazy" width={768} height={768} />
-                <img src="/brand/menu-v2/cannabis-superboof.webp" alt="" loading="lazy" width={768} height={768} />
+                <img src="/brand/menu-v2/kratom-red.webp" alt="" loading="lazy" decoding="async" width={768} height={768} />
+                <img src="/brand/menu-v2/cannabis-superboof.webp" alt="" loading="lazy" decoding="async" width={768} height={768} />
               </div>
               <div className="deal-body">
                 <h3 className="deal-title">ชุดคอมโบ ฿{COMBO.price}</h3>
@@ -123,9 +139,17 @@ function PromoPage() {
 
             {/* Superboof */}
             <article className="deal" id="deal-superboof">
-              <img src="/brand/ui/tag-best-seller.webp" alt="Best Seller" className="deal-patch" width={220} height={60} />
+              <img
+                src="/brand/ui/tag-best-seller.webp"
+                alt="สินค้าขายดี"
+                className="deal-patch"
+                width={220}
+                height={60}
+                loading="lazy"
+                decoding="async"
+              />
               <div className="deal-media">
-                <img src={SUPERBOOF.image} alt={SUPERBOOF.name} loading="lazy" width={768} height={768} />
+                <img src={SUPERBOOF.image} alt={SUPERBOOF.name} loading="lazy" decoding="async" width={768} height={768} />
               </div>
               <div className="deal-body">
                 <h3 className="deal-title">ซุปเปอร์บูฟ 3 กรัม ร้อยเดียว</h3>
@@ -147,10 +171,18 @@ function PromoPage() {
 
             {/* 3 bottles = free ship */}
             <article className="deal" id="deal-trio">
-              <img src="/brand/ui/tag-drop-2026.webp" alt="" className="deal-patch" width={320} height={64} />
+              <img
+                src="/brand/ui/tag-drop-2026.webp"
+                alt=""
+                className="deal-patch"
+                width={320}
+                height={64}
+                loading="lazy"
+                decoding="async"
+              />
               <div className="deal-media trio">
                 {[0, 1, 2].map((i) => (
-                  <img key={i} src={pick.image} alt="" loading="lazy" width={768} height={768} />
+                  <img key={i} src={pick.image} alt="" loading="lazy" decoding="async" width={768} height={768} />
                 ))}
               </div>
               <div className="deal-body">
@@ -189,7 +221,14 @@ function PromoPage() {
             {/* Stamp 10+1 */}
             <article className="deal deal-ticket" id="deal-stamp">
               <div className="deal-media ticket">
-                <img src="/brand/ui/ic-stamp-coin.webp" alt="เหรียญแต้มสะสม" loading="lazy" width={192} height={192} />
+                <img
+                  src="/brand/ui/ic-stamp-coin.webp"
+                  alt="เหรียญแต้มสะสม"
+                  loading="lazy"
+                  decoding="async"
+                  width={192}
+                  height={192}
+                />
               </div>
               <div className="deal-body">
                 <h3 className="deal-title">สะสม {STAMP_GOAL} แถม 1</h3>
@@ -206,7 +245,15 @@ function PromoPage() {
 
           <div className="mt-6 flex justify-center">
             <button type="button" className="btn btn-gold btn-checkout" onClick={() => shop.setCartOpen(true)} id="promo-open-cart">
-              <img src="/brand/ui/ic-bag.webp" alt="" className="size-7 object-contain" />
+              <img
+                src="/brand/ui/ic-bag.webp"
+                alt=""
+                width={28}
+                height={28}
+                loading="lazy"
+                decoding="async"
+                className="size-7 object-contain"
+              />
               ดูตะกร้า · ฿{shop.total}
             </button>
           </div>

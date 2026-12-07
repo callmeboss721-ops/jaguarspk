@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { AlertTriangle, Inbox, Loader2, Search, type LucideIcon } from "lucide-react";
+import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export const ADMIN_CARD =
   "relative overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(180deg,#141b18,#0d1210)] shadow-[0_24px_60px_-38px_rgb(0_0_0/0.95)]";
@@ -106,7 +107,7 @@ export function StatCard({
       <div className="relative flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted">{label}</p>
-          <p className={`mt-1 font-display text-xl font-extrabold tabular-nums sm:text-2xl ${t.text}`}>{value}</p>
+          <p className={`mt-1 truncate font-display text-xl font-extrabold tabular-nums sm:text-2xl ${t.text}`}>{value}</p>
           {hint && <p className="mt-0.5 truncate text-[11px] text-muted">{hint}</p>}
         </div>
         <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${t.icon}`}>
@@ -145,7 +146,10 @@ export function Spinner({ label }: { label?: string }) {
 
 export function InlineError({ message }: { message: string }) {
   return (
-    <div className="flex items-start gap-2 rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2.5 text-sm text-rose-200">
+    <div
+      role="alert"
+      className="flex items-start gap-2 rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2.5 text-sm text-rose-200"
+    >
       <AlertTriangle size={16} className="mt-0.5 shrink-0" />
       <span>{message}</span>
     </div>
@@ -181,7 +185,7 @@ export function SearchBox({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="min-h-10 w-full rounded-xl border border-white/10 bg-black/25 pl-9 pr-3 text-sm text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+        className="min-h-[44px] w-full rounded-xl border border-white/10 bg-black/25 pl-9 pr-3 text-base text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none sm:text-sm"
       />
     </label>
   );
@@ -205,8 +209,12 @@ export function Tabs<T extends string>({
             key={o.id}
             type="button"
             aria-pressed={on}
-            onClick={() => onChange(o.id)}
-            className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition active:scale-95 ${
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+              onChange(o.id);
+            }}
+            className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition active:scale-95 ${
               on
                 ? "border-emerald-400/50 bg-emerald-500/20 text-em-hi"
                 : "border-white/10 bg-white/5 text-muted hover:text-ink"

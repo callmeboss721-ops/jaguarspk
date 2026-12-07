@@ -18,6 +18,7 @@ import {
 } from "@/components/admin/admin-ui";
 import { readStaffSession } from "@/components/staff-gate";
 import { staffSalesReport, type SalesReport } from "@/lib/admin-api";
+import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export const Route = createFileRoute("/reports")({
   head: () => ({ meta: [{ title: "วิเคราะห์ยอดขาย · JAGUAR SPK" }, { name: "robots", content: "noindex" }] }),
@@ -79,6 +80,7 @@ function ReportsPage() {
 
   const exportCsv = () => {
     if (!report) return;
+    unlockSfx();
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const rows = [
       ["วันที่", "รายได้ (บาท)", "ออเดอร์", "แต้มที่ปั๊ม"],
@@ -97,12 +99,13 @@ function ReportsPage() {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+    playSfx("save");
   };
 
   return (
     <AdminShell>
       <PageHeader
-        kicker="Analytics"
+        kicker="วิเคราะห์ยอดขาย"
         title="วิเคราะห์ยอดขาย"
         description="รายได้รายวัน สินค้าขายดี และแนวโน้มออเดอร์ย้อนหลัง 14–30 วัน"
         actions={
@@ -111,15 +114,19 @@ function ReportsPage() {
               type="button"
               onClick={exportCsv}
               disabled={!report}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold text-ink transition hover:bg-white/10 disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs font-bold text-ink transition hover:bg-white/10 disabled:opacity-50"
             >
-              <Download size={14} /> CSV
+              <Download size={14} /> ส่งออก CSV
             </button>
             <button
               type="button"
-              onClick={() => void load()}
+              onClick={() => {
+                unlockSfx();
+                playSfx("tap");
+                void load();
+              }}
               disabled={loading}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold text-ink transition hover:bg-white/10 disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs font-bold text-ink transition hover:bg-white/10 disabled:opacity-50"
             >
               <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> รีเฟรช
             </button>

@@ -1,34 +1,40 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   ClipboardList,
   Download,
   Lock,
   Plus,
-  ShoppingBag,
   Stamp,
-  TrendingUp,
   Users,
-  Wallet,
 } from "lucide-react";
 import { useShop } from "@/lib/loyalty";
 import type { OrderView, StaffDashboardData } from "@/lib/ops-api";
 import type { FeedItem } from "@/lib/ledger-api";
-import type { OwnerView } from "@/components/ui/jaguar-owner-dashboard";
+import type { LegacyOwnerView } from "@/lib/staff-views";
+import { playSfx } from "@/lib/sfx";
+import { readStaffSession, STAFF_EVENT } from "@/components/staff-gate";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { TransactionHistoryList, type TxEditPayload } from "@/components/ui/transaction-history";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
+import { JaguarVipRetentionRadar } from "@/components/ui/jaguar-vip-retention-radar";
+import { JaguarPeakHeatmap } from "@/components/ui/jaguar-peak-heatmap";
 
-interface JaguarOwnerExecutiveProps {
+export type StaffToast = { msg: string; error?: boolean } | null;
+
+export interface JaguarOwnerExecutiveProps {
   isOwner?: boolean;
   dash: StaffDashboardData | null;
   orders: OrderView[];
   completionPct: number;
   maxBar: number;
-  onViewChange: (v: OwnerView) => void;
+  onViewChange: (v: LegacyOwnerView) => void;
   onPickMember: (code: string) => void;
   onExportCsv: () => void;
   onEditOrder?: (payload: TxEditPayload) => Promise<void>;
+  token?: string;
+  setToast?: (t: StaffToast) => void;
+  onError?: (e: unknown) => void;
 }
 
 export function JaguarOwnerExecutive({
@@ -41,9 +47,23 @@ export function JaguarOwnerExecutive({
   onPickMember,
   onExportCsv,
   onEditOrder,
+  token,
+  setToast,
 }: JaguarOwnerExecutiveProps) {
   const shop = useShop();
   const [hoverBar, setHoverBar] = useState<number | null>(null);
+  const [fallbackToken, setFallbackToken] = useState<string>("");
+
+  // Client-only session token fallback when `token` prop is omitted (pre-M2 compatibility).
+  useEffect(() => {
+    if (token !== undefined) return;
+    const sync = () => setFallbackToken(readStaffSession()?.token ?? "");
+    sync();
+    window.addEventListener(STAFF_EVENT, sync);
+    return () => window.removeEventListener(STAFF_EVENT, sync);
+  }, [token]);
+
+  const effectiveToken = token !== undefined ? token : fallbackToken;
 
   const todayRev = dash?.todayRevenue ?? 0;
   const weekRev = useMemo(
@@ -69,13 +89,18 @@ export function JaguarOwnerExecutive({
 
   const activeBar = hoverBar != null ? dash?.weeklyBars?.[hoverBar] : dash?.weeklyBars?.[dash.weeklyBars.length - 1];
 
+  const navigate = (view: LegacyOwnerView) => {
+    playSfx("tap");
+    onViewChange(view);
+  };
+
   return (
-    <div className="grid min-w-0 gap-4" id="staff-dash-panel">
+    <div className="grid grid-cols-1 min-w-0 gap-4" id="staff-dash-panel">
       <MedallionSectionHeader
         icon="/brand/staff/nav-png/dash.png"
-        title="ภาพรวมร้าน · Executive Overview"
-        subtitle="JAGUAR SPK · 24H LIVE METRICS"
-        badge="LIVE"
+        title="ภาพรวมร้าน · แดชบอร์ดเจ้าของ"
+        subtitle="JAGUAR SPK · สถิติยอดขายสด 24 ชม."
+        badge="สด 24 ชม."
       />
       {/* Staff Read-Only Notice */}
       {!isOwner && (
@@ -92,25 +117,25 @@ export function JaguarOwnerExecutive({
         </div>
       )}
 
-      {/* ── 1. POSNova-Style 4 KPI Stat Cards with Color Psychology Accents ── */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" id="owner-bento-grid">
-        {/* Card 1 (Emerald = Prosperity, Cash Flow & Growth): Total Sales Today */}
+      {/* ── 1. 4 KPI Stat Cards ── */}
+      <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4" id="owner-bento-grid">
+        {/* Card 1: Total Sales Today */}
         <div
-          className="fy-card relative flex flex-col justify-between overflow-hidden border-emerald-500/30 p-4"
+          className="fy-card relative flex min-w-0 flex-col justify-between overflow-hidden border-emerald-500/30 p-3.5 sm:p-4"
           id="bento-hero-revenue"
         >
           <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600" />
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex min-w-0 items-center gap-2">
               <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-400/75 bg-gradient-to-br from-[#071f13] to-[#1a1507] p-1 shadow-sm">
                 <img src="/brand/pos/pos-total-2026.webp" alt="" className="h-full w-full object-contain" />
               </span>
-              <span className="text-xs font-bold text-[var(--fy-fg-m)]">ยอดขายวันนี้</span>
+              <span className="truncate text-xs font-bold text-[var(--fy-fg-m)]">ยอดขายวันนี้</span>
             </div>
             <button
               type="button"
-              onClick={() => onViewChange("ledger")}
-              className="text-[11px] font-bold text-emerald-600 hover:underline dark:text-emerald-400"
+              onClick={() => navigate("ledger")}
+              className="inline-flex min-h-[44px] items-center whitespace-nowrap px-1.5 -my-2 -mr-1.5 text-[11px] font-bold text-emerald-600 hover:underline dark:text-emerald-400"
             >
               บัญชี →
             </button>
@@ -121,7 +146,7 @@ export function JaguarOwnerExecutive({
             </p>
             {todayRev > 0 && <ThaiCashBreakdownStrip amount={todayRev} maxChips={3} size="xs" className="mt-1.5" />}
           </div>
-          <div className="mt-3 flex items-center justify-between border-t border-[var(--fy-border)] pt-2 text-[11px]">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-[var(--fy-border)] pt-2 text-[11px]">
             <span className="text-[var(--fy-fg-m)]">รวม 7 วัน</span>
             <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono font-bold text-emerald-700 dark:text-emerald-300">
               ฿{weekRev.toLocaleString("th-TH")}
@@ -129,20 +154,20 @@ export function JaguarOwnerExecutive({
           </div>
         </div>
 
-        {/* Card 2 (Sky Blue = Trust, Speed & Smooth Fulfillment): Total Orders Delivered */}
-        <div className="fy-card relative flex flex-col justify-between overflow-hidden border-sky-500/30 p-4">
+        {/* Card 2: Total Orders Delivered */}
+        <div className="fy-card relative flex min-w-0 flex-col justify-between overflow-hidden border-sky-500/30 p-3.5 sm:p-4">
           <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 via-cyan-400 to-blue-600" />
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex min-w-0 items-center gap-2">
               <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-400/75 bg-gradient-to-br from-[#071f13] to-[#1a1507] p-1 shadow-sm">
                 <img src="/brand/staff/nav-png/orders.png" alt="" className="h-full w-full object-contain" />
               </span>
-              <span className="text-xs font-bold text-[var(--fy-fg-m)]">จำนวนบิลวันนี้</span>
+              <span className="truncate text-xs font-bold text-[var(--fy-fg-m)]">จำนวนบิลวันนี้</span>
             </div>
             <button
               type="button"
-              onClick={() => onViewChange("orders")}
-              className="text-[11px] font-bold text-sky-600 hover:underline dark:text-sky-400"
+              onClick={() => navigate("orders")}
+              className="inline-flex min-h-[44px] items-center whitespace-nowrap px-1.5 -my-2 -mr-1.5 text-[11px] font-bold text-sky-600 hover:underline dark:text-sky-400"
             >
               ดูบิล →
             </button>
@@ -153,7 +178,7 @@ export function JaguarOwnerExecutive({
               <span className="font-sans text-xs font-semibold text-[var(--fy-fg-m)]">บิล</span>
             </p>
           </div>
-          <div className="mt-3 flex items-center justify-between border-t border-[var(--fy-border)] pt-2 text-[11px]">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-[var(--fy-border)] pt-2 text-[11px]">
             <span className="text-[var(--fy-fg-m)]">ค้างส่ง {dash?.activeOrders ?? 0} บิล</span>
             <span className="rounded-md bg-sky-500/15 px-2 py-0.5 font-mono font-bold text-sky-700 dark:text-sky-300">
               สำเร็จ {completionPct}%
@@ -161,20 +186,20 @@ export function JaguarOwnerExecutive({
           </div>
         </div>
 
-        {/* Card 3 (Amber Gold = Warmth, Reward & Loyalty Dopamine): Total Members */}
-        <div className="fy-card relative flex flex-col justify-between overflow-hidden border-amber-500/30 p-4">
+        {/* Card 3: Total Members */}
+        <div className="fy-card relative flex min-w-0 flex-col justify-between overflow-hidden border-amber-500/30 p-3.5 sm:p-4">
           <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 via-orange-400 to-amber-600" />
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex min-w-0 items-center gap-2">
               <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-400/75 bg-gradient-to-br from-[#071f13] to-[#1a1507] p-1 shadow-sm">
                 <img src="/brand/staff/nav-png/stamp.png" alt="" className="h-full w-full object-contain" />
               </span>
-              <span className="text-xs font-bold text-[var(--fy-fg-m)]">สมาชิกสะสมแต้ม</span>
+              <span className="truncate text-xs font-bold text-[var(--fy-fg-m)]">สมาชิกสะสมแต้ม</span>
             </div>
             <button
               type="button"
-              onClick={() => onViewChange("stamp")}
-              className="text-[11px] font-bold text-amber-600 hover:underline dark:text-amber-400"
+              onClick={() => navigate("stamp")}
+              className="inline-flex min-h-[44px] items-center whitespace-nowrap px-1.5 -my-2 -mr-1.5 text-[11px] font-bold text-amber-600 hover:underline dark:text-amber-400"
             >
               ปั๊มแต้ม →
             </button>
@@ -185,7 +210,7 @@ export function JaguarOwnerExecutive({
               <span className="font-sans text-xs font-semibold text-[var(--fy-fg-m)]">คน</span>
             </p>
           </div>
-          <div className="mt-3 flex items-center justify-between border-t border-[var(--fy-border)] pt-2 text-[11px]">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-[var(--fy-border)] pt-2 text-[11px]">
             <span className="text-[var(--fy-fg-m)]">ปั๊มวันนี้ +{dash?.todayStamps ?? 0}</span>
             <span
               className="rounded-md bg-amber-500/15 px-2 py-0.5 font-mono font-bold text-amber-800 dark:text-amber-300"
@@ -196,20 +221,20 @@ export function JaguarOwnerExecutive({
           </div>
         </div>
 
-        {/* Card 4 (Royal Violet = Premium Basket Value & Strategic Insight): Average Ticket */}
-        <div className="fy-card relative flex flex-col justify-between overflow-hidden border-violet-500/30 p-4">
+        {/* Card 4: Average Ticket */}
+        <div className="fy-card relative flex min-w-0 flex-col justify-between overflow-hidden border-violet-500/30 p-3.5 sm:p-4">
           <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 via-fuchsia-500 to-indigo-600" />
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex min-w-0 items-center gap-2">
               <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-400/75 bg-gradient-to-br from-[#071f13] to-[#1a1507] p-1 shadow-sm">
                 <img src="/brand/pos/pos-pay-cash-2026.webp" alt="" className="h-full w-full object-contain" />
               </span>
-              <span className="text-xs font-bold text-[var(--fy-fg-m)]">ยอดเฉลี่ยต่อบิล</span>
+              <span className="truncate text-xs font-bold text-[var(--fy-fg-m)]">ยอดเฉลี่ยต่อบิล</span>
             </div>
             <button
               type="button"
-              onClick={() => onViewChange("vault")}
-              className="text-[11px] font-bold text-violet-600 hover:underline dark:text-violet-400"
+              onClick={() => navigate("vault")}
+              className="inline-flex min-h-[44px] items-center whitespace-nowrap px-1.5 -my-2 -mr-1.5 text-[11px] font-bold text-violet-600 hover:underline dark:text-violet-400"
               id="dash-goto-vault"
             >
               โอนเก็บกำไร →
@@ -220,23 +245,23 @@ export function JaguarOwnerExecutive({
               ฿{avgBill.toLocaleString("th-TH")}
             </p>
           </div>
-          <div className="mt-3 flex items-center justify-between border-t border-[var(--fy-border)] pt-2 text-[11px]">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5 border-t border-[var(--fy-border)] pt-2 text-[11px]">
             <span className="text-[var(--fy-fg-m)]">รวม {validOrders.length} บิลล่าสุด</span>
             <button
               type="button"
-              onClick={() => onViewChange("pos")}
-              className="inline-flex items-center gap-0.5 rounded-md bg-gradient-to-r from-emerald-600 to-teal-600 px-2 py-0.5 font-bold text-white shadow-2xs hover:brightness-110"
+              onClick={() => navigate("pos")}
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3 text-xs font-bold text-white shadow-2xs transition hover:brightness-110 active:scale-95"
               id="owner-quick-pos"
             >
-              <Plus size={11} /> ขาย POS
+              <Plus size={13} /> ขาย POS
             </button>
           </div>
         </div>
       </div>
 
-      {/* ── 2. POSNova Split Row: Report Analytics Pill-Bar Chart (Left) + Favorite Products Table (Right) ── */}
+      {/* ── 2. 7-Day Pill-Bar Chart (Left) + Favorite Products Table (Right) ── */}
       <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Left (7 cols): Report Analytics Pill Chart */}
+        {/* Left (7 cols): 7-Day Sales Pill Chart */}
         <section className="fy-card flex min-w-0 flex-col justify-between p-4 sm:p-5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -247,16 +272,19 @@ export function JaguarOwnerExecutive({
             </div>
             <button
               type="button"
-              onClick={onExportCsv}
-              className="fy-ghost-btn !min-h-8 !px-3 !text-xs"
+              onClick={() => {
+                playSfx("save");
+                onExportCsv();
+              }}
+              className="fy-ghost-btn !min-h-[44px] !px-3.5 !text-xs"
               id="dash-export-csv"
             >
-              <Download size={13} /> ส่งออก CSV
+              <Download size={14} /> ส่งออก CSV
             </button>
           </div>
 
-          {/* Rounded Pill Track Bars (Emerald-to-Teal Growth Gradient + Indigo Focus Tag) */}
-          <div className="my-5 grid h-44 grid-cols-7 items-end gap-2.5 sm:gap-4">
+          {/* Rounded Pill Track Bars */}
+          <div className="my-5 grid h-44 grid-cols-7 items-end gap-2 sm:gap-4">
             {(dash?.weeklyBars ?? []).map((bar, idx) => {
               const score = bar.revenue > 0 ? bar.revenue : bar.orders * 80;
               const pct = score > 0 ? Math.max(16, Math.round((score / Math.max(1, maxBar)) * 100)) : 8;
@@ -267,7 +295,10 @@ export function JaguarOwnerExecutive({
                   type="button"
                   onMouseEnter={() => setHoverBar(idx)}
                   onMouseLeave={() => setHoverBar(null)}
-                  onClick={() => setHoverBar(idx)}
+                  onClick={() => {
+                    playSfx("tap");
+                    setHoverBar(idx);
+                  }}
                   className="group flex h-full flex-col items-center justify-end gap-1.5 focus:outline-none"
                 >
                   <span
@@ -299,7 +330,7 @@ export function JaguarOwnerExecutive({
             })}
           </div>
 
-          {/* Bottom Summary Metrics Row (POSNova Amount / Today / Completion) */}
+          {/* Bottom Summary Metrics Row */}
           <div className="grid grid-cols-3 gap-3 border-t border-[var(--fy-border)] pt-3">
             <div>
               <p className="text-[11px] text-[var(--fy-fg-m)]">ยอดรวม 7 วัน</p>
@@ -319,7 +350,7 @@ export function JaguarOwnerExecutive({
         </section>
 
         {/* Right (5 cols): Favorite Products Table */}
-        <section className="fy-card flex flex-col justify-between p-4 sm:p-5 lg:col-span-5">
+        <section className="fy-card flex min-w-0 flex-col justify-between p-4 sm:p-5 lg:col-span-5">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-base font-extrabold">สินค้าขายดีประจำร้าน</h2>
@@ -327,8 +358,8 @@ export function JaguarOwnerExecutive({
             </div>
             <button
               type="button"
-              onClick={() => onViewChange("menu")}
-              className="text-xs font-bold text-emerald-600 hover:underline dark:text-emerald-400"
+              onClick={() => navigate("menu")}
+              className="inline-flex min-h-[44px] items-center whitespace-nowrap px-1.5 -my-2 -mr-1.5 text-xs font-bold text-emerald-600 hover:underline dark:text-emerald-400"
             >
               จัดการเมนู →
             </button>
@@ -373,58 +404,71 @@ export function JaguarOwnerExecutive({
         </section>
       </div>
 
-      {/* ── 3. Top Members & Recent Stamp Activity ── */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="fy-card p-4 sm:p-5">
-          <div className="flex items-center justify-between">
+      {/* ── 3. VIP Retention Radar ("เรดาร์ลูกค้า VIP · แต้มใกล้ครบ 10") ── */}
+      {effectiveToken && (
+        <JaguarVipRetentionRadar token={effectiveToken} onPickMember={onPickMember} setToast={setToast} />
+      )}
+
+      {/* ── 4. Peak Hour Heatmap ("กราฟช่วงเวลาทอง · 24 ชม.") ── */}
+      {effectiveToken && <JaguarPeakHeatmap token={effectiveToken} />}
+
+      {/* ── 5. Top 10 Members & Recent Stamp Activity ── */}
+      <div className="grid grid-cols-1 min-w-0 gap-4 lg:grid-cols-2">
+        <section className="fy-card min-w-0 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 font-display text-sm font-extrabold">
-              <Users size={16} className="text-emerald-600" /> ลูกค้าประจำสะสมแต้มสูงสุด
+              <Users size={16} className="text-emerald-600" /> ลูกค้าประจำสะสมแต้มสูงสุด (10 อันดับ)
             </h3>
             <span className="text-xs text-[var(--fy-fg-m)]">แตะชื่อเพื่อปั๊มแต้ม</span>
           </div>
           {!dash?.topMembers.length ? (
             <p className="mt-3 text-xs text-[var(--fy-fg-m)]">ยังไม่มีสมาชิกในระบบ</p>
           ) : (
-            <ul className="mt-3 divide-y divide-[var(--fy-border)] rounded-xl border border-[var(--fy-border)]" id="dash-top-members">
-              {dash.topMembers.slice(0, 6).map((m, i) => (
-                <li key={`${m.memberCode}-${i}`} className="flex items-center justify-between gap-2 px-3 py-2.5">
+            <ul className="mt-3 divide-y divide-[var(--fy-border)] overflow-hidden rounded-xl border border-[var(--fy-border)]" id="dash-top-members">
+              {dash.topMembers.slice(0, 10).map((m, i) => (
+                <li key={`${m.memberCode}-${i}`}>
                   <button
                     type="button"
-                    className="min-w-0 text-left hover:underline"
-                    onClick={() => onPickMember(m.memberCode)}
+                    className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition hover:bg-[var(--fy-muted)] active:scale-[0.99]"
+                    onClick={() => {
+                      playSfx("tap");
+                      onPickMember(m.memberCode);
+                    }}
                   >
-                    <p className="truncate text-xs font-extrabold">
-                      #{i + 1} {m.memberCode}
-                    </p>
-                    <p className="text-[11px] text-[var(--fy-fg-m)]">
-                      กระท่อม {m.kratomPoints}/10 · กัญชา {m.cannabisPoints}/10
-                    </p>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-extrabold">
+                        #{i + 1} {m.memberCode}
+                      </p>
+                      <p className="text-[11px] text-[var(--fy-fg-m)]">
+                        กระท่อม {m.kratomPoints}/10 · กัญชา {m.cannabisPoints}/10
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-lg bg-emerald-500/12 px-2.5 py-1 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                      {m.totalStamps} แต้ม
+                    </span>
                   </button>
-                  <span className="shrink-0 rounded-lg bg-emerald-500/12 px-2.5 py-1 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                    {m.totalStamps} แต้ม
-                  </span>
                 </li>
               ))}
             </ul>
           )}
         </section>
 
-        <section className="fy-card p-4 sm:p-5">
+        <section className="fy-card min-w-0 p-4 sm:p-5">
           <h3 className="flex items-center gap-2 font-display text-sm font-extrabold">
-            <ClipboardList size={16} className="text-amber-600" /> ประวัติปั๊มแต้ม &amp; แลกฟรีล่าสุด
+            <ClipboardList size={16} className="text-amber-600" /> ประวัติปั๊มแต้ม &amp; แลกฟรีล่าสุด (10 รายการ)
           </h3>
           {!dash?.recentEvents.length ? (
             <p className="mt-3 text-xs text-[var(--fy-fg-m)]">ยังไม่มีรายการปั๊มแต้ม</p>
           ) : (
             <ul className="mt-3 divide-y divide-[var(--fy-border)] rounded-xl border border-[var(--fy-border)] text-xs">
-              {dash.recentEvents.slice(0, 6).map((ev) => {
+              {dash.recentEvents.slice(0, 10).map((ev) => {
                 const isRedeem = ev.action === "redeem" || ev.delta <= -10;
                 return (
-                  <li key={ev.id} className="flex items-center justify-between gap-2 px-3 py-2.5">
+                  <li key={ev.id} className="flex min-h-[44px] items-center justify-between gap-2 px-3 py-2.5">
                     <div className="min-w-0">
                       <p className="truncate font-bold">
                         {ev.memberCode} ·{" "}
-                        <span className={isRedeem ? "text-amber-600" : "text-emerald-600"}>
+                        <span className={isRedeem ? "text-amber-600 dark:text-amber-300" : "text-emerald-600 dark:text-emerald-300"}>
                           {isRedeem ? "แลกฟรี" : ev.delta > 0 ? `+${ev.delta} แต้ม` : `${ev.delta} แต้ม`}
                         </span>
                       </p>
@@ -441,7 +485,7 @@ export function JaguarOwnerExecutive({
         </section>
       </div>
 
-      {/* ── 4. Live Order & Transaction Table/List ── */}
+      {/* ── 6. Live Order & Transaction Table/List ── */}
       <TransactionHistoryList
         title="ประวัติบิลขาย & ธุรกรรมล่าสุด"
         emptyText="ยังไม่มีรายการบิลขายในระบบ"

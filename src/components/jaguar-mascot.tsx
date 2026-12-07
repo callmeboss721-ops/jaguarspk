@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { playSfx } from "@/lib/sfx";
 
 export type MascotVariant = "jaguar" | "admin" | "admin-vip";
@@ -12,6 +12,8 @@ interface JaguarMascotProps {
   alt?: string;
   width?: number;
   height?: number;
+  /** Load eagerly without `loading="lazy"` (use ONLY for above-the-fold hero mascot). */
+  eager?: boolean;
   /** Periodically cycle poses / wink so the mascot feels alive. */
   autoWink?: boolean;
   /** Switch to Late-Night Chill pose automatically between 22:00–05:00 Bangkok time. */
@@ -32,15 +34,36 @@ const JAGUAR_POSE_SRC: Record<JaguarPose, string> = {
   chill: "/brand/mascot/pose-chill.webp",
 };
 
-const ADMIN_PAIRS: Record<Exclude<MascotVariant, "jaguar">, { base: string; altPose: string; defaultAlt: string }> = {
+const JAGUAR_POSE_DIMS: Record<JaguarPose, { w: number; h: number }> = {
+  idle: { w: 504, h: 760 },
+  celebrate: { w: 520, h: 760 },
+  confused: { w: 540, h: 747 },
+  pointing: { w: 527, h: 760 },
+  chill: { w: 514, h: 760 },
+};
+
+const ADMIN_PAIRS: Record<
+  Exclude<MascotVariant, "jaguar">,
+  {
+    base: string;
+    baseDims: { w: number; h: number };
+    altPose: string;
+    altDims: { w: number; h: number };
+    defaultAlt: string;
+  }
+> = {
   admin: {
     base: "/brand/street/mascot-admin-girl.webp",
+    baseDims: { w: 491, h: 740 },
     altPose: "/brand/street/mascot-admin-vip.webp",
+    altDims: { w: 560, h: 694 },
     defaultAlt: "แอดมินสาว JAGUAR SPK ถือขวดน้ำกระท่อมเย็นๆ",
   },
   "admin-vip": {
     base: "/brand/street/mascot-admin-vip.webp",
+    baseDims: { w: 560, h: 694 },
     altPose: "/brand/street/mascot-admin-girl.webp",
+    altDims: { w: 491, h: 740 },
     defaultAlt: "แอดมินสาว JAGUAR SPK ถือบัตรสะสมแต้ม VIP",
   },
 };
@@ -63,6 +86,7 @@ export function JaguarMascot({
   alt,
   width,
   height,
+  eager = false,
   autoWink = false,
   autoNightChill = false,
   celebrate = false,
@@ -73,6 +97,15 @@ export function JaguarMascot({
   const [tempPose, setTempPose] = useState<JaguarPose | null>(null);
   const [adminCheers, setAdminCheers] = useState(false);
   const [popText, setPopText] = useState(false);
+  const tapTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    return () => {
+      if (tapTimerRef.current !== undefined) {
+        window.clearTimeout(tapTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (autoNightChill) setNightChill(isBangkokLateNight());
@@ -81,9 +114,13 @@ export function JaguarMascot({
   // Periodic natural pose cycle: Idle/Chill -> Pointing -> Celebrate (1.2s) -> Idle
   useEffect(() => {
     if (!autoWink) return;
+    const reducedMq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (reducedMq?.matches) return;
+
     if (variant !== "jaguar") {
       let hold: number | undefined;
       const id = window.setInterval(() => {
+        if (document.visibilityState !== "visible" || reducedMq?.matches) return;
         setAdminCheers(true);
         hold = window.setTimeout(() => setAdminCheers(false), 1400);
       }, 8000);
@@ -95,6 +132,7 @@ export function JaguarMascot({
     let step = 0;
     let hold: number | undefined;
     const id = window.setInterval(() => {
+      if (document.visibilityState !== "visible" || reducedMq?.matches) return;
       step = (step + 1) % 2;
       const next: JaguarPose = step === 0 ? "pointing" : "celebrate";
       setTempPose(next);
@@ -115,7 +153,8 @@ export function JaguarMascot({
       playSfx("cheers");
       setAdminCheers(true);
       if (tapLine) setPopText(true);
-      window.setTimeout(() => {
+      if (tapTimerRef.current !== undefined) window.clearTimeout(tapTimerRef.current);
+      tapTimerRef.current = window.setTimeout(() => {
         setAdminCheers(false);
         setPopText(false);
       }, 1500);
@@ -129,8 +168,27 @@ export function JaguarMascot({
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onTap()}
         className={`jg-mascot-wrap ${active ? "is-cheers" : ""} ${className}`}
       >
-        <img src={pair.base} alt={alt ?? pair.defaultAlt} width={width} height={height} decoding="async" className="jg-mascot-layer jg-mascot-cool" draggable={false} />
-        <img src={pair.altPose} alt="" aria-hidden="true" width={width} height={height} decoding="async" loading="lazy" className="jg-mascot-layer jg-mascot-cheers" draggable={false} />
+        <img
+          src={pair.base}
+          alt={alt ?? pair.defaultAlt}
+          width={width ?? pair.baseDims.w}
+          height={height ?? pair.baseDims.h}
+          loading={eager ? undefined : "lazy"}
+          decoding="async"
+          className="jg-mascot-layer jg-mascot-cool"
+          draggable={false}
+        />
+        <img
+          src={pair.altPose}
+          alt=""
+          aria-hidden="true"
+          width={pair.altDims.w}
+          height={pair.altDims.h}
+          decoding="async"
+          loading="lazy"
+          className="jg-mascot-layer jg-mascot-cheers"
+          draggable={false}
+        />
         {active && (
           <span className="jg-mascot-sparks" aria-hidden="true"><i /><i /><i /><i /></span>
         )}
@@ -151,12 +209,15 @@ export function JaguarMascot({
     playSfx("cheers");
     setTempPose("celebrate");
     if (tapLine) setPopText(true);
+    if (tapTimerRef.current !== undefined) window.clearTimeout(tapTimerRef.current);
     // Spec #2 Celebrate: exact 1.35s one-shot -> return to Idle/Chill
-    window.setTimeout(() => {
+    tapTimerRef.current = window.setTimeout(() => {
       setTempPose(null);
       setPopText(false);
     }, 1350);
   };
+
+  const poseDims = JAGUAR_POSE_DIMS[activePose];
 
   return (
     <span
@@ -171,8 +232,9 @@ export function JaguarMascot({
       <img
         src={JAGUAR_POSE_SRC[activePose]}
         alt={alt ?? "มาสคอตเสือจากัวร์ JAGUAR SPK"}
-        width={width}
-        height={height}
+        width={width ?? poseDims.w}
+        height={height ?? poseDims.h}
+        loading={eager ? undefined : "lazy"}
         decoding="async"
         className="jg-mascot-layer jg-pose-img"
         draggable={false}

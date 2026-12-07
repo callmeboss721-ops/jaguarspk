@@ -1,13 +1,59 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Clock3, LogIn, MapPin, MessageCircle, Minus, Package, Plus, RotateCcw, ShieldCheck } from "lucide-react";
 import { COMBO, FREE_SHIP, LINE_ID, LINE_URL, MAPS_URL, STAMP_GOAL, type MenuCat } from "@/lib/catalog";
-import { useShop, type CartLine, type LiveMenuItem } from "@/lib/loyalty";
+import { useShopCart, useShopMenu, type CartLine, type LiveMenuItem } from "@/lib/loyalty";
 import { useMyCard } from "@/lib/use-my-card";
 import { getBackofficeHref, getConfiguredBackofficeHost, isBackofficeHost } from "@/lib/domain-mode";
 import { JaguarMascot } from "@/components/jaguar-mascot";
-import { StoreLocator } from "@/components/store-locator";
+import { SHOP_LOCATION, StoreLocator } from "@/components/store-locator";
 import { BrandDisplay, BrandEyebrow, BrandPrice } from "@/components/ui/brand-typography";
+
+const STORE_JSON_LD = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": ["LocalBusiness", "Store"],
+  name: "JAGUAR SPK",
+  alternateName: SHOP_LOCATION.title,
+  description:
+    "JAGUAR SPK มิดไนท์เดลิเวอรี่ น้ำกระท่อมแช่เย็น 1 ลิตรและดอกกัญชาคัดเกรด เปิด 24 ชม. ส่งฟรีบางเมือง–ปากน้ำเมื่อครบ 150฿",
+  url: "https://jaguarspk.vercel.app/",
+  image: "https://jaguarspk.vercel.app/og.jpg",
+  logo: "https://jaguarspk.vercel.app/icons/icon-512.png",
+  priceRange: "฿",
+  currenciesAccepted: "THB",
+  areaServed: "สมุทรปราการ",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: SHOP_LOCATION.address1,
+    addressLocality: "อำเภอเมืองสมุทรปราการ",
+    addressRegion: "สมุทรปราการ",
+    addressCountry: "TH",
+  },
+  geo: {
+    "@type": "GeoCoordinates",
+    latitude: SHOP_LOCATION.lat,
+    longitude: SHOP_LOCATION.lng,
+  },
+  hasMap: MAPS_URL,
+  sameAs: [LINE_URL, MAPS_URL],
+  openingHours: "Mo-Su 00:00-23:59",
+  openingHoursSpecification: [
+    {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday",
+      ],
+      opens: "00:00",
+      closes: "23:59",
+    },
+  ],
+}).replace(/</g, "\\u003c");
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -19,23 +65,25 @@ export const Route = createFileRoute("/")({
           "JAGUAR SPK มิดไนท์เดลิเวอรี่ น้ำกระท่อม 1 ลิตรและดอกกัญชาคัดเกรด เปิด 24 ชม. ส่งฟรีบางเมือง–ปากน้ำเมื่อครบ 150฿ สำหรับผู้มีอายุ 20 ปีขึ้นไป",
       },
     ],
+    links: [{ rel: "canonical", href: "https://jaguarspk.vercel.app/" }],
+    scripts: [{ type: "application/ld+json", children: STORE_JSON_LD }],
   }),
   component: Home,
 });
 
 type Filter = "all" | "hot" | MenuCat;
 
-const TAPE = ["OPEN 24H", "ส่งฟรีครบ ฿150", "10 แถม 1", "MIDNIGHT DELIVERY", "บุญศิริ ซอย 6", "20+ ONLY"];
+const TAPE = ["เปิด 24 ชม.", "ส่งฟรีครบ ฿150", "10 แถม 1", "ส่งดึกสมุทรปราการ", "บุญศิริ ซอย 6", "เฉพาะ 20+"];
 
 const FILTERS: { id: Filter; label: string; sub: string; icon: string }[] = [
-  { id: "all", label: "ทั้งหมด", sub: "ALL NIGHT MENU", icon: "/brand/pos/pos-cat-all.webp" },
-  { id: "hot", label: "ขายดีอันดับ 1", sub: "TOP SELLERS", icon: "/brand/pos/pos-total-2026.webp" },
-  { id: "bottle", label: "น้ำสมุนไพร", sub: "ICE-COLD 1L", icon: "/brand/pos/pos-cat-bottle.webp" },
-  { id: "flower", label: "ดอกกัญชา", sub: "INDOOR TOP-SHELF", icon: "/brand/pos/pos-cat-flower.webp" },
-  { id: "smoke", label: "บุหรี่", sub: "QUICK PACK", icon: "/brand/pos/pos-cat-smoke.webp" },
+  { id: "all", label: "ทั้งหมด", sub: "เมนูครบทั้งคืน", icon: "/brand/pos/pos-cat-all.webp" },
+  { id: "hot", label: "ขายดีอันดับ 1", sub: "ยอดนิยมประจำร้าน", icon: "/brand/pos/pos-total-2026.webp" },
+  { id: "bottle", label: "น้ำสมุนไพร", sub: "แช่เย็นจัด 1L", icon: "/brand/pos/pos-cat-bottle.webp" },
+  { id: "flower", label: "ดอกกัญชา", sub: "คัดเกรดพรีเมียม", icon: "/brand/pos/pos-cat-flower.webp" },
+  { id: "smoke", label: "บุหรี่", sub: "ซองพร้อมส่ง", icon: "/brand/pos/pos-cat-smoke.webp" },
 ];
 
-function useBangkokClock() {
+const BangkokClock = memo(function BangkokClock() {
   const [now, setNow] = useState<string | null>(null);
   useEffect(() => {
     const fmt = new Intl.DateTimeFormat("th-TH", {
@@ -46,11 +94,24 @@ function useBangkokClock() {
     });
     const tick = () => setNow(fmt.format(new Date()));
     tick();
-    const id = window.setInterval(tick, 15_000);
-    return () => window.clearInterval(id);
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") tick();
+    }, 15_000);
+    const onVis = () => {
+      if (document.visibilityState === "visible") tick();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVis);
+    };
   }, []);
-  return now;
-}
+  return (
+    <p className="eta-clock mt-1" suppressHydrationWarning>
+      {now ?? "--:--"}
+    </p>
+  );
+});
 
 function Home() {
   const navigate = useNavigate();
@@ -63,11 +124,16 @@ function Home() {
     }
   }, [navigate]);
 
-  const shop = useShop();
-  const clock = useBangkokClock();
+  const { menu, findLiveProduct } = useShopMenu();
+  const cart = useShopCart();
   const [filter, setFilter] = useState<Filter>("all");
   const [lastCart, setLastCart] = useState<CartLine[]>([]);
+  const [hydrated, setHydrated] = useState(false);
   const segRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   useEffect(() => {
     try {
@@ -92,21 +158,21 @@ function Home() {
       </div>
     );
   }
-  const hotItems = shop.menu
+  const hotItems = menu
     .filter((m) => Boolean(m.hotRank && m.hotRank <= 4 && m.inStock))
     .sort((a, b) => (a.hotRank ?? 99) - (b.hotRank ?? 99));
   const visible =
     filter === "hot"
       ? hotItems
-      : shop.menu.filter((item) => filter === "all" || item.cat === filter);
+      : menu.filter((item) => filter === "all" || item.cat === filter);
   const counts: Record<Filter, number> = {
-    all: shop.menu.length,
+    all: menu.length,
     hot: hotItems.length,
-    bottle: shop.menu.filter((m) => m.cat === "bottle").length,
-    flower: shop.menu.filter((m) => m.cat === "flower").length,
-    smoke: shop.menu.filter((m) => m.cat === "smoke").length,
+    bottle: menu.filter((m) => m.cat === "bottle").length,
+    flower: menu.filter((m) => m.cat === "flower").length,
+    smoke: menu.filter((m) => m.cat === "smoke").length,
   };
-  const comboQty = shop.qty(COMBO.id);
+  const comboQty = cart.qty(COMBO.id);
 
   return (
     <>
@@ -116,25 +182,25 @@ function Home() {
           <div className="hero-art">
             <img
               src="/brand/logo-hd-2026/logo-hero.webp"
-              alt="JAGUAR SPK · Samut Prakan · บุญศิริ ซอย 6"
+              alt="JAGUAR SPK · สมุทรปราการ · บุญศิริ ซอย 6"
               className="hero-logo"
-              width={900}
-              height={398}
+              width={720}
+              height={318}
               fetchPriority="high"
+              decoding="async"
             />
             <JaguarMascot
               className="hero-mascot"
-              width={560}
-              height={676}
+              eager
               autoWink
               autoNightChill
-              tapLine="เย็นเจี๊ยบ พร้อมส่ง! 🧊"
+              tapLine="เย็นเจี๊ยบ พร้อมส่ง!"
             />
             <span className="bubble">ดึกแค่ไหนก็ส่ง!</span>
           </div>
 
           <div>
-            <p className="eyebrow rise">Midnight Delivery · Samut Prakan</p>
+            <p className="eyebrow rise">ส่งดึก 24 ชม. · สมุทรปราการ</p>
             <h1 id="hero-title" className="street-title rise rise-1 mt-3">
               <span className="tilt">ส่งดึก</span> <span className="hl">ส่งไว</span>
               <br />
@@ -151,8 +217,8 @@ function Home() {
                 type="button"
                 className="btn btn-gold"
                 onClick={() => {
-                  shop.add(COMBO.id);
-                  shop.setCartOpen(true);
+                  cart.add(COMBO.id);
+                  cart.setCartOpen(true);
                 }}
                 id="hero-cta-combo"
               >
@@ -163,9 +229,7 @@ function Home() {
             <div className="eta rise rise-3 mt-7 max-w-sm">
               <div>
                 <p className="text-xs text-muted">ตอนนี้ที่สมุทรปราการ</p>
-                <p className="eta-clock mt-1" suppressHydrationWarning>
-                  {clock ?? "--:--"}
-                </p>
+                <BangkokClock />
               </div>
               <span className="eta-sep" aria-hidden />
               <div className="min-w-0">
@@ -219,20 +283,22 @@ function Home() {
             {/* 1. ส่งไว 30 นาที */}
             <a
               href="#menu"
-              className="flex flex-col items-center px-1.5 py-1 text-center no-underline transition active:scale-95 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:text-left"
+              className="flex min-h-11 min-w-0 flex-col items-center px-1.5 py-1 text-center no-underline transition active:scale-95 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:text-left"
             >
               <img
                 src="/assets/icons/png/rider-3d.png"
                 alt=""
-                width={96}
-                height={96}
+                width={128}
+                height={128}
+                loading="lazy"
+                decoding="async"
                 className="size-11 shrink-0 object-contain drop-shadow-[0_6px_12px_rgb(0_0_0/0.6)] sm:size-13"
               />
-              <div>
-                <p className="mt-1.5 whitespace-nowrap font-display text-[13px] font-extrabold leading-none text-white sm:mt-0 sm:text-lg">
+              <div className="min-w-0">
+                <p className="mt-1.5 font-display text-[12px] font-extrabold leading-tight text-white sm:mt-0 sm:whitespace-nowrap sm:text-lg">
                   ส่งไว <span className="text-emerald-300">30 นาที</span>
                 </p>
-                <p className="mt-1 whitespace-nowrap text-[10px] font-medium text-emerald-100/75 sm:text-xs">
+                <p className="mt-1 text-[10px] font-medium leading-tight text-emerald-100/75 sm:whitespace-nowrap sm:text-xs">
                   เปิดส่งดึก 24 ชม.
                 </p>
               </div>
@@ -241,20 +307,22 @@ function Home() {
             {/* 2. 10 ฟรี 1 */}
             <Link
               to="/card"
-              className="flex flex-col items-center px-1.5 py-1 text-center no-underline transition active:scale-95 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:text-left"
+              className="flex min-h-11 min-w-0 flex-col items-center px-1.5 py-1 text-center no-underline transition active:scale-95 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:text-left"
             >
               <img
                 src="/assets/icons/png/reward-3d.png"
                 alt=""
-                width={96}
-                height={96}
+                width={128}
+                height={128}
+                loading="lazy"
+                decoding="async"
                 className="size-11 shrink-0 object-contain drop-shadow-[0_6px_12px_rgb(0_0_0/0.6)] sm:size-13"
               />
-              <div>
-                <p className="mt-1.5 whitespace-nowrap font-display text-[13px] font-extrabold leading-none text-amber-300 sm:mt-0 sm:text-lg">
+              <div className="min-w-0">
+                <p className="mt-1.5 font-display text-[12px] font-extrabold leading-tight text-amber-300 sm:mt-0 sm:whitespace-nowrap sm:text-lg">
                   {STAMP_GOAL} ฟรี 1
                 </p>
-                <p className="mt-1 whitespace-nowrap text-[10px] font-medium text-amber-100/75 sm:text-xs">
+                <p className="mt-1 text-[10px] font-medium leading-tight text-amber-100/75 sm:whitespace-nowrap sm:text-xs">
                   บัตรสะสมแต้ม
                 </p>
               </div>
@@ -263,20 +331,22 @@ function Home() {
             {/* 3. ซื้อครบ ฿150 ส่งฟรี */}
             <a
               href="#menu"
-              className="flex flex-col items-center px-1.5 py-1 text-center no-underline transition active:scale-95 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:text-left"
+              className="flex min-h-11 min-w-0 flex-col items-center px-1.5 py-1 text-center no-underline transition active:scale-95 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:text-left"
             >
               <img
                 src="/assets/icons/png/bottle-1l.png"
                 alt=""
-                width={96}
-                height={96}
+                width={128}
+                height={128}
+                loading="lazy"
+                decoding="async"
                 className="size-11 shrink-0 object-contain drop-shadow-[0_6px_12px_rgb(0_0_0/0.6)] sm:size-13"
               />
-              <div>
-                <p className="mt-1.5 whitespace-nowrap font-display text-[13px] font-extrabold leading-none text-white sm:mt-0 sm:text-lg">
+              <div className="min-w-0">
+                <p className="mt-1.5 font-display text-[12px] font-extrabold leading-tight text-white sm:mt-0 sm:whitespace-nowrap sm:text-lg">
                   ครบ <span className="text-amber-300">฿{FREE_SHIP}</span> ส่งฟรี
                 </p>
-                <p className="mt-1 whitespace-nowrap text-[10px] font-medium text-emerald-100/75 sm:text-xs">
+                <p className="mt-1 text-[10px] font-medium leading-tight text-emerald-100/75 sm:whitespace-nowrap sm:text-xs">
                   คละได้ทั้งร้าน
                 </p>
               </div>
@@ -286,7 +356,7 @@ function Home() {
 
         {/* ── Menu ── */}
         <section id="menu" className="section wall wall-menu" aria-labelledby="menu-title">
-          <BrandEyebrow>Tonight&apos;s Menu</BrandEyebrow>
+          <BrandEyebrow>เมนูพร้อมส่งคืนนี้</BrandEyebrow>
           <div className="mt-2 flex items-end justify-between gap-3">
             <BrandDisplay as="h2" id="menu-title" className="text-3xl sm:text-4xl">
               เมนูคืนนี้
@@ -294,9 +364,9 @@ function Home() {
             <p className="pb-1 text-xs font-semibold text-muted">{visible.length} รายการ</p>
           </div>
 
-          {lastCart.length > 0 && shop.count === 0 && (() => {
+          {lastCart.length > 0 && cart.count === 0 && (() => {
             const validLines = lastCart.flatMap((line) => {
-              const p = shop.findLiveProduct(line.id);
+              const p = findLiveProduct(line.id);
               return p ? [{ ...p, qty: line.qty }] : [];
             });
             if (validLines.length === 0) return null;
@@ -324,11 +394,11 @@ function Home() {
                   type="button"
                   onClick={() => {
                     for (const l of validLines) {
-                      for (let i = 0; i < Math.min(l.qty, 10); i++) shop.add(l.id);
+                      for (let i = 0; i < Math.min(l.qty, 10); i++) cart.add(l.id);
                     }
-                    shop.setCartOpen(true);
+                    cart.setCartOpen(true);
                   }}
-                  className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-amber-300/70 bg-gradient-to-r from-amber-400 to-yellow-300 px-3.5 text-xs font-black text-zinc-950 shadow transition active:scale-95"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-amber-300/70 bg-gradient-to-r from-amber-400 to-yellow-300 px-3.5 text-xs font-black text-zinc-950 shadow transition active:scale-95"
                   id="home-reorder-btn"
                 >
                   <RotateCcw size={14} /> สั่งชุดเดิมเลย
@@ -351,7 +421,16 @@ function Home() {
                   className="inline-flex items-center gap-1.5"
                 >
                   <span className="inline-flex size-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-400/60 bg-black/30 p-0.5">
-                    <img src={f.icon} alt="" aria-hidden="true" className="h-full w-full rounded-full object-cover" />
+                    <img
+                      src={f.icon}
+                      alt=""
+                      aria-hidden="true"
+                      width={40}
+                      height={40}
+                      loading={hydrated ? "eager" : "lazy"}
+                      decoding="async"
+                      className="h-full w-full rounded-full object-cover"
+                    />
                   </span>
                   {f.label} <span className="seg-count">{counts[f.id]}</span>
                 </button>
@@ -365,7 +444,16 @@ function Home() {
               <div className="mb-3 mt-3 flex items-center justify-between gap-3 rounded-2xl border border-amber-400/35 bg-gradient-to-r from-[#091f14] via-[#0e2a1b] to-[#171c14] px-3.5 py-2.5 shadow-sm">
                 <div className="flex items-center gap-3">
                   <div className="relative flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-amber-400/80 bg-black/50 p-0.5 shadow-[0_0_16px_rgba(245,158,11,0.3)]">
-                    <img src={activeMeta.icon} alt="" aria-hidden="true" className="h-full w-full rounded-full object-cover" />
+                    <img
+                      src={activeMeta.icon}
+                      alt=""
+                      aria-hidden="true"
+                      width={40}
+                      height={40}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full rounded-full object-cover"
+                    />
                   </div>
                   <div className="min-w-0">
                     <p className="font-display text-sm font-black uppercase italic tracking-wider text-amber-300 sm:text-base">
@@ -399,8 +487,8 @@ function Home() {
         <section className="section" aria-labelledby="combo-title">
           <div className="panel combo">
             <div className="combo-media">
-              <img src="/brand/menu-v2/kratom-red.webp" alt="น้ำกระท่อมสูตรแดง 1 ลิตร" loading="lazy" />
-              <img src="/brand/menu-v2/cannabis-superboof.webp" alt="ดอกซุปเปอร์บูฟ 3 กรัม" loading="lazy" />
+              <img src="/brand/menu-v2/kratom-red.webp" alt="น้ำกระท่อมสูตรแดง 1 ลิตร" width={768} height={768} loading="lazy" decoding="async" />
+              <img src="/brand/menu-v2/cannabis-superboof.webp" alt="ดอกซุปเปอร์บูฟ 3 กรัม" width={768} height={768} loading="lazy" decoding="async" />
               <span className="combo-plus" aria-hidden>
                 <Plus size={20} />
               </span>
@@ -408,10 +496,19 @@ function Home() {
             <div className="relative p-5 md:p-8 md:pl-2">
               <div className="flex items-center gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-amber-400/80 bg-black/50 p-0.5 shadow-[0_0_16px_rgba(245,158,11,0.3)]">
-                  <img src="/brand/pos/pos-cat-combo.webp" alt="" aria-hidden="true" className="h-full w-full rounded-full object-cover" />
+                  <img
+                    src="/brand/pos/pos-cat-combo.webp"
+                    alt=""
+                    aria-hidden="true"
+                    width={40}
+                    height={40}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full rounded-full object-cover"
+                  />
                 </div>
                 <div>
-                  <BrandEyebrow tone="gold">Midnight Combo</BrandEyebrow>
+                  <BrandEyebrow tone="gold">ชุดคอมโบส่งดึก</BrandEyebrow>
                   <BrandDisplay as="h2" id="combo-title" gradient="gold" className="mt-0.5 text-3xl sm:text-4xl">
                     ชุดคอมโบ ฿{COMBO.price}
                   </BrandDisplay>
@@ -424,7 +521,7 @@ function Home() {
                 {comboQty > 0 ? (
                   <QtyStepper id={COMBO.id} qty={comboQty} label={COMBO.name} />
                 ) : (
-                  <button type="button" className="btn btn-gold" onClick={() => shop.add(COMBO.id)} id="combo-add">
+                  <button type="button" className="btn btn-gold" onClick={() => cart.add(COMBO.id)} id="combo-add">
                     <Plus size={18} /> ใส่ตะกร้า
                   </button>
                 )}
@@ -442,12 +539,13 @@ function Home() {
                 src="/brand/street/mascot-rider.webp"
                 alt="มาสคอตเสือจากัวร์ขี่มอเตอร์ไซค์ส่งของตอนกลางคืน"
                 loading="lazy"
+                decoding="async"
                 width={800}
                 height={800}
               />
             </div>
             <div className="p-5 md:p-8">
-              <p className="eyebrow">How it works</p>
+              <p className="eyebrow">ขั้นตอนการสั่งซื้อ</p>
               <h2 id="how-title" className="h-section mt-2">
                 สั่งง่าย 3 สเต็ป
               </h2>
@@ -458,9 +556,9 @@ function Home() {
                   { n: "03", icon: "/brand/v4/png/128/delivery-24h.png", t: "รับหน้าบ้าน", d: "แสดงบัตรประชาชน รับของ จ่ายได้เลย" },
                 ].map((s) => (
                   <li key={s.n} className="step">
-                    <img src={s.icon} alt="" loading="lazy" />
+                    <img src={s.icon} alt="" width={128} height={128} loading="lazy" decoding="async" />
                     <div>
-                      <p className="step-n">STEP {s.n}</p>
+                      <p className="step-n">ขั้นตอน {s.n}</p>
                       <p className="mt-1 font-display text-lg font-semibold">{s.t}</p>
                       <p className="text-sm text-muted">{s.d}</p>
                     </div>
@@ -480,8 +578,16 @@ function Home() {
         {/* ── Footer ── */}
         <footer className="section pb-6">
           <div className="flex items-center gap-3">
-            <img src="/brand/logo-hd-2026/logo-nav.webp" alt="JAGUAR SPK" className="h-16 w-auto" width={512} height={226} loading="lazy" />
-            <p className="text-xs text-muted">Midnight Delivery · Since 2026</p>
+            <img
+              src="/brand/logo-hd-2026/logo-nav.webp"
+              alt="JAGUAR SPK"
+              className="h-16 w-auto"
+              width={384}
+              height={170}
+              loading="lazy"
+              decoding="async"
+            />
+            <p className="text-xs text-muted">ส่งดึก 24 ชม. · ตั้งแต่ปี 2026</p>
           </div>
           <div className="mt-5 grid gap-2 text-sm sm:grid-cols-3">
             <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost justify-start" id="footer-map">
@@ -528,12 +634,12 @@ function ClubSection() {
     <section className="section wall wall-club" aria-labelledby="club-title">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <BrandEyebrow>Jaguar VIP Club</BrandEyebrow>
+          <BrandEyebrow>คลับสมาชิก VIP · JAGUAR SPK</BrandEyebrow>
           <div className="mt-2 flex items-end justify-between gap-3">
             <BrandDisplay as="h2" id="club-title" className="text-3xl sm:text-4xl">
               บัตรสะสมแต้ม
             </BrandDisplay>
-            <p className="pb-1 text-xs font-semibold text-muted" id="club-member">
+            <p className="pb-1 text-xs font-semibold text-muted" id="club-member" data-selectable="true">
               {my.card ? `สมาชิก ${my.card.memberCode}` : my.signedOut ? "ยังไม่เป็นสมาชิก" : "····"}
             </p>
           </div>
@@ -545,7 +651,7 @@ function ClubSection() {
           variant="admin"
           className="h-28 w-24 shrink-0 sm:h-36 sm:w-28"
           autoWink
-          tapLine="สะสมครบ 10 แถมฟรี 1 ค่ะ! 💚"
+          tapLine="สะสมครบ 10 แถมฟรี 1 ค่ะ!"
         />
       </div>
       {my.signedOut && (
@@ -557,7 +663,7 @@ function ClubSection() {
         <PassCard
           to="/card"
           skin="pass-kratom"
-          label="Kratom Pass"
+          label="บัตร VIP น้ำกระท่อม"
           title="บัตรน้ำกระท่อม"
           points={points.kratom}
           icon="/brand/v4/png/512/kratom-leaf.png"
@@ -565,7 +671,7 @@ function ClubSection() {
         <PassCard
           to="/cannabis-card"
           skin="pass-flower"
-          label="Cannabis Pass"
+          label="บัตร VIP กัญชา"
           title="บัตรกัญชา"
           points={points.cannabis}
           icon="/brand/v4/png/512/cannabis-pass.png"
@@ -575,35 +681,43 @@ function ClubSection() {
   );
 }
 
-function QtyStepper({ id, qty, label }: { id: string; qty: number; label: string }) {
-  const shop = useShop();
+const QtyStepper = memo(function QtyStepper({ id, qty, label }: { id: string; qty: number; label: string }) {
+  const cart = useShopCart();
   return (
     <div className="stepper">
-      <button type="button" aria-label={`ลด ${label}`} onClick={() => shop.remove(id)} id={`qty-minus-${id}`}>
+      <button type="button" aria-label={`ลด ${label}`} onClick={() => cart.remove(id)} id={`qty-minus-${id}`}>
         <Minus size={15} />
       </button>
       <span aria-live="polite">{qty}</span>
-      <button type="button" aria-label={`เพิ่ม ${label}`} onClick={() => shop.add(id)} id={`qty-plus-${id}`}>
+      <button type="button" aria-label={`เพิ่ม ${label}`} onClick={() => cart.add(id)} id={`qty-plus-${id}`}>
         <Plus size={15} />
       </button>
     </div>
   );
-}
+});
 
-function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
-  const shop = useShop();
+const ProductCard = memo(function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
+  const cart = useShopCart();
   const [burstKey, setBurstKey] = useState(0);
   const [pulsing, setPulsing] = useState(false);
-  const qty = shop.qty(item.id);
+  const pulseTimerRef = useRef<number | undefined>(undefined);
+  const qty = cart.qty(item.id);
   const hot = item.id === "red" || item.id === "superboof";
   const isTopHot = Boolean(item.hotRank && item.hotRank <= 3 && item.inStock);
+
+  useEffect(() => {
+    return () => {
+      if (pulseTimerRef.current !== undefined) window.clearTimeout(pulseTimerRef.current);
+    };
+  }, []);
 
   const handleAdd = () => {
     if (!item.inStock) return;
     setBurstKey((k) => k + 1);
     setPulsing(true);
-    window.setTimeout(() => setPulsing(false), 220);
-    shop.add(item.id);
+    if (pulseTimerRef.current !== undefined) window.clearTimeout(pulseTimerRef.current);
+    pulseTimerRef.current = window.setTimeout(() => setPulsing(false), 220);
+    cart.add(item.id);
   };
 
   return (
@@ -620,18 +734,26 @@ function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
             ? "หมดชั่วคราว"
             : isTopHot
               ? item.hotRank === 1
-                ? "TOP #1 ขายดี"
+                ? "อันดับ 1 ขายดี"
                 : item.soldCount && item.soldCount >= 3
                   ? `ขายดี · ออก ${item.soldCount}`
-                  : "TOP ขายดี"
+                  : "ขายดีแนะนำ"
               : item.tag}
         </span>
-        <img src={item.image} alt={item.name} className="p-img" loading="lazy" width={768} height={768} />
+        <img
+          src={item.image}
+          alt={item.name}
+          className="p-img"
+          loading="lazy"
+          decoding="async"
+          width={768}
+          height={768}
+        />
       </div>
       <div className="p-body">
         <div className="flex items-center justify-between gap-2">
           <p className="p-kind">
-            {item.cat === "bottle" ? "Herbal · 1L" : item.cat === "smoke" ? "Cigarette" : "Flower"}
+            {item.cat === "bottle" ? "น้ำสมุนไพร · 1L" : item.cat === "smoke" ? "บุหรี่ซอง" : "ดอกกัญชา"}
           </p>
           {item.stockQty !== undefined && item.inStock && (
             <span className={`p-stock ${item.stockQty <= (item.stockLow ?? 5) ? "is-low" : ""}`}>
@@ -680,7 +802,7 @@ function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
       </div>
     </article>
   );
-}
+});
 
 function PassCard({
   to,
@@ -699,7 +821,7 @@ function PassCard({
 }) {
   return (
     <Link to={to} className={`pass ${skin}`} id={`pass-${to.slice(1)}`}>
-      <img src={icon} alt="" className="pass-icon" loading="lazy" />
+      <img src={icon} alt="" className="pass-icon" width={512} height={512} loading="lazy" decoding="async" />
       <div className="relative">
         <p className="kicker">{label}</p>
         <p className="mt-1 font-display text-2xl font-semibold">{title}</p>

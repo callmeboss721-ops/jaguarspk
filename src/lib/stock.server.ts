@@ -1,6 +1,6 @@
 /** Stock ledger helpers (server-only). Items without a stock_levels row are untracked (unlimited). */
-import { getSql, type Sql } from "@/lib/db";
-import { MENU } from "@/lib/catalog";
+import type { Sql } from "./db.ts";
+import { MENU } from "./catalog.ts";
 
 export type MoveKind = "receive" | "sale" | "adjust" | "waste" | "restore";
 export type StockRow = {
@@ -29,7 +29,7 @@ export type StockMove = {
 
 /** Catalog merged with custom menu rows and stock levels. */
 export async function listStock(sql?: Sql): Promise<StockRow[]> {
-  const q = sql ?? (await getSql());
+  const q = sql ?? (await (await import("@/lib/db")).getSql());
   const custom = await q<{ id: string; name: string; cat: string; image: string; price: number }>`
     select id, name, cat, image, price from menu_items_custom`;
   const levels = await q<{ item_id: string; qty: number; low_threshold: number; cost: number }>`
@@ -78,19 +78,32 @@ export async function moveStock(
     low?: number;
   },
 ) {
+  const isSet = p.mode === "set";
+  const amount = Math.floor(Number(p.amount));
+  if (!Number.isFinite(amount)) throw new Error("จำนวนสต๊อกไม่ถูกต้อง");
   await sql`insert into stock_levels (item_id, qty) values (${p.itemId}, 0) on conflict (item_id) do nothing`;
-  const cur = (await sql<{ qty: number }>`select qty from stock_levels where item_id = ${p.itemId} for update`)[0];
-  const next = p.mode === "set" ? p.amount : cur.qty + p.amount;
-  const delta = next - cur.qty;
-  const rows = await sql<{ qty: number }>`
-    update stock_levels set qty = ${next},
-      cost = coalesce(${p.cost ?? null}::int, cost),
-      low_threshold = coalesce(${p.low ?? null}::int, low_threshold),
-      updated_at = now()
-    where item_id = ${p.itemId} returning qty`;
-  await sql`insert into stock_moves (item_id, kind, delta, qty_after, ref, staff_label, note)
-    values (${p.itemId}, ${p.kind}, ${delta}, ${rows[0].qty}, ${p.ref ?? null}, ${p.staff ?? null}, ${p.note ?? null})`;
-  return { qty: rows[0].qty, delta };
+  const rows = await sql<{ qty: number; delta: number }>`
+    with prev as (
+      select item_id, qty from stock_levels where item_id = ${p.itemId} for update
+    ),
+    upd as (
+      update stock_levels s
+      set qty = case when ${isSet}::boolean then ${amount}::int else s.qty + ${amount}::int end,
+          cost = coalesce(${p.cost ?? null}::int, s.cost),
+          low_threshold = coalesce(${p.low ?? null}::int, s.low_threshold),
+          updated_at = now()
+      from prev
+      where s.item_id = prev.item_id
+      returning s.qty, prev.qty as prev_qty
+    ),
+    log as (
+      insert into stock_moves (item_id, kind, delta, qty_after, ref, staff_label, note)
+      select ${p.itemId}, ${p.kind}, (upd.qty - upd.prev_qty), upd.qty, ${p.ref ?? null}, ${p.staff ?? null}, ${p.note ?? null}
+      from upd
+    )
+    select qty::int as qty, (qty - prev_qty)::int as delta from upd`;
+  if (!rows[0]) throw new Error("อัปเดตสต๊อกไม่สำเร็จ");
+  return { qty: Number(rows[0].qty), delta: Number(rows[0].delta) };
 }
 
 /** Deduct sold lines for tracked items only. Returns ids that fell to/below threshold. */
@@ -103,12 +116,14 @@ export async function deductForOrder(
 ) {
   const low: { id: string; qty: number }[] = [];
   for (const l of lines) {
+    const qty = Math.floor(Number(l?.qty));
+    if (!l?.id || !Number.isFinite(qty) || qty <= 0) continue;
     const t = await sql<{ low_threshold: number }>`select low_threshold from stock_levels where item_id = ${l.id}`;
     if (!t[0]) continue;
     const r = await moveStock(sql, {
       itemId: l.id,
       kind: restore ? "restore" : "sale",
-      amount: restore ? l.qty : -l.qty,
+      amount: restore ? qty : -qty,
       ref,
       staff,
     });
@@ -117,9 +132,9 @@ export async function deductForOrder(
   return low;
 }
 
-export async function recentMoves(limit = 40): Promise<StockMove[]> {
-  const sql = await getSql();
-  const rows = await sql<{
+export async function recentMoves(limit = 40, sql?: Sql): Promise<StockMove[]> {
+  const q = sql ?? (await (await import("@/lib/db")).getSql());
+  const rows = await q<{
     id: number; item_id: string; kind: MoveKind; delta: number; qty_after: number;
     ref: string | null; staff_label: string | null; note: string | null; at: string;
   }>`select id::int as id, item_id, kind, delta, qty_after, ref, staff_label, note, created_at::text as at

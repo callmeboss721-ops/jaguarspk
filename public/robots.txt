@@ -1,0 +1,21 @@
+User-agent: *
+Allow: /
+Allow: /promo
+Allow: /links
+Allow: /card
+Allow: /cannabis-card
+Allow: /track
+Disallow: /staff
+Disallow: /dashboard
+Disallow: /orders
+Disallow: /products
+Disallow: /inventory
+Disallow: /customers
+Disallow: /reports
+Disallow: /bot-settings
+Disallow: /logs
+Disallow: /api/
+Disallow: /login
+Disallow: /qr
+
+Sitemap: https://jaguarspk.vercel.app/sitemap.xml

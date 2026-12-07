@@ -1,366 +1,33 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import {
-  BarChart3,
-  Bike,
-  CheckCircle2,
-  ClipboardList,
-  Loader2,
-  Package,
-  Pencil,
-  Plus,
-  RefreshCw,
-  RotateCcw,
-  Save,
-  Users,
-  XCircle,
-} from "lucide-react";
+import { useRef, useState, type FormEvent } from "react";
+import { Loader2, Pencil, Plus, RotateCcw, Save } from "lucide-react";
 import { MENU, type MenuCat } from "@/lib/catalog";
 import { useShop, type LiveMenuItem } from "@/lib/loyalty";
-import {
-  staffDashboard,
-  staffListOrders,
-  staffResetMenuItem,
-  staffSaveMenuItem,
-  staffUpdateOrderStatus,
-  type OrderStatus,
-  type OrderView,
-  type StaffDashboardData,
-} from "@/lib/ops-api";
+import { staffResetMenuItem, staffSaveMenuItem } from "@/lib/ops-api";
+import { playSfx, unlockSfx } from "@/lib/sfx";
 
 type Toast = { msg: string; error?: boolean } | null;
 
-const STATUS_META: Record<OrderStatus, { label: string; color: string }> = {
-  received: { label: "รับออเดอร์", color: "text-gold" },
-  delivering: { label: "กำลังส่ง", color: "text-em-hi" },
-  delivered: { label: "ส่งถึงแล้ว", color: "text-muted" },
-  cancelled: { label: "ยกเลิก", color: "text-muted line-through" },
-};
-
 const MENU_IMAGE_OPTIONS = MENU.map((m) => ({ label: m.name, value: m.image }));
-
-function fmtTime(iso: string) {
-  try {
-    return new Intl.DateTimeFormat("th-TH", {
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone: "Asia/Bangkok",
-    }).format(new Date(iso));
-  } catch {
-    return iso.slice(11, 16);
-  }
-}
-
-// ── Orders Panel ─────────────────────────────────────────────────────────
-
-export function StaffOrdersPanel({
-  token,
-  staffName,
-  onError,
-  setToast,
-}: {
-  token: string;
-  staffName: string;
-  onError: (e: unknown) => void;
-  setToast: (t: Toast) => void;
-}) {
-  const [orders, setOrders] = useState<OrderView[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [busyCode, setBusyCode] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      setOrders(await staffListOrders({ data: { token } }));
-    } catch (e) {
-      onError(e);
-    } finally {
-      setLoading(false);
-    }
-  }, [token, onError]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const setStatus = async (orderCode: string, status: OrderStatus) => {
-    setBusyCode(orderCode);
-    try {
-      const updated = await staffUpdateOrderStatus({
-        data: { token, orderCode, status, staffLabel: staffName },
-      });
-      setOrders((prev) => prev.map((o) => (o.orderCode === orderCode ? updated : o)));
-      setToast({ msg: `${orderCode} → ${STATUS_META[status].label}` });
-    } catch (e) {
-      onError(e);
-    } finally {
-      setBusyCode(null);
-    }
-  };
-
-  return (
-    <div className="mt-5 grid gap-3" id="staff-orders-panel">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted">ออเดอร์ทั้งหมด ({orders.length})</p>
-        <button type="button" className="btn btn-ghost min-h-11 px-3.5 text-xs" onClick={() => void load()} disabled={loading} id="staff-orders-refresh">
-          <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> รีเฟรช
-        </button>
-      </div>
-
-      {loading && orders.length === 0 ? (
-        <div className="flex justify-center py-8 text-muted">
-          <Loader2 className="animate-spin" />
-        </div>
-      ) : orders.length === 0 ? (
-        <div className="panel p-6 text-center text-sm text-muted">
-          <Package size={28} className="mx-auto mb-2 opacity-60" />
-          ยังไม่มีออเดอร์ที่บันทึกในระบบ
-        </div>
-      ) : (
-        orders.map((o) => {
-          const meta = STATUS_META[o.status];
-          const isBusy = busyCode === o.orderCode;
-          return (
-            <article key={o.orderCode} className="panel p-4" id={`staff-order-${o.orderCode}`}>
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="font-mono text-base font-extrabold text-gold">{o.orderCode}</p>
-                  <p className="text-xs text-muted">
-                    {fmtTime(o.createdAt)} {o.area ? `· ${o.area}` : ""}
-                  </p>
-                </div>
-                <span className={`text-xs font-bold ${meta.color}`}>{meta.label}</span>
-              </div>
-
-              <ul className="mt-2.5 space-y-1 text-sm">
-                {o.items.map((it, idx) => (
-                  <li key={`${it.id}-${idx}`} className="flex justify-between gap-2">
-                    <span>
-                      {it.name} <span className="text-muted">×{it.qty}</span>
-                    </span>
-                    <span className="price text-gold">฿{it.price * it.qty}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="mt-3 flex items-center justify-between border-t border-line pt-2.5">
-                <span className="price text-lg">รวม ฿{o.total}</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {o.status === "received" && (
-                    <button
-                      type="button"
-                      className="btn btn-primary min-h-11 px-3.5 text-xs"
-                      disabled={isBusy}
-                      onClick={() => void setStatus(o.orderCode, "delivering")}
-                      id={`order-ship-${o.orderCode}`}
-                    >
-                      {isBusy ? <Loader2 size={14} className="animate-spin" /> : <Bike size={15} />} ออกส่งแล้ว
-                    </button>
-                  )}
-                  {o.status === "delivering" && (
-                    <button
-                      type="button"
-                      className="btn btn-gold min-h-11 px-3.5 text-xs"
-                      disabled={isBusy}
-                      onClick={() => void setStatus(o.orderCode, "delivered")}
-                      id={`order-done-${o.orderCode}`}
-                    >
-                      {isBusy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={15} />} ส่งถึงแล้ว
-                    </button>
-                  )}
-                  {(o.status === "received" || o.status === "delivering") && (
-                    <button
-                      type="button"
-                      className="btn btn-ghost min-h-11 px-3 text-xs"
-                      disabled={isBusy}
-                      onClick={() => void setStatus(o.orderCode, "cancelled")}
-                      aria-label="ยกเลิกออเดอร์"
-                    >
-                      <XCircle size={15} />
-                    </button>
-                  )}
-                </div>
-              </div>
-            </article>
-          );
-        })
-      )}
-    </div>
-  );
-}
-
-// ── Dashboard Panel ──────────────────────────────────────────────────────
-
-export function StaffDashboardPanel({
-  token,
-  onError,
-  onPickMember,
-}: {
-  token: string;
-  onError: (e: unknown) => void;
-  onPickMember: (code: string) => void;
-}) {
-  const [data, setData] = useState<StaffDashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      setData(await staffDashboard({ data: { token } }));
-    } catch (e) {
-      onError(e);
-    } finally {
-      setLoading(false);
-    }
-  }, [token, onError]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  if (loading && !data) {
-    return (
-      <div className="flex justify-center py-10 text-muted">
-        <Loader2 className="animate-spin" />
-      </div>
-    );
-  }
-  if (!data) return null;
-
-  return (
-    <div className="mt-5 grid gap-4" id="staff-dash-panel">
-      <div className="flex items-center justify-between">
-        <p className="flex items-center gap-1.5 text-sm text-muted">
-          <BarChart3 size={15} /> สรุปวันนี้ (เวลาไทย)
-        </p>
-        <button type="button" className="btn btn-ghost min-h-11 px-3.5 text-xs" onClick={() => void load()} disabled={loading}>
-          <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> รีเฟรช
-        </button>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="panel p-3.5">
-          <p className="text-xs text-muted">แต้มที่ปั๊มวันนี้</p>
-          <p className="mt-1 font-display text-2xl font-extrabold text-em-hi" id="dash-stamps-today">
-            +{data.todayStamps}
-          </p>
-        </div>
-        <div className="panel p-3.5">
-          <p className="text-xs text-muted">แลกฟรีวันนี้</p>
-          <p className="mt-1 font-display text-2xl font-extrabold text-gold">{data.todayRedeems}</p>
-        </div>
-        <div className="panel p-3.5">
-          <p className="text-xs text-muted">สมาชิกทั้งหมด</p>
-          <p className="mt-1 font-display text-2xl font-extrabold">{data.totalMembers}</p>
-        </div>
-        <div className="panel p-3.5">
-          <p className="text-xs text-muted">ออเดอร์กำลังส่ง</p>
-          <p className="mt-1 font-display text-2xl font-extrabold text-em-hi">{data.activeOrders}</p>
-        </div>
-        <div className="panel p-3.5">
-          <p className="text-xs text-muted">ส่งแล้ววันนี้</p>
-          <p className="mt-1 font-display text-2xl font-extrabold">{data.todayDelivered}</p>
-        </div>
-        <div className="panel p-3.5">
-          <p className="text-xs text-muted">ยอดออเดอร์วันนี้</p>
-          <p className="price mt-1 text-2xl text-gold">฿{data.todayRevenue}</p>
-        </div>
-      </div>
-
-      <section className="panel p-4">
-        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gold">
-          <Users size={14} /> ลูกค้าประจำ (Top Members)
-        </p>
-        {data.topMembers.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">ยังไม่มีสมาชิกในระบบ</p>
-        ) : (
-          <ul className="mt-3 divide-y divide-line" id="dash-top-members">
-            {data.topMembers.map((m, i) => (
-              <li key={m.memberCode} className="flex items-center justify-between gap-2 py-2.5">
-                <button
-                  type="button"
-                  className="min-h-11 text-left hover:underline"
-                  onClick={() => onPickMember(m.memberCode)}
-                >
-                  <p className="font-mono text-sm font-bold text-ink">
-                    #{i + 1} {m.memberCode}
-                  </p>
-                  <p className="text-xs text-muted">
-                    กระท่อม {m.kratomPoints}/10 · กัญชา {m.cannabisPoints}/10
-                  </p>
-                </button>
-                <span className="rounded-full bg-em/15 px-2.5 py-1 text-xs font-bold text-em-hi">
-                  รวม {m.totalStamps} แต้ม
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {data.recentEvents.length > 0 && (
-        <section className="panel p-4">
-          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted">
-            <ClipboardList size={14} /> ประวัติปั๊มแต้มล่าสุด
-          </p>
-          <ul className="mt-2.5 space-y-1.5 text-sm">
-            {data.recentEvents.map((ev) => (
-              <li key={ev.id} className="flex items-center justify-between gap-2">
-                <span className="truncate">
-                  <b className="font-mono text-xs text-gold">{ev.memberCode}</b>{" "}
-                  {ev.delta > 0 ? `+${ev.delta}` : ev.delta} ({ev.kind === "kratom" ? "กระท่อม" : "กัญชา"})
-                  {ev.staffLabel ? <span className="text-muted"> · {ev.staffLabel}</span> : null}
-                </span>
-                <span className="shrink-0 text-xs text-muted">{fmtTime(ev.createdAt)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </div>
-  );
-}
-
-// ── Menu / Price Editor Panel ────────────────────────────────────────────
 
 const MENU_CAT_ZONES: {
   id: MenuCat;
   title: string;
-  sub: string;
-  sectionCls: string;
-  headerCls: string;
-  badgeCls: string;
-  nameCls: string;
-  rowCls: string;
+  icon: string;
 }[] = [
   {
     id: "bottle",
-    title: "🌿 หมวดน้ำสมุนไพร 1 ลิตร (Kratom 1L)",
-    sub: "สีเขียวมรกต · เครื่องดื่มแช่เย็นพร้อมส่ง",
-    sectionCls: "border-emerald-400/35 bg-gradient-to-b from-[#082214] to-[#07140d]",
-    headerCls: "text-emerald-300",
-    badgeCls: "border-emerald-400/45 bg-emerald-500/20 text-emerald-200",
-    nameCls: "text-emerald-100",
-    rowCls: "border-emerald-400/20 bg-black/40 hover:border-emerald-400/45",
+    title: "หมวดน้ำสมุนไพร 1 ลิตร",
+    icon: "/brand/pos/pos-cat-bottle.webp",
   },
   {
     id: "flower",
-    title: "🌸 หมวดดอกกัญชาคัดเกรด (Cannabis Flower)",
-    sub: "สีม่วงไวโอเล็ต · ช่อดอกทริมมือเกรดพรีเมียม",
-    sectionCls: "border-fuchsia-400/35 bg-gradient-to-b from-[#1f0f29] to-[#110917]",
-    headerCls: "text-fuchsia-300",
-    badgeCls: "border-fuchsia-400/45 bg-fuchsia-500/20 text-fuchsia-200",
-    nameCls: "text-fuchsia-100",
-    rowCls: "border-fuchsia-400/20 bg-black/40 hover:border-fuchsia-400/45",
+    title: "หมวดดอกกัญชาคัดเกรด",
+    icon: "/brand/pos/pos-cat-flower.webp",
   },
   {
     id: "smoke",
-    title: "🚬 หมวดบุหรี่ซอง (Cigarettes 20+)",
-    sub: "สีฟ้าสกายบลู · สินค้าซองหน้าเคาน์เตอร์",
-    sectionCls: "border-sky-400/35 bg-gradient-to-b from-[#0b1d2b] to-[#08111a]",
-    headerCls: "text-sky-300",
-    badgeCls: "border-sky-400/45 bg-sky-500/20 text-sky-200",
-    nameCls: "text-sky-100",
-    rowCls: "border-sky-400/20 bg-black/40 hover:border-sky-400/45",
+    title: "หมวดบุหรี่ซอง (20+)",
+    icon: "/brand/pos/pos-cat-smoke.webp",
   },
 ];
 
@@ -379,6 +46,7 @@ export function StaffMenuPanel({
   const [editing, setEditing] = useState<LiveMenuItem | null>(null);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
+  const actionLockRef = useRef(false);
 
   const [id, setId] = useState("");
   const [name, setName] = useState("");
@@ -391,6 +59,8 @@ export function StaffMenuPanel({
 
   const openEdit = (item: LiveMenuItem) => {
     if (!canEdit) return;
+    unlockSfx();
+    playSfx("tap");
     setCreating(false);
     setEditing(item);
     setId(item.id);
@@ -405,6 +75,8 @@ export function StaffMenuPanel({
 
   const openNew = () => {
     if (!canEdit) return;
+    unlockSfx();
+    playSfx("tap");
     setEditing(null);
     setCreating(true);
     setId(`item-${Date.now().toString(36).slice(-4)}`);
@@ -419,7 +91,15 @@ export function StaffMenuPanel({
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    if (!canEdit) return;
+    if (!canEdit || actionLockRef.current) return;
+    unlockSfx();
+    const numericPrice = Number(price);
+    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+      playSfx("error");
+      setToast({ msg: "กรุณาระบุราคาสินค้าให้ถูกต้อง (มากกว่า 0 บาท)", error: true });
+      return;
+    }
+    actionLockRef.current = true;
     setBusy(true);
     try {
       await staffSaveMenuItem({
@@ -428,7 +108,7 @@ export function StaffMenuPanel({
           id,
           name,
           tag,
-          price: Number(price),
+          price: numericPrice,
           cat,
           image,
           note,
@@ -436,33 +116,41 @@ export function StaffMenuPanel({
         },
       });
       shop.refreshMenu();
+      playSfx("save");
       setEditing(null);
       setCreating(false);
       setToast({ msg: `บันทึก "${name}" แล้ว` });
     } catch (err) {
       onError(err);
     } finally {
+      actionLockRef.current = false;
       setBusy(false);
     }
   };
 
   const resetItem = async (itemId: string, itemName: string) => {
-    if (!canEdit) return;
+    if (!canEdit || actionLockRef.current) return;
+    actionLockRef.current = true;
+    unlockSfx();
     setBusy(true);
     try {
       await staffResetMenuItem({ data: { token, id: itemId } });
       shop.refreshMenu();
+      playSfx("remove");
       setEditing(null);
       setToast({ msg: `คืนค่า/ลบ "${itemName}" แล้ว` });
     } catch (err) {
       onError(err);
     } finally {
+      actionLockRef.current = false;
       setBusy(false);
     }
   };
 
   const toggleItemStock = async (item: LiveMenuItem) => {
-    if (!canEdit || busy) return;
+    if (!canEdit || actionLockRef.current) return;
+    actionLockRef.current = true;
+    unlockSfx();
     setBusy(true);
     try {
       await staffSaveMenuItem({
@@ -479,30 +167,33 @@ export function StaffMenuPanel({
         },
       });
       shop.refreshMenu();
+      playSfx("save");
       setToast({ msg: `${item.name}: ${!item.inStock ? "เปิดพร้อมขายแล้ว" : "ตั้งเป็นของหมดชั่วคราว"}` });
     } catch (err) {
       onError(err);
     } finally {
+      actionLockRef.current = false;
       setBusy(false);
     }
   };
 
   return (
-    <div className="grid gap-4" id="staff-menu-panel">
-      {/* POSNova Inventory Header Bar */}
+    <div className="grid grid-cols-1 min-w-0 gap-4" id="staff-menu-panel">
+      {/* Header Bar */}
       <div className="fy-card flex flex-wrap items-center justify-between gap-2.5 p-4">
         <div>
           <p className="font-display text-sm font-extrabold">
             สินค้าทั้งหมด ({shop.menu.length} รายการ)
           </p>
           <p className="text-xs text-[var(--fy-fg-m)]">
-            เปิดขาย {shop.menu.filter((m) => m.inStock).length} · หมดชั่วคราว {shop.menu.filter((m) => !m.inStock).length}
+            เปิดขาย {shop.menu.filter((m) => m.inStock).length} · หมดชั่วคราว{" "}
+            {shop.menu.filter((m) => !m.inStock).length}
           </p>
         </div>
         {canEdit ? (
           <button
             type="button"
-            className="fy-pill-btn !min-h-10 !px-4 !text-xs"
+            className="fy-pill-btn !min-h-[44px] !px-4 !text-xs"
             onClick={openNew}
             id="staff-menu-add"
           >
@@ -510,25 +201,34 @@ export function StaffMenuPanel({
           </button>
         ) : (
           <span
-            className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-700 dark:text-amber-300"
+            className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300"
             id="staff-menu-readonly-badge"
           >
-            🔒 โหมดพนักงาน: ดูราคา/สถานะได้ (แก้ราคาเฉพาะเจ้าของร้าน)
+            <img
+              src="/brand/v4/png/128/shield-pin.png"
+              alt=""
+              aria-hidden="true"
+              width={14}
+              height={14}
+              decoding="async"
+              className="size-3.5 shrink-0 object-contain"
+            />
+            โหมดพนักงาน: ดูราคา/สถานะได้ (แก้ราคาเฉพาะเจ้าของร้าน)
           </span>
         )}
       </div>
 
       {/* Owner Edit / Create Form */}
       {canEdit && (editing || creating) && (
-        <form onSubmit={save} className="fy-card grid gap-3 border-emerald-500/45 p-4" id="staff-menu-form">
+        <form onSubmit={save} className="fy-card grid grid-cols-1 min-w-0 gap-3 border-emerald-500/45 p-4" id="staff-menu-form">
           <p className="font-display text-base font-bold text-emerald-700 dark:text-emerald-300">
             {creating ? "เพิ่มสินค้าใหม่" : `แก้ไขรายการ: ${editing?.name}`}
           </p>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
               ชื่อสินค้า
               <input
-                className="min-h-10 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
+                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] sm:text-sm"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -538,7 +238,7 @@ export function StaffMenuPanel({
             <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
               ราคา (บาท)
               <input
-                className="min-h-10 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-sm font-bold text-[var(--fy-fg)]"
+                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-base font-bold text-[var(--fy-fg)] sm:text-sm"
                 type="number"
                 min={1}
                 max={9999}
@@ -549,11 +249,11 @@ export function StaffMenuPanel({
               />
             </label>
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
               ป้ายกำกับ
               <input
-                className="min-h-10 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
+                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] sm:text-sm"
                 value={tag}
                 onChange={(e) => setTag(e.target.value)}
                 required
@@ -563,21 +263,21 @@ export function StaffMenuPanel({
             <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
               หมวดหมู่
               <select
-                className="min-h-10 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
+                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] sm:text-sm"
                 value={cat}
                 onChange={(e) => setCat(e.target.value as MenuCat)}
                 id="menu-edit-cat"
               >
-                <option value="bottle">🌿 น้ำสมุนไพร 1L</option>
-                <option value="flower">🌸 ดอกกัญชา</option>
-                <option value="smoke">🚬 บุหรี่</option>
+                <option value="bottle">น้ำสมุนไพร 1 ลิตร</option>
+                <option value="flower">ดอกกัญชา</option>
+                <option value="smoke">บุหรี่ซอง</option>
               </select>
             </label>
           </div>
           <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
             รูปสินค้า
             <select
-              className="min-h-10 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
+              className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] sm:text-sm"
               value={image}
               onChange={(e) => setImage(e.target.value)}
               id="menu-edit-image"
@@ -592,30 +292,36 @@ export function StaffMenuPanel({
           <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
             คำอธิบายสั้น
             <input
-              className="min-h-10 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
+              className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] sm:text-sm"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               id="menu-edit-note"
             />
           </label>
-          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-semibold">
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm font-semibold">
             <input
               type="checkbox"
               checked={inStock}
-              onChange={(e) => setInStock(e.target.checked)}
+              onChange={(e) => {
+                unlockSfx();
+                playSfx("tap");
+                setInStock(e.target.checked);
+              }}
               className="size-4 accent-emerald-600"
               id="menu-edit-stock"
             />
             มีของพร้อมส่ง (เอาติ๊กออกเพื่อขึ้น “หมดชั่วคราว”)
           </label>
           <div className="flex flex-wrap gap-2 pt-1">
-            <button type="submit" className="fy-pill-btn !min-h-10 !px-5 !text-sm" disabled={busy} id="menu-edit-save">
+            <button type="submit" className="fy-pill-btn !min-h-[44px] !px-5 !text-sm" disabled={busy} id="menu-edit-save">
               {busy ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} บันทึก
             </button>
             <button
               type="button"
-              className="fy-ghost-btn !min-h-10 !px-4 !text-sm"
+              className="fy-ghost-btn !min-h-[44px] !px-4 !text-sm"
               onClick={() => {
+                unlockSfx();
+                playSfx("tap");
                 setEditing(null);
                 setCreating(false);
               }}
@@ -625,7 +331,7 @@ export function StaffMenuPanel({
             {editing && (
               <button
                 type="button"
-                className="fy-ghost-btn ml-auto !min-h-10 !px-3 !text-xs text-rose-600"
+                className="fy-ghost-btn ml-auto !min-h-[44px] !px-3.5 !text-xs text-rose-600"
                 disabled={busy}
                 onClick={() => void resetItem(editing.id, editing.name)}
                 id="menu-edit-reset"
@@ -637,7 +343,7 @@ export function StaffMenuPanel({
         </form>
       )}
 
-      {/* POSNova Inventory Table Grouped Cleanly by Category (ID · Status Switch · Product · Price · Edit) */}
+      {/* Inventory Table Grouped by Category */}
       {MENU_CAT_ZONES.map((zone) => {
         const items = shop.menu.filter((m) => m.cat === zone.id);
         if (items.length === 0) return null;
@@ -651,7 +357,18 @@ export function StaffMenuPanel({
         return (
           <section key={zone.id} className="fy-card overflow-hidden" aria-label={zone.title}>
             <div className="flex items-center justify-between gap-2 border-b border-[var(--fy-border)] bg-[var(--fy-muted)] px-3.5 py-2.5 sm:px-4">
-              <span className={`min-w-0 truncate rounded-lg px-2.5 py-0.5 text-xs font-extrabold ${catPill}`}>{zone.title}</span>
+              <span className={`inline-flex min-w-0 items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-xs font-extrabold ${catPill}`}>
+                <img
+                  src={zone.icon}
+                  alt=""
+                  aria-hidden="true"
+                  width={20}
+                  height={20}
+                  decoding="async"
+                  className="size-5 shrink-0 object-contain"
+                />
+                <span className="truncate">{zone.title}</span>
+              </span>
               <span className="shrink-0 font-mono text-xs font-bold text-[var(--fy-fg-m)]">{items.length} รายการ</span>
             </div>
 
@@ -668,13 +385,13 @@ export function StaffMenuPanel({
                 <div
                   key={item.id}
                   id={`staff-menu-row-${item.id}`}
-                  className="grid grid-cols-[44px_54px_1fr_auto] items-center gap-2 px-3 py-2.5 transition hover:bg-[var(--fy-muted)]/60 sm:grid-cols-[56px_68px_1fr_90px_96px] sm:px-4"
+                  className="grid grid-cols-[44px_54px_1fr_auto] items-center gap-2 px-3 py-2 transition hover:bg-[var(--fy-muted)]/60 sm:grid-cols-[56px_68px_1fr_90px_96px] sm:px-4"
                 >
                   <span className="font-mono text-xs font-semibold text-[var(--fy-fg-m)]">
                     #{String(idx + 1).padStart(3, "0")}
                   </span>
 
-                  <div>
+                  <div className="flex items-center">
                     <button
                       type="button"
                       role="switch"
@@ -682,15 +399,21 @@ export function StaffMenuPanel({
                       disabled={!canEdit || busy}
                       onClick={() => void toggleItemStock(item)}
                       aria-label={`สลับสถานะ ${item.name}`}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition ${
-                        item.inStock ? "bg-emerald-600" : "bg-slate-300 dark:bg-slate-700"
-                      } ${!canEdit ? "cursor-not-allowed opacity-65" : ""}`}
+                      className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl transition ${
+                        !canEdit ? "cursor-not-allowed opacity-65" : ""
+                      }`}
                     >
                       <span
-                        className={`inline-block size-4.5 transform rounded-full bg-white shadow transition ${
-                          item.inStock ? "translate-x-5.5" : "translate-x-0.5"
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition ${
+                          item.inStock ? "bg-emerald-600" : "bg-slate-300 dark:bg-slate-700"
                         }`}
-                      />
+                      >
+                        <span
+                          className={`inline-block size-4.5 transform rounded-full bg-white shadow transition ${
+                            item.inStock ? "translate-x-5.5" : "translate-x-0.5"
+                          }`}
+                        />
+                      </span>
                     </button>
                   </div>
 
@@ -698,6 +421,11 @@ export function StaffMenuPanel({
                     <img
                       src={item.image}
                       alt=""
+                      aria-hidden="true"
+                      width={40}
+                      height={40}
+                      loading="lazy"
+                      decoding="async"
                       className="size-10 shrink-0 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-0.5 object-contain"
                     />
                     <div className="min-w-0">
@@ -721,7 +449,7 @@ export function StaffMenuPanel({
                         type="button"
                         onClick={() => openEdit(item)}
                         id={`staff-menu-edit-${item.id}`}
-                        className="fy-ghost-btn !min-h-8 !px-2.5 !text-xs"
+                        className="fy-ghost-btn !min-h-[44px] !min-w-[44px] !px-3 !text-xs"
                       >
                         <Pencil size={12} /> แก้ไข
                       </button>

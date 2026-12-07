@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
 import type { StockMove, StockRow } from "@/lib/stock.server";
+import { MAX_ORDER_MONEY, parseOptionalStockBound, parseStrictFiniteInt } from "./ops-validators.ts";
 
 export type PublicStock = Record<string, { qty: number; low: number }>;
 export type StockOverview = {
@@ -52,19 +53,18 @@ export const staffMoveStock = createServerFn({ method: "POST" })
     }) => {
       const kind = i?.kind;
       if (kind !== "receive" && kind !== "adjust" && kind !== "waste") throw new Error("ประเภทไม่ถูกต้อง");
-      const amount = Math.floor(Number(i?.amount));
-      if (!Number.isFinite(amount) || Math.abs(amount) > 100000) throw new Error("จำนวนไม่ถูกต้อง");
+      const amount = parseStrictFiniteInt(i?.amount);
+      if (amount === null || Math.abs(amount) > 100000) throw new Error("จำนวนไม่ถูกต้อง");
       if (kind === "receive" && amount < 1) throw new Error("จำนวนรับเข้าต้องมากกว่า 0");
       if (kind === "adjust" && amount < 0) throw new Error("จำนวนนับใหม่ต้องไม่ติดลบ");
       if (kind === "waste" && amount < 1) throw new Error("จำนวนตัดเสียต้องมากกว่า 0");
-      const opt = (v: unknown) => (v == null || v === "" ? undefined : Math.max(0, Math.floor(Number(v))));
       return {
         token: String(i?.token ?? ""),
         itemId: String(i?.itemId ?? "").trim().slice(0, 32),
         kind,
         amount,
-        cost: opt(i?.cost),
-        low: opt(i?.low),
+        cost: parseOptionalStockBound(i?.cost),
+        low: parseOptionalStockBound(i?.low),
         note: String(i?.note ?? "").trim().slice(0, 100) || null,
         staff: String(i?.staffLabel ?? "").trim().slice(0, 40) || null,
       };
@@ -102,8 +102,8 @@ export const staffBatchAuditStock = createServerFn({ method: "POST" })
       const raw = Array.isArray(i?.counts) ? i.counts : [];
       if (raw.length === 0 || raw.length > 100) throw new Error("ไม่มีรายการที่จะบันทึก");
       const counts = raw.map((c) => {
-        const qty = Math.floor(Number(c?.qty));
-        if (!Number.isFinite(qty) || qty < 0 || qty > 100000) throw new Error("จำนวนนับไม่ถูกต้อง");
+        const qty = parseStrictFiniteInt(c?.qty);
+        if (qty === null || qty < 0 || qty > MAX_ORDER_MONEY) throw new Error("จำนวนนับไม่ถูกต้อง");
         return { itemId: String(c?.itemId ?? "").trim().slice(0, 32), qty };
       });
       return {

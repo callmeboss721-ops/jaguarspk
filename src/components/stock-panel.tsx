@@ -37,7 +37,7 @@ import {
 import type { MoveKind, StockRow } from "@/lib/stock.server";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDataTable } from "@/components/ui/jaguar-data-table";
-import { playSfx } from "@/lib/sfx";
+import { playSfx, unlockSfx } from "@/lib/sfx";
 
 type Toast = { msg: string; error?: boolean } | null;
 type Mode = "receive" | "adjust" | "waste";
@@ -133,9 +133,15 @@ const MOVE_META: Record<
 };
 
 const CAT_LABELS: Record<string, string> = {
-  bottle: "🌿 น้ำสมุนไพร 1L",
-  flower: "🌸 ดอกกัญชา",
-  smoke: "🚬 บุหรี่ซอง",
+  bottle: "น้ำสมุนไพร 1 ลิตร",
+  flower: "ดอกกัญชา",
+  smoke: "บุหรี่ซอง",
+};
+
+const CAT_ICONS: Record<string, string> = {
+  bottle: "/brand/pos/pos-cat-bottle.webp",
+  flower: "/brand/pos/pos-cat-flower.webp",
+  smoke: "/brand/pos/pos-cat-smoke.webp",
 };
 
 const CAT_THEME: Record<
@@ -263,7 +269,7 @@ export function StaffStockPanel({
     void load();
   }, [load]);
 
-  const items = data?.items ?? [];
+  const items = useMemo(() => data?.items ?? [], [data?.items]);
   const itemById = useMemo(() => new Map<string, StockRow>(items.map((i) => [i.id, i])), [items]);
 
   const tracked = useMemo(() => items.filter((i) => i.tracked), [items]);
@@ -317,6 +323,7 @@ export function StaffStockPanel({
     setDraftCounts(init);
     setCheckNote("");
     setCheckMode(true);
+    unlockSfx();
     playSfx("tap");
   };
 
@@ -340,6 +347,7 @@ export function StaffStockPanel({
 
   const submitBatchCheck = async () => {
     if (changedDraftEntries.length === 0 || batchBusy) return;
+    unlockSfx();
     setBatchBusy(true);
     try {
       const res = await staffBatchAuditStock({
@@ -363,6 +371,7 @@ export function StaffStockPanel({
 
   const submitSingle = async () => {
     if (!open || busy) return;
+    unlockSfx();
     setBusy(true);
     try {
       await staffMoveStock({
@@ -377,7 +386,7 @@ export function StaffStockPanel({
           staffLabel: staffName || undefined,
         },
       });
-      playSfx("stamp");
+      playSfx(open.mode === "waste" ? "remove" : "save");
       setToast({ msg: MODE_META[open.mode].ok });
       setOpen(null);
       setAmount("");
@@ -444,7 +453,8 @@ export function StaffStockPanel({
         ];
       }),
     );
-    playSfx("tap");
+    unlockSfx();
+    playSfx("save");
     setToast({ msg: `ส่งออกไฟล์สต๊อก ${filteredItems.length} รายการเรียบร้อย` });
   };
 
@@ -465,22 +475,23 @@ export function StaffStockPanel({
         m.note ?? "",
       ]),
     );
-    playSfx("tap");
+    unlockSfx();
+    playSfx("save");
     setToast({ msg: `ส่งออกประวัติเคลื่อนไหว ${filteredMoves.length} รายการเรียบร้อย` });
   };
 
-  const CAT_TABS: { id: StockCatFilter; label: string; count: number }[] = [
-    { id: "all", label: "ทั้งหมด", count: items.length },
-    { id: "bottle", label: "น้ำสมุนไพร 1L", count: items.filter((i) => i.cat === "bottle").length },
-    { id: "flower", label: "ดอกกัญชา", count: items.filter((i) => i.cat === "flower").length },
-    { id: "smoke", label: "บุหรี่", count: items.filter((i) => i.cat === "smoke").length },
-    { id: "low", label: "⚠️ ใกล้หมด", count: lowItems.length },
-    { id: "out", label: "🚨 หมดเกลี้ยง", count: outItems.length },
+  const CAT_TABS: { id: StockCatFilter; label: string; count: number; icon?: string; warn?: boolean }[] = [
+    { id: "all", label: "ทั้งหมด", count: items.length, icon: "/brand/pos/pos-cat-all.webp" },
+    { id: "bottle", label: "น้ำสมุนไพร 1 ลิตร", count: items.filter((i) => i.cat === "bottle").length, icon: CAT_ICONS.bottle },
+    { id: "flower", label: "ดอกกัญชา", count: items.filter((i) => i.cat === "flower").length, icon: CAT_ICONS.flower },
+    { id: "smoke", label: "บุหรี่ซอง", count: items.filter((i) => i.cat === "smoke").length, icon: CAT_ICONS.smoke },
+    { id: "low", label: "ใกล้หมด", count: lowItems.length, warn: true },
+    { id: "out", label: "หมดเกลี้ยง", count: outItems.length, warn: true },
     { id: "untracked", label: "ยังไม่ผูกสต๊อก", count: items.length - tracked.length },
   ];
 
   return (
-    <div className="grid gap-4" id="staff-stock-panel">
+    <div className="grid grid-cols-1 min-w-0 gap-4" data-panel="stock">
       {/* ── 1. Executive Inventory KPI Cards with Thai Banknote Strip ── */}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <div className="fy-card p-4">
@@ -510,7 +521,7 @@ export function StaffStockPanel({
             {alertItems.length} <span className="font-sans text-xs font-semibold text-[var(--fy-fg-m)]">รายการ</span>
           </p>
           <p className="mt-1 truncate text-[11px] text-[var(--fy-fg-m)]">
-            {alertItems.length > 0 ? alertItems.map((i) => `${i.name} (${i.qty})`).join(", ") : "สต๊อกเพียงพอทุกรายการ ✓"}
+            {alertItems.length > 0 ? alertItems.map((i) => `${i.name} (${i.qty})`).join(", ") : "สต๊อกเพียงพอทุกรายการ"}
           </p>
         </div>
 
@@ -550,7 +561,7 @@ export function StaffStockPanel({
       </div>
 
       {/* ── 2. Command Toolbar: Quick Physical Check Mode + View Toggle + Search + Category Tabs ── */}
-      <div className="fy-card grid gap-3 p-4">
+      <div className="fy-card grid grid-cols-1 min-w-0 gap-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -567,8 +578,19 @@ export function StaffStockPanel({
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-[var(--fy-fg-m)]">
-              🌿 น้ำสมุนไพร 1L · 🌸 ดอกกัญชา · 🚬 บุหรี่
+            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--fy-fg-m)]">
+              <span className="inline-flex items-center gap-1">
+                <img src={CAT_ICONS.bottle} alt="" aria-hidden="true" width={14} height={14} decoding="async" className="size-3.5 object-contain" />
+                น้ำสมุนไพร 1 ลิตร
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <img src={CAT_ICONS.flower} alt="" aria-hidden="true" width={14} height={14} decoding="async" className="size-3.5 object-contain" />
+                ดอกกัญชา
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <img src={CAT_ICONS.smoke} alt="" aria-hidden="true" width={14} height={14} decoding="async" className="size-3.5 object-contain" />
+                บุหรี่ซอง
+              </span>
             </p>
           </div>
 
@@ -577,27 +599,35 @@ export function StaffStockPanel({
             <div className="inline-flex rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-0.5">
               <button
                 type="button"
-                onClick={() => setViewMode("cards")}
+                onClick={() => {
+                  unlockSfx();
+                  playSfx("tap");
+                  setViewMode("cards");
+                }}
                 id="stock-view-cards"
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition ${
                   viewMode === "cards"
                     ? "bg-emerald-600 text-white shadow-2xs"
                     : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                 }`}
               >
-                <LayoutGrid size={12} /> การ์ด
+                <LayoutGrid size={14} /> การ์ด
               </button>
               <button
                 type="button"
-                onClick={() => setViewMode("table")}
+                onClick={() => {
+                  unlockSfx();
+                  playSfx("tap");
+                  setViewMode("table");
+                }}
                 id="stock-view-table"
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition ${
                   viewMode === "table"
                     ? "bg-emerald-600 text-white shadow-2xs"
                     : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                 }`}
               >
-                <Table2 size={12} /> ตาราง
+                <Table2 size={14} /> ตาราง
               </button>
             </div>
 
@@ -607,16 +637,20 @@ export function StaffStockPanel({
                   type="button"
                   onClick={startCheckMode}
                   id="stock-start-batch-check"
-                  className="fy-pill-btn !min-h-9 !px-3.5 !text-xs"
+                  className="fy-pill-btn !min-h-[44px] !px-3.5 !text-xs"
                 >
                   <ClipboardCheck size={15} /> โหมดเช็กสต๊อกด่วนทั้งร้าน
                 </button>
               ) : (
                 <button
                   type="button"
-                  onClick={() => setCheckMode(false)}
+                  onClick={() => {
+                    unlockSfx();
+                    playSfx("tap");
+                    setCheckMode(false);
+                  }}
                   id="stock-cancel-batch-check"
-                  className="fy-ghost-btn !min-h-9 !px-3 !text-xs"
+                  className="fy-ghost-btn !min-h-[44px] !px-3.5 !text-xs"
                 >
                   ยกเลิกโหมดนับด่วน
                 </button>
@@ -624,7 +658,7 @@ export function StaffStockPanel({
 
             <button
               type="button"
-              className="fy-ghost-btn !min-h-9 !px-3 !text-xs"
+              className="fy-ghost-btn !min-h-[44px] !px-3.5 !text-xs"
               onClick={exportStockCsv}
               disabled={filteredItems.length === 0}
               id="stock-export-csv"
@@ -634,8 +668,12 @@ export function StaffStockPanel({
 
             <button
               type="button"
-              className="fy-ghost-btn !min-h-9 !px-3 !text-xs"
-              onClick={() => void load()}
+              className="fy-ghost-btn !min-h-[44px] !px-3.5 !text-xs"
+              onClick={() => {
+                unlockSfx();
+                playSfx("tap");
+                void load();
+              }}
               disabled={loading}
               aria-label="รีเฟรชสต๊อก"
               id="stock-refresh-btn"
@@ -646,7 +684,7 @@ export function StaffStockPanel({
         </div>
 
         {/* Search + Sort + Filter Chips */}
-        <div className="grid gap-2 sm:grid-cols-[220px_170px_1fr] sm:items-center">
+        <div className="grid grid-cols-1 min-w-0 gap-2 sm:grid-cols-[220px_190px_1fr] sm:items-center">
           <div className="relative">
             <Search
               size={14}
@@ -657,7 +695,7 @@ export function StaffStockPanel({
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
               placeholder="ค้นหาชื่อสินค้า / รหัส..."
-              className="min-h-9 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-8 pr-3 text-xs text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none"
+              className="min-h-[44px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none sm:text-xs"
               id="stock-search-input"
             />
           </div>
@@ -669,10 +707,14 @@ export function StaffStockPanel({
             />
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as StockSort)}
+              onChange={(e) => {
+                unlockSfx();
+                playSfx("tap");
+                setSortBy(e.target.value as StockSort);
+              }}
               aria-label="เรียงลำดับสินค้า"
               id="stock-sort-select"
-              className="min-h-9 w-full appearance-none rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-8 pr-4 text-xs font-bold text-[var(--fy-fg)] focus:border-emerald-500 focus:outline-none"
+              className="min-h-[44px] w-full appearance-none rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-8 pr-4 text-base font-bold text-[var(--fy-fg)] focus:border-emerald-500 focus:outline-none sm:text-xs"
             >
               <option value="urgency">เรียง: หมด/ใกล้หมดก่อน</option>
               <option value="qty_asc">เรียง: คงเหลือน้อย→มาก</option>
@@ -688,14 +730,30 @@ export function StaffStockPanel({
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => setCatFilter(t.id)}
+                  onClick={() => {
+                    unlockSfx();
+                    playSfx("tap");
+                    setCatFilter(t.id);
+                  }}
                   id={`stock-filter-${t.id}`}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${
+                  className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold transition ${
                     on
                       ? "border-emerald-600 bg-emerald-600 text-white"
                       : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                   }`}
                 >
+                  {t.icon && (
+                    <img
+                      src={t.icon}
+                      alt=""
+                      aria-hidden="true"
+                      width={16}
+                      height={16}
+                      decoding="async"
+                      className="size-4 shrink-0 object-contain"
+                    />
+                  )}
+                  {t.warn && <AlertTriangle size={13} className="shrink-0" />}
                   <span>{t.label}</span>
                   <span
                     className={`rounded-full px-1.5 font-mono text-[10px] font-black ${
@@ -717,8 +775,17 @@ export function StaffStockPanel({
             id="stock-batch-bar"
           >
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-extrabold text-[var(--fy-fg)]">
-                📋 โหมดเช็กสต๊อกหน้าร้าน: กด − / + หรือพิมพ์ยอดที่นับได้จริงในแต่ละการ์ดด้านล่าง
+              <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--fy-fg)]">
+                <img
+                  src="/brand/staff/nav-png/stock.png"
+                  alt=""
+                  aria-hidden="true"
+                  width={16}
+                  height={16}
+                  decoding="async"
+                  className="size-4 shrink-0 rounded object-contain"
+                />
+                <span>โหมดเช็กสต๊อกหน้าร้าน: กด − / + หรือพิมพ์ยอดที่นับได้จริงในแต่ละการ์ดด้านล่าง</span>
               </p>
               <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">
                 แก้ไขแล้ว <b className="font-mono text-emerald-600 dark:text-emerald-400">{changedDraftEntries.length}</b> รายการ
@@ -736,7 +803,7 @@ export function StaffStockPanel({
                 onChange={(e) => setCheckNote(e.target.value)}
                 placeholder="หมายเหตุ (เช่น เช็กกะดึก)"
                 maxLength={80}
-                className="min-h-9 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 text-xs text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)]"
+                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] sm:text-xs"
                 id="stock-batch-note"
               />
               <button
@@ -744,7 +811,7 @@ export function StaffStockPanel({
                 disabled={changedDraftEntries.length === 0 || batchBusy}
                 onClick={() => void submitBatchCheck()}
                 id="stock-batch-save"
-                className="fy-pill-btn !min-h-9 !px-4 !text-xs disabled:opacity-40"
+                className="fy-pill-btn !min-h-[44px] !px-4 !text-xs disabled:opacity-40"
               >
                 {batchBusy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
                 ยืนยันบันทึก {changedDraftEntries.length} รายการ
@@ -754,7 +821,7 @@ export function StaffStockPanel({
         )}
       </div>
 
-      {/* ── 3A. NameThatUI Sortable Data Table View (`<table>` + `aria-sort` + Indeterminate Select) ── */}
+      {/* 3A. Sortable Data Table View */}
       {viewMode === "table" ? (
         <JaguarDataTable<StockRow>
           id="stock-data-table"
@@ -766,6 +833,7 @@ export function StaffStockPanel({
             <button
               type="button"
               onClick={() => {
+                unlockSfx();
                 const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
                 downloadCsv(
                   `jaguarspk-stock-selected-${day}.csv`,
@@ -780,12 +848,13 @@ export function StaffStockPanel({
                     it.tracked ? Math.max(0, it.qty) * it.price : 0,
                   ]),
                 );
+                playSfx("save");
                 clear();
                 setToast({ msg: `ส่งออกสินค้าที่เลือก ${selected.length} รายการแล้ว` });
               }}
-              className="fy-pill-btn !min-h-7 !px-2.5 !text-[11px]"
+              className="fy-pill-btn !min-h-[44px] !px-3.5 !text-xs"
             >
-              <Download size={12} /> ส่งออกที่เลือก ({selected.length})
+              <Download size={13} /> ส่งออกที่เลือก ({selected.length})
             </button>
           )}
           columns={
@@ -802,6 +871,11 @@ export function StaffStockPanel({
                       <img
                         src={cutImg(it.image)}
                         alt=""
+                        aria-hidden="true"
+                        width={36}
+                        height={36}
+                        loading="lazy"
+                        decoding="async"
                         className="size-9 shrink-0 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-muted)] p-0.5 object-contain"
                       />
                       <div>
@@ -819,8 +893,20 @@ export function StaffStockPanel({
                 size: 130,
                 cell: ({ row }) => {
                   const ct = CAT_THEME[row.original.cat] ?? CAT_THEME.bottle;
+                  const icon = CAT_ICONS[row.original.cat];
                   return (
-                    <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${ct.pillCls}`}>
+                    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${ct.pillCls}`}>
+                      {icon && (
+                        <img
+                          src={icon}
+                          alt=""
+                          aria-hidden="true"
+                          width={14}
+                          height={14}
+                          decoding="async"
+                          className="size-3.5 shrink-0 object-contain"
+                        />
+                      )}
                       {CAT_LABELS[row.original.cat] ?? row.original.cat}
                     </span>
                   );
@@ -894,15 +980,17 @@ export function StaffStockPanel({
                     <button
                       type="button"
                       onClick={() => {
+                        unlockSfx();
+                        playSfx("tap");
                         setViewMode("cards");
                         setOpen({ id: it.id, mode: "adjust" });
                         setAmount(it.tracked ? String(it.qty) : "");
                         setCost(it.cost ? String(it.cost) : "");
                         setLow(it.tracked ? String(it.low) : "5");
                       }}
-                      className="fy-ghost-btn !min-h-7 !px-2.5 !text-[11px]"
+                      className="fy-ghost-btn !min-h-[44px] !min-w-[44px] !px-3 !text-xs"
                     >
-                      <Pencil size={11} /> แก้ไข
+                      <Pencil size={12} /> แก้ไข
                     </button>
                   );
                 },
@@ -915,13 +1003,14 @@ export function StaffStockPanel({
           ไม่พบสินค้าในหมวดหรือคำค้นหานี้
         </div>
       ) : (
-        /* ── 3B. Color-Zoned Product Stock Cards Grid ── */
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        /* 3B. Color-Zoned Product Stock Cards Grid */
+        <div className="grid grid-cols-1 min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {filteredItems.map((it) => {
             const pct = it.tracked ? Math.min(100, Math.max(4, Math.round((it.qty / Math.max(it.low * 4, 20)) * 100))) : 0;
             const state = !it.tracked ? "off" : it.qty <= 0 ? "out" : it.qty <= it.low ? "low" : "ok";
             const isOpen = open?.id === it.id;
             const catTheme = CAT_THEME[it.cat] ?? CAT_THEME.bottle;
+            const catIcon = CAT_ICONS[it.cat];
 
             const draftVal = it.id in draftCounts ? draftCounts[it.id] : it.tracked ? it.qty : 0;
             const draftDiff = draftVal - (it.tracked ? it.qty : 0);
@@ -946,14 +1035,28 @@ export function StaffStockPanel({
                     <img
                       src={cutImg(it.image)}
                       alt={it.name}
+                      width={48}
+                      height={48}
                       className="size-12 object-contain"
                       loading="lazy"
+                      decoding="async"
                     />
                   </div>
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${catTheme.pillCls}`}>
+                      <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${catTheme.pillCls}`}>
+                        {catIcon && (
+                          <img
+                            src={catIcon}
+                            alt=""
+                            aria-hidden="true"
+                            width={14}
+                            height={14}
+                            decoding="async"
+                            className="size-3.5 shrink-0 object-contain"
+                          />
+                        )}
                         {CAT_LABELS[it.cat] ?? it.cat}
                       </span>
                       <span
@@ -968,11 +1071,11 @@ export function StaffStockPanel({
                         }`}
                       >
                         {state === "out"
-                          ? "🚨 ของหมด"
+                          ? "ของหมด"
                           : state === "low"
-                            ? `⚠️ ใกล้หมด (≤${it.low})`
+                            ? `ใกล้หมด (≤${it.low})`
                             : state === "ok"
-                              ? "✓ พร้อมขาย"
+                              ? "พร้อมขาย"
                               : "ยังไม่ผูกสต๊อก"}
                       </span>
                     </div>
@@ -1068,11 +1171,15 @@ export function StaffStockPanel({
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => setDraftQty(it.id, draftVal - 1)}
-                        className="grid size-8 place-items-center rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] active:scale-95"
+                        onClick={() => {
+                          unlockSfx();
+                          playSfx("tap");
+                          setDraftQty(it.id, draftVal - 1);
+                        }}
+                        className="grid size-11 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] active:scale-95"
                         aria-label={`ลดยอดนับ ${it.name}`}
                       >
-                        <Minus size={13} />
+                        <Minus size={14} />
                       </button>
                       <input
                         type="text"
@@ -1091,16 +1198,20 @@ export function StaffStockPanel({
                             setDraftQty(it.id, Number(raw));
                           }
                         }}
-                        className="h-8 w-16 rounded-lg border border-emerald-500/45 bg-[var(--fy-card)] text-center font-mono text-sm font-black text-[var(--fy-fg)]"
+                        className="min-h-[44px] w-16 rounded-xl border border-emerald-500/45 bg-[var(--fy-card)] text-center font-mono text-base font-black text-[var(--fy-fg)] sm:text-sm"
                         id={`stock-draft-${it.id}`}
                       />
                       <button
                         type="button"
-                        onClick={() => setDraftQty(it.id, draftVal + 1)}
-                        className="grid size-8 place-items-center rounded-lg bg-emerald-600 text-white active:scale-95"
+                        onClick={() => {
+                          unlockSfx();
+                          playSfx("tap");
+                          setDraftQty(it.id, draftVal + 1);
+                        }}
+                        className="grid size-11 min-h-[44px] min-w-[44px] place-items-center rounded-xl bg-emerald-600 text-white active:scale-95"
                         aria-label={`เพิ่มยอดนับ ${it.name}`}
                       >
-                        <Plus size={13} />
+                        <Plus size={14} />
                       </button>
                     </div>
                   </div>
@@ -1115,6 +1226,7 @@ export function StaffStockPanel({
                           type="button"
                           id={`stock-act-${it.id}-${m}`}
                           onClick={() => {
+                            unlockSfx();
                             playSfx("tap");
                             setOpen(active ? null : { id: it.id, mode: m });
                             setAmount(m === "adjust" && it.tracked ? String(it.qty) : "");
@@ -1122,7 +1234,7 @@ export function StaffStockPanel({
                             setLow(it.tracked ? String(it.low) : "5");
                             setNote("");
                           }}
-                          className={`flex min-h-9 items-center justify-center gap-1 rounded-xl border px-2 text-[11px] font-extrabold transition active:scale-95 ${
+                          className={`flex min-h-[44px] items-center justify-center gap-1 rounded-xl border px-2 text-[11px] font-extrabold transition active:scale-95 ${
                             active
                               ? MODE_META[m].btnCls
                               : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg)] hover:border-emerald-500/45"
@@ -1156,12 +1268,13 @@ export function StaffStockPanel({
                     </div>
 
                     {/* Preset Quick Chips */}
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-wrap gap-1.5">
                       {MODE_META[open.mode].presets.map((p) => (
                         <button
                           key={p}
                           type="button"
                           onClick={() => {
+                            unlockSfx();
                             playSfx("tap");
                             if (open.mode === "adjust") {
                               setAmount(String(p));
@@ -1169,14 +1282,14 @@ export function StaffStockPanel({
                               setAmount(String((Number(amount) || 0) + p));
                             }
                           }}
-                          className="rounded-lg border border-emerald-500/35 bg-[var(--fy-card)] px-2 py-1 font-mono text-[11px] font-extrabold text-emerald-700 active:scale-95 dark:text-emerald-300"
+                          className="min-h-[44px] min-w-[44px] rounded-xl border border-emerald-500/35 bg-[var(--fy-card)] px-3 font-mono text-xs font-extrabold text-emerald-700 active:scale-95 dark:text-emerald-300"
                         >
                           {open.mode === "adjust" ? `=${p}` : `+${p}`}
                         </button>
                       ))}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
                         จำนวน
                         <input
@@ -1186,7 +1299,7 @@ export function StaffStockPanel({
                           onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
                           placeholder="0"
                           required
-                          className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 font-mono text-sm font-extrabold text-[var(--fy-fg)]"
+                          className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 font-mono text-base font-extrabold text-[var(--fy-fg)] sm:text-sm"
                           id={`stock-input-amt-${it.id}`}
                         />
                       </label>
@@ -1198,13 +1311,13 @@ export function StaffStockPanel({
                           maxLength={80}
                           onChange={(e) => setNote(e.target.value)}
                           placeholder={open.mode === "receive" ? "เช่น ล็อตใหม่" : "เช่น เช็กตู้แช่"}
-                          className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-xs text-[var(--fy-fg)]"
+                          className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-base text-[var(--fy-fg)] sm:text-xs"
                         />
                       </label>
                     </div>
 
                     {open.mode !== "waste" && (
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
                           ต้นทุน/ชิ้น (฿)
                           <input
@@ -1212,7 +1325,7 @@ export function StaffStockPanel({
                             value={cost}
                             onChange={(e) => setCost(e.target.value.replace(/\D/g, ""))}
                             placeholder="0"
-                            className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 font-mono text-xs font-bold text-[var(--fy-fg)]"
+                            className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 font-mono text-base font-bold text-[var(--fy-fg)] sm:text-xs"
                           />
                         </label>
                         <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
@@ -1222,7 +1335,7 @@ export function StaffStockPanel({
                             value={low}
                             onChange={(e) => setLow(e.target.value.replace(/\D/g, ""))}
                             placeholder="5"
-                            className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 font-mono text-xs font-bold text-[var(--fy-fg)]"
+                            className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 font-mono text-base font-bold text-[var(--fy-fg)] sm:text-xs"
                           />
                         </label>
                       </div>
@@ -1240,8 +1353,12 @@ export function StaffStockPanel({
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setOpen(null)}
-                        className="fy-ghost-btn !min-h-10 shrink-0 !px-3.5 !text-xs"
+                        onClick={() => {
+                          unlockSfx();
+                          playSfx("tap");
+                          setOpen(null);
+                        }}
+                        className="fy-ghost-btn !min-h-[44px] shrink-0 !px-4 !text-xs"
                         id={`stock-cancel-${it.id}`}
                       >
                         ปิด
@@ -1249,7 +1366,7 @@ export function StaffStockPanel({
                       <button
                         type="submit"
                         disabled={busy || amount === ""}
-                        className="fy-pill-btn w-full !min-h-10 !text-xs disabled:opacity-45"
+                        className="fy-pill-btn w-full !min-h-[44px] !text-xs disabled:opacity-45"
                         id={`stock-submit-${it.id}`}
                       >
                         {busy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
@@ -1264,16 +1381,13 @@ export function StaffStockPanel({
         </div>
       )}
 
-      {/* ── 4. Detailed Stock Movement & Check History Timeline ── */}
-      <section
-        className="fy-card p-4 sm:p-5"
-        id="stock-history-section"
-      >
+      {/* 4. Detailed Stock Movement & Check History Timeline */}
+      <section className="fy-card p-4 sm:p-5" id="stock-history-section">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="flex items-center gap-2 font-display text-base font-extrabold text-[var(--fy-fg)]">
               <History size={17} className="text-emerald-600 dark:text-emerald-400" />
-              ประวัติเช็กสต๊อก &amp; ความเคลื่อนไหวสินค้า (Stock History)
+              ประวัติเช็กสต๊อก &amp; ความเคลื่อนไหวสินค้า
             </h3>
             <p className="text-[11px] text-[var(--fy-fg-m)]">
               บันทึกครบทุกครั้งที่รับของเข้า · ตัดขายอัตโนมัติ · เช็กนับจริง · ตัดเสีย พร้อมมูลค่าธนบัตรไทย
@@ -1286,21 +1400,34 @@ export function StaffStockPanel({
               onClick={exportMovesCsv}
               disabled={filteredMoves.length === 0}
               id="stock-export-moves-csv"
-              className="fy-ghost-btn !min-h-8 !px-3 !text-[11px] disabled:opacity-40"
+              className="fy-ghost-btn !min-h-[44px] !px-3.5 !text-xs disabled:opacity-40"
             >
-              <Download size={12} /> ส่งออกประวัติ CSV
+              <Download size={13} /> ส่งออกประวัติ CSV
             </button>
 
             <button
               type="button"
-              onClick={() => setShowMoveNotes((v) => !v)}
-              className={`rounded-xl border px-2.5 py-1 text-[11px] font-bold transition ${
+              onClick={() => {
+                unlockSfx();
+                playSfx("tap");
+                setShowMoveNotes((v) => !v);
+              }}
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
                 showMoveNotes
                   ? "border-emerald-500/45 bg-emerald-500/12 text-emerald-700 dark:text-emerald-200"
                   : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)]"
               }`}
             >
-              💵 {showMoveNotes ? "ซ่อนรูปแบงค์มูลค่า" : "แสดงรูปแบงค์มูลค่า"}
+              <img
+                src="/brand/pos/pos-pay-cash-2026.webp"
+                alt=""
+                aria-hidden="true"
+                width={16}
+                height={16}
+                decoding="async"
+                className="size-4 shrink-0 object-contain"
+              />
+              <span>{showMoveNotes ? "ซ่อนรูปแบงค์มูลค่า" : "แสดงรูปแบงค์มูลค่า"}</span>
             </button>
           </div>
         </div>
@@ -1314,7 +1441,7 @@ export function StaffStockPanel({
               value={moveSearch}
               onChange={(e) => setMoveSearch(e.target.value)}
               placeholder="ค้นหาชื่อสินค้า, รหัสบิล SPK-XXXX, พนักงาน, หมายเหตุ..."
-              className="min-h-10 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3 text-xs text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none"
+              className="min-h-[44px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none sm:text-xs"
               id="stock-move-search"
             />
           </div>
@@ -1339,8 +1466,12 @@ export function StaffStockPanel({
                 <button
                   key={f.id}
                   type="button"
-                  onClick={() => setMoveFilter(f.id)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${
+                  onClick={() => {
+                    unlockSfx();
+                    playSfx("tap");
+                    setMoveFilter(f.id);
+                  }}
+                  className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold transition ${
                     on
                       ? "border-emerald-600 bg-emerald-600 text-white"
                       : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
@@ -1402,6 +1533,11 @@ export function StaffStockPanel({
                               <img
                                 src={cutImg(prod.image)}
                                 alt=""
+                                aria-hidden="true"
+                                width={40}
+                                height={40}
+                                loading="lazy"
+                                decoding="async"
                                 className="size-10 shrink-0 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-0.5 object-contain"
                               />
                             ) : (
@@ -1428,7 +1564,7 @@ export function StaffStockPanel({
                               <p className="mt-0.5 text-xs text-[var(--fy-fg-m)]">
                                 ยอดเดิม <b className="font-mono text-[var(--fy-fg)]">{beforeQty}</b> → คงเหลือใหม่{" "}
                                 <b className="font-mono text-emerald-600 dark:text-emerald-400">{m.qtyAfter}</b>
-                                {m.note ? ` · 📝 ${m.note}` : ""}
+                                {m.note ? ` · หมายเหตุ: ${m.note}` : ""}
                                 {m.staff ? ` · โดย ${m.staff}` : ""}
                               </p>
 
@@ -1468,20 +1604,20 @@ export function StaffStockPanel({
         )}
       </section>
 
-      {/* ── 5. Telegram Stock Bot Quick Commands Reference ── */}
+      {/* 5. Telegram Stock Bot Quick Commands Reference */}
       <section className="fy-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 font-display text-sm font-extrabold text-[var(--fy-fg)]">
             <Send size={15} className="text-sky-600 dark:text-sky-400" /> คำสั่งเช็กสต๊อกผ่านบอท Telegram
           </h3>
           <span className="rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-            {data?.telegram.configured ? `เชื่อมแล้ว ${data.telegram.linked} แชท` : "ยังไม่ตั้งค่า Token"}
+            {data?.telegram.configured ? `เชื่อมแล้ว ${data.telegram.linked} แชท` : "ยังไม่ตั้งค่าบอท"}
           </span>
         </div>
         <p className="mt-1 text-xs text-[var(--fy-fg-m)]">
           {data?.telegram.configured
             ? "พิมพ์คำสั่งในแชทบอทเพื่อเช็กยอดคงเหลือหรือตัดสต๊อกจากมือถือได้ทันที:"
-            : "ตั้งค่า TELEGRAM_BOT_TOKEN และ TELEGRAM_WEBHOOK_SECRET เพื่อแจ้งเตือนเมื่อของใกล้หมดอัตโนมัติ"}
+            : "ตั้งค่าการเชื่อมต่อบอท Telegram ในหน้าตั้งค่า เพื่อแจ้งเตือนเมื่อของใกล้หมดอัตโนมัติ"}
         </p>
         <div className="mt-2.5 grid gap-1.5 text-xs sm:grid-cols-2 lg:grid-cols-4">
           {[
@@ -1494,17 +1630,18 @@ export function StaffStockPanel({
               key={c.cmd}
               type="button"
               onClick={() => {
+                unlockSfx();
                 void navigator.clipboard?.writeText(c.cmd);
                 playSfx("tap");
                 setToast({ msg: `คัดลอกคำสั่ง ${c.cmd} แล้ว` });
               }}
-              className="flex items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 py-2 text-left font-mono text-[11px] transition hover:border-emerald-500/50 active:scale-95"
+              className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 py-2 text-left font-mono text-xs transition hover:border-emerald-500/50 active:scale-95"
             >
               <span className="truncate">
                 <b className="text-emerald-700 dark:text-emerald-300">{c.cmd}</b>{" "}
                 <span className="text-[var(--fy-fg-m)]">{c.desc}</span>
               </span>
-              <Copy size={12} className="shrink-0 text-[var(--fy-fg-m)]" />
+              <Copy size={13} className="shrink-0 text-[var(--fy-fg-m)]" />
             </button>
           ))}
         </div>

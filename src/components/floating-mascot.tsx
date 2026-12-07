@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { MessageCircle, ShoppingBag, Ticket, X } from "lucide-react";
 import { LINE_URL } from "@/lib/catalog";
-import { useShop } from "@/lib/loyalty";
+import { useShopCart } from "@/lib/loyalty";
+import { isBackofficePath } from "@/components/staff-gate";
 
 /**
  * Floating Mascot (เวอร์ชันเล็ก) — circular Jaguar buddy hovering above the bottom dock.
@@ -10,17 +11,49 @@ import { useShop } from "@/lib/loyalty";
  */
 export function FloatingMascot() {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const shop = useShop();
+  const shop = useShopCart();
   const [open, setOpen] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
 
-  // Hide on /staff console and printable /qr counter poster
-  if (path.startsWith("/staff") || path.startsWith("/qr")) return null;
+  const hidden = isBackofficePath(path) || path.startsWith("/qr");
+
+  // Dismiss popover on outside pointer tap or Escape key
+  useEffect(() => {
+    if (!open || hidden) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!boxRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open, hidden]);
+
+  // Close popover cleanly on route navigation
+  useEffect(() => {
+    setOpen(false);
+  }, [path]);
+
+  // Hide on backoffice routes and printable /qr counter poster
+  if (hidden) return null;
+
+  const cartRaised = shop.count > 0;
 
   return (
-    <div className="jg-float-buddy" id="floating-mascot">
+    <div
+      ref={boxRef}
+      className={`jg-float-buddy ${cartRaised ? "is-cart-raised" : ""}`}
+      data-cart-raised={cartRaised ? "1" : undefined}
+      id="floating-mascot"
+    >
       {open && (
         <div className="jg-float-menu" role="dialog" aria-label="ทางลัดด่วน JAGUAR SPK">
-          <p className="px-1 text-[11px] font-extrabold text-amber-300">เสือ JAGUAR พร้อมรับออเดอร์ครับ! 🧊</p>
+          <p className="px-1 text-[11px] font-extrabold text-amber-300">เสือ JAGUAR พร้อมรับออเดอร์ครับ!</p>
           <Link
             to="/"
             hash="menu"
@@ -74,11 +107,12 @@ export function FloatingMascot() {
       >
         <img
           src="/brand/mascot/floating-avatar.webp"
-          alt="JAGUAR SPK Floating Mascot"
+          alt="มาสคอตลอย JAGUAR SPK"
           width={64}
           height={64}
+          loading="lazy"
           decoding="async"
-          className="size-full rounded-full object-cover"
+          className="jg-float-avatar size-full rounded-full object-cover"
         />
         {open ? (
           <span className="jg-float-close" aria-hidden="true">

@@ -58,8 +58,12 @@ export function CartSheet() {
         : await createGuestOrder({ data: payload });
       setCreated(o);
       playSfx("cashier");
-      localStorage.setItem(LAST_ORDER_KEY, o.orderCode);
-      localStorage.setItem(LAST_CART_KEY, JSON.stringify(shop.cart));
+      try {
+        localStorage.setItem(LAST_ORDER_KEY, o.orderCode);
+        localStorage.setItem(LAST_CART_KEY, JSON.stringify(shop.cart));
+      } catch {
+        /* ignore private browsing / storage quota errors */
+      }
       setLastCart(shop.cart);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "สร้างรหัสออเดอร์ไม่สำเร็จ");
@@ -82,7 +86,7 @@ export function CartSheet() {
           <div className="sheet-handle" />
           <div className="flex items-center justify-between px-5 pt-3 pb-2">
             <div>
-              <p className="kicker">Your order</p>
+              <p className="kicker">รายการสั่งซื้อของคุณ</p>
               <Drawer.Title className="font-display text-2xl font-semibold">ตะกร้าของคุณ</Drawer.Title>
             </div>
             <button
@@ -150,9 +154,17 @@ export function CartSheet() {
                         key={item.id}
                         type="button"
                         onClick={() => shop.add(item.id)}
-                        className="flex items-center gap-2 rounded-xl border border-amber-400/40 bg-gradient-to-r from-emerald-950/80 to-amber-950/40 px-2.5 py-1.5 text-left transition active:scale-95 hover:border-amber-400"
+                        className="flex min-h-11 items-center gap-2 rounded-xl border border-amber-400/40 bg-gradient-to-r from-emerald-950/80 to-amber-950/40 px-2.5 py-2 text-left transition active:scale-95 hover:border-amber-400"
                       >
-                        <img src={item.image} alt="" className="size-7 shrink-0 rounded-md object-contain" />
+                        <img
+                          src={item.image}
+                          alt=""
+                          width={28}
+                          height={28}
+                          loading="lazy"
+                          decoding="async"
+                          className="size-7 shrink-0 rounded-md object-contain"
+                        />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-[11px] font-bold text-white">{item.name}</p>
                           <p className="font-mono text-[11px] font-black text-amber-300">+฿{item.price}</p>
@@ -171,6 +183,10 @@ export function CartSheet() {
                 <img
                   src="/brand/v4/png/512/kratom-bottle.png"
                   alt=""
+                  width={80}
+                  height={80}
+                  loading="lazy"
+                  decoding="async"
                   className="mx-auto size-20 object-contain opacity-80"
                 />
                 <p className="mt-3 font-display text-lg">ยังไม่มีสินค้า</p>
@@ -200,7 +216,14 @@ export function CartSheet() {
               <ul>
                 {lines.map((line) => (
                   <li key={line.id} className="line-row">
-                    <img src={line.image ?? "/brand/menu-v2/kratom-red.webp"} alt="" />
+                    <img
+                      src={line.image ?? "/brand/menu-v2/kratom-red.webp"}
+                      alt=""
+                      width={56}
+                      height={56}
+                      loading="lazy"
+                      decoding="async"
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-display font-medium">{line.name}</p>
                       <p className="price text-sm text-gold">฿{line.price * line.qty}</p>
@@ -235,13 +258,15 @@ export function CartSheet() {
                 <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-em/15 px-3.5 py-2.5 text-sm ring-1 ring-em/40" id="cart-order-created">
                   <div className="min-w-0">
                     <p className="text-xs text-em-hi">สร้างออเดอร์แล้ว</p>
-                    <p className="font-mono text-base font-extrabold text-gold">{created.orderCode}</p>
+                    <p className="order-code font-mono text-base font-extrabold text-gold" data-selectable="true">
+                      {created.orderCode}
+                    </p>
                   </div>
                   <Link
                     to="/track"
                     search={{}}
                     onClick={() => shop.setCartOpen(false)}
-                    className="btn btn-primary min-h-10 px-3.5 text-xs"
+                    className="btn btn-primary min-h-11 px-3.5 text-xs"
                     id="cart-goto-track"
                   >
                     ติดตาม <ArrowRight size={14} />
@@ -258,7 +283,15 @@ export function CartSheet() {
                 className="btn btn-gold btn-checkout mt-3.5 w-full text-base"
                 id="cart-checkout-line"
               >
-                <img src="/brand/ui/ic-line-3d.webp" alt="" className="size-8 object-contain" />
+                <img
+                  src="/brand/ui/ic-line-3d.webp"
+                  alt=""
+                  width={32}
+                  height={32}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-8 object-contain"
+                />
                 ยืนยันสั่งผ่าน LINE {LINE_ID}
               </a>
 

@@ -30,6 +30,7 @@ import {
 } from "@/components/admin/admin-ui";
 import { readStaffSession } from "@/components/staff-gate";
 import { staffSystemLogs, type LogEntry, type LogLevel, type LogType } from "@/lib/admin-api";
+import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export const Route = createFileRoute("/logs")({
   head: () => ({ meta: [{ title: "บันทึกระบบ · JAGUAR SPK" }, { name: "robots", content: "noindex" }] }),
@@ -64,6 +65,7 @@ function LogsPage() {
     try {
       setEntries(await staffSystemLogs({ data: { token } }));
     } catch (e) {
+      playSfx("error");
       setError(e instanceof Error ? e.message : "โหลดบันทึกระบบไม่สำเร็จ");
     } finally {
       setLoading(false);
@@ -100,15 +102,19 @@ function LogsPage() {
   return (
     <AdminShell>
       <PageHeader
-        kicker="System logs"
+        kicker="บันทึกระบบ"
         title="บันทึกระบบ"
         description="กิจกรรมล่าสุดจากออเดอร์ สต๊อก แต้ม บัญชี ปิดกะ และการทำงานของบอท"
         actions={
           <button
             type="button"
-            onClick={() => void load()}
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+              void load();
+            }}
             disabled={loading}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold text-ink transition hover:bg-white/10 disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs font-bold text-ink transition hover:bg-white/10 disabled:opacity-50"
           >
             <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> รีเฟรช
           </button>
@@ -139,8 +145,12 @@ function LogsPage() {
                 key={l.id}
                 type="button"
                 aria-pressed={level === l.id}
-                onClick={() => setLevel(l.id)}
-                className={`min-h-8 rounded-full border px-2.5 text-[11px] font-bold transition ${
+                onClick={() => {
+                  unlockSfx();
+                  playSfx("tap");
+                  setLevel(l.id);
+                }}
+                className={`min-h-[44px] rounded-full border px-3.5 text-xs font-bold transition ${
                   level === l.id
                     ? "border-amber-400/40 bg-amber-400/15 text-gold"
                     : "border-white/10 bg-white/5 text-muted hover:text-ink"

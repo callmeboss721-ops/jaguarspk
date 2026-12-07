@@ -12,6 +12,7 @@ import {
   type Range,
 } from "@/lib/ledger-api";
 import { staffUpdateOrder } from "@/lib/ops-api";
+import { playSfx, unlockSfx } from "@/lib/sfx";
 import { ocrSlip, type SlipInfo } from "@/lib/slip-ocr";
 import { TransactionHistoryList, type TxEditPayload } from "@/components/ui/transaction-history";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
@@ -24,7 +25,7 @@ const RANGES: { id: Range; label: string }[] = [
   { id: "7d", label: "7 วัน" },
   { id: "30d", label: "30 วัน" },
 ];
-const POLL_MS = 4000;
+const POLL_MS = 15_000;
 
 function downloadLedgerCsv(filename: string, headers: string[], rows: (string | number)[][]) {
   const esc = (v: string | number) => {
@@ -68,6 +69,8 @@ export function StaffLedgerPanel({
   const [s, setS] = useState<LedgerSummary | null>(null);
   const [flash, setFlash] = useState(0);
   const lastVersion = useRef("");
+  const inFlightRef = useRef(false);
+  const reqSeqRef = useRef(0);
   const [live, setLive] = useState(true);
 
   // expense form
@@ -75,6 +78,7 @@ export function StaffLedgerPanel({
   const [exCat, setExCat] = useState<string>(EXPENSE_CATS[0]);
   const [exNote, setExNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const submitLockRef = useRef(false);
 
   // slip
   const [ocrBusy, setOcrBusy] = useState(false);
@@ -94,8 +98,12 @@ export function StaffLedgerPanel({
 
   const load = useCallback(
     async (quiet = false) => {
+      if (quiet && inFlightRef.current) return;
+      const seq = ++reqSeqRef.current;
+      inFlightRef.current = true;
       try {
         const d = await staffLedgerSummary({ data: { token, range } });
+        if (seq !== reqSeqRef.current) return;
         setLive(true);
         if (d.version !== lastVersion.current) {
           if (lastVersion.current) setFlash((f) => f + 1);
@@ -103,8 +111,11 @@ export function StaffLedgerPanel({
         }
         setS(d);
       } catch (e) {
+        if (seq !== reqSeqRef.current) return;
         setLive(false);
         if (!quiet) onError(e);
+      } finally {
+        if (seq === reqSeqRef.current) inFlightRef.current = false;
       }
     },
     [token, range, onError],
@@ -113,29 +124,45 @@ export function StaffLedgerPanel({
   useEffect(() => {
     lastVersion.current = "";
     void load();
-    const t = setInterval(() => {
+    const t = window.setInterval(() => {
       if (document.visibilityState === "visible") void load(true);
     }, POLL_MS);
-    return () => clearInterval(t);
+    const onVis = () => {
+      if (document.visibilityState === "visible") void load(true);
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.clearInterval(t);
+      document.removeEventListener("visibilitychange", onVis);
+    };
   }, [load]);
 
   const addExpense = async () => {
+    if (submitLockRef.current) return;
+    submitLockRef.current = true;
+    unlockSfx();
     setBusy(true);
     try {
-      await staffAddEntry({ data: { token, kind: "expense", amount: Number(exAmt), category: exCat, note: exNote, staffLabel: staffName || undefined } });
+      await staffAddEntry({
+        data: { token, kind: "expense", amount: Number(exAmt), category: exCat, note: exNote, staffLabel: staffName || undefined },
+      });
       setExAmt("");
       setExNote("");
+      playSfx("save");
       setToast({ msg: "บันทึกรายจ่ายแล้ว" });
       await load(true);
     } catch (e) {
       onError(e);
     } finally {
+      submitLockRef.current = false;
       setBusy(false);
     }
   };
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
+    unlockSfx();
+    playSfx("tap");
     setSlip(null);
     setMatches([]);
     setLinkOrder("");
@@ -147,10 +174,17 @@ export function StaffLedgerPanel({
       setSlip(info);
       setSlipAmt(info.amount != null ? String(info.amount) : "");
       setSlipRef(info.ref ?? "");
-      if (info.amount) setMatches(await staffMatchOrders({ data: { token, amount: info.amount } }).catch(() => []));
-      if (info.amount == null) setToast({ msg: "อ่านยอดไม่ชัด กรุณากรอกยอดเอง", error: true });
+      if (info.amount) {
+        playSfx("stamp");
+        setMatches(await staffMatchOrders({ data: { token, amount: info.amount } }).catch(() => []));
+      }
+      if (info.amount == null) {
+        playSfx("error");
+        setToast({ msg: "อ่านยอดไม่ชัด กรุณากรอกยอดเอง", error: true });
+      }
     } catch (e) {
-      setToast({ msg: `OCR ไม่สำเร็จ: ${e instanceof Error ? e.message : "ลองถ่ายใหม่"}`, error: true });
+      playSfx("error");
+      setToast({ msg: `อ่านสลิปไม่สำเร็จ: ${e instanceof Error ? e.message : "ลองถ่ายใหม่"}`, error: true });
       setSlip({ amount: null, ref: null, bank: null, dateIso: null, raw: "" });
     } finally {
       setOcrBusy(false);
@@ -158,7 +192,9 @@ export function StaffLedgerPanel({
   };
 
   const confirmSlip = async () => {
-    if (!slip) return;
+    if (!slip || submitLockRef.current) return;
+    submitLockRef.current = true;
+    unlockSfx();
     setBusy(true);
     try {
       await staffAddEntry({
@@ -173,6 +209,7 @@ export function StaffLedgerPanel({
           slip: { ref: slipRef || null, bank: slip.bank, at: slip.dateIso },
         },
       });
+      playSfx("cashier");
       setToast({ msg: linkOrder ? `ยืนยันการโอน ${linkOrder} แล้ว` : "บันทึกรายรับจากสลิปแล้ว" });
       setSlip(null);
       setPreview(null);
@@ -181,11 +218,14 @@ export function StaffLedgerPanel({
     } catch (e) {
       onError(e);
     } finally {
+      submitLockRef.current = false;
       setBusy(false);
     }
   };
 
   const clearSlip = () => {
+    unlockSfx();
+    playSfx("tap");
     setSlip(null);
     setMatches([]);
     setLinkOrder("");
@@ -197,6 +237,7 @@ export function StaffLedgerPanel({
   const exportLedgerCsv = () => {
     const feed = s?.feed ?? [];
     if (feed.length === 0) return;
+    unlockSfx();
     const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
     downloadLedgerCsv(
       `jaguarspk-ledger-${range}-${day}.csv`,
@@ -211,17 +252,27 @@ export function StaffLedgerPanel({
         row.key,
       ]),
     );
+    playSfx("save");
     setToast({ msg: `ส่งออกบัญชี ${feed.length} รายการเรียบร้อย` });
   };
 
   const maxBar = Math.max(1, ...(s?.days.map((d) => Math.max(d.income, d.expense)) ?? [1]));
 
   return (
-    <div className="grid gap-4" id="staff-ledger-panel">
+    <div className="grid grid-cols-1 min-w-0 gap-4" data-panel="ledger">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex shrink-0 gap-1.5">
           {RANGES.map((r) => (
-            <button key={r.id} type="button" onClick={() => setRange(r.id)} className={`led-chip whitespace-nowrap ${range === r.id ? "is-on" : ""}`}>
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => {
+                unlockSfx();
+                playSfx("tap");
+                setRange(r.id);
+              }}
+              className={`led-chip !min-h-[44px] px-3.5 whitespace-nowrap ${range === r.id ? "is-on" : ""}`}
+            >
               {r.label}
             </button>
           ))}
@@ -232,11 +283,14 @@ export function StaffLedgerPanel({
             onClick={exportLedgerCsv}
             disabled={!s?.feed?.length}
             id="ledger-export-csv"
-            className="led-chip inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-40"
+            className="led-chip !min-h-[44px] px-3.5 inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-40"
           >
-            <Download size={13} /> ส่งออก CSV
+            <Download size={14} /> ส่งออก CSV
           </button>
-          <span className={`led-live whitespace-nowrap ${live ? "" : "is-off"}`}><i />{live ? "สด · อัปเดตอัตโนมัติ" : "ขาดการเชื่อมต่อ"}</span>
+          <span className={`led-live whitespace-nowrap ${live ? "" : "is-off"}`}>
+            <i />
+            {live ? "สด · อัปเดตอัตโนมัติ" : "ขาดการเชื่อมต่อ"}
+          </span>
         </div>
       </div>
 
@@ -254,78 +308,175 @@ export function StaffLedgerPanel({
           <span className="inline-flex items-center gap-1.5 font-extrabold">
             <Lock size={14} /> โหมดพนักงาน: ดูสรุปบัญชีและรายการธุรกรรมได้ครบทุกจุด
           </span>
-          <span className="text-[var(--fy-fg-m)]">การเพิ่ม/แก้ไข/ลบรายการบัญชี สงวนสิทธิ์เฉพาะเจ้าของร้าน (Owner PIN)</span>
+          <span className="text-[var(--fy-fg-m)]">การเพิ่ม/แก้ไข/ลบรายการบัญชี สงวนสิทธิ์เฉพาะเจ้าของร้าน (PIN เจ้าของร้าน)</span>
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 min-w-0 gap-4 lg:grid-cols-2">
           <section className="led-card">
-            <h3><ScanLine size={16} className="text-emerald-600 dark:text-emerald-400" /> สแกนสลิปลูกค้าโอน (OCR)</h3>
+            <h3>
+              <ScanLine size={16} className="text-emerald-600 dark:text-emerald-400" /> สแกนสลิปลูกค้าโอนอัตโนมัติ
+            </h3>
             <label className="led-drop">
               {ocrBusy ? <Loader2 className="animate-spin" size={22} /> : <Camera size={22} />}
               <span>{ocrBusy ? `กำลังอ่านสลิป ${Math.round(ocrPct * 100)}%` : "ถ่าย/เลือกรูปสลิป"}</span>
-              <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={ocrBusy} onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="sr-only"
+                disabled={ocrBusy}
+                onChange={(e) => {
+                  void onFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
             </label>
             {slip && (
               <div className="led-slip">
-                {preview && <img src={preview} alt="สลิป" className="led-slip-img" />}
+                {preview && <img src={preview} alt="สลิป" decoding="async" className="led-slip-img" />}
                 <div className="grid flex-1 gap-2">
-                  <p className="text-xs text-[var(--fy-fg-m)]">{slip.bank ?? "ไม่ทราบธนาคาร"}{slip.dateIso ? ` · ${tm(slip.dateIso)}` : ""} — ตรวจและแก้ได้ก่อนบันทึก</p>
-                  <label>ยอดโอน ฿<input inputMode="decimal" value={slipAmt} onChange={(e) => setSlipAmt(e.target.value.replace(/[^\d.]/g, ""))} /></label>
-                  <label>เลขอ้างอิง (กันบันทึกซ้ำ)<input value={slipRef} onChange={(e) => setSlipRef(e.target.value.toUpperCase())} /></label>
+                  <p className="text-xs text-[var(--fy-fg-m)]">
+                    {slip.bank ?? "ไม่ทราบธนาคาร"}
+                    {slip.dateIso ? ` · ${tm(slip.dateIso)}` : ""} — ตรวจและแก้ได้ก่อนบันทึก
+                  </p>
+                  <label>
+                    ยอดโอน ฿
+                    <input
+                      inputMode="decimal"
+                      value={slipAmt}
+                      onChange={(e) => setSlipAmt(e.target.value.replace(/[^\d.]/g, ""))}
+                      className="min-h-[44px] text-base sm:text-sm"
+                    />
+                  </label>
+                  <label>
+                    เลขอ้างอิง (กันบันทึกซ้ำ)
+                    <input
+                      value={slipRef}
+                      onChange={(e) => setSlipRef(e.target.value.toUpperCase())}
+                      className="min-h-[44px] text-base sm:text-sm"
+                    />
+                  </label>
                   {matches.length > 0 && (
                     <div className="grid gap-1">
-                      <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">พบออเดอร์ยอดตรงกัน — เลือกเพื่อยืนยันการจ่าย</p>
+                      <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                        พบออเดอร์ยอดตรงกัน — เลือกเพื่อยืนยันการจ่าย
+                      </p>
                       {matches.map((m) => (
-                        <button key={m.code} type="button" className={`led-match ${linkOrder === m.code ? "is-on" : ""}`} onClick={() => setLinkOrder(linkOrder === m.code ? "" : m.code)}>
+                        <button
+                          key={m.code}
+                          type="button"
+                          className={`led-match !min-h-[44px] py-2 ${linkOrder === m.code ? "is-on" : ""}`}
+                          onClick={() => {
+                            unlockSfx();
+                            playSfx("tap");
+                            setLinkOrder(linkOrder === m.code ? "" : m.code);
+                          }}
+                        >
                           {linkOrder === m.code && <CheckCircle2 size={14} />} {m.code} · {baht(m.total)} · {tm(m.at)}
                         </button>
                       ))}
                     </div>
                   )}
                   <div className="flex items-center gap-2">
-                    <button type="button" className="led-chip inline-flex items-center gap-1" onClick={clearSlip}>
+                    <button
+                      type="button"
+                      className="led-chip !min-h-[44px] px-3.5 inline-flex items-center gap-1"
+                      onClick={clearSlip}
+                    >
                       <X size={14} /> ล้าง
                     </button>
-                    <button type="button" className="led-save flex-1" disabled={busy || !(Number(slipAmt) > 0)} onClick={() => void confirmSlip()}>
-                      {busy ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />} {linkOrder ? `ยืนยันจ่าย ${linkOrder}` : "บันทึกเป็นรายรับ"}
+                    <button
+                      type="button"
+                      className="led-save flex-1"
+                      disabled={busy || !(Number(slipAmt) > 0)}
+                      onClick={() => void confirmSlip()}
+                    >
+                      {busy ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />}{" "}
+                      {linkOrder ? `ยืนยันจ่าย ${linkOrder}` : "บันทึกเป็นรายรับ"}
                     </button>
                   </div>
                 </div>
               </div>
             )}
-            <p className="mt-2 text-[11px] text-[var(--fy-fg-m)]">อ่านบนเครื่องเอง ไม่ส่งรูปออกนอกร้าน · ตรวจยอดให้ตรงกับสลิปทุกครั้ง · สลิปซ้ำจะถูกกันอัตโนมัติ</p>
+            <p className="mt-2 text-[11px] text-[var(--fy-fg-m)]">
+              อ่านบนเครื่องเอง ไม่ส่งรูปออกนอกร้าน · ตรวจยอดให้ตรงกับสลิปทุกครั้ง · สลิปซ้ำจะถูกกันอัตโนมัติ
+            </p>
           </section>
 
           <section className="led-card">
-            <h3><ArrowUpCircle size={16} className="text-rose-600 dark:text-rose-400" /> บันทึกรายจ่าย</h3>
-            <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); void addExpense(); }}>
+            <h3>
+              <ArrowUpCircle size={16} className="text-rose-600 dark:text-rose-400" /> บันทึกรายจ่าย
+            </h3>
+            <form
+              className="grid gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void addExpense();
+              }}
+            >
               <div className="flex flex-wrap gap-1.5">
                 {EXPENSE_CATS.map((c) => (
-                  <button key={c} type="button" className={`led-chip ${exCat === c ? "is-on" : ""}`} onClick={() => setExCat(c)}>{c}</button>
+                  <button
+                    key={c}
+                    type="button"
+                    className={`led-chip !min-h-[44px] px-3.5 ${exCat === c ? "is-on" : ""}`}
+                    onClick={() => {
+                      unlockSfx();
+                      playSfx("tap");
+                      setExCat(c);
+                    }}
+                  >
+                    {c}
+                  </button>
                 ))}
               </div>
-              <label>จำนวนเงิน ฿<input inputMode="decimal" value={exAmt} onChange={(e) => setExAmt(e.target.value.replace(/[^\d.]/g, ""))} placeholder="0" required /></label>
-              <div className="flex flex-wrap gap-1">
+              <label>
+                จำนวนเงิน ฿
+                <input
+                  inputMode="decimal"
+                  value={exAmt}
+                  onChange={(e) => setExAmt(e.target.value.replace(/[^\d.]/g, ""))}
+                  placeholder="0"
+                  required
+                  className="min-h-[44px] text-base sm:text-sm"
+                />
+              </label>
+              <div className="flex flex-wrap gap-1.5">
                 {[50, 100, 300, 500, 1000].map((v) => (
                   <button
                     key={v}
                     type="button"
-                    onClick={() => setExAmt(String((Number(exAmt) || 0) + v))}
-                    className="rounded-lg border border-amber-500/35 bg-amber-500/12 px-2 py-1 font-mono text-[11px] font-bold text-amber-800 active:scale-95 dark:text-amber-200"
+                    onClick={() => {
+                      unlockSfx();
+                      playSfx("tap");
+                      setExAmt(String((Number(exAmt) || 0) + v));
+                    }}
+                    className="min-h-[44px] min-w-[44px] rounded-xl border border-amber-500/35 bg-amber-500/12 px-3 py-2 font-mono text-xs font-bold text-amber-800 active:scale-95 dark:text-amber-200"
                   >
                     +{v}
                   </button>
                 ))}
               </div>
-              <label>รายละเอียด<input value={exNote} onChange={(e) => setExNote(e.target.value)} placeholder="เช่น ซื้อขวด 100 ใบ" maxLength={120} /></label>
-              <button type="submit" className="led-save is-out" disabled={busy || !(Number(exAmt) > 0)}>{busy ? <Loader2 size={15} className="animate-spin" /> : null} บันทึกรายจ่าย</button>
+              <label>
+                รายละเอียด
+                <input
+                  value={exNote}
+                  onChange={(e) => setExNote(e.target.value)}
+                  placeholder="เช่น ซื้อขวด 100 ใบ"
+                  maxLength={120}
+                  className="min-h-[44px] text-base sm:text-sm"
+                />
+              </label>
+              <button type="submit" className="led-save is-out" disabled={busy || !(Number(exAmt) > 0)}>
+                {busy ? <Loader2 size={15} className="animate-spin" /> : null} บันทึกรายจ่าย
+              </button>
             </form>
           </section>
         </div>
       )}
 
       {/* ── NameThatUI 2D Donut Charts: Income by Channel & Expense by Category ── */}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 min-w-0 gap-4 lg:grid-cols-2">
         <section className="led-card">
           <h3><PieIcon size={16} className="text-emerald-600 dark:text-emerald-400" /> สัดส่วนรายรับแยกตามช่องทาง</h3>
           <div className="mt-2">
@@ -392,6 +543,7 @@ export function StaffLedgerPanel({
         items={s?.feed ?? []}
         canEdit={canEdit}
         onEdit={async (payload: TxEditPayload) => {
+          unlockSfx();
           try {
             if (payload.item.src === "order" && payload.item.orderCode) {
               await staffUpdateOrder({
@@ -416,18 +568,23 @@ export function StaffLedgerPanel({
                 },
               });
             }
+            playSfx("save");
             setToast({ msg: `แก้ไขรายการ "${payload.item.label}" เรียบร้อยแล้ว` });
             await load(true);
           } catch (e) {
             onError(e);
+            throw e;
           }
         }}
         onDelete={
           canEdit
             ? async (id) => {
                 if (!confirm("ลบรายการนี้?")) return;
+                unlockSfx();
                 try {
                   await staffDeleteEntry({ data: { token, id } });
+                  playSfx("remove");
+                  setToast({ msg: "ลบรายการบัญชีแล้ว" });
                   await load(true);
                 } catch (e) {
                   onError(e);

@@ -35,7 +35,7 @@ export function StoreLocator() {
 
   return (
     <section id="location" className="section" aria-labelledby="location-title">
-      <BrandEyebrow>Store Locator · Samut Prakan</BrandEyebrow>
+      <BrandEyebrow>พิกัดหน้าร้าน · สมุทรปราการ</BrandEyebrow>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-2">
         <BrandDisplay as="h2" id="location-title" className="text-3xl sm:text-4xl">
           พิกัดหน้าร้าน JAGUAR SPK

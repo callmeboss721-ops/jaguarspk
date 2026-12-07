@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
+import { parsePositiveIntId } from "./ops-validators.ts";
 
 export type Range = "today" | "7d" | "30d";
 export const EXPENSE_CATS = ["ค่าของ/สต๊อก", "ค่าส่ง", "ค่าแรง", "ค่าเช่า", "ค่าน้ำ-ไฟ", "การตลาด", "อื่นๆ"] as const;
@@ -253,9 +254,8 @@ export const staffUpdateEntry = createServerFn({ method: "POST" })
       method?: string;
       note?: string | null;
     }) => {
-      const id = Math.floor(Number(i?.id));
+      const id = parsePositiveIntId(i?.id);
       const amount = Math.round(Number(i?.amount) * 100) / 100;
-      if (!Number.isFinite(id) || id <= 0) throw new Error("รหัสรายการไม่ถูกต้อง");
       if (!(amount > 0 && amount <= 10_000_000)) throw new Error("จำนวนเงินไม่ถูกต้อง");
       const method = i?.method === "qr" || i?.method === "transfer" ? i.method : "cash";
       return {
@@ -284,7 +284,10 @@ export const staffUpdateEntry = createServerFn({ method: "POST" })
   });
 
 export const staffDeleteEntry = createServerFn({ method: "POST" })
-  .validator((i: { token: string; id: number }) => ({ token: String(i?.token ?? ""), id: Math.floor(Number(i?.id)) }))
+  .validator((i: { token: string; id: number }) => ({
+    token: String(i?.token ?? ""),
+    id: parsePositiveIntId(i?.id),
+  }))
   .handler(async ({ data }) => {
     const { assertOwner } = await import("@/lib/staff.server");
     assertOwner(data.token);

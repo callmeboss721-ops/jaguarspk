@@ -45,6 +45,7 @@ import {
 } from "@/lib/ops-api";
 import { staffStockOverview, type StockOverview } from "@/lib/stock-api";
 import { staffBotStatus, type BotStatus } from "@/lib/admin-api";
+import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({ meta: [{ title: "แดชบอร์ดร้าน · JAGUAR SPK" }, { name: "robots", content: "noindex" }] }),
@@ -135,15 +136,19 @@ function DashboardPage() {
   return (
     <AdminShell>
       <PageHeader
-        kicker="Overview"
+        kicker="ภาพรวมร้าน"
         title="แดชบอร์ดร้าน"
         description="สรุปยอดขาย ออเดอร์ล่าสุด และสถานะระบบหลังบ้านแบบเรียลไทม์"
         actions={
           <button
             type="button"
-            onClick={() => void load()}
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+              void load();
+            }}
             disabled={loading}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold text-ink transition hover:bg-white/10 disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs font-bold text-ink transition hover:bg-white/10 disabled:opacity-50"
           >
             <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> รีเฟรช
           </button>
@@ -155,7 +160,7 @@ function DashboardPage() {
       {loading && !dash ? (
         <Spinner />
       ) : (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 min-w-0 gap-4">
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
             <StatCard
               label="ยอดขายวันนี้"
@@ -222,15 +227,22 @@ function DashboardPage() {
             </ul>
           </AdminCard>
 
-          <div className="grid gap-4 xl:grid-cols-[1.45fr_1fr]">
-            <div className="grid gap-4">
+          <div className="grid grid-cols-1 min-w-0 gap-4 xl:grid-cols-[1.45fr_1fr]">
+            <div className="grid grid-cols-1 min-w-0 gap-4">
               <AdminCard className="p-4">
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <div>
                     <h2 className="font-display text-base font-extrabold text-ink">ออเดอร์ล่าสุด</h2>
                     <p className="text-[11px] text-muted">6 รายการล่าสุดจากทุกช่องทาง</p>
                   </div>
-                  <Link to="/orders" className="inline-flex items-center gap-1 text-xs font-bold text-em-hi no-underline">
+                  <Link
+                    to="/orders"
+                    onClick={() => {
+                      unlockSfx();
+                      playSfx("tap");
+                    }}
+                    className="inline-flex min-h-[44px] items-center gap-1 px-2 text-xs font-bold text-em-hi no-underline"
+                  >
                     ดูทั้งหมด <ArrowUpRight size={13} />
                   </Link>
                 </div>
@@ -239,7 +251,7 @@ function DashboardPage() {
                 ) : recent.length === 0 ? (
                   <EmptyState title="ยังไม่มีออเดอร์" hint="ออเดอร์ใหม่จากหน้าร้านและ Telegram จะแสดงที่นี่" icon={ShoppingBag} />
                 ) : (
-                  <ul className="grid gap-2">
+                  <ul className="grid grid-cols-1 min-w-0 gap-2">
                     {recent.map((o) => {
                       const meta = STATUS_META[o.status];
                       return (
@@ -285,7 +297,7 @@ function DashboardPage() {
               </AdminCard>
             </div>
 
-            <div className="grid gap-4">
+            <div className="grid grid-cols-1 min-w-0 gap-4">
               <AdminCard className="p-4">
                 <div className="mb-3 flex items-start justify-between gap-2">
                   <div>
@@ -296,7 +308,7 @@ function DashboardPage() {
                     {updatedAt ? `อัปเดต ${formatTime(updatedAt.toISOString())}` : "กำลังเชื่อมต่อ"}
                   </span>
                 </div>
-                <ul className="grid gap-2">
+                <ul className="grid grid-cols-1 min-w-0 gap-2">
                   <SystemRow
                     icon={Database}
                     label="ฐานข้อมูลร้าน"
@@ -305,14 +317,14 @@ function DashboardPage() {
                   />
                   <SystemRow
                     icon={Bot}
-                    label="Telegram Bot"
+                    label="บอท Telegram"
                     on={bot ? bot.configured : false}
                     detail={
                       !bot
                         ? "กำลังตรวจสอบ"
                         : bot.configured
                           ? `ผูกแชทแล้ว ${bot.chats.total} แชท · แจ้งเตือนเปิด ${bot.chats.notifyOn}`
-                          : "ยังไม่ได้ตั้งค่า TELEGRAM_BOT_TOKEN"
+                          : "ยังไม่ได้ตั้งค่าโทเคนบอท Telegram"
                     }
                   />
                   <SystemRow
@@ -343,21 +355,25 @@ function DashboardPage() {
                   />
                   <SystemRow
                     icon={Bot}
-                    label="Webhook secret"
+                    label="รหัสลับเชื่อมต่อ Webhook"
                     on={bot ? bot.webhookSecretSet : false}
                     detail={
                       !bot
                         ? "กำลังตรวจสอบ"
                         : bot.webhookSecretSet
-                          ? "ตั้งค่า secret token แล้ว"
-                          : "ยังไม่ได้ตั้งค่า secret token"
+                          ? "ตั้งค่ารหัสลับแล้ว"
+                          : "ยังไม่ได้ตั้งค่ารหัสลับ"
                     }
                   />
                 </ul>
                 {lowStock.length > 0 && (
                   <Link
                     to="/inventory"
-                    className="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-400/10 text-xs font-bold text-gold no-underline"
+                    onClick={() => {
+                      unlockSfx();
+                      playSfx("tap");
+                    }}
+                    className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-400/10 text-xs font-bold text-gold no-underline"
                   >
                     <TriangleAlert size={13} /> เติมสต๊อกที่ใกล้หมด
                   </Link>
@@ -367,7 +383,7 @@ function DashboardPage() {
               <AdminCard className="p-4">
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="font-display text-base font-extrabold text-ink">ทางลัด</h2>
-                  <span className="text-[10px] uppercase tracking-wider text-muted">Quick links</span>
+                  <span className="text-[11px] font-semibold text-muted">ลัดไปใช้งาน</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {[
@@ -379,6 +395,10 @@ function DashboardPage() {
                     <Link
                       key={q.to}
                       to={q.to}
+                      onClick={() => {
+                        unlockSfx();
+                        playSfx("tap");
+                      }}
                       className="flex min-h-16 flex-col justify-between rounded-xl border border-white/10 bg-white/[0.03] p-2.5 no-underline transition hover:border-emerald-400/30 hover:bg-emerald-500/10"
                     >
                       <q.icon size={16} className="text-em-hi" />
@@ -391,7 +411,7 @@ function DashboardPage() {
               {(dash?.topMembers?.length ?? 0) > 0 && (
                 <AdminCard className="p-4">
                   <h2 className="mb-2 font-display text-base font-extrabold text-ink">สมาชิกแต้มสูงสุด</h2>
-                  <ul className="grid gap-1.5">
+                  <ul className="grid grid-cols-1 min-w-0 gap-1.5">
                     {dash!.topMembers.slice(0, 4).map((m) => (
                       <li key={m.memberCode} className="flex items-center justify-between gap-2 text-xs">
                         <span className="min-w-0 truncate font-semibold text-ink">{m.memberCode}</span>

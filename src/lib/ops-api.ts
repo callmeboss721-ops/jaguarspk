@@ -2,6 +2,43 @@ import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql, type Sql } from "@/lib/db";
 import type { MenuCat, MenuItem } from "@/lib/catalog";
+import type { PosMemberSnapshot } from "@/lib/loyalty-api";
+import {
+  clampInactiveDays,
+  normalizeHeatmapRange,
+  type HeatmapCell,
+  type HeatmapDaypart,
+  type HeatmapDaypartId,
+  type HeatmapMetric,
+  type HeatmapRange,
+  type PeakHeatmapData,
+  type PeakWindowInsight,
+  type VipRadarMember,
+  type VipRadarSegment,
+  type VipRetentionRadarData,
+} from "./analytics-helpers.ts";
+import {
+  buildPosOrderNote,
+  MAX_ORDER_MONEY,
+  parseOptionalPosAmount,
+  parseRequiredOrderTotal,
+  parseStrictFiniteInt,
+  validateOrderInput,
+} from "./ops-validators.ts";
+
+export type {
+  HeatmapCell,
+  HeatmapDaypart,
+  HeatmapDaypartId,
+  HeatmapMetric,
+  HeatmapRange,
+  PeakHeatmapData,
+  PeakWindowInsight,
+  PosMemberSnapshot,
+  VipRadarMember,
+  VipRadarSegment,
+  VipRetentionRadarData,
+};
 
 export type OrderStatus = "received" | "delivering" | "delivered" | "cancelled";
 
@@ -93,6 +130,11 @@ type OrderRow = {
   updated_at: string;
 };
 
+type OrderUpdateRow = OrderRow & {
+  prev_status: string;
+  prev_items_json: string;
+};
+
 function toOrderView(r: OrderRow): OrderView {
   let items: OrderLine[] = [];
   try {
@@ -115,24 +157,7 @@ function toOrderView(r: OrderRow): OrderView {
   };
 }
 
-function validateOrderInput(input: { items: OrderLine[]; area?: string; note?: string }) {
-  const raw = Array.isArray(input?.items) ? input.items : [];
-  if (raw.length === 0 || raw.length > 30) throw new Error("ไม่มีสินค้าในออเดอร์");
-  const items: OrderLine[] = raw.map((l) => {
-    const qty = Math.floor(Number(l?.qty ?? 0));
-    const price = Math.floor(Number(l?.price ?? 0));
-    const name = String(l?.name ?? "").trim().slice(0, 80);
-    const id = String(l?.id ?? "").trim().slice(0, 40);
-    if (!id || !name || qty < 1 || qty > 50 || price < 0 || price > 10000) {
-      throw new Error("รายการสินค้าไม่ถูกต้อง");
-    }
-    return { id, name, qty, price };
-  });
-  const total = items.reduce((s, l) => s + l.price * l.qty, 0);
-  const area = String(input?.area ?? "").trim().slice(0, 60) || null;
-  const note = String(input?.note ?? "").trim().slice(0, 140) || null;
-  return { items, total, area, note };
-}
+// Order input validation is implemented in pure `./ops-validators.ts` (`validateOrderInput`).
 
 /** Stock deduction + Telegram alerts after an order lands. Never fails the order. */
 async function afterOrderCreated(
@@ -152,6 +177,37 @@ async function afterOrderCreated(
     await (await import("@/lib/telegram.server")).refreshLiveBoards();
   } catch (e) {
     console.error("afterOrderCreated", e);
+  }
+}
+
+/**
+ * Symmetrically restores stock on non-cancelled -> cancelled transitions and re-deducts stock
+ * on cancelled -> active transitions so reopening and re-cancelling never creates phantom stock.
+ */
+async function syncOrderStockOnStatusChange(
+  sql: Sql,
+  prevStatus: string | undefined,
+  nextStatus: OrderStatus,
+  rawItemsJson: unknown,
+  orderCode: string,
+  staffLabel: string | null,
+): Promise<void> {
+  if (!prevStatus || prevStatus === nextStatus) return;
+  const shouldRestore = prevStatus !== "cancelled" && nextStatus === "cancelled";
+  const shouldRededuct = prevStatus === "cancelled" && nextStatus !== "cancelled";
+  if (!shouldRestore && !shouldRededuct) return;
+
+  try {
+    const parsed: unknown = typeof rawItemsJson === "string" ? JSON.parse(rawItemsJson) : rawItemsJson;
+    if (!Array.isArray(parsed)) return;
+    const { deductForOrder } = await import("@/lib/stock.server");
+    const low = await deductForOrder(sql, parsed as OrderLine[], orderCode, staffLabel, shouldRestore);
+    if (shouldRededuct && low.length > 0) {
+      const { notifyLowStock } = await import("@/lib/telegram.server");
+      await notifyLowStock(low);
+    }
+  } catch (e) {
+    console.error(shouldRestore ? "restore stock" : "rededuct stock", e);
   }
 }
 
@@ -275,30 +331,45 @@ export const staffUpdateOrderStatus = createServerFn({ method: "POST" })
     assertStaff(data.token);
     if (!data.orderCode) throw new Error("รหัสออเดอร์ไม่ถูกต้อง");
     const sql = await getSql();
-    const prev = (await sql<{ status: string; items_json: string }>`select status, items_json from orders where order_code = ${data.orderCode}`)[0];
-    const rows = await sql<OrderRow>`
-      update orders
+    const rows = await sql<OrderUpdateRow>`
+      with prev as (
+        select id, status as prev_status, items_json as prev_items_json
+        from orders
+        where order_code = ${data.orderCode}
+        for update
+      )
+      update orders o
       set status = ${data.status},
-          staff_label = coalesce(${data.staffLabel}, staff_label),
+          staff_label = coalesce(${data.staffLabel}, o.staff_label),
           updated_at = now()
-      where order_code = ${data.orderCode}
-      returning id, order_code, items_json, total, status, area, note, staff_label,
-                created_at::text as created_at, updated_at::text as updated_at`;
+      from prev
+      where o.id = prev.id
+      returning o.id, o.order_code, o.items_json, o.total, o.status, o.area, o.note, o.staff_label,
+                o.created_at::text as created_at, o.updated_at::text as updated_at,
+                prev.prev_status, prev.prev_items_json`;
     if (!rows[0]) throw new Error(`ไม่พบออเดอร์ ${data.orderCode}`);
-    if (prev && prev.status !== "cancelled" && data.status === "cancelled") {
-      try {
-        const { deductForOrder } = await import("@/lib/stock.server");
-        const lines = (typeof prev.items_json === "string" ? JSON.parse(prev.items_json) : prev.items_json) as OrderLine[];
-        await deductForOrder(sql, lines, data.orderCode, data.staffLabel, true);
-      } catch (e) {
-        console.error("restore stock", e);
-      }
-    }
+    await syncOrderStockOnStatusChange(
+      sql,
+      rows[0].prev_status,
+      rows[0].status,
+      rows[0].prev_items_json,
+      data.orderCode,
+      data.staffLabel,
+    );
     await (await import("@/lib/telegram.server")).refreshLiveBoards();
     return toOrderView(rows[0]);
   });
 
 export type PosPaymentMethod = "cash" | "qr";
+
+export type PosSaleResult = OrderView & {
+  paymentMethod: PosPaymentMethod;
+  cashReceived: number;
+  changeDue: number;
+  listTotal: number;
+  discount: number;
+  memberSnapshot: PosMemberSnapshot | null;
+};
 
 export const staffCreatePosSale = createServerFn({ method: "POST" })
   .validator(
@@ -319,40 +390,59 @@ export const staffCreatePosSale = createServerFn({ method: "POST" })
         area: paymentMethod === "cash" ? "เคาน์เตอร์ · เงินสด" : "เคาน์เตอร์ · โอน/QR",
         note: input?.note,
       });
-      const finalTotal =
-        input?.actualTotal != null && Number.isFinite(Number(input.actualTotal))
-          ? Math.max(0, Math.floor(Number(input.actualTotal)))
-          : validated.total;
-      const cashReceived =
-        paymentMethod === "cash" && input?.cashReceived != null
-          ? Math.max(0, Math.floor(Number(input.cashReceived)))
-          : finalTotal;
-      const memberCode = String(input?.memberCode ?? "").trim().slice(0, 32) || null;
+      const listTotal = validated.total;
+      const finalTotal = parseOptionalPosAmount(input?.actualTotal, listTotal, "ยอดเงินไม่ถูกต้อง");
+      const discount = Math.max(0, listTotal - finalTotal);
+      const parsedCash = parseOptionalPosAmount(input?.cashReceived, finalTotal, "ยอดรับเงินสดไม่ถูกต้อง");
+      const cashReceived = paymentMethod === "cash" ? parsedCash : finalTotal;
+      const memberCode = String(input?.memberCode ?? "").trim().slice(0, 64) || null;
       const staffLabel = String(input?.staffLabel ?? "").trim().slice(0, 40) || null;
-      const diffNote = finalTotal !== validated.total ? `ราคาป้าย ฿${validated.total} → รับจริง ฿${finalTotal}` : null;
-      const noteParts = [validated.note, diffNote, memberCode ? `สมาชิก ${memberCode}` : null].filter(Boolean);
+      const diffNote = finalTotal !== listTotal ? `ราคาป้าย ฿${listTotal} → รับจริง ฿${finalTotal}` : null;
       return {
         token: String(input?.token ?? ""),
-        ...validated,
+        items: validated.items,
+        area: validated.area,
+        baseNote: validated.note,
+        diffNote,
         total: finalTotal,
+        listTotal,
+        discount,
+        memberCode,
         paymentMethod,
         cashReceived,
         changeDue: paymentMethod === "cash" ? Math.max(0, cashReceived - finalTotal) : 0,
         staffLabel,
-        note: noteParts.join(" · ") || null,
       };
     },
   )
-  .handler(async ({ data }): Promise<OrderView & { paymentMethod: PosPaymentMethod; cashReceived: number; changeDue: number }> => {
+  .handler(async ({ data }): Promise<PosSaleResult> => {
     const { assertStaff } = await import("@/lib/staff.server");
     assertStaff(data.token);
     const sql = await getSql();
+
+    let memberSnapshot: PosMemberSnapshot | null = null;
+    if (data.memberCode) {
+      try {
+        const { resolveMemberSnapshot } = await import("./member-ops.server.ts");
+        memberSnapshot = await resolveMemberSnapshot(sql, data.memberCode);
+      } catch {
+        memberSnapshot = null;
+      }
+    }
+
+    const finalNote = buildPosOrderNote({
+      baseNote: data.baseNote,
+      diffNote: data.diffNote,
+      rawMemberCode: data.memberCode,
+      memberSnapshot,
+    });
+
     const itemsJson = JSON.stringify(data.items);
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = newOrderCode();
       const rows = await sql<OrderRow>`
         insert into orders (order_code, user_id, items_json, total, status, area, note, staff_label)
-        values (${code}, null, ${itemsJson}, ${data.total}, 'delivered', ${data.area}, ${data.note}, ${data.staffLabel})
+        values (${code}, ${memberSnapshot?.userId ?? null}, ${itemsJson}, ${data.total}, 'delivered', ${data.area}, ${finalNote}, ${data.staffLabel})
         on conflict (order_code) do nothing
         returning id, order_code, items_json, total, status, area, note, staff_label,
                   created_at::text as created_at, updated_at::text as updated_at`;
@@ -363,6 +453,9 @@ export const staffCreatePosSale = createServerFn({ method: "POST" })
           paymentMethod: data.paymentMethod,
           cashReceived: data.cashReceived,
           changeDue: data.changeDue,
+          listTotal: data.listTotal,
+          discount: data.discount,
+          memberSnapshot,
         };
       }
     }
@@ -381,9 +474,8 @@ export const staffUpdateOrder = createServerFn({ method: "POST" })
       staffLabel?: string;
     }) => {
       const code = parseOrderCode(String(input?.orderCode ?? ""));
-      const total = Math.floor(Number(input?.total));
       if (!code) throw new Error("รหัสออเดอร์ไม่ถูกต้อง");
-      if (!Number.isFinite(total) || total < 0 || total > 1_000_000) throw new Error("ยอดเงินไม่ถูกต้อง");
+      const total = parseRequiredOrderTotal(input?.total);
       const st = input?.status;
       const validStatus =
         st === "received" || st === "delivering" || st === "delivered" || st === "cancelled" ? st : undefined;
@@ -402,18 +494,34 @@ export const staffUpdateOrder = createServerFn({ method: "POST" })
     const { assertOwner } = await import("@/lib/staff.server");
     assertOwner(data.token);
     const sql = await getSql();
-    const rows = await sql<OrderRow>`
-      update orders set
-        total = ${data.total},
-        area = ${data.area},
-        note = ${data.note},
-        status = coalesce(${data.status ?? null}, status),
-        staff_label = coalesce(${data.staffLabel}, staff_label),
-        updated_at = now()
-      where order_code = ${data.orderCode}
-      returning id, order_code, items_json, total, status, area, note, staff_label,
-                created_at::text as created_at, updated_at::text as updated_at`;
+    const rows = await sql<OrderUpdateRow>`
+      with prev as (
+        select id, status as prev_status, items_json as prev_items_json
+        from orders
+        where order_code = ${data.orderCode}
+        for update
+      )
+      update orders o
+      set total = ${data.total},
+          area = ${data.area},
+          note = ${data.note},
+          status = coalesce(${data.status ?? null}::text, o.status),
+          staff_label = coalesce(${data.staffLabel}, o.staff_label),
+          updated_at = now()
+      from prev
+      where o.id = prev.id
+      returning o.id, o.order_code, o.items_json, o.total, o.status, o.area, o.note, o.staff_label,
+                o.created_at::text as created_at, o.updated_at::text as updated_at,
+                prev.prev_status, prev.prev_items_json`;
     if (!rows[0]) throw new Error(`ไม่พบออเดอร์ ${data.orderCode}`);
+    await syncOrderStockOnStatusChange(
+      sql,
+      rows[0].prev_status,
+      rows[0].status,
+      rows[0].prev_items_json,
+      data.orderCode,
+      data.staffLabel,
+    );
     await (await import("@/lib/telegram.server")).refreshLiveBoards();
     return toOrderView(rows[0]);
   });
@@ -435,7 +543,8 @@ export const staffDashboard = createServerFn({ method: "POST" })
       from stamp_events
       where created_at >= date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok'`;
 
-    const [memberCount] = await sql<{ cnt: string }>`select count(*)::text as cnt from members`;
+    const { countUnifiedMembersInDb } = await import("./member-ops.server.ts");
+    const totalMembersCount = await countUnifiedMembersInDb(sql);
 
     const [orderSummary] = await sql<{ active: string; delivered: string; revenue: string }>`
       select
@@ -542,7 +651,7 @@ export const staffDashboard = createServerFn({ method: "POST" })
     return {
       todayStamps: Number(stampSummary?.stamps ?? 0),
       todayRedeems: Number(stampSummary?.redeems ?? 0),
-      totalMembers: Number(memberCount?.cnt ?? 0),
+      totalMembers: totalMembersCount,
       activeOrders: Number(orderSummary?.active ?? 0),
       todayDelivered: Number(orderSummary?.delivered ?? 0),
       todayRevenue: Number(orderSummary?.revenue ?? 0),
@@ -610,6 +719,36 @@ export const staffOrderTrend = createServerFn({ method: "POST" })
       const o = byDay.get(isoFmt.format(dt)) ?? { cnt: 0, rev: 0 };
       return { day: shortFmt.format(dt), full: fullFmt.format(dt), orders: o.cnt, revenue: o.rev };
     });
+  });
+
+// ── Sales Growth Analytics: VIP Retention Radar & 7x24 Peak Hour Heatmap ─
+
+/** Real-data VIP Retention Radar: ready (10/10), almost (7-9/10), and at-risk lapsed VIPs. */
+export const staffVipRetentionRadar = createServerFn({ method: "POST" })
+  .validator((input: { token: string; inactiveDays?: number }) => ({
+    token: String(input?.token ?? ""),
+    inactiveDays: clampInactiveDays(input?.inactiveDays),
+  }))
+  .handler(async ({ data }): Promise<VipRetentionRadarData> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const { queryVipRetentionRadarInDb } = await import("./member-ops.server.ts");
+    return queryVipRetentionRadarInDb(sql, data.inactiveDays);
+  });
+
+/** Real-data 7x24 Asia/Bangkok Peak Hour Heatmap for orders, revenue, and loyalty stamps. */
+export const staffPeakHourHeatmap = createServerFn({ method: "POST" })
+  .validator((input: { token: string; range?: HeatmapRange }) => ({
+    token: String(input?.token ?? ""),
+    range: normalizeHeatmapRange(input?.range),
+  }))
+  .handler(async ({ data }): Promise<PeakHeatmapData> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const { queryPeakHourHeatmapInDb } = await import("./member-ops.server.ts");
+    return queryPeakHourHeatmapInDb(sql, data.range);
   });
 
 // ── Live Menu / Price Overrides ──────────────────────────────────────────
@@ -938,8 +1077,8 @@ export const staffShiftSummary = createServerFn({ method: "POST" })
 
 export const staffCloseShift = createServerFn({ method: "POST" })
   .validator((input: { token: string; cashCounted: number; staffLabel?: string; note?: string }) => {
-    const cashCounted = Math.floor(Number(input?.cashCounted ?? 0));
-    if (!Number.isFinite(cashCounted) || cashCounted < 0 || cashCounted > 1_000_000) {
+    const cashCounted = parseStrictFiniteInt(input?.cashCounted);
+    if (cashCounted === null || cashCounted < 0 || cashCounted > MAX_ORDER_MONEY) {
       throw new Error("ยอดเงินสดที่นับได้ไม่ถูกต้อง");
     }
     return {

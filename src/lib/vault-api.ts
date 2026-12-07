@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql, type Sql } from "@/lib/db";
+import { parsePositiveIntId } from "./ops-validators.ts";
 
 export type VaultRange = "today" | "7d" | "30d" | "all";
 export type SweepChannel = "bank" | "cash_safe" | "promptpay";
@@ -355,9 +356,8 @@ export const staffUpdateProfitSweep = createServerFn({ method: "POST" })
       destination?: string;
       note?: string | null;
     }) => {
-      const id = Math.floor(Number(i?.id));
+      const id = parsePositiveIntId(i?.id);
       const amount = Math.round(Number(i?.amount) * 100) / 100;
-      if (!Number.isFinite(id) || id <= 0) throw new Error("รหัสรายการไม่ถูกต้อง");
       if (!(amount > 0 && amount <= 50_000_000)) throw new Error("จำนวนเงินไม่ถูกต้อง");
       const ch: SweepChannel =
         i?.channel === "cash_safe" || i?.channel === "promptpay" ? i.channel : "bank";
@@ -390,7 +390,7 @@ export const staffUpdateProfitSweep = createServerFn({ method: "POST" })
 export const staffDeleteProfitSweep = createServerFn({ method: "POST" })
   .validator((i: { token: string; id: number }) => ({
     token: String(i?.token ?? ""),
-    id: Math.floor(Number(i?.id)),
+    id: parsePositiveIntId(i?.id),
   }))
   .handler(async ({ data }) => {
     const { assertOwner } = await import("@/lib/staff.server");

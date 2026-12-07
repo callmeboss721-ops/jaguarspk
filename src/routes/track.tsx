@@ -15,7 +15,15 @@ import { Steps } from "@/components/ui/step-indicator";
 
 export const Route = createFileRoute("/track")({
   head: () => ({
-    meta: [{ title: "ติดตามออเดอร์ · JAGUAR SPK" }],
+    meta: [
+      { title: "ติดตามออเดอร์ · JAGUAR SPK" },
+      {
+        name: "description",
+        content:
+          "เช็กสถานะการจัดส่งออเดอร์ JAGUAR SPK แบบเรียลไทม์ด้วยรหัส SPK-XXXX ส่งดึกสมุทรปราการตลอด 24 ชม.",
+      },
+    ],
+    links: [{ rel: "canonical", href: "https://jaguarspk.vercel.app/track" }],
   }),
   component: TrackPage,
 });
@@ -72,7 +80,11 @@ function TrackPage() {
       const found = await trackOrder({ data: { code } });
       setOrder(found);
       setInput(found.orderCode);
-      localStorage.setItem(LAST_ORDER_KEY, found.orderCode);
+      try {
+        localStorage.setItem(LAST_ORDER_KEY, found.orderCode);
+      } catch {
+        /* ignore private browsing / storage quota errors */
+      }
     } catch (e) {
       if (!silent) {
         setOrder(null);
@@ -87,7 +99,13 @@ function TrackPage() {
     setMounted(true);
     const params = new URLSearchParams(window.location.search);
     const fromUrl = params.get("code");
-    const saved = fromUrl || localStorage.getItem(LAST_ORDER_KEY);
+    let stored: string | null = null;
+    try {
+      stored = localStorage.getItem(LAST_ORDER_KEY);
+    } catch {
+      /* ignore */
+    }
+    const saved = fromUrl || stored;
     if (saved) {
       setInput(saved);
       void lookup(saved);
@@ -99,7 +117,13 @@ function TrackPage() {
     getMyOrders()
       .then((list) => {
         setMyOrders(list);
-        if (!order && list[0] && !localStorage.getItem(LAST_ORDER_KEY)) {
+        let hasSaved = false;
+        try {
+          hasSaved = Boolean(localStorage.getItem(LAST_ORDER_KEY));
+        } catch {
+          hasSaved = false;
+        }
+        if (!order && list[0] && !hasSaved) {
           setOrder(list[0]);
           setInput(list[0].orderCode);
         }
@@ -107,11 +131,13 @@ function TrackPage() {
       .catch(() => {});
   }, [mounted, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Auto-refresh while active
+  // Auto-refresh while active (skip when tab is hidden)
   useEffect(() => {
     if (!order || (order.status !== "received" && order.status !== "delivering")) return;
     const id = window.setInterval(() => {
-      void lookup(order.orderCode, true);
+      if (document.visibilityState === "visible") {
+        void lookup(order.orderCode, true);
+      }
     }, 12_000);
     return () => window.clearInterval(id);
   }, [order, lookup]);
@@ -135,10 +161,11 @@ function TrackPage() {
           alt=""
           width={80}
           height={80}
+          decoding="async"
           className="size-16 shrink-0 object-contain drop-shadow-[0_6px_12px_rgb(0_0_0/0.6)]"
         />
         <div>
-          <p className="eyebrow">Live Delivery Tracker</p>
+          <p className="eyebrow">เช็กสถานะจัดส่งเรียลไทม์</p>
           <h1 className="street-title mt-1 text-4xl">
             <span className="hl">ติดตาม</span> <span className="gold">ออเดอร์</span>
           </h1>
@@ -153,10 +180,10 @@ function TrackPage() {
           onChange={(e) => setInput(e.target.value.toUpperCase())}
           placeholder="SPK-XXXX"
           aria-label="รหัสออเดอร์"
-          className="field flex-1 font-mono uppercase tracking-wider"
+          className="field min-w-0 flex-1 text-base font-mono uppercase tracking-wider"
           id="track-input"
         />
-        <button type="submit" className="btn btn-primary min-h-12 px-5" disabled={busy} id="track-submit">
+        <button type="submit" className="btn btn-primary min-h-12 shrink-0 px-5" disabled={busy} id="track-submit">
           {busy ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />} ค้นหา
         </button>
       </form>
@@ -176,7 +203,11 @@ function TrackPage() {
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-xs text-muted">รหัสออเดอร์</p>
-              <p className="font-mono text-2xl font-extrabold tracking-wider text-gold" id="track-code">
+              <p
+                className="order-code font-mono text-2xl font-extrabold tracking-wider text-gold"
+                id="track-code"
+                data-selectable="true"
+              >
                 {order.orderCode}
               </p>
               <p className="mt-0.5 text-xs text-muted">สั่งเมื่อ {fmtTime(order.createdAt)}</p>
@@ -237,7 +268,15 @@ function TrackPage() {
             rel="noopener noreferrer"
             className="btn btn-ghost mt-5 w-full text-sm"
           >
-            <img src="/brand/ui/ic-line-3d.webp" alt="" className="size-6 object-contain" />
+            <img
+              src="/brand/ui/ic-line-3d.webp"
+              alt=""
+              width={24}
+              height={24}
+              loading="lazy"
+              decoding="async"
+              className="size-6 object-contain"
+            />
             ทักแอดมินทาง LINE {LINE_ID}
           </a>
         </section>
@@ -255,7 +294,9 @@ function TrackPage() {
                 onClick={() => void lookup(o.orderCode)}
               >
                 <div>
-                  <p className="font-mono text-sm font-bold text-gold">{o.orderCode}</p>
+                  <p className="order-code font-mono text-sm font-bold text-gold" data-selectable="true">
+                    {o.orderCode}
+                  </p>
                   <p className="text-xs text-muted">{fmtTime(o.createdAt)} · {o.items.length} รายการ</p>
                 </div>
                 <div className="text-right">

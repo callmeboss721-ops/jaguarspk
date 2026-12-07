@@ -1,4 +1,14 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { COMBO, FREE_SHIP, MENU, type MenuItem, type Priced } from "@/lib/catalog";
 import { getHotSellers, getMenuOverrides, type HotSeller, type MenuOverride } from "@/lib/ops-api";
 import { getPublicStock, type PublicStock } from "@/lib/stock-api";
@@ -63,26 +73,38 @@ function sanitize(raw: unknown): ShopState {
   return { cart };
 }
 
-type ShopApi = {
+export type ShopMenuApi = {
   ready: boolean;
   menu: LiveMenuItem[];
   findLiveProduct: (id: string) => (Priced & { image?: string }) | undefined;
   refreshMenu: () => void;
+};
+
+export type ShopCartApi = {
   cart: CartLine[];
   total: number;
   count: number;
   qty: (id: string) => number;
-  cartOpen: boolean;
   setCartOpen: (open: boolean) => void;
-  pulseTick: number;
   add: (id: string) => void;
   remove: (id: string) => void;
   clear: () => void;
 };
 
-const ShopContext = createContext<ShopApi | null>(null);
+export type ShopUiApi = {
+  cartOpen: boolean;
+  setCartOpen: (open: boolean) => void;
+  pulseTick: number;
+};
+
+export type ShopApi = ShopMenuApi & ShopCartApi & ShopUiApi;
+
+const ShopMenuContext = createContext<ShopMenuApi | null>(null);
+const ShopCartContext = createContext<ShopCartApi | null>(null);
+const ShopUiContext = createContext<ShopUiApi | null>(null);
 
 export function ShopProvider({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [state, setState] = useState<ShopState>(EMPTY);
   const [ready, setReady] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
@@ -96,7 +118,10 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     { id: "kai", sold: 0, rank: 3 },
   ]);
 
+  const menuFetchedRef = useRef(false);
+
   const refreshMenu = useCallback(() => {
+    menuFetchedRef.current = true;
     getMenuOverrides()
       .then(setOverrides)
       .catch(() => {});
@@ -116,12 +141,31 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       setState(EMPTY);
     }
     setReady(true);
-    refreshMenu();
-  }, [refreshMenu]);
+  }, []);
+
+  // Automatically fetch live menu/stock/hot-sellers once when visiting menu/promo/staff routes
+  // or whenever the cart has items / is opened (keeps /staff POS, Executive & StaffMenuPanel in sync).
+  useEffect(() => {
+    if (!ready || menuFetchedRef.current) return;
+    const needsMenu =
+      pathname === "/" ||
+      pathname === "/promo" ||
+      pathname === "/staff" ||
+      pathname.startsWith("/staff/") ||
+      state.cart.length > 0 ||
+      cartOpen;
+    if (needsMenu) {
+      refreshMenu();
+    }
+  }, [ready, pathname, state.cart.length, cartOpen, refreshMenu]);
 
   useEffect(() => {
     if (!ready) return;
-    localStorage.setItem(KEY, JSON.stringify(state));
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    } catch {
+      /* ignore private browsing / storage quota errors */
+    }
   }, [ready, state]);
 
   const menu = useMemo(() => mergeMenu(overrides, stock, hot), [overrides, stock, hot]);
@@ -134,57 +178,106 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     [menu],
   );
 
-  const api = useMemo<ShopApi>(() => {
-    const total = state.cart.reduce((sum, line) => {
-      const product = findLiveProduct(line.id);
-      return sum + (product ? product.price * line.qty : 0);
-    }, 0);
-    const count = state.cart.reduce((sum, line) => sum + line.qty, 0);
-    return {
-      ready,
-      menu,
-      findLiveProduct,
-      refreshMenu,
-      cart: state.cart,
-      total,
-      count,
-      qty: (id: string) => state.cart.find((line) => line.id === id)?.qty ?? 0,
-      cartOpen,
-      setCartOpen,
-      pulseTick,
-      add: (id: string) => {
-        if (!findLiveProduct(id)) return;
-        playSfx("icePop");
-        setPulseTick((t) => t + 1);
-        setState((prev) => {
-          const hit = prev.cart.find((line) => line.id === id);
-          const cart = hit
-            ? prev.cart.map((line) => (line.id === id ? { ...line, qty: Math.min(99, line.qty + 1) } : line))
-            : [...prev.cart, { id, qty: 1 }];
-          return { ...prev, cart };
-        });
-      },
-      remove: (id: string) => {
-        playSfx("tap");
-        setState((prev) => ({
-          ...prev,
-          cart: prev.cart.flatMap((line) => {
-            if (line.id !== id) return [line];
-            return line.qty > 1 ? [{ ...line, qty: line.qty - 1 }] : [];
-          }),
-        }));
-      },
-      clear: () => setState((prev) => ({ ...prev, cart: [] })),
-    };
-  }, [ready, menu, findLiveProduct, refreshMenu, state, cartOpen, pulseTick]);
+  const findLiveProductRef = useRef(findLiveProduct);
+  findLiveProductRef.current = findLiveProduct;
 
-  return <ShopContext.Provider value={api}>{children}</ShopContext.Provider>;
+  const qty = useCallback(
+    (id: string) => state.cart.find((line) => line.id === id)?.qty ?? 0,
+    [state.cart],
+  );
+
+  const add = useCallback((id: string) => {
+    if (!findLiveProductRef.current(id)) return;
+    playSfx("icePop");
+    setPulseTick((t) => t + 1);
+    setState((prev) => {
+      const hit = prev.cart.find((line) => line.id === id);
+      const cart = hit
+        ? prev.cart.map((line) => (line.id === id ? { ...line, qty: Math.min(99, line.qty + 1) } : line))
+        : [...prev.cart, { id, qty: 1 }];
+      return { ...prev, cart };
+    });
+  }, []);
+
+  const remove = useCallback((id: string) => {
+    playSfx("remove");
+    setState((prev) => ({
+      ...prev,
+      cart: prev.cart.flatMap((line) => {
+        if (line.id !== id) return [line];
+        return line.qty > 1 ? [{ ...line, qty: line.qty - 1 }] : [];
+      }),
+    }));
+  }, []);
+
+  const clear = useCallback(() => {
+    setState((prev) => ({ ...prev, cart: [] }));
+  }, []);
+
+  const total = useMemo(
+    () =>
+      state.cart.reduce((sum, line) => {
+        const product = findLiveProduct(line.id);
+        return sum + (product ? product.price * line.qty : 0);
+      }, 0),
+    [state.cart, findLiveProduct],
+  );
+
+  const count = useMemo(
+    () => state.cart.reduce((sum, line) => sum + line.qty, 0),
+    [state.cart],
+  );
+
+  const menuApi = useMemo<ShopMenuApi>(
+    () => ({ ready, menu, findLiveProduct, refreshMenu }),
+    [ready, menu, findLiveProduct, refreshMenu],
+  );
+
+  const cartApi = useMemo<ShopCartApi>(
+    () => ({ cart: state.cart, total, count, qty, setCartOpen, add, remove, clear }),
+    [state.cart, total, count, qty, add, remove, clear],
+  );
+
+  const uiApi = useMemo<ShopUiApi>(
+    () => ({ cartOpen, setCartOpen, pulseTick }),
+    [cartOpen, pulseTick],
+  );
+
+  return (
+    <ShopMenuContext.Provider value={menuApi}>
+      <ShopCartContext.Provider value={cartApi}>
+        <ShopUiContext.Provider value={uiApi}>{children}</ShopUiContext.Provider>
+      </ShopCartContext.Provider>
+    </ShopMenuContext.Provider>
+  );
 }
 
-export function useShop() {
-  const ctx = useContext(ShopContext);
-  if (!ctx) throw new Error("useShop must be used inside ShopProvider");
+export function useShopMenu(): ShopMenuApi {
+  const ctx = useContext(ShopMenuContext);
+  if (!ctx) throw new Error("useShopMenu must be used inside ShopProvider");
   return ctx;
+}
+
+export function useShopCart(): ShopCartApi {
+  const ctx = useContext(ShopCartContext);
+  if (!ctx) throw new Error("useShopCart must be used inside ShopProvider");
+  return ctx;
+}
+
+export function useShopUi(): ShopUiApi {
+  const ctx = useContext(ShopUiContext);
+  if (!ctx) throw new Error("useShopUi must be used inside ShopProvider");
+  return ctx;
+}
+
+export function useShop(): ShopApi {
+  const menuCtx = useShopMenu();
+  const cartCtx = useShopCart();
+  const uiCtx = useShopUi();
+  return useMemo<ShopApi>(
+    () => ({ ...menuCtx, ...cartCtx, ...uiCtx }),
+    [menuCtx, cartCtx, uiCtx],
+  );
 }
 
 export function shipCopy(total: number) {

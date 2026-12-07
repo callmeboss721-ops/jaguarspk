@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { EXPENSE_CATS, type FeedItem } from "@/lib/ledger-api";
+import { playSfx, unlockSfx } from "@/lib/sfx";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDataTable } from "@/components/ui/jaguar-data-table";
 
@@ -60,7 +61,7 @@ function detectChannel(item: FeedItem): {
   if (item.src === "slip") {
     return {
       kind: "slip",
-      label: "สลิป OCR",
+      label: "สลิปโอน",
       badgeCls: "border-violet-500/35 bg-violet-500/12 text-violet-700 dark:text-violet-200",
       cardCls: "border-[var(--fy-border)] bg-[var(--fy-card)] hover:border-violet-400/55",
       stripeCls: "bg-violet-500",
@@ -70,7 +71,7 @@ function detectChannel(item: FeedItem): {
   if (item.src === "telegram") {
     return {
       kind: "telegram",
-      label: "Telegram Bot",
+      label: "บอท Telegram",
       badgeCls: "border-indigo-500/35 bg-indigo-500/12 text-indigo-700 dark:text-indigo-200",
       cardCls: "border-[var(--fy-border)] bg-[var(--fy-card)] hover:border-indigo-400/55",
       stripeCls: "bg-indigo-500",
@@ -158,7 +159,7 @@ export function TransactionHistoryList({
   canEdit = false,
   onEdit,
   onDelete,
-  title = "ประวัติธุรกรรมละเอียด (Transaction History)",
+  title = "ประวัติธุรกรรมละเอียด",
   emptyText = "ยังไม่มีรายการธุรกรรมในช่วงเวลานี้",
 }: {
   items: FeedItem[];
@@ -181,6 +182,7 @@ export function TransactionHistoryList({
   const [editArea, setEditArea] = useState("");
   const [editNote, setEditNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
 
   const openEditor = (item: FeedItem) => {
     setEditingKey(item.key);
@@ -193,7 +195,8 @@ export function TransactionHistoryList({
 
   const submitEdit = async (e: FormEvent, item: FeedItem) => {
     e.preventDefault();
-    if (!onEdit || saving) return;
+    if (!onEdit || savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     try {
       await onEdit({
@@ -205,7 +208,10 @@ export function TransactionHistoryList({
         note: editNote.trim() || null,
       });
       setEditingKey(null);
+    } catch {
+      /* Parent onError already displayed the error toast; keep the edit form open so typed changes are preserved. */
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -266,13 +272,50 @@ export function TransactionHistoryList({
     return { all: items.length, income: inc, expense: exp, cash, qr, slip };
   }, [items]);
 
-  const FILTERS: { id: TxFilter; label: string; count: number; activeCls: string }[] = [
+  const FILTERS: {
+    id: TxFilter;
+    label: string;
+    count: number;
+    activeCls: string;
+    dotCls?: string;
+    icon?: string;
+  }[] = [
     { id: "all", label: "ทั้งหมด", count: counts.all, activeCls: "border-emerald-600 bg-emerald-600 text-white" },
-    { id: "income", label: "🟢 รายรับ", count: counts.income, activeCls: "border-emerald-600 bg-emerald-600 text-white" },
-    { id: "expense", label: "🔴 รายจ่าย", count: counts.expense, activeCls: "border-rose-600 bg-rose-600 text-white" },
-    { id: "cash", label: "💵 เงินสด", count: counts.cash, activeCls: "border-emerald-600 bg-emerald-600 text-white" },
-    { id: "qr", label: "💠 โอน/QR", count: counts.qr, activeCls: "border-sky-600 bg-sky-600 text-white" },
-    { id: "slip", label: "🟣 สลิป OCR", count: counts.slip, activeCls: "border-violet-600 bg-violet-600 text-white" },
+    {
+      id: "income",
+      label: "รายรับ",
+      count: counts.income,
+      activeCls: "border-emerald-600 bg-emerald-600 text-white",
+      dotCls: "bg-emerald-400",
+    },
+    {
+      id: "expense",
+      label: "รายจ่าย",
+      count: counts.expense,
+      activeCls: "border-rose-600 bg-rose-600 text-white",
+      dotCls: "bg-rose-400",
+    },
+    {
+      id: "cash",
+      label: "เงินสด",
+      count: counts.cash,
+      activeCls: "border-emerald-600 bg-emerald-600 text-white",
+      icon: "/brand/pos/pos-pay-cash-2026.webp",
+    },
+    {
+      id: "qr",
+      label: "โอน/QR",
+      count: counts.qr,
+      activeCls: "border-sky-600 bg-sky-600 text-white",
+      icon: "/brand/pos/pos-pay-qr-2026.webp",
+    },
+    {
+      id: "slip",
+      label: "สลิปโอน",
+      count: counts.slip,
+      activeCls: "border-violet-600 bg-violet-600 text-white",
+      icon: "/brand/v4/png/128/qr-scan.png",
+    },
   ];
 
   // TanStack Data Table Columns
@@ -358,12 +401,14 @@ export function TransactionHistoryList({
             <button
               type="button"
               onClick={() => {
+                unlockSfx();
+                playSfx("tap");
                 setViewMode("timeline");
                 openEditor(it);
               }}
-              className="fy-ghost-btn !min-h-7 !px-2.5 !text-[11px]"
+              className="fy-ghost-btn !min-h-[44px] !min-w-[44px] !px-3 !text-xs"
             >
-              <Pencil size={11} /> แก้ไข
+              <Pencil size={12} /> แก้ไข
             </button>
           );
         },
@@ -404,41 +449,62 @@ export function TransactionHistoryList({
           <div className="inline-flex rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-0.5">
             <button
               type="button"
-              onClick={() => setViewMode("timeline")}
+              onClick={() => {
+                unlockSfx();
+                playSfx("tap");
+                setViewMode("timeline");
+              }}
               id="tx-view-timeline"
-              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition ${
                 viewMode === "timeline"
                   ? "bg-emerald-600 text-white shadow-2xs"
                   : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
               }`}
             >
-              <LayoutList size={12} /> รายการ
+              <LayoutList size={14} /> รายการ
             </button>
             <button
               type="button"
-              onClick={() => setViewMode("table")}
+              onClick={() => {
+                unlockSfx();
+                playSfx("tap");
+                setViewMode("table");
+              }}
               id="tx-view-table"
-              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition ${
                 viewMode === "table"
                   ? "bg-emerald-600 text-white shadow-2xs"
                   : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
               }`}
             >
-              <Table2 size={12} /> ตาราง
+              <Table2 size={14} /> ตาราง
             </button>
           </div>
 
           <button
             type="button"
-            onClick={() => setShowNotesOnAll((v) => !v)}
-            className={`rounded-xl border px-2.5 py-1 text-[11px] font-bold transition ${
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+              setShowNotesOnAll((v) => !v);
+            }}
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
               showNotesOnAll
                 ? "border-emerald-500/45 bg-emerald-500/12 text-emerald-700 dark:text-emerald-200"
                 : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)]"
             }`}
             id="tx-toggle-banknotes"
           >
-            💵 {showNotesOnAll ? "ซ่อนรูปแบงค์" : "แสดงรูปแบงค์"}
+            <img
+              src="/brand/pos/pos-pay-cash-2026.webp"
+              alt=""
+              aria-hidden="true"
+              width={16}
+              height={16}
+              decoding="async"
+              className="size-4 shrink-0 object-contain"
+            />
+            <span>{showNotesOnAll ? "ซ่อนรูปแบงค์" : "แสดงรูปแบงค์"}</span>
           </button>
         </div>
       </div>
@@ -455,7 +521,7 @@ export function TransactionHistoryList({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="ค้นหารหัสออเดอร์ SPK-XXXX, ยอดเงิน, หมายเหตุ..."
-            className="min-h-10 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3 text-xs text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none"
+            className="min-h-[44px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none sm:text-xs"
             id="tx-search"
           />
         </div>
@@ -467,14 +533,30 @@ export function TransactionHistoryList({
               <button
                 key={f.id}
                 type="button"
-                onClick={() => setFilter(f.id)}
+                onClick={() => {
+                  unlockSfx();
+                  playSfx("tap");
+                  setFilter(f.id);
+                }}
                 id={`tx-filter-${f.id}`}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${
+                className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold transition ${
                   on
                     ? f.activeCls
                     : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                 }`}
               >
+                {f.icon && (
+                  <img
+                    src={f.icon}
+                    alt=""
+                    aria-hidden="true"
+                    width={16}
+                    height={16}
+                    decoding="async"
+                    className="size-4 shrink-0 object-contain"
+                  />
+                )}
+                {f.dotCls && <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${f.dotCls}`} />}
                 <span>{f.label}</span>
                 <span
                   className={`rounded-full px-1.5 font-mono text-[10px] font-black ${
@@ -596,23 +678,32 @@ export function TransactionHistoryList({
                           </span>
 
                           {editable && canEdit && (
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-1.5">
                               <button
                                 type="button"
-                                onClick={() => (isEditing ? setEditingKey(null) : openEditor(item))}
+                                onClick={() => {
+                                  unlockSfx();
+                                  playSfx("tap");
+                                  if (isEditing) setEditingKey(null);
+                                  else openEditor(item);
+                                }}
                                 id={`tx-edit-${item.key}`}
-                                className="fy-ghost-btn !min-h-7 !px-2 !text-[10px]"
+                                className="fy-ghost-btn !min-h-[44px] !min-w-[44px] !px-3 !text-xs"
                               >
-                                <Pencil size={11} /> แก้ไข
+                                <Pencil size={12} /> แก้ไข
                               </button>
                               {item.id != null && onDelete && (
                                 <button
                                   type="button"
                                   aria-label="ลบรายการธุรกรรม"
-                                  onClick={() => onDelete(item.id as number)}
-                                  className="fy-ghost-btn !min-h-7 !px-2 !text-[10px] text-rose-600 dark:text-rose-400"
+                                  onClick={() => {
+                                    unlockSfx();
+                                    playSfx("tap");
+                                    onDelete(item.id as number);
+                                  }}
+                                  className="fy-ghost-btn !min-h-[44px] !min-w-[44px] !px-3 text-rose-600 dark:text-rose-400"
                                 >
-                                  <Trash2 size={11} />
+                                  <Trash2 size={14} />
                                 </button>
                               )}
                             </div>
@@ -627,21 +718,26 @@ export function TransactionHistoryList({
                           className="mt-3 grid gap-2.5 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-3 pl-3.5"
                           id={`tx-edit-form-${item.key}`}
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-extrabold text-[var(--fy-fg)]">
-                              ✏️ แก้ไขรายการ: {item.label}
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-extrabold text-[var(--fy-fg)]">
+                              <Pencil size={13} className="shrink-0 text-emerald-500" />
+                              <span className="truncate">แก้ไขรายการ: {item.label}</span>
                             </span>
                             <button
                               type="button"
-                              onClick={() => setEditingKey(null)}
-                              className="text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+                              onClick={() => {
+                                unlockSfx();
+                                playSfx("tap");
+                                setEditingKey(null);
+                              }}
+                              className="grid min-h-[44px] min-w-[44px] shrink-0 place-items-center rounded-xl text-[var(--fy-fg-m)] hover:bg-[var(--fy-card)] hover:text-[var(--fy-fg)]"
                               aria-label="ปิดหน้าแก้ไข"
                             >
-                              <X size={14} />
+                              <X size={16} />
                             </button>
                           </div>
 
-                          <div className="grid grid-cols-2 gap-2">
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                             <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
                               ยอดเงินจริง (฿)
                               <input
@@ -650,7 +746,7 @@ export function TransactionHistoryList({
                                 value={editAmt}
                                 onChange={(e) => setEditAmt(e.target.value)}
                                 required
-                                className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 font-mono text-sm font-black text-[var(--fy-fg)]"
+                                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 font-mono text-base font-black text-[var(--fy-fg)] sm:text-sm"
                               />
                             </label>
 
@@ -662,7 +758,7 @@ export function TransactionHistoryList({
                                   value={editArea}
                                   onChange={(e) => setEditArea(e.target.value)}
                                   placeholder="เช่น หน้าร้าน · เงินสด"
-                                  className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-xs text-[var(--fy-fg)]"
+                                  className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-base text-[var(--fy-fg)] sm:text-xs"
                                 />
                               </label>
                             ) : (
@@ -672,7 +768,7 @@ export function TransactionHistoryList({
                                   type="text"
                                   value={editCat}
                                   onChange={(e) => setEditCat(e.target.value)}
-                                  className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-xs text-[var(--fy-fg)]"
+                                  className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-base text-[var(--fy-fg)] sm:text-xs"
                                 />
                               </label>
                             )}
@@ -686,24 +782,28 @@ export function TransactionHistoryList({
                               onChange={(e) => setEditNote(e.target.value)}
                               maxLength={120}
                               placeholder="ระบุเหตุผลที่แก้ไขหรือรายละเอียดบิล..."
-                              className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-xs text-[var(--fy-fg)]"
+                              className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-base text-[var(--fy-fg)] sm:text-xs"
                             />
                           </label>
 
                           <div className="flex items-center justify-end gap-2 pt-1">
                             <button
                               type="button"
-                              onClick={() => setEditingKey(null)}
-                              className="fy-ghost-btn !min-h-8 !px-3 !text-xs"
+                              onClick={() => {
+                                unlockSfx();
+                                playSfx("tap");
+                                setEditingKey(null);
+                              }}
+                              className="fy-ghost-btn !min-h-[44px] !px-4 !text-xs"
                             >
                               ยกเลิก
                             </button>
                             <button
                               type="submit"
                               disabled={saving}
-                              className="fy-pill-btn !min-h-8 !px-3.5 !text-xs"
+                              className="fy-pill-btn !min-h-[44px] !px-4 !text-xs"
                             >
-                              {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
+                              {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                               บันทึกการแก้ไข
                             </button>
                           </div>

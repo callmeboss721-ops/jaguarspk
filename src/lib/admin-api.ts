@@ -120,86 +120,8 @@ export const staffCustomerDetail = createServerFn({ method: "POST" })
     assertStaff(data.token);
     if (!data.userId) throw new Error("ไม่พบลูกค้า");
     const sql = await getSql();
-    const members = await sql<{
-      user_id: string;
-      member_code: string;
-      name: string | null;
-      email: string | null;
-      joined_at: string;
-      total_stamps: number;
-      kratom: number;
-      cannabis: number;
-      order_count: number;
-      spend: number;
-      last_stamp_at: string | null;
-      last_order_at: string | null;
-    }>`
-      select
-        m.user_id,
-        m.member_code,
-        u.name,
-        u.email,
-        m.created_at::text as joined_at,
-        coalesce((select sum(e.delta) from stamp_events e where e.user_id = m.user_id and e.action = 'stamp'), 0)::int as total_stamps,
-        coalesce((select b.points from stamp_balances b where b.user_id = m.user_id and b.kind = 'kratom'), 0)::int as kratom,
-        coalesce((select b.points from stamp_balances b where b.user_id = m.user_id and b.kind = 'cannabis'), 0)::int as cannabis,
-        coalesce((select count(*) from orders o where o.user_id = m.user_id and o.status <> 'cancelled'), 0)::int as order_count,
-        coalesce((select sum(o.total) from orders o where o.user_id = m.user_id and o.status <> 'cancelled'), 0)::int as spend,
-        (select max(e.created_at)::text from stamp_events e where e.user_id = m.user_id) as last_stamp_at,
-        (select max(o.created_at)::text from orders o where o.user_id = m.user_id) as last_order_at
-      from members m
-      left join "user" u on u.id = m.user_id
-      where m.user_id = ${data.userId}
-      limit 1`;
-    const m = members[0];
-    if (!m) throw new Error("ไม่พบลูกค้า");
-
-    const orderRows = await sql<{
-      order_code: string;
-      items_json: string;
-      total: number;
-      status: string;
-      area: string | null;
-      created_at: string;
-    }>`
-      select order_code, items_json, total, status, area, created_at::text as created_at
-      from orders where user_id = ${data.userId}
-      order by created_at desc, id desc
-      limit 20`;
-
-    return {
-      customer: {
-        userId: m.user_id,
-        memberCode: m.member_code,
-        name: m.name,
-        email: m.email,
-        joinedAt: m.joined_at,
-        totalStamps: Number(m.total_stamps ?? 0),
-        kratom: Number(m.kratom ?? 0),
-        cannabis: Number(m.cannabis ?? 0),
-        orderCount: Number(m.order_count ?? 0),
-        spend: Number(m.spend ?? 0),
-        lastStampAt: m.last_stamp_at,
-        lastOrderAt: m.last_order_at,
-      },
-      orders: orderRows.map((o) => {
-        let items: { name: string; qty: number; price: number }[] = [];
-        try {
-          const parsed = JSON.parse(o.items_json);
-          if (Array.isArray(parsed)) items = parsed;
-        } catch {
-          items = [];
-        }
-        return {
-          orderCode: o.order_code,
-          items,
-          total: Number(o.total ?? 0),
-          status: o.status,
-          area: o.area,
-          createdAt: o.created_at,
-        };
-      }),
-    };
+    const { queryCustomerDetailInDb } = await import("./member-ops.server.ts");
+    return queryCustomerDetailInDb(sql, data.userId);
   });
 
 // ── Telegram bot status & controls ────────────────────────────────────────

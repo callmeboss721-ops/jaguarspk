@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRightLeft,
   Banknote,
@@ -40,7 +40,7 @@ import {
   type DenomCounts,
 } from "@/components/ui/thai-cash";
 import { JaguarDonutChart } from "@/components/ui/jaguar-donut-chart";
-import { playSfx } from "@/lib/sfx";
+import { playSfx, unlockSfx } from "@/lib/sfx";
 
 type Toast = { msg: string; error?: boolean } | null;
 
@@ -150,16 +150,22 @@ export function StaffVaultPanel({
     note: string;
   } | null>(null);
 
+  const reqSeqRef = useRef(0);
+  const sweepLockRef = useRef(false);
+
   const load = useCallback(
     async (quiet = false) => {
+      const seq = ++reqSeqRef.current;
       if (!quiet) setLoading(true);
       try {
         const res = await staffVaultSummary({ data: { token, range } });
+        if (seq !== reqSeqRef.current) return;
         setData(res);
       } catch (e) {
+        if (seq !== reqSeqRef.current) return;
         onError(e);
       } finally {
-        if (!quiet) setLoading(false);
+        if (seq === reqSeqRef.current) setLoading(false);
       }
     },
     [token, range, onError],
@@ -167,6 +173,9 @@ export function StaffVaultPanel({
 
   useEffect(() => {
     void load();
+    return () => {
+      reqSeqRef.current += 1;
+    };
   }, [load]);
 
   const availableToSweep = Math.max(0, data?.allTime.unsweptAvailable ?? 0);
@@ -176,13 +185,16 @@ export function StaffVaultPanel({
 
   const submitSweep = async (e: FormEvent) => {
     e.preventDefault();
-    if (!canEdit || busy) return;
+    if (!canEdit || busy || sweepLockRef.current) return;
+    unlockSfx();
     const num = Math.round(Number(amount) * 100) / 100;
     if (!(num > 0)) {
+      playSfx("error");
       setToast({ msg: "กรุณาระบุจำนวนเงินที่จะตัดโอนเก็บ", error: true });
       return;
     }
     const finalDest = (destination === "__custom__" ? customDest.trim() : destination) || SWEEP_DESTINATIONS[0];
+    sweepLockRef.current = true;
     setBusy(true);
     try {
       await staffAddProfitSweep({
@@ -204,46 +216,61 @@ export function StaffVaultPanel({
     } catch (err) {
       onError(err);
     } finally {
+      sweepLockRef.current = false;
       setBusy(false);
     }
   };
 
   const saveEdit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!editing || !canEdit || busy) return;
+    if (!editing || !canEdit || busy || sweepLockRef.current) return;
+    unlockSfx();
+    const num = Number(editing.amount);
+    if (!Number.isFinite(num) || num <= 0) {
+      playSfx("error");
+      setToast({ msg: "กรุณาระบุจำนวนเงินที่ถูกต้อง (มากกว่า 0 บาท)", error: true });
+      return;
+    }
+    sweepLockRef.current = true;
     setBusy(true);
     try {
       await staffUpdateProfitSweep({
         data: {
           token,
           id: editing.id,
-          amount: Math.max(1, Number(editing.amount) || 0),
+          amount: Math.max(1, num),
           channel: editing.channel,
           destination: editing.destination.trim() || SWEEP_DESTINATIONS[0],
           note: editing.note.trim() || null,
         },
       });
+      playSfx("save");
       setEditing(null);
       setToast({ msg: "แก้ไขรายการโอนเก็บแล้ว" });
       await load(true);
     } catch (err) {
       onError(err);
     } finally {
+      sweepLockRef.current = false;
       setBusy(false);
     }
   };
 
   const removeSweep = async (item: ProfitSweepItem) => {
-    if (!canEdit || busy) return;
+    if (!canEdit || busy || sweepLockRef.current) return;
     if (!confirm(`ลบรายการตัดโอนเก็บ ${baht(item.amount)} (${item.destination}) ?`)) return;
+    unlockSfx();
+    sweepLockRef.current = true;
     setBusy(true);
     try {
       await staffDeleteProfitSweep({ data: { token, id: item.id } });
+      playSfx("remove");
       setToast({ msg: "ลบรายการโอนเก็บแล้ว" });
       await load(true);
     } catch (err) {
       onError(err);
     } finally {
+      sweepLockRef.current = false;
       setBusy(false);
     }
   };
@@ -251,6 +278,7 @@ export function StaffVaultPanel({
   const exportCsv = () => {
     const rows = data?.sweeps ?? [];
     if (!rows.length) return;
+    unlockSfx();
     const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
     downloadVaultCsv(
       `jaguarspk-profit-vault-${day}.csv`,
@@ -264,6 +292,7 @@ export function StaffVaultPanel({
         r.staffLabel ?? "",
       ]),
     );
+    playSfx("save");
     setToast({ msg: `ส่งออกประวัติโอนเก็บ ${rows.length} รายการเรียบร้อย` });
   };
 
@@ -273,7 +302,7 @@ export function StaffVaultPanel({
   }, [data?.days]);
 
   return (
-    <div className="grid gap-4" id="staff-vault-panel">
+    <div className="grid grid-cols-1 min-w-0 gap-4" id="staff-vault-panel">
       {/* Top Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5">
@@ -284,8 +313,12 @@ export function StaffVaultPanel({
                 key={r.id}
                 type="button"
                 id={`vault-range-${r.id}`}
-                onClick={() => setRange(r.id)}
-                className={`min-h-9 rounded-xl border px-3.5 text-xs font-bold transition ${
+                onClick={() => {
+                  unlockSfx();
+                  playSfx("tap");
+                  setRange(r.id);
+                }}
+                className={`min-h-[44px] rounded-xl border px-3.5 text-xs font-bold transition ${
                   on
                     ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
                     : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
@@ -303,18 +336,22 @@ export function StaffVaultPanel({
             onClick={exportCsv}
             disabled={!data?.sweeps.length}
             id="vault-export-csv"
-            className="fy-ghost-btn !min-h-9 !px-3 !text-xs disabled:opacity-40"
+            className="fy-ghost-btn !min-h-[44px] !px-3.5 !text-xs disabled:opacity-40"
           >
-            <Download size={13} /> ส่งออก CSV
+            <Download size={14} /> ส่งออก CSV
           </button>
           <button
             type="button"
-            onClick={() => void load()}
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+              void load();
+            }}
             disabled={loading}
             id="vault-refresh"
-            className="fy-ghost-btn !min-h-9 !px-3 !text-xs"
+            className="fy-ghost-btn !min-h-[44px] !px-3.5 !text-xs"
           >
-            <RefreshCw size={13} className={loading ? "animate-spin text-emerald-600" : ""} /> รีเฟรช
+            <RefreshCw size={14} className={loading ? "animate-spin text-emerald-600" : ""} /> รีเฟรช
           </button>
         </div>
       </div>
@@ -328,7 +365,7 @@ export function StaffVaultPanel({
           <span className="inline-flex items-center gap-1.5 font-extrabold text-amber-800 dark:text-amber-200">
             <Lock size={14} /> โหมดพนักงาน: ดูยอดกำไรสะสมและประวัติตัดโอนเก็บได้ครบทุกส่วน
           </span>
-          <span className="text-[var(--fy-fg-m)]">การกดตัดยอดโอนเก็บสงวนสิทธิ์เฉพาะเจ้าของร้าน (Owner PIN)</span>
+          <span className="text-[var(--fy-fg-m)]">การกดตัดยอดโอนเก็บสงวนสิทธิ์เฉพาะเจ้าของร้าน (PIN เจ้าของร้าน)</span>
         </div>
       )}
 
@@ -385,11 +422,12 @@ export function StaffVaultPanel({
               <button
                 type="button"
                 onClick={() => {
+                  unlockSfx();
                   playSfx("tap");
                   setAmount(String(availableToSweep));
                 }}
                 id="vault-fill-available-btn"
-                className="rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-emerald-700"
+                className="min-h-[44px] rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700"
               >
                 ดึงยอดนี้เลย
               </button>
@@ -452,8 +490,19 @@ export function StaffVaultPanel({
       {/* ── 2. Transparent Profit Formula Strip (รายรับ − ต้นทุนของ − ค่าใช้จ่าย = กำไรสุทธิ → โอนเก็บแล้ว vs คงเหลือ) ── */}
       <section className="fy-card min-w-0 p-3.5 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <p className="text-xs font-extrabold text-[var(--fy-fg)]">
-            📊 สมการคำนวณกำไรจริงช่วง {RANGES.find((r) => r.id === range)?.label} ({data?.period.orderCount ?? 0} บิล)
+          <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--fy-fg)]">
+            <img
+              src="/brand/staff/nav-png/dash.png"
+              alt=""
+              aria-hidden="true"
+              width={16}
+              height={16}
+              decoding="async"
+              className="size-4 shrink-0 rounded object-contain"
+            />
+            <span>
+              สมการคำนวณกำไรจริงช่วง {RANGES.find((r) => r.id === range)?.label} ({data?.period.orderCount ?? 0} บิล)
+            </span>
           </p>
           <span className="text-[11px] leading-snug text-[var(--fy-fg-m)]">
             *ตัดยอดโอนเก็บไม่ถูกนับปนเป็นรายจ่ายร้าน ทำให้เห็นกำไรแท้จริง 100%
@@ -493,19 +542,19 @@ export function StaffVaultPanel({
       </section>
 
       {/* ── 3. Main Split: Record Profit Sweep Form (Left) + Vault Breakdown Donut & 7-Day Chart (Right) ── */}
-      <div className="grid gap-4 lg:grid-cols-12">
+      <div className="grid grid-cols-1 min-w-0 gap-4 lg:grid-cols-12">
         {/* Left (7 cols): Quick Profit Sweep Action Card (Owner Only) */}
         {canEdit && (
           <form
             onSubmit={submitSweep}
-            className="fy-card grid min-w-0 content-start gap-3.5 p-4 sm:p-5 lg:col-span-7"
+            className="fy-card grid grid-cols-1 min-w-0 content-start gap-3.5 p-4 sm:p-5 lg:col-span-7"
             id="vault-sweep-form"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="flex items-center gap-2 font-display text-base font-extrabold text-[var(--fy-fg)]">
                   <ArrowRightLeft size={18} className="text-emerald-600 dark:text-emerald-400" />
-                  บันทึกตัดยอดโอนเก็บกำไร (Sweep Profit)
+                  บันทึกตัดยอดโอนเก็บกำไร
                 </h2>
                 <p className="text-xs text-[var(--fy-fg-m)]">
                   เลือกช่องทางและยอดเงินที่โอนแยกเก็บไว้ เพื่อให้รู้ยอดเงินเก็บสะสมทันที
@@ -513,15 +562,19 @@ export function StaffVaultPanel({
               </div>
               <button
                 type="button"
-                onClick={() => setShowCashCalc((v) => !v)}
+                onClick={() => {
+                  unlockSfx();
+                  playSfx("tap");
+                  setShowCashCalc((v) => !v);
+                }}
                 id="vault-toggle-cash-calc"
-                className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition ${
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
                   showCashCalc
                     ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-700 dark:text-emerald-200"
                     : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)]"
                 }`}
               >
-                <Calculator size={13} /> {showCashCalc ? "ซ่อนเครื่องนับแบงค์" : "นับตามใบแบงค์"}
+                <Calculator size={14} /> {showCashCalc ? "ซ่อนเครื่องนับแบงค์" : "นับตามใบแบงค์"}
               </button>
             </div>
 
@@ -535,7 +588,11 @@ export function StaffVaultPanel({
                     key={c.id}
                     type="button"
                     id={`vault-ch-${c.id}`}
-                    onClick={() => setChannel(c.id)}
+                    onClick={() => {
+                      unlockSfx();
+                      playSfx("tap");
+                      setChannel(c.id);
+                    }}
                     className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-xs font-bold transition ${
                       on
                         ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
@@ -559,8 +616,12 @@ export function StaffVaultPanel({
                     <button
                       key={d}
                       type="button"
-                      onClick={() => setDestination(d)}
-                      className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
+                      onClick={() => {
+                        unlockSfx();
+                        playSfx("tap");
+                        setDestination(d);
+                      }}
+                      className={`min-h-[44px] rounded-full border px-3.5 py-2 text-xs font-bold transition ${
                         on
                           ? "border-emerald-600 bg-emerald-600 text-white"
                           : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
@@ -572,8 +633,12 @@ export function StaffVaultPanel({
                 })}
                 <button
                   type="button"
-                  onClick={() => setDestination("__custom__")}
-                  className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
+                  onClick={() => {
+                    unlockSfx();
+                    playSfx("tap");
+                    setDestination("__custom__");
+                  }}
+                  className={`min-h-[44px] rounded-full border px-3.5 py-2 text-xs font-bold transition ${
                     destination === "__custom__"
                       ? "border-emerald-600 bg-emerald-600 text-white"
                       : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
@@ -589,7 +654,7 @@ export function StaffVaultPanel({
                   onChange={(e) => setCustomDest(e.target.value)}
                   placeholder="เช่น บัญชีกสิกรเก็บกำไร, ตู้เซฟบ้าน..."
                   maxLength={50}
-                  className="mt-1 min-h-10 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-xs text-[var(--fy-fg)]"
+                  className="mt-1 min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] sm:text-xs"
                 />
               )}
             </div>
@@ -609,30 +674,32 @@ export function StaffVaultPanel({
 
             {/* Amount Input + Quick Banknote & Percentage Chips */}
             <div className="grid gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-3">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label htmlFor="vault-amount-input" className="text-xs font-extrabold text-[var(--fy-fg)]">
                   จำนวนเงินที่ตัดโอนเก็บ (บาท)
                 </label>
                 {availableToSweep > 0 && (
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => {
+                        unlockSfx();
                         playSfx("tap");
                         setAmount(String(Math.round(availableToSweep * 0.5)));
                       }}
-                      className="rounded-lg border border-emerald-500/35 bg-[var(--fy-card)] px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300"
+                      className="min-h-[44px] rounded-xl border border-emerald-500/35 bg-[var(--fy-card)] px-3 text-xs font-bold text-emerald-700 dark:text-emerald-300"
                     >
                       เก็บครึ่งหนึ่ง ({baht(Math.round(availableToSweep * 0.5))})
                     </button>
                     <button
                       type="button"
                       onClick={() => {
+                        unlockSfx();
                         playSfx("tap");
                         setAmount(String(availableToSweep));
                       }}
                       id="vault-sweep-all-btn"
-                      className="rounded-lg bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white hover:bg-emerald-700"
+                      className="min-h-[44px] rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700"
                     >
                       เก็บกำไรทั้งหมด ({baht(availableToSweep)})
                     </button>
@@ -657,11 +724,15 @@ export function StaffVaultPanel({
                 {amount !== "" && (
                   <button
                     type="button"
-                    onClick={() => setAmount("")}
-                    className="fy-ghost-btn !size-10 !min-h-10 !p-0"
+                    onClick={() => {
+                      unlockSfx();
+                      playSfx("tap");
+                      setAmount("");
+                    }}
+                    className="fy-ghost-btn !size-11 !min-h-[44px] !min-w-[44px] !p-0"
                     aria-label="ล้างยอด"
                   >
-                    <X size={15} />
+                    <X size={16} />
                   </button>
                 )}
               </div>
@@ -674,11 +745,12 @@ export function StaffVaultPanel({
                     type="button"
                     id={`vault-tap-note-${n.value}`}
                     onClick={() => {
+                      unlockSfx();
                       playSfx("tap");
                       const cur = Math.max(0, Number(amount) || 0);
                       setAmount(String(cur + n.value));
                     }}
-                    className="flex min-h-9 items-center justify-center gap-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-1.5 py-1 text-[11px] font-extrabold text-[var(--fy-fg)] transition hover:border-emerald-500/50 active:scale-95"
+                    className="flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-1.5 py-1 text-xs font-extrabold text-[var(--fy-fg)] transition hover:border-emerald-500/50 active:scale-95"
                   >
                     <ThaiMoneyIcon denom={n.value} size="xs" />
                     <span className="font-mono">+{n.value}</span>
@@ -701,7 +773,7 @@ export function StaffVaultPanel({
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={140}
                 placeholder="เช่น โอนเก็บกำไรรอบดึกเข้ากสิกร, หยอดเซฟประจำวัน..."
-                className="min-h-10 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-xs text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)]"
+                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] sm:text-xs"
                 id="vault-note-input"
               />
             </label>
@@ -719,10 +791,10 @@ export function StaffVaultPanel({
         )}
 
         {/* Right (5 cols or 12 cols for Staff): Vault Buckets Summary + Donut Chart */}
-        <div className={`grid content-start gap-4 ${canEdit ? "lg:col-span-5" : "lg:col-span-12 lg:grid-cols-2"}`}>
+        <div className={`grid grid-cols-1 min-w-0 content-start gap-4 ${canEdit ? "lg:col-span-5" : "lg:col-span-12 lg:grid-cols-2"}`}>
           <section className="fy-card p-4 sm:p-5">
             <h3 className="font-display text-sm font-extrabold text-[var(--fy-fg)]">
-              สัดส่วนกำไร: โอนเก็บแล้ว vs รอโอนเก็บ
+              สัดส่วนกำไร: โอนเก็บแล้ว เทียบ รอโอนเก็บ
             </h3>
             <div className="mt-3">
               <JaguarDonutChart
@@ -844,7 +916,7 @@ export function StaffVaultPanel({
                             {ch.short}
                           </span>
                         </div>
-                        {item.note && <p className="mt-0.5 text-xs text-[var(--fy-fg-m)]">📝 {item.note}</p>}
+                        {item.note && <p className="mt-0.5 text-xs text-[var(--fy-fg-m)]">หมายเหตุ: {item.note}</p>}
                         <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--fy-fg-m)]">
                           <Clock size={11} /> {fmtDateTime(item.at)}
                           {item.staffLabel ? ` · โดย ${item.staffLabel}` : ""}
@@ -858,10 +930,12 @@ export function StaffVaultPanel({
                         +{baht(item.amount)}
                       </span>
                       {canEdit ? (
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1.5">
                           <button
                             type="button"
-                            onClick={() =>
+                            onClick={() => {
+                              unlockSfx();
+                              playSfx("tap");
                               setEditing(
                                 isEditingThis
                                   ? null
@@ -872,20 +946,20 @@ export function StaffVaultPanel({
                                       destination: item.destination,
                                       note: item.note ?? "",
                                     },
-                              )
-                            }
-                            className="fy-ghost-btn !min-h-7 !px-2 !text-[10px]"
+                              );
+                            }}
+                            className="fy-ghost-btn !min-h-[44px] !min-w-[44px] !px-3 !text-xs"
                             id={`vault-edit-${item.id}`}
                           >
-                            <Pencil size={11} /> แก้ไข
+                            <Pencil size={12} /> แก้ไข
                           </button>
                           <button
                             type="button"
                             onClick={() => void removeSweep(item)}
-                            className="fy-ghost-btn !min-h-7 !px-2 !text-[10px] text-rose-600 dark:text-rose-400"
+                            className="fy-ghost-btn !min-h-[44px] !min-w-[44px] !px-3 text-rose-600 dark:text-rose-400"
                             aria-label="ลบรายการโอนเก็บ"
                           >
-                            <Trash2 size={11} />
+                            <Trash2 size={14} />
                           </button>
                         </div>
                       ) : (
@@ -901,7 +975,7 @@ export function StaffVaultPanel({
                       onSubmit={saveEdit}
                       className="mt-3 grid gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-3 text-xs"
                     >
-                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                         <label className="grid gap-1 font-semibold text-[var(--fy-fg-m)]">
                           จำนวนเงิน (฿)
                           <input
@@ -909,7 +983,7 @@ export function StaffVaultPanel({
                             min={1}
                             value={editing.amount}
                             onChange={(e) => setEditing({ ...editing, amount: e.target.value })}
-                            className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 font-mono font-black text-[var(--fy-fg)]"
+                            className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 font-mono text-base font-black text-[var(--fy-fg)] sm:text-sm"
                           />
                         </label>
                         <label className="grid gap-1 font-semibold text-[var(--fy-fg-m)]">
@@ -917,7 +991,7 @@ export function StaffVaultPanel({
                           <select
                             value={editing.channel}
                             onChange={(e) => setEditing({ ...editing, channel: e.target.value as SweepChannel })}
-                            className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 text-[var(--fy-fg)]"
+                            className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-base text-[var(--fy-fg)] sm:text-sm"
                           >
                             {CHANNELS.map((c) => (
                               <option key={c.id} value={c.id}>
@@ -926,13 +1000,13 @@ export function StaffVaultPanel({
                             ))}
                           </select>
                         </label>
-                        <label className="col-span-2 grid gap-1 font-semibold text-[var(--fy-fg-m)] sm:col-span-1">
+                        <label className="grid gap-1 font-semibold text-[var(--fy-fg-m)]">
                           บัญชีปลายทาง
                           <input
                             type="text"
                             value={editing.destination}
                             onChange={(e) => setEditing({ ...editing, destination: e.target.value })}
-                            className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-[var(--fy-fg)]"
+                            className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-base text-[var(--fy-fg)] sm:text-sm"
                           />
                         </label>
                       </div>
@@ -942,15 +1016,23 @@ export function StaffVaultPanel({
                           type="text"
                           value={editing.note}
                           onChange={(e) => setEditing({ ...editing, note: e.target.value })}
-                          className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-[var(--fy-fg)]"
+                          className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-base text-[var(--fy-fg)] sm:text-sm"
                         />
                       </label>
                       <div className="flex justify-end gap-2 pt-1">
-                        <button type="button" onClick={() => setEditing(null)} className="fy-ghost-btn !min-h-8 !px-3 !text-xs">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            unlockSfx();
+                            playSfx("tap");
+                            setEditing(null);
+                          }}
+                          className="fy-ghost-btn !min-h-[44px] !px-4 !text-xs"
+                        >
                           ยกเลิก
                         </button>
-                        <button type="submit" disabled={busy} className="fy-pill-btn !min-h-8 !px-3.5 !text-xs">
-                          <Save size={12} /> บันทึก
+                        <button type="submit" disabled={busy} className="fy-pill-btn !min-h-[44px] !px-4 !text-xs">
+                          <Save size={13} /> บันทึก
                         </button>
                       </div>
                     </form>

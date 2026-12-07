@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Minus, Plus, RotateCcw } from "lucide-react";
-import { playSfx } from "@/lib/sfx";
+import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export type ThaiDenom = 1000 | 500 | 100 | 50 | 20 | 10 | 5 | 1;
 
@@ -366,6 +366,7 @@ export function FastCashCounter({
     const nextQty = Math.max(0, Math.min(999, cur + delta));
     const next: DenomCounts = { ...counts, [denom]: nextQty };
     if (nextQty === 0) delete next[denom];
+    unlockSfx();
     playSfx("tap");
     onChange(next, sumDenomCounts(next));
   };
@@ -383,12 +384,14 @@ export function FastCashCounter({
     const parts = breakdownThaiBaht(targetAmount);
     const next: DenomCounts = {};
     for (const p of parts) next[p.denom] = p.count;
-    playSfx("tap");
+    unlockSfx();
+    playSfx("stamp");
     onChange(next, targetAmount);
   };
 
   const reset = () => {
-    playSfx("tap");
+    unlockSfx();
+    playSfx(total > 0 ? "remove" : "tap");
     onChange({}, 0);
   };
 
@@ -402,17 +405,20 @@ export function FastCashCounter({
         <div className="flex items-center gap-2">
           <span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-300">{title}</span>
           {total > 0 && (
-            <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-xs font-black text-emerald-700 dark:text-emerald-300" id="fast-cash-sum">
+            <span
+              className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-xs font-black text-emerald-700 dark:text-emerald-300"
+              id="fast-cash-sum"
+            >
               รวม ฿{total.toLocaleString("th-TH")}
             </span>
           )}
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {typeof targetAmount === "number" && targetAmount > 0 && (
             <button
               type="button"
               onClick={fillExactTarget}
-              className="rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-2 py-1 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-500/25 active:scale-95 dark:text-emerald-200"
+              className="min-h-[44px] rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-3 text-xs font-bold text-emerald-700 transition hover:bg-emerald-500/25 active:scale-95 dark:text-emerald-200"
               id="fast-cash-exact"
             >
               จัดพอดี ฿{targetAmount.toLocaleString("th-TH")}
@@ -421,10 +427,10 @@ export function FastCashCounter({
           <button
             type="button"
             onClick={reset}
-            className="inline-flex items-center gap-1 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-1 text-[11px] font-bold text-[var(--fy-fg-m)] transition hover:text-[var(--fy-fg)] active:scale-95"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-xs font-bold text-[var(--fy-fg-m)] transition hover:text-[var(--fy-fg)] active:scale-95"
             id="fast-cash-reset"
           >
-            <RotateCcw size={11} /> ล้างนับใหม่
+            <RotateCcw size={13} /> ล้างนับใหม่
           </button>
         </div>
       </div>
@@ -440,7 +446,7 @@ export function FastCashCounter({
           return (
             <div
               key={n.value}
-              className={`flex items-center justify-between gap-2 rounded-xl border px-2 py-1.5 transition ${
+              className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-2 py-1.5 transition ${
                 qty > 0
                   ? "border-emerald-500/55 bg-emerald-500/10"
                   : "border-[var(--fy-border)] bg-[var(--fy-card)]"
@@ -449,7 +455,7 @@ export function FastCashCounter({
               <button
                 type="button"
                 onClick={() => bump(n.value, 1)}
-                className="flex min-w-0 flex-1 items-center gap-1.5 text-left transition active:scale-95"
+                className="flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 py-1 text-left transition active:scale-95"
                 id={`cash-note-${n.value}`}
               >
                 <ThaiMoneyIcon denom={n.value} size="sm" />
@@ -469,9 +475,9 @@ export function FastCashCounter({
                   onClick={() => bump(n.value, -1)}
                   disabled={qty === 0}
                   aria-label={`ลด ${n.label}`}
-                  className="grid size-7 place-items-center rounded-lg border border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg)] disabled:opacity-30"
+                  className="grid size-11 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg)] disabled:opacity-30"
                 >
-                  <Minus size={12} />
+                  <Minus size={14} />
                 </button>
                 <input
                   type="text"
@@ -480,22 +486,22 @@ export function FastCashCounter({
                   value={qty === 0 ? "" : String(qty)}
                   placeholder="0"
                   onChange={(e) => setExactQty(n.value, e.target.value)}
-                  className="h-7 w-10 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-muted)] text-center font-mono text-xs font-extrabold text-[var(--fy-fg)]"
+                  className="min-h-[44px] w-12 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] text-center font-mono text-base font-extrabold text-[var(--fy-fg)] sm:text-xs"
                   id={`cash-qty-${n.value}`}
                 />
                 <button
                   type="button"
                   onClick={() => bump(n.value, 1)}
                   aria-label={`เพิ่ม ${n.label}`}
-                  className="grid size-7 place-items-center rounded-lg bg-emerald-600 text-white active:scale-95"
+                  className="grid size-11 min-h-[44px] min-w-[44px] place-items-center rounded-xl bg-emerald-600 text-white active:scale-95"
                 >
-                  <Plus size={12} />
+                  <Plus size={14} />
                 </button>
                 {!compact && (
                   <button
                     type="button"
                     onClick={() => bump(n.value, 5)}
-                    className="rounded-lg border border-amber-500/35 bg-amber-500/12 px-1.5 py-1 font-mono text-[10px] font-extrabold text-amber-800 active:scale-95 dark:text-amber-200"
+                    className="min-h-[44px] min-w-[44px] rounded-xl border border-amber-500/35 bg-amber-500/12 px-2 font-mono text-xs font-extrabold text-amber-800 active:scale-95 dark:text-amber-200"
                     title="บวกทีละ 5 ใบ"
                   >
                     +5
@@ -507,17 +513,17 @@ export function FastCashCounter({
         })}
       </div>
 
-      {/* Coins Grid (10 / 5 / 1) */}
+      {/* Coins Grid (10 / 5 / 1) — single-row cards on mobile/tablet/1024px, 3-col on xl+ */}
       <p className="mb-1.5 mt-2.5 text-[10px] font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">
         เหรียญกษาปณ์ (฿10 · ฿5 · ฿1)
       </p>
-      <div className="grid grid-cols-3 gap-1.5">
+      <div className="grid grid-cols-1 gap-1.5 xl:grid-cols-3">
         {coins.map((c) => {
           const qty = counts[c.value] ?? 0;
           return (
             <div
               key={c.value}
-              className={`flex flex-col gap-1.5 rounded-xl border p-2 transition ${
+              className={`flex min-w-0 items-center justify-between gap-2 rounded-xl border p-2 transition xl:flex-col xl:items-stretch ${
                 qty > 0
                   ? "border-emerald-500/55 bg-emerald-500/10"
                   : "border-[var(--fy-border)] bg-[var(--fy-card)]"
@@ -526,7 +532,7 @@ export function FastCashCounter({
               <button
                 type="button"
                 onClick={() => bump(c.value, 1)}
-                className="flex items-center gap-1.5 text-left active:scale-95"
+                className="flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 py-1 text-left active:scale-95"
                 id={`cash-coin-${c.value}`}
               >
                 <ThaiMoneyIcon denom={c.value} size="sm" />
@@ -537,15 +543,15 @@ export function FastCashCounter({
                   </p>
                 </div>
               </button>
-              <div className="flex items-center justify-between gap-1">
+              <div className="flex shrink-0 items-center justify-between gap-1">
                 <button
                   type="button"
                   onClick={() => bump(c.value, -1)}
                   disabled={qty === 0}
                   aria-label={`ลด ${c.label}`}
-                  className="grid size-6 place-items-center rounded-md border border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg)] disabled:opacity-30"
+                  className="grid size-11 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg)] disabled:opacity-30"
                 >
-                  <Minus size={11} />
+                  <Minus size={14} />
                 </button>
                 <input
                   type="text"
@@ -554,16 +560,16 @@ export function FastCashCounter({
                   value={qty === 0 ? "" : String(qty)}
                   placeholder="0"
                   onChange={(e) => setExactQty(c.value, e.target.value)}
-                  className="h-6 w-9 rounded-md border border-[var(--fy-border)] bg-[var(--fy-muted)] text-center font-mono text-[11px] font-extrabold text-[var(--fy-fg)]"
+                  className="min-h-[44px] w-12 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] text-center font-mono text-base font-extrabold text-[var(--fy-fg)] sm:text-xs"
                   id={`cash-qty-${c.value}`}
                 />
                 <button
                   type="button"
                   onClick={() => bump(c.value, 1)}
                   aria-label={`เพิ่ม ${c.label}`}
-                  className="grid size-6 place-items-center rounded-md bg-emerald-600 text-white active:scale-95"
+                  className="grid size-11 min-h-[44px] min-w-[44px] place-items-center rounded-xl bg-emerald-600 text-white active:scale-95"
                 >
-                  <Plus size={11} />
+                  <Plus size={14} />
                 </button>
               </div>
             </div>

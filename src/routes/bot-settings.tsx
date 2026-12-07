@@ -38,6 +38,7 @@ import {
   staffTelegramToggleChat,
   type BotStatus,
 } from "@/lib/admin-api";
+import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export const Route = createFileRoute("/bot-settings")({
   head: () => ({ meta: [{ title: "ตั้งค่าบอท Telegram · JAGUAR SPK" }, { name: "robots", content: "noindex" }] }),
@@ -51,7 +52,7 @@ const COMMANDS = [
   { cmd: "/vault", desc: "การ์ดเซฟเก็บกำไร & ยอดกำไรรอตัดโอน" },
   { cmd: "/sweep 1500", desc: "ตัดยอดโอนเก็บกำไรเข้าเซฟ/ธนาคาร" },
   { cmd: "/orders", desc: "ออเดอร์ที่ยังค้างจัดส่ง" },
-  { cmd: "/live", desc: "ปักหมุดการ์ดสรุปยอด LIVE" },
+  { cmd: "/live", desc: "ปักหมุดการ์ดสรุปยอดสด" },
   { cmd: "/exp 350 ค่าขวด", desc: "บันทึกรายจ่ายด่วน" },
   { cmd: "/inc 500 โอนหน้าร้าน", desc: "บันทึกรายรับด่วน" },
   { cmd: "/done SPK-XXXX", desc: "ปิดออเดอร์ว่าส่งแล้ว" },
@@ -88,12 +89,16 @@ function BotSettingsPage() {
     void load();
   }, [load]);
 
-  const run = async (key: string, fn: () => Promise<string>) => {
+  const run = async (key: string, fn: () => Promise<string>, sfxKind: "save" | "remove" = "save") => {
+    unlockSfx();
     setBusy(key);
     setNotice(null);
     try {
-      setNotice({ ok: true, msg: await fn() });
+      const msg = await fn();
+      playSfx(sfxKind);
+      setNotice({ ok: true, msg });
     } catch (e) {
+      playSfx("error");
       setNotice({ ok: false, msg: e instanceof Error ? e.message : "ดำเนินการไม่สำเร็จ" });
     } finally {
       setBusy(null);
@@ -108,12 +113,16 @@ function BotSettingsPage() {
     });
 
   const deleteWebhook = () =>
-    run("delete", async () => {
-      await staffTelegramDeleteWebhook({ data: { token } });
-      setWebhookUrl("");
-      await load();
-      return "ลบ Webhook แล้ว";
-    });
+    run(
+      "delete",
+      async () => {
+        await staffTelegramDeleteWebhook({ data: { token } });
+        setWebhookUrl("");
+        await load();
+        return "ลบ Webhook แล้ว";
+      },
+      "remove",
+    );
 
   const sendTest = () =>
     run("test", async () => {
@@ -142,15 +151,19 @@ function BotSettingsPage() {
   return (
     <AdminShell>
       <PageHeader
-        kicker="Automation"
+        kicker="ระบบอัตโนมัติ"
         title="ตั้งค่าบอท Telegram"
         description="จัดการการเชื่อมต่อ Webhook แชทพนักงาน และทริกเกอร์อัตโนมัติของร้าน"
         actions={
           <button
             type="button"
-            onClick={() => void load()}
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+              void load();
+            }}
             disabled={loading}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold text-ink transition hover:bg-white/10 disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs font-bold text-ink transition hover:bg-white/10 disabled:opacity-50"
           >
             <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> รีเฟรช
           </button>
@@ -180,12 +193,12 @@ function BotSettingsPage() {
             <StatCard
               label="สถานะบอท"
               value={status.configured ? "เชื่อมต่อ" : "ยังไม่ตั้งค่า"}
-              hint={status.bot?.username ? `@${status.bot.username}` : status.configured ? "ตรวจไม่พบชื่อบอท" : "ต้องเพิ่ม TELEGRAM_BOT_TOKEN"}
+              hint={status.bot?.username ? `@${status.bot.username}` : status.configured ? "ตรวจไม่พบชื่อบอท" : "ต้องตั้งค่าโทเคนบอท"}
               icon={Bot}
               tone={status.configured ? "emerald" : "rose"}
             />
             <StatCard label="แชทที่ผูกไว้" value={formatNumber(status.chats.total)} hint={`เปิดแจ้งเตือน ${status.chats.notifyOn} แชท`} icon={Link2} tone="sky" />
-            <StatCard label="Webhook" value={status.webhook?.url ? "ตั้งค่าแล้ว" : "ยังไม่ตั้ง"} hint={status.webhookSecretSet ? "มี secret token" : "ไม่มี secret token"} icon={Webhook} tone={status.webhook?.url ? "emerald" : "gold"} />
+            <StatCard label="การเชื่อมต่อ Webhook" value={status.webhook?.url ? "ตั้งค่าแล้ว" : "ยังไม่ตั้ง"} hint={status.webhookSecretSet ? "ตั้งค่ารหัสลับแล้ว" : "ยังไม่ตั้งรหัสลับ"} icon={Webhook} tone={status.webhook?.url ? "emerald" : "gold"} />
             <StatCard label="รออัปเดต" value={formatNumber(status.webhook?.pending ?? 0)} hint={status.draftsAwaiting > 0 ? `รายการรอตรวจ ${status.draftsAwaiting}` : "คิวว่าง"} icon={MessageSquare} tone="violet" />
           </div>
 
@@ -196,9 +209,9 @@ function BotSettingsPage() {
                   <ShieldAlert size={15} />
                 </span>
                 <div>
-                  <p className="font-display text-sm font-extrabold text-ink">ยังไม่ได้ตั้งค่า TELEGRAM_BOT_TOKEN</p>
+                  <p className="font-display text-sm font-extrabold text-ink">ยังไม่ได้ตั้งค่าโทเคนบอท Telegram</p>
                   <p className="mt-0.5 text-xs text-muted">
-                    เพิ่ม token จาก BotFather ในหน้า Secrets ของโปรเจกต์ แล้วรีสตาร์ทบริการเพื่อเปิดใช้งานบอท
+                    เพิ่มโทเคนจาก BotFather ในตัวแปรระบบของโปรเจกต์เพื่อเปิดใช้งานบอท
                     (หน้าเว็บร้านยังทำงานได้ตามปกติ)
                   </p>
                 </div>
@@ -222,8 +235,8 @@ function BotSettingsPage() {
               </div>
 
               <div className="grid gap-1">
-                <KeyValue label="URL ปัจจุบัน" value={status.webhook?.url || "—"} />
-                <KeyValue label="Secret token" value={status.webhookSecretSet ? "ตั้งค่าแล้ว" : "ยังไม่ตั้งค่า"} />
+                <KeyValue label="ลิงก์ปัจจุบัน" value={status.webhook?.url || "—"} />
+                <KeyValue label="รหัสลับเชื่อมต่อ" value={status.webhookSecretSet ? "ตั้งค่าแล้ว" : "ยังไม่ตั้งค่า"} />
                 <KeyValue label="อัปเดตรออยู่" value={formatNumber(status.webhook?.pending ?? 0)} />
                 <KeyValue
                   label="ข้อผิดพลาดล่าสุด"
@@ -234,35 +247,35 @@ function BotSettingsPage() {
               {isOwner ? (
                 <div className="mt-3 grid gap-2 border-t border-white/5 pt-3">
                   <label className="grid gap-1 text-[11px] font-semibold text-muted">
-                    Webhook URL (HTTPS)
+                    ลิงก์ Webhook (HTTPS)
                     <input
                       type="url"
                       value={webhookUrl}
                       onChange={(e) => setWebhookUrl(e.target.value)}
-                      placeholder="https://your-domain.com/api/telegram"
-                      className="min-h-9 w-full rounded-xl border border-white/10 bg-black/25 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                      placeholder="https://jaguarspk-ops.vercel.app/api/telegram"
+                      className="min-h-[44px] w-full rounded-xl border border-white/10 bg-black/25 px-3 text-base text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none sm:text-sm"
                     />
                   </label>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => void saveWebhook()}
                       disabled={busy !== null || !webhookUrl.trim()}
-                      className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-2.5 text-[11px] font-bold text-em-hi transition hover:bg-emerald-500/25 disabled:opacity-50"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3.5 text-xs font-bold text-em-hi transition hover:bg-emerald-500/25 disabled:opacity-50"
                     >
-                      {busy === "webhook" ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />} บันทึก Webhook
+                      {busy === "webhook" ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />} บันทึก Webhook
                     </button>
                     <button
                       type="button"
                       onClick={() => void deleteWebhook()}
                       disabled={busy !== null}
-                      className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 text-[11px] font-bold text-muted transition hover:border-rose-400/30 hover:bg-rose-500/15 hover:text-rose-200 disabled:opacity-50"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs font-bold text-muted transition hover:border-rose-400/30 hover:bg-rose-500/15 hover:text-rose-200 disabled:opacity-50"
                     >
-                      {busy === "delete" ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />} ลบ Webhook
+                      {busy === "delete" ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />} ลบ Webhook
                     </button>
                   </div>
                   <p className="text-[10px] text-muted">
-                    ต้องเป็น URL สาธารณะที่ Telegram เข้าถึงได้ (เช่น โดเมนจริงของร้าน) ไม่ใช่ localhost
+                    ต้องเป็นลิงก์สาธารณะแบบ HTTPS ที่ Telegram เข้าถึงได้ (เช่น โดเมนจริงของร้าน)
                   </p>
                 </div>
               ) : (
@@ -284,17 +297,17 @@ function BotSettingsPage() {
               </div>
               <div className="grid gap-1">
                 <KeyValue label="ชื่อบอท" value={status.bot?.name ?? "—"} />
-                <KeyValue label="Username" value={status.bot?.username ? `@${status.bot.username}` : "—"} />
-                <KeyValue label="การ์ด LIVE ที่ใช้งาน" value={`${formatNumber(status.liveBoards.count)} การ์ด`} />
-                <KeyValue label="อัปเดต LIVE ล่าสุด" value={status.liveBoards.lastUpdatedAt ? relativeTime(status.liveBoards.lastUpdatedAt) : "—"} />
+                <KeyValue label="ชื่อบัญชีบอท" value={status.bot?.username ? `@${status.bot.username}` : "—"} />
+                <KeyValue label="การ์ดสรุปสดที่ใช้งาน" value={`${formatNumber(status.liveBoards.count)} การ์ด`} />
+                <KeyValue label="อัปเดตสดล่าสุด" value={status.liveBoards.lastUpdatedAt ? relativeTime(status.liveBoards.lastUpdatedAt) : "—"} />
               </div>
               <button
                 type="button"
                 onClick={() => void sendTest()}
                 disabled={busy !== null || !status.configured || status.chats.notifyOn === 0}
-                className="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/15 text-xs font-bold text-em-hi transition hover:bg-emerald-500/25 disabled:opacity-50"
+                className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/15 text-xs font-bold text-em-hi transition hover:bg-emerald-500/25 disabled:opacity-50"
               >
-                {busy === "test" ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />} ส่งข้อความทดสอบ
+                {busy === "test" ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} ส่งข้อความทดสอบ
               </button>
             </AdminCard>
           </div>
@@ -328,14 +341,14 @@ function BotSettingsPage() {
                           disabled={busy !== null}
                           onClick={() => void toggleChat(c.chatId, !c.notify)}
                           aria-pressed={c.notify}
-                          className={`inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-[11px] font-bold transition disabled:opacity-50 ${
+                          className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition disabled:opacity-50 ${
                             c.notify
                               ? "border-emerald-400/30 bg-emerald-500/15 text-em-hi"
                               : "border-white/10 bg-white/5 text-muted"
                           }`}
                         >
                           {busy === `chat-${c.chatId}` ? (
-                            <Loader2 size={12} className="animate-spin" />
+                            <Loader2 size={13} className="animate-spin" />
                           ) : (
                             <StatusDot on={c.notify} />
                           )}
