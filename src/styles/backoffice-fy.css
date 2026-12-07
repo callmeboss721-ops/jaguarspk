@@ -24,6 +24,28 @@
   background: var(--fy-bg);
 }
 
+.fy-root,
+body:has(.fy-root:not(.fy-dark)) {
+  --color-background: #f6f8f7;
+  --color-foreground: #111915;
+  --color-card: #ffffff;
+  --color-card-foreground: #111915;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #111915;
+  --color-primary: #059669;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #eef2f0;
+  --color-secondary-foreground: #111915;
+  --color-muted-foreground: #5c6f65;
+  --color-accent: #eef2f0;
+  --color-accent-foreground: #111915;
+  --color-destructive: #e11d48;
+  --color-destructive-foreground: #ffffff;
+  --color-border: rgba(17, 25, 21, 0.08);
+  --color-input: rgba(17, 25, 21, 0.14);
+  --color-ring: #059669;
+}
+
 .fy-root.fy-dark {
   --fy-bg: #090e0c;
   --fy-muted: #16201c;
@@ -34,6 +56,24 @@
   --fy-hatch: #55665c;
   --fy-soft: color-mix(in oklab, var(--fy-a) 18%, #101714);
   --fy-shadow: none;
+  --color-background: #090e0c;
+  --color-foreground: #eef3f0;
+  --color-card: #101714;
+  --color-card-foreground: #eef3f0;
+  --color-popover: #101714;
+  --color-popover-foreground: #eef3f0;
+  --color-primary: #10b981;
+  --color-primary-foreground: #04130d;
+  --color-secondary: #16201c;
+  --color-secondary-foreground: #eef3f0;
+  --color-muted-foreground: #8f9e96;
+  --color-accent: #16201c;
+  --color-accent-foreground: #eef3f0;
+  --color-destructive: #f43f5e;
+  --color-destructive-foreground: #fff1f2;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-input: rgba(255, 255, 255, 0.12);
+  --color-ring: #10b981;
   background: var(--fy-bg);
 }
 
