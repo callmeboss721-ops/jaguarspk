@@ -40,6 +40,7 @@ import {
   type DenomCounts,
 } from "@/components/ui/thai-cash";
 import { JaguarDonutChart } from "@/components/ui/jaguar-donut-chart";
+import { FintechAmountKeypad } from "@/components/ui/fintech-keypad";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
 type Toast = { msg: string; error?: boolean } | null;
@@ -63,7 +64,7 @@ const CHANNELS: {
     label: "โอนเข้าบัญชีเก็บ",
     short: "บัญชีธนาคาร",
     icon: Building2,
-    badgeCls: "border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-200",
+    badgeCls: "border-[#2A67E8]/35 bg-[#2A67E8]/12 text-[#2A67E8] dark:text-[#93B4FF]",
   },
   {
     id: "promptpay",
@@ -139,6 +140,7 @@ export function StaffVaultPanel({
   const [customDest, setCustomDest] = useState("");
   const [note, setNote] = useState("");
   const [showCashCalc, setShowCashCalc] = useState(false);
+  const [showKeypad, setShowKeypad] = useState(true);
   const [denomCounts, setDenomCounts] = useState<DenomCounts>({});
 
   // Inline Edit State
@@ -320,7 +322,7 @@ export function StaffVaultPanel({
                 }}
                 className={`min-h-[44px] rounded-xl border px-3.5 text-xs font-bold transition ${
                   on
-                    ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
+                    ? "border-[var(--fintech-cobalt)] bg-[var(--fintech-cobalt)] text-white shadow-sm"
                     : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                 }`}
               >
@@ -351,7 +353,7 @@ export function StaffVaultPanel({
             id="vault-refresh"
             className="fy-ghost-btn !min-h-[44px] !px-3.5 !text-xs"
           >
-            <RefreshCw size={14} className={loading ? "animate-spin text-emerald-600" : ""} /> รีเฟรช
+            <RefreshCw size={14} className={loading ? "animate-spin text-[var(--fintech-cobalt)]" : ""} /> รีเฟรช
           </button>
         </div>
       </div>
@@ -369,43 +371,43 @@ export function StaffVaultPanel({
         </div>
       )}
 
-      {/* ── 1. POSNova 4 Hero Vault & Profit KPI Cards ── */}
+      {/* ── 1. Fintech Banking & X-Wallet 4 Hero Vault KPI Cards ── */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4" id="vault-kpi-grid">
-        {/* Card 1: Total Saved in Profit Vault (เงินเก็บกำไรในเซฟสะสมจริง) */}
-        <div className="fy-hero flex min-w-0 flex-col justify-between p-3.5 sm:p-4" id="vault-total-saved-card">
+        {/* Card 1: Total Saved in Profit Vault */}
+        <div className="fy-hero flex min-w-0 flex-col justify-between p-4 sm:p-5" id="vault-total-saved-card">
           <div className="flex items-center justify-between gap-1.5">
-            <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-[11px] font-bold text-emerald-100 sm:text-xs">
+            <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-[11px] font-bold text-white/80 sm:text-xs">
               <PiggyBank size={15} className="shrink-0" /> <span className="truncate">เงินโอนเก็บสะสมในเซฟ</span>
             </span>
             <Sparkles size={14} className="shrink-0 text-amber-300" />
           </div>
           <div className="mt-2.5">
-            <p className="font-mono text-xl font-black tracking-tight text-white sm:text-3xl" id="vault-total-saved">
+            <p className="font-mono text-xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl" id="vault-total-saved">
               {baht(sweptTotal)}
             </p>
             {sweptTotal > 0 && <ThaiCashBreakdownStrip amount={sweptTotal} maxChips={3} size="xs" className="mt-1.5" />}
           </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-white/15 pt-2 text-[10px] text-emerald-100/90 sm:text-[11px]">
-            <span>เก็บแล้ว {savedPct}%</span>
-            <span className="font-mono font-bold text-amber-300">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-white/15 pt-2 text-[10px] text-white/80 sm:text-[11px]">
+            <span className="tabular-nums">เก็บแล้ว {savedPct}%</span>
+            <span className="font-mono font-bold tabular-nums text-[#6EE7B7]">
               {data?.allTime.byDestination.reduce((s, d) => s + d.count, 0) ?? 0} ครั้ง
             </span>
           </div>
         </div>
 
-        {/* Card 2: Unswept Profit Ready to Sweep (กำไรรอดึงเข้าเซฟตอนนี้) */}
-        <div className="fy-card flex min-w-0 flex-col justify-between border-emerald-500/35 p-3.5 sm:p-4" id="vault-available-card">
+        {/* Card 2: Unswept Profit Ready to Sweep */}
+        <div className="fy-card flex min-w-0 flex-col justify-between border-[var(--fintech-cobalt)]/30 p-4 sm:p-5" id="vault-available-card">
           <div className="flex min-w-0 items-center gap-1.5">
-            <span className="grid size-7 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-600 sm:size-8 dark:text-emerald-400">
+            <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-[var(--fintech-cobalt)]/12 text-[var(--fintech-cobalt)]">
               <Wallet size={15} />
             </span>
             <span className="truncate text-[11px] font-bold text-[var(--fy-fg-m)] sm:text-xs">กำไรรอตัดโอนเก็บ</span>
           </div>
           <div className="mt-2.5">
             <p
-              className={`font-mono text-xl font-black tracking-tight sm:text-3xl ${
+              className={`font-mono text-xl font-extrabold tracking-tight tabular-nums sm:text-3xl ${
                 (data?.allTime.unsweptAvailable ?? 0) >= 0
-                  ? "text-emerald-600 dark:text-emerald-400"
+                  ? "text-[#10B981]"
                   : "text-amber-600 dark:text-amber-400"
               }`}
               id="vault-unswept-available"
@@ -427,7 +429,7 @@ export function StaffVaultPanel({
                   setAmount(String(availableToSweep));
                 }}
                 id="vault-fill-available-btn"
-                className="min-h-[44px] rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700"
+                className="min-h-[38px] rounded-xl bg-[var(--fintech-cobalt)] px-3 text-xs font-bold text-white transition hover:brightness-110 active:scale-95"
               >
                 ดึงยอดนี้เลย
               </button>
@@ -436,9 +438,9 @@ export function StaffVaultPanel({
         </div>
 
         {/* Card 3: Net Profit in Selected Period */}
-        <div className="fy-card flex min-w-0 flex-col justify-between p-3.5 sm:p-4">
+        <div className="fy-card flex min-w-0 flex-col justify-between p-4 sm:p-5">
           <div className="flex min-w-0 items-center gap-1.5">
-            <span className="grid size-7 shrink-0 place-items-center rounded-xl bg-sky-500/15 text-sky-600 sm:size-8 dark:text-sky-400">
+            <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400">
               <TrendingUp size={15} />
             </span>
             <span className="truncate text-[11px] font-bold text-[var(--fy-fg-m)] sm:text-xs">
@@ -447,51 +449,86 @@ export function StaffVaultPanel({
           </div>
           <div className="mt-2.5">
             <p
-              className={`font-mono text-xl font-black tracking-tight sm:text-3xl ${
+              className={`font-mono text-xl font-extrabold tracking-tight tabular-nums sm:text-3xl ${
                 (data?.period.netProfit ?? 0) >= 0
                   ? "text-[var(--fy-fg)]"
-                  : "text-rose-600 dark:text-rose-400"
+                  : "text-[#EF4444] dark:text-[#F43F5E]"
               }`}
               id="vault-period-net-profit"
             >
               {baht(data?.period.netProfit ?? 0)}
             </p>
           </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-[var(--fy-border)] pt-2 text-[10px] text-[var(--fy-fg-m)] sm:text-[11px]">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-[var(--fy-border)] pt-2 text-[10px] tabular-nums text-[var(--fy-fg-m)] sm:text-[11px]">
             <span className="truncate">รับ {baht(data?.period.revenue ?? 0)}</span>
-            <span className="truncate text-rose-600 dark:text-rose-400">
+            <span className="truncate text-[#EF4444] dark:text-[#F43F5E]">
               หัก −{baht((data?.period.cogs ?? 0) + (data?.period.expenses ?? 0))}
             </span>
           </div>
         </div>
 
         {/* Card 4: All-Time Cumulative Net Profit */}
-        <div className="fy-card flex min-w-0 flex-col justify-between p-3.5 sm:p-4">
+        <div className="fy-card flex min-w-0 flex-col justify-between p-4 sm:p-5">
           <div className="flex min-w-0 items-center gap-1.5">
-            <span className="grid size-7 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-600 sm:size-8 dark:text-amber-400">
+            <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
               <ShieldCheck size={15} />
             </span>
             <span className="truncate text-[11px] font-bold text-[var(--fy-fg-m)] sm:text-xs">กำไรสะสมรวม</span>
           </div>
           <div className="mt-2.5">
-            <p className="font-mono text-xl font-black tracking-tight text-[var(--fy-fg)] sm:text-3xl" id="vault-alltime-profit">
+            <p className="font-mono text-xl font-extrabold tracking-tight tabular-nums text-[var(--fy-fg)] sm:text-3xl" id="vault-alltime-profit">
               {baht(allNetProfit)}
             </p>
           </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-[var(--fy-border)] pt-2 text-[10px] text-[var(--fy-fg-m)] sm:text-[11px]">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-[var(--fy-border)] pt-2 text-[10px] tabular-nums text-[var(--fy-fg-m)] sm:text-[11px]">
             <span className="truncate">ขาย {baht(data?.allTime.revenue ?? 0)}</span>
-            <span className="rounded-md bg-emerald-500/12 px-1.5 py-0.5 font-mono font-bold text-emerald-700 dark:text-emerald-300">
+            <span className="rounded-md bg-[#10B981]/15 px-1.5 py-0.5 font-mono font-bold text-[#10B981]">
               เก็บ {baht(sweptTotal)}
             </span>
           </div>
         </div>
       </div>
 
-      {/* ── 2. Transparent Profit Formula Strip (รายรับ − ต้นทุนของ − ค่าใช้จ่าย = กำไรสุทธิ → โอนเก็บแล้ว vs คงเหลือ) ── */}
+      {/* ── Royal Indigo Vault Savings Progress Ring Banner (Pattern 4 · Ref 753) ── */}
+      <section className="ft-banner-indigo flex flex-wrap items-center justify-between gap-4 p-4 sm:px-5" id="vault-progress-ring-banner">
+        <div className="flex items-center gap-4">
+          <div className="relative size-14 shrink-0">
+            <svg className="size-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
+              <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="5" />
+              <circle
+                cx="28"
+                cy="28"
+                r="22"
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth="5"
+                strokeLinecap="round"
+                strokeDasharray="138.23"
+                strokeDashoffset={138.23 * (1 - Math.min(1, Math.max(0, savedPct / 100)))}
+              />
+            </svg>
+            <span className="absolute inset-0 flex items-center justify-center font-mono text-xs font-bold tabular-nums text-white">
+              {savedPct}%
+            </span>
+          </div>
+          <div>
+            <p className="text-xs text-white/80">สัดส่วนกำไรที่โอนเก็บเข้าเซฟแล้ว (Vault Allocation)</p>
+            <p className="font-mono text-base font-extrabold tabular-nums text-white sm:text-lg">
+              {baht(sweptTotal)} จากกำไรสะสม {baht(Math.max(sweptTotal, allNetProfit))}
+            </p>
+          </div>
+        </div>
+        <div className="rounded-xl bg-white/14 px-3.5 py-2 text-right backdrop-blur-xs">
+          <span className="block text-[10px] text-white/75">กำไรคงเหลือรอโอนเก็บ</span>
+          <b className="font-mono text-sm font-extrabold tabular-nums text-white">{baht(availableToSweep)}</b>
+        </div>
+      </section>
+
+      {/* ── 2. Transparent Profit Formula Strip ── */}
       <section className="fy-card min-w-0 p-3.5 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--fy-fg)]">
-            <ShieldCheck size={15} className="shrink-0 text-emerald-500" />
+            <ShieldCheck size={15} className="shrink-0 text-[var(--fintech-cobalt)]" />
             <span>
               สมการคำนวณกำไรจริงช่วง {RANGES.find((r) => r.id === range)?.label} ({data?.period.orderCount ?? 0} บิล)
             </span>
@@ -504,29 +541,29 @@ export function StaffVaultPanel({
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
           <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-2.5">
             <span className="text-[11px] font-semibold text-[var(--fy-fg-m)]">1. ยอดขายรับจริง</span>
-            <p className="mt-0.5 font-mono text-base font-black text-[var(--fy-fg)]">{baht(data?.period.revenue ?? 0)}</p>
+            <p className="mt-0.5 font-mono text-base font-extrabold tabular-nums text-[var(--fy-fg)]">{baht(data?.period.revenue ?? 0)}</p>
           </div>
           <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-2.5">
             <span className="text-[11px] font-semibold text-[var(--fy-fg-m)]">2. หักต้นทุนสินค้า</span>
-            <p className="mt-0.5 font-mono text-base font-black text-rose-600 dark:text-rose-400">
+            <p className="mt-0.5 font-mono text-base font-extrabold tabular-nums text-[#EF4444] dark:text-[#F43F5E]">
               −{baht(data?.period.cogs ?? 0)}
             </p>
           </div>
           <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-2.5">
             <span className="text-[11px] font-semibold text-[var(--fy-fg-m)]">3. หักรายจ่ายร้าน</span>
-            <p className="mt-0.5 font-mono text-base font-black text-rose-600 dark:text-rose-400">
+            <p className="mt-0.5 font-mono text-base font-extrabold tabular-nums text-[#EF4444] dark:text-[#F43F5E]">
               −{baht(data?.period.expenses ?? 0)}
             </p>
           </div>
-          <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-2.5">
-            <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-200">4. กำไรสุทธิที่ได้</span>
-            <p className="mt-0.5 font-mono text-base font-black text-emerald-700 dark:text-emerald-300">
+          <div className="rounded-xl border border-[#10B981]/35 bg-[#10B981]/10 p-2.5">
+            <span className="text-[11px] font-bold text-[#10B981]">4. กำไรสุทธิที่ได้</span>
+            <p className="mt-0.5 font-mono text-base font-extrabold tabular-nums text-[#10B981]">
               {baht(data?.period.netProfit ?? 0)}
             </p>
           </div>
-          <div className="col-span-2 rounded-xl border border-amber-500/35 bg-amber-500/10 p-2.5 sm:col-span-1">
-            <span className="text-[11px] font-bold text-amber-800 dark:text-amber-200">5. ตัดโอนเก็บช่วงนี้</span>
-            <p className="mt-0.5 font-mono text-base font-black text-amber-800 dark:text-amber-300">
+          <div className="col-span-2 rounded-xl border border-[var(--fintech-cobalt)]/35 bg-[var(--fintech-cobalt)]/10 p-2.5 sm:col-span-1">
+            <span className="text-[11px] font-bold text-[var(--fintech-cobalt)]">5. ตัดโอนเก็บช่วงนี้</span>
+            <p className="mt-0.5 font-mono text-base font-extrabold tabular-nums text-[var(--fintech-cobalt)]">
               {baht(data?.period.sweptInPeriod ?? 0)}
             </p>
           </div>
@@ -545,29 +582,48 @@ export function StaffVaultPanel({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="flex items-center gap-2 font-display text-base font-extrabold text-[var(--fy-fg)]">
-                  <ArrowRightLeft size={18} className="text-emerald-600 dark:text-emerald-400" />
+                  <ArrowRightLeft size={18} className="text-[var(--fintech-cobalt)]" />
                   บันทึกตัดยอดโอนเก็บกำไร
                 </h2>
                 <p className="text-xs text-[var(--fy-fg-m)]">
-                  เลือกช่องทางและยอดเงินที่โอนแยกเก็บไว้ เพื่อให้รู้ยอดเงินเก็บสะสมทันที
+                  เลือกช่องทางและกดแป้นตัวเลข Fintech เพื่อบันทึกยอดโอนแยกเก็บ
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  unlockSfx();
-                  playSfx("tap");
-                  setShowCashCalc((v) => !v);
-                }}
-                id="vault-toggle-cash-calc"
-                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
-                  showCashCalc
-                    ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-700 dark:text-emerald-200"
-                    : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)]"
-                }`}
-              >
-                <Calculator size={14} /> {showCashCalc ? "ซ่อนเครื่องนับแบงค์" : "นับตามใบแบงค์"}
-              </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    unlockSfx();
+                    playSfx("tap");
+                    setShowKeypad((v) => !v);
+                    if (!showKeypad) setShowCashCalc(false);
+                  }}
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
+                    showKeypad
+                      ? "border-[var(--fintech-cobalt)] bg-[var(--fintech-cobalt)] text-white"
+                      : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)]"
+                  }`}
+                >
+                  แป้นตัวเลข
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    unlockSfx();
+                    playSfx("tap");
+                    setShowCashCalc((v) => !v);
+                    if (!showCashCalc) setShowKeypad(false);
+                  }}
+                  id="vault-toggle-cash-calc"
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
+                    showCashCalc
+                      ? "border-[var(--fintech-cobalt)] bg-[var(--fintech-cobalt)] text-white"
+                      : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)]"
+                  }`}
+                >
+                  <Calculator size={14} /> นับตามใบแบงค์
+                </button>
+              </div>
             </div>
 
             {/* Channel Selector */}
@@ -587,7 +643,7 @@ export function StaffVaultPanel({
                     }}
                     className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-xs font-bold transition ${
                       on
-                        ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
+                        ? "border-[var(--fintech-cobalt)] bg-[var(--fintech-cobalt)] text-white shadow-sm"
                         : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg)] hover:bg-[var(--fy-card)]"
                     }`}
                   >
@@ -613,9 +669,9 @@ export function StaffVaultPanel({
                         playSfx("tap");
                         setDestination(d);
                       }}
-                      className={`min-h-[44px] rounded-full border px-3.5 py-2 text-xs font-bold transition ${
+                      className={`min-h-[40px] rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
                         on
-                          ? "border-emerald-600 bg-emerald-600 text-white"
+                          ? "border-[var(--fintech-cobalt)] bg-[var(--fintech-cobalt)] text-white"
                           : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                       }`}
                     >
@@ -630,9 +686,9 @@ export function StaffVaultPanel({
                     playSfx("tap");
                     setDestination("__custom__");
                   }}
-                  className={`min-h-[44px] rounded-full border px-3.5 py-2 text-xs font-bold transition ${
+                  className={`min-h-[40px] rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
                     destination === "__custom__"
-                      ? "border-emerald-600 bg-emerald-600 text-white"
+                      ? "border-[var(--fintech-cobalt)] bg-[var(--fintech-cobalt)] text-white"
                       : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                   }`}
                 >
@@ -650,6 +706,20 @@ export function StaffVaultPanel({
                 />
               )}
             </div>
+
+            {/* Pattern 6: Interactive Fintech Amount Keypad */}
+            {showKeypad && (
+              <FintechAmountKeypad
+                value={amount}
+                onChange={(next) => {
+                  setDenomCounts({});
+                  setAmount(next);
+                }}
+                label="ยอดโอนเก็บเข้าเซฟ (กดแป้นตัวเลข)"
+                targetAmount={availableToSweep > 0 ? availableToSweep : undefined}
+                targetLabel="เก็บทั้งหมด"
+              />
+            )}
 
             {/* Optional Fast Cash Tally Calculator */}
             {showCashCalc && (
@@ -679,7 +749,7 @@ export function StaffVaultPanel({
                         playSfx("tap");
                         setAmount(String(Math.round(availableToSweep * 0.5)));
                       }}
-                      className="min-h-[44px] rounded-xl border border-emerald-500/35 bg-[var(--fy-card)] px-3 text-xs font-bold text-emerald-700 dark:text-emerald-300"
+                      className="min-h-[38px] rounded-xl border border-[var(--fintech-cobalt)]/35 bg-[var(--fy-card)] px-3 text-xs font-bold tabular-nums text-[var(--fintech-cobalt)]"
                     >
                       เก็บครึ่งหนึ่ง ({baht(Math.round(availableToSweep * 0.5))})
                     </button>
@@ -691,7 +761,7 @@ export function StaffVaultPanel({
                         setAmount(String(availableToSweep));
                       }}
                       id="vault-sweep-all-btn"
-                      className="min-h-[44px] rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700"
+                      className="min-h-[38px] rounded-xl bg-[var(--fintech-cobalt)] px-3 text-xs font-bold tabular-nums text-white hover:brightness-110"
                     >
                       เก็บกำไรทั้งหมด ({baht(availableToSweep)})
                     </button>
@@ -700,7 +770,7 @@ export function StaffVaultPanel({
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="font-mono text-xl font-black text-emerald-600 dark:text-emerald-400">฿</span>
+                <span className="font-mono text-xl font-black text-[var(--fintech-cobalt)]">฿</span>
                 <input
                   id="vault-amount-input"
                   type="number"
@@ -711,7 +781,7 @@ export function StaffVaultPanel({
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder={availableToSweep > 0 ? String(availableToSweep) : "ระบุยอดโอนเก็บ เช่น 500"}
                   required
-                  className="min-h-12 flex-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 font-mono text-xl font-black text-[var(--fy-fg)] focus:border-emerald-500 focus:outline-none"
+                  className="min-h-12 flex-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 font-mono text-xl font-extrabold tabular-nums text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                 />
                 {amount !== "" && (
                   <button
@@ -742,7 +812,7 @@ export function StaffVaultPanel({
                       const cur = Math.max(0, Number(amount) || 0);
                       setAmount(String(cur + n.value));
                     }}
-                    className="flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-1.5 py-1 text-xs font-extrabold text-[var(--fy-fg)] transition hover:border-emerald-500/50 active:scale-95"
+                    className="flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-1.5 py-1 text-xs font-extrabold tabular-nums text-[var(--fy-fg)] transition hover:border-[var(--fintech-cobalt)]/50 active:scale-95"
                   >
                     <ThaiMoneyIcon denom={n.value} size="xs" />
                     <span className="font-mono">+{n.value}</span>
@@ -774,7 +844,7 @@ export function StaffVaultPanel({
               type="submit"
               disabled={busy || !(Number(amount) > 0)}
               id="vault-submit-btn"
-              className="fy-pill-btn w-full !min-h-12 !text-sm disabled:opacity-45"
+              className="fy-pill-btn w-full !min-h-12 !text-sm tabular-nums disabled:opacity-45"
             >
               {busy ? <Loader2 size={16} className="animate-spin" /> : <PiggyBank size={17} />}
               ยืนยันตัดยอดโอนเก็บ {Number(amount) > 0 ? baht(Number(amount)) : ""}

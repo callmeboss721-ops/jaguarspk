@@ -9,104 +9,200 @@
   --fy-600: color-mix(in oklab, var(--fy-a) 86%, #fff);
   --fy-400: color-mix(in oklab, var(--fy-a) 60%, #fff);
   --fy-100: color-mix(in oklab, var(--fy-a) 10%, #fff);
-  --fy-bg: #f6f8f7;
-  --fy-muted: #eef2f0;
+  /* Light Banking Mode (Fintech Ref 751 / 752 / 753) */
+  --fy-bg: #f5f7fb;
+  --fy-muted: #eef2f7;
   --fy-card: #ffffff;
-  --fy-fg: #111915;
-  --fy-fg-m: #5c6f65;
-  --fy-border: rgba(17, 25, 21, 0.08);
+  --fy-fg: #0a1a36;
+  --fy-fg-m: #5b677d;
+  --fy-border: #e2e8f0;
   --fy-hatch: #94a3b8;
-  --fy-soft: color-mix(in oklab, var(--fy-a) 10%, #ffffff);
-  --fy-deep: color-mix(in srgb, var(--fy-950) 58%, #000);
-  --fy-swirl: color-mix(in srgb, var(--fy-400) 20%, transparent);
-  --fy-shadow: 0 1px 2px rgb(17 25 21 / 0.04);
+  --fy-soft: color-mix(in oklab, #2a67e8 10%, #ffffff);
+  --fy-deep: #0a1a36;
+  --fy-swirl: rgba(42, 103, 232, 0.18);
+  --fy-shadow: 0 2px 10px rgba(10, 26, 54, 0.04);
+  --fintech-navy: #0a1a36;
+  --fintech-indigo: #4a4af4;
+  --fintech-cobalt: #2a67e8;
+  --fintech-azure: #1c9cf6;
+  --fintech-mint: #14b8a6;
+  --semantic-gain: #10b981;
+  --semantic-loss: #ef4444;
+  --semantic-warn: #f59e0b;
   color: var(--fy-fg);
   background: var(--fy-bg);
 }
 
 .fy-root,
 body:has(.fy-root:not(.fy-dark)) {
-  --color-background: #f6f8f7;
-  --color-foreground: #111915;
+  --color-background: #f5f7fb;
+  --color-foreground: #0a1a36;
   --color-card: #ffffff;
-  --color-card-foreground: #111915;
+  --color-card-foreground: #0a1a36;
   --color-popover: #ffffff;
-  --color-popover-foreground: #111915;
-  --color-primary: #059669;
+  --color-popover-foreground: #0a1a36;
+  --color-primary: #2a67e8;
   --color-primary-foreground: #ffffff;
-  --color-secondary: #eef2f0;
-  --color-secondary-foreground: #111915;
-  --color-muted-foreground: #5c6f65;
-  --color-accent: #eef2f0;
-  --color-accent-foreground: #111915;
-  --color-destructive: #e11d48;
+  --color-secondary: #eef2f7;
+  --color-secondary-foreground: #0a1a36;
+  --color-muted-foreground: #5b677d;
+  --color-accent: #eef2f7;
+  --color-accent-foreground: #0a1a36;
+  --color-destructive: #ef4444;
   --color-destructive-foreground: #ffffff;
-  --color-border: rgba(17, 25, 21, 0.08);
-  --color-input: rgba(17, 25, 21, 0.14);
-  --color-ring: #059669;
+  --color-border: #e2e8f0;
+  --color-input: #cbd5e1;
+  --color-ring: #2a67e8;
   --jg-overlay-scrim:
-    radial-gradient(95% 65% at 88% 10%, rgb(5 150 105 / 0.15), transparent 60%),
-    radial-gradient(85% 60% at 12% 92%, rgb(217 119 6 / 0.08), transparent 58%),
-    rgb(15 25 20 / 0.46);
+    radial-gradient(95% 65% at 88% 10%, rgb(42 103 232 / 0.16), transparent 60%),
+    radial-gradient(85% 60% at 12% 92%, rgb(20 184 166 / 0.1), transparent 58%),
+    rgb(10 26 54 / 0.44);
 }
 
 .fy-root.fy-dark {
-  --fy-bg: #090e0c;
-  --fy-muted: #16201c;
-  --fy-card: #101714;
-  --fy-fg: #eef3f0;
-  --fy-fg-m: #8fa399;
-  --fy-border: rgba(255, 255, 255, 0.08);
-  --fy-hatch: #55665c;
-  --fy-soft: color-mix(in oklab, var(--fy-a) 18%, #101714);
+  /* Dark Crypto Mode (Nefo Ref 749 Obsidian & Electric Crypto Blue) */
+  --fy-bg: #0d1117;
+  --fy-muted: #1f2636;
+  --fy-card: #161b26;
+  --fy-fg: #f8fafc;
+  --fy-fg-m: #94a3b8;
+  --fy-border: #252c3d;
+  --fy-hatch: #475569;
+  --fy-soft: color-mix(in oklab, #2d5bff 18%, #161b26);
   --fy-shadow: none;
-  --color-background: #090e0c;
-  --color-foreground: #eef3f0;
-  --color-card: #101714;
-  --color-card-foreground: #eef3f0;
-  --color-popover: #101714;
-  --color-popover-foreground: #eef3f0;
-  --color-primary: #10b981;
-  --color-primary-foreground: #04130d;
-  --color-secondary: #16201c;
-  --color-secondary-foreground: #eef3f0;
-  --color-muted-foreground: #8f9e96;
-  --color-accent: #16201c;
-  --color-accent-foreground: #eef3f0;
+  --fintech-navy: #111827;
+  --fintech-indigo: #5b5bff;
+  --fintech-cobalt: #2d5bff;
+  --fintech-azure: #38bdf8;
+  --fintech-mint: #2dd4bf;
+  --semantic-gain: #10b981;
+  --semantic-loss: #f43f5e;
+  --semantic-warn: #fbbf24;
+  --color-background: #0d1117;
+  --color-foreground: #f8fafc;
+  --color-card: #161b26;
+  --color-card-foreground: #f8fafc;
+  --color-popover: #161b26;
+  --color-popover-foreground: #f8fafc;
+  --color-primary: #2d5bff;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #1f2636;
+  --color-secondary-foreground: #f8fafc;
+  --color-muted-foreground: #94a3b8;
+  --color-accent: #1f2636;
+  --color-accent-foreground: #f8fafc;
   --color-destructive: #f43f5e;
   --color-destructive-foreground: #fff1f2;
-  --color-border: rgba(255, 255, 255, 0.08);
-  --color-input: rgba(255, 255, 255, 0.12);
-  --color-ring: #10b981;
+  --color-border: #252c3d;
+  --color-input: #2d364d;
+  --color-ring: #2d5bff;
   --jg-overlay-scrim:
-    radial-gradient(95% 65% at 88% 10%, rgb(16 185 129 / 0.17), transparent 60%),
-    radial-gradient(85% 60% at 12% 92%, rgb(216 183 94 / 0.1), transparent 58%),
-    rgb(3 9 7 / 0.78);
+    radial-gradient(95% 65% at 88% 10%, rgb(45 91 255 / 0.22), transparent 60%),
+    radial-gradient(85% 60% at 12% 92%, rgb(20 184 166 / 0.14), transparent 58%),
+    rgb(6 10 18 / 0.8);
   background: var(--fy-bg);
+}
+
+/* Enforce Tabular Numbers across all Fintech Figures */
+.fy-root .font-mono,
+.fy-root .price,
+.fy-root .tabular-nums,
+.fy-root .led-kpi b {
+  font-variant-numeric: tabular-nums;
 }
 
 .fy-card {
   background: var(--fy-card);
   border: 1px solid var(--fy-border);
-  border-radius: 1rem;
+  border-radius: 1.25rem; /* 20px Radius XL from Fintech Spec */
   box-shadow: var(--fy-shadow);
 }
 
-.fy-hero {
+/* Fintech Balance & Portfolio Hero Cards (Ref 753 Navy, Ref 751 Azure, Ref 749 X-Wallet Wave) */
+.fy-hero,
+.ft-hero-navy {
   position: relative;
   overflow: hidden;
-  color: #eef3f0;
-  border-radius: 1rem;
-  background: #101714;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(circle at 85% 18%, rgba(42, 103, 232, 0.35), transparent 56%),
+    linear-gradient(135deg, #0a1a36 0%, #132c58 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 28px -10px rgba(10, 26, 54, 0.32);
+}
+
+.fy-root.fy-dark .fy-hero,
+.fy-root.fy-dark .ft-hero-navy,
+.ft-hero-crypto {
+  position: relative;
+  overflow: hidden;
+  color: #ffffff;
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(circle at 80% 20%, rgba(45, 91, 255, 0.45), transparent 55%),
+    radial-gradient(circle at 20% 90%, rgba(20, 184, 166, 0.22), transparent 50%),
+    linear-gradient(135deg, #111827 0%, #1b2336 60%, #0d1117 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+}
+
+.ft-hero-azure {
+  position: relative;
+  overflow: hidden;
+  color: #ffffff;
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.22), transparent 50%),
+    linear-gradient(135deg, #1c9cf6 0%, #2a67e8 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 12px 26px -10px rgba(28, 156, 246, 0.38);
+}
+
+/* Royal Indigo Progress Ring Banner (Ref 753 Credit/Goal Ring) */
+.ft-banner-indigo {
+  position: relative;
+  overflow: hidden;
+  color: #ffffff;
+  border-radius: 1.25rem;
+  background: linear-gradient(135deg, #4a4af4 0%, #3b3be0 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+/* 48x48 Circular Fintech Quick Action Pill (Ref 749 Nefo / Ref 753 Banking) */
+.ft-action-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 9999px;
+  background: var(--fintech-cobalt);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 8px 18px -6px color-mix(in srgb, var(--fintech-cobalt) 55%, transparent);
+  transition:
+    transform 150ms ease,
+    filter 150ms ease,
+    box-shadow 180ms ease;
+}
+
+.ft-action-circle:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.ft-action-circle:active {
+  transform: scale(0.94);
 }
 
 .fy-swirl {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  color: #eef3f0;
-  border-radius: 1rem;
+  color: #f8fafc;
+  border-radius: 1.25rem;
   background: var(--fy-deep);
 }
 
@@ -114,6 +210,7 @@ body:has(.fy-root:not(.fy-dark)) {
   background: repeating-linear-gradient(-45deg, var(--fy-hatch) 0 2px, transparent 2px 7px);
 }
 
+/* Fintech Primary CTA Button (12px Control Radius / Pill) */
 .fy-pill-btn {
   display: inline-flex;
   align-items: center;
@@ -121,14 +218,14 @@ body:has(.fy-root:not(.fy-dark)) {
   gap: 0.4rem;
   min-height: 2.5rem;
   padding: 0 1rem;
-  border-radius: 9999px;
+  border-radius: 0.75rem;
   font-size: 0.78rem;
   font-weight: 600;
   color: #ffffff;
-  background: linear-gradient(180deg, #0ea875 0%, #059669 100%);
+  background: linear-gradient(180deg, #3b76f6 0%, #2a67e8 100%);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.24),
-    0 6px 14px -6px rgb(5 150 105 / 0.48);
+    0 6px 14px -6px rgb(42 103 232 / 0.48);
   transition:
     transform 150ms ease,
     background 160ms ease,
@@ -137,18 +234,18 @@ body:has(.fy-root:not(.fy-dark)) {
 }
 
 .fy-root.fy-dark .fy-pill-btn {
-  background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
-  color: #04130d;
+  background: linear-gradient(180deg, #4770ff 0%, #2d5bff 100%);
+  color: #ffffff;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.35),
-    0 8px 18px -6px rgb(16 185 129 / 0.42);
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    0 8px 18px -6px rgb(45 91 255 / 0.48);
 }
 
 .fy-pill-btn:hover {
-  filter: brightness(1.06);
+  filter: brightness(1.07);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.36),
-    0 10px 20px -6px rgb(16 185 129 / 0.56);
+    inset 0 1px 0 rgb(255 255 255 / 0.34),
+    0 10px 20px -6px rgb(45 91 255 / 0.56);
 }
 
 .fy-pill-btn:active {
@@ -163,7 +260,7 @@ body:has(.fy-root:not(.fy-dark)) {
   gap: 0.4rem;
   min-height: 2.5rem;
   padding: 0 0.9rem;
-  border-radius: 9999px;
+  border-radius: 0.75rem;
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--fy-fg);
@@ -178,14 +275,14 @@ body:has(.fy-root:not(.fy-dark)) {
 }
 
 .fy-ghost-btn:hover {
-  background: color-mix(in oklab, var(--color-primary) 11%, var(--fy-card));
-  border-color: color-mix(in oklab, var(--color-primary) 34%, var(--fy-border));
-  box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--color-primary) 30%, transparent);
+  background: color-mix(in oklab, var(--fintech-cobalt) 10%, var(--fy-card));
+  border-color: color-mix(in oklab, var(--fintech-cobalt) 35%, var(--fy-border));
+  box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--fintech-cobalt) 28%, transparent);
 }
 
 .fy-ghost-btn:active {
   transform: scale(0.98);
-  background: color-mix(in oklab, var(--color-primary) 18%, var(--fy-card));
+  background: color-mix(in oklab, var(--fintech-cobalt) 16%, var(--fy-card));
 }
 
 .fy-nav-btn {
@@ -208,7 +305,7 @@ body:has(.fy-root:not(.fy-dark)) {
 
 .fy-nav-btn:hover {
   color: var(--fy-fg);
-  background: color-mix(in oklab, var(--color-primary) 10%, var(--fy-muted));
+  background: color-mix(in oklab, var(--fintech-cobalt) 10%, var(--fy-muted));
 }
 
 .fy-nav-btn:active {
@@ -218,7 +315,7 @@ body:has(.fy-root:not(.fy-dark)) {
 .fy-root .led-chip {
   min-height: 2.4rem;
   padding: 0 0.85rem;
-  border-radius: 9999px;
+  border-radius: 0.75rem;
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--fy-fg-m);
@@ -235,8 +332,8 @@ body:has(.fy-root:not(.fy-dark)) {
 
 .fy-root .led-chip:hover:not(.is-on) {
   color: var(--fy-fg);
-  background: color-mix(in oklab, var(--color-primary) 10%, var(--fy-card));
-  border-color: color-mix(in oklab, var(--color-primary) 32%, var(--fy-border));
+  background: color-mix(in oklab, var(--fintech-cobalt) 10%, var(--fy-card));
+  border-color: color-mix(in oklab, var(--fintech-cobalt) 32%, var(--fy-border));
 }
 
 .fy-root .led-chip:active {
@@ -244,25 +341,25 @@ body:has(.fy-root:not(.fy-dark)) {
 }
 
 .fy-root .led-chip.is-on {
-  background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
-  border-color: #10b981;
-  color: #04130d;
+  background: linear-gradient(180deg, #4770ff 0%, #2d5bff 100%);
+  border-color: #2d5bff;
+  color: #ffffff;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.3),
-    0 6px 14px -6px rgb(16 185 129 / 0.45);
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    0 6px 14px -6px rgb(45 91 255 / 0.45);
 }
 
 .fy-root:not(.fy-dark) .led-chip.is-on {
-  background: linear-gradient(180deg, #0ea875 0%, #059669 100%);
-  border-color: #059669;
+  background: linear-gradient(180deg, #3b76f6 0%, #2a67e8 100%);
+  border-color: #2a67e8;
   color: #ffffff;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.24),
-    0 6px 14px -6px rgb(5 150 105 / 0.42);
+    0 6px 14px -6px rgb(42 103 232 / 0.42);
 }
 
 .fy-root .led-live {
-  color: #059669;
+  color: var(--semantic-gain);
   font-weight: 700;
 }
 
@@ -274,7 +371,7 @@ body:has(.fy-root:not(.fy-dark)) {
   background: var(--fy-card);
   color: var(--fy-fg);
   border: 1px solid var(--fy-border);
-  border-radius: 1rem;
+  border-radius: 1.25rem;
   box-shadow: var(--fy-shadow);
 }
 
@@ -284,27 +381,27 @@ body:has(.fy-root:not(.fy-dark)) {
 }
 
 .fy-root .led-kpi b {
-  color: #059669;
+  color: var(--semantic-gain);
 }
 
 .fy-root.fy-dark .led-kpi b {
-  color: #34d399;
+  color: #10b981;
 }
 
 .fy-root .led-kpi.is-out b {
-  color: #e11d48;
+  color: #ef4444;
 }
 
 .fy-root.fy-dark .led-kpi.is-out b {
-  color: #fb7185;
+  color: #f43f5e;
 }
 
 .fy-root .led-kpi.is-net b {
-  color: var(--fy-fg);
+  color: var(--fintech-cobalt);
 }
 
 .fy-root .led-kpi.is-neg b {
-  color: #e11d48;
+  color: var(--semantic-loss);
 }
 
 .fy-root .led-card {
@@ -312,7 +409,7 @@ body:has(.fy-root:not(.fy-dark)) {
   color: var(--fy-fg);
   border: 1px solid var(--fy-border);
   box-shadow: var(--fy-shadow);
-  border-radius: 1rem;
+  border-radius: 1.25rem;
 }
 
 .fy-root .led-card h3 {
@@ -326,7 +423,8 @@ body:has(.fy-root:not(.fy-dark)) {
 }
 
 .fy-root .led-card input:not([type="file"]) {
-  min-height: 2.6rem;
+  min-height: 2.75rem;
+  border-radius: 0.75rem;
   color: var(--fy-fg);
   background: var(--fy-muted);
   border: 1px solid var(--fy-border);
@@ -334,18 +432,19 @@ body:has(.fy-root:not(.fy-dark)) {
 }
 
 .fy-root .led-drop {
-  border-color: color-mix(in srgb, #10b981 35%, transparent);
-  color: #059669;
-  background: color-mix(in srgb, #10b981 8%, transparent);
+  border-color: color-mix(in srgb, var(--fintech-cobalt) 38%, transparent);
+  color: var(--fintech-cobalt);
+  background: color-mix(in srgb, var(--fintech-cobalt) 8%, transparent);
   font-weight: 600;
 }
 
 .fy-root.fy-dark .led-drop {
-  color: #34d399;
+  color: #60a5fa;
 }
 
 .fy-root .led-match {
-  min-height: 2.6rem;
+  min-height: 2.75rem;
+  border-radius: 0.75rem;
   color: var(--fy-fg);
   background: var(--fy-muted);
   border: 1px solid var(--fy-border);
@@ -353,25 +452,26 @@ body:has(.fy-root:not(.fy-dark)) {
 }
 
 .fy-root .led-match.is-on {
-  background: #10b981;
-  border-color: #10b981;
-  color: #04130d;
+  background: #2d5bff;
+  border-color: #2d5bff;
+  color: #ffffff;
 }
 
 .fy-root:not(.fy-dark) .led-match.is-on {
-  background: #059669;
-  border-color: #059669;
+  background: #2a67e8;
+  border-color: #2a67e8;
   color: #ffffff;
 }
 
 .fy-root .led-save {
-  border-radius: 9999px;
-  background: #059669;
+  border-radius: 0.75rem;
+  background: var(--fintech-cobalt);
+  color: #ffffff;
   box-shadow: none;
 }
 
 .fy-root .led-save.is-out {
-  background: #e11d48;
+  background: var(--semantic-loss);
 }
 
 .fy-root .led-bar {

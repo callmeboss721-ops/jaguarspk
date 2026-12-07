@@ -304,15 +304,15 @@ export function StaffLayout({
   return (
     <div
       className={`min-h-[88vh] min-w-0 overflow-x-clip ${
-        isLight ? "bg-[#f6f8f7] text-slate-900" : "bg-[#090e0c] text-[#eef3f0]"
+        isLight ? "bg-[#F5F7FB] text-[#0A1A36]" : "bg-[#0D1117] text-[#F8FAFC]"
       }`}
     >
-      {/* Ultra-Clean Single-Row Corbel Top Bar */}
+      {/* Dual-Mode Fintech & Crypto Sticky Top Bar */}
       <header
         className={`sticky top-0 z-30 border-b px-3 py-2 backdrop-blur-md sm:px-5 ${
           isLight
-            ? "border-slate-200/80 bg-white/92 text-slate-900"
-            : "border-white/8 bg-[#090e0c]/92 text-[#eef3f0]"
+            ? "border-[#E2E8F0] bg-white/92 text-[#0A1A36]"
+            : "border-[#252C3D] bg-[#0D1117]/92 text-[#F8FAFC]"
         }`}
       >
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2.5">
@@ -324,10 +324,10 @@ export function StaffLayout({
                 unlockSfx();
                 playSfx("tap");
               }}
-              className={`inline-flex size-9 items-center justify-center rounded-full border transition active:scale-95 no-underline ${
+              className={`inline-flex size-9 items-center justify-center rounded-xl border transition active:scale-95 no-underline ${
                 isLight
-                  ? "border-slate-200 bg-slate-50 text-slate-600 hover:border-emerald-500/35 hover:bg-emerald-50/80 hover:text-emerald-800"
-                  : "border-white/10 bg-white/5 text-white/75 hover:border-emerald-400/35 hover:bg-emerald-500/14 hover:text-white"
+                  ? "border-[#E2E8F0] bg-[#EEF2F7] text-[#5B677D] hover:border-[#2A67E8]/40 hover:bg-[#2A67E8]/10 hover:text-[#0A1A36]"
+                  : "border-[#252C3D] bg-[#161B26] text-[#94A3B8] hover:border-[#2D5BFF]/45 hover:bg-[#2D5BFF]/15 hover:text-white"
               }`}
               aria-label="กลับหน้าร้าน"
               id="staff-back"
@@ -348,11 +348,11 @@ export function StaffLayout({
                 className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                   isOwner
                     ? isLight
-                      ? "bg-emerald-50 text-emerald-700"
-                      : "bg-emerald-500/15 text-emerald-300"
+                      ? "bg-[#2A67E8]/12 text-[#2A67E8]"
+                      : "bg-[#2D5BFF]/18 text-[#7DA0FF]"
                     : isLight
-                      ? "bg-slate-100 text-slate-700"
-                      : "bg-white/8 text-white/75"
+                      ? "bg-[#EEF2F7] text-[#5B677D]"
+                      : "bg-[#1F2636] text-[#94A3B8]"
                 }`}
               >
                 {isOwner ? <Crown size={10} /> : <ShieldCheck size={10} />}
@@ -361,17 +361,17 @@ export function StaffLayout({
             </div>
           </div>
 
-          {/* Center (md+): Calm Corbel 4-Pill Core Dock */}
+          {/* Center (md+): Fintech Segmented 4-Tab Dock */}
           <nav
             id="staff-direct-nav"
             aria-label="แถบนำทางหลักหลังบ้าน"
             className="hidden items-center md:flex"
           >
             <div
-              className={`inline-flex items-center gap-0.5 rounded-full border p-1 ${
+              className={`inline-flex items-center gap-0.5 rounded-2xl border p-1 ${
                 isLight
-                  ? "border-slate-200/90 bg-slate-100/80"
-                  : "border-white/8 bg-[#101714]"
+                  ? "border-[#E2E8F0] bg-[#EEF2F7]"
+                  : "border-[#252C3D] bg-[#161B26]"
               }`}
             >
               {CORE_DOCK_ITEMS.map((item) => {
@@ -384,22 +384,20 @@ export function StaffLayout({
                     id={`staff-tab-${item.id}`}
                     aria-current={on ? "page" : undefined}
                     onClick={() => handleSelectView(item.id)}
-                    className={`relative inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-4 text-xs font-semibold whitespace-nowrap transition active:scale-[0.98] ${
+                    className={`relative inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-4 text-xs font-semibold whitespace-nowrap transition active:scale-[0.98] ${
                       on
-                        ? isLight
-                          ? "text-white"
-                          : "text-[#04130d]"
+                        ? "text-white"
                         : isLight
-                          ? "text-slate-600 hover:bg-emerald-500/10 hover:text-slate-900"
-                          : "text-[#8fa399] hover:bg-emerald-500/12 hover:text-white"
+                          ? "text-[#5B677D] hover:bg-[#2A67E8]/10 hover:text-[#0A1A36]"
+                          : "text-[#94A3B8] hover:bg-[#2D5BFF]/14 hover:text-white"
                     }`}
                   >
                     {on && (
                       <motion.span
                         layoutId="staff-corbel-dock-pill"
                         transition={{ duration: 0.26, ease: EXPO }}
-                        className={`absolute inset-0 rounded-full shadow-[inset_0_1px_0_rgb(255_255_255/0.28)] ${
-                          isLight ? "bg-emerald-600" : "bg-emerald-400"
+                        className={`absolute inset-0 rounded-xl shadow-[inset_0_1px_0_rgb(255_255_255/0.24)] ${
+                          isLight ? "bg-[#2A67E8]" : "bg-[#2D5BFF]"
                         }`}
                       />
                     )}
@@ -407,11 +405,9 @@ export function StaffLayout({
                     <span className="relative z-10">{item.short}</span>
                     {item.id === "orders" && activeOrders.length > 0 && (
                       <span
-                        className={`relative z-10 rounded-full px-1.5 text-[10px] font-bold ${
+                        className={`relative z-10 rounded-full px-1.5 text-[10px] font-bold tabular-nums ${
                           on
-                            ? isLight
-                              ? "bg-white text-emerald-700"
-                              : "bg-[#04130d] text-emerald-300"
+                            ? "bg-white text-[#2A67E8]"
                             : "bg-amber-400 text-zinc-950"
                         }`}
                       >
@@ -426,15 +422,13 @@ export function StaffLayout({
                 <button
                   type="button"
                   onClick={toggleDrawer}
-                  className={`relative inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold whitespace-nowrap transition active:scale-[0.98] ${
-                    isLight ? "text-white" : "text-[#04130d]"
-                  }`}
+                  className="relative inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap text-white transition active:scale-[0.98]"
                 >
                   <motion.span
                     layoutId="staff-corbel-dock-pill"
                     transition={{ duration: 0.26, ease: EXPO }}
-                    className={`absolute inset-0 rounded-full shadow-[inset_0_1px_0_rgb(255_255_255/0.28)] ${
-                      isLight ? "bg-emerald-600" : "bg-emerald-400"
+                    className={`absolute inset-0 rounded-xl shadow-[inset_0_1px_0_rgb(255_255_255/0.24)] ${
+                      isLight ? "bg-[#2A67E8]" : "bg-[#2D5BFF]"
                     }`}
                   />
                   <activeDrawerItem.icon size={14} className="relative z-10 shrink-0" />
@@ -444,7 +438,7 @@ export function StaffLayout({
             </div>
           </nav>
 
-          {/* Right: ONLY Quick POS (when not on POS) + Animated AlignRightIcon Drawer Trigger */}
+          {/* Right: Quick POS + Animated AlignRightIcon Drawer Trigger */}
           <div className="flex shrink-0 items-center gap-2">
             {showSearch && (
               <div className="relative hidden w-44 xl:block">
@@ -458,10 +452,10 @@ export function StaffLayout({
                   onChange={(e) => onSearchChange(e.target.value)}
                   placeholder="ค้นหา..."
                   aria-label="ค้นหาสินค้า หรือรหัสออเดอร์"
-                  className={`h-9 w-full rounded-full border pl-8 pr-3 text-xs transition focus:outline-none ${
+                  className={`h-9 w-full rounded-xl border pl-8 pr-3 text-xs transition focus:outline-none ${
                     isLight
-                      ? "border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:border-emerald-500/50 focus:bg-white"
-                      : "border-white/10 bg-white/5 text-white placeholder:text-white/40 focus:border-emerald-400/50 focus:bg-[#101714]"
+                      ? "border-[#E2E8F0] bg-[#EEF2F7] text-[#0A1A36] placeholder:text-[#8A94A6] focus:border-[#2A67E8] focus:bg-white"
+                      : "border-[#252C3D] bg-[#161B26] text-white placeholder:text-[#64748B] focus:border-[#2D5BFF] focus:bg-[#1F2636]"
                   }`}
                 />
               </div>
@@ -471,10 +465,10 @@ export function StaffLayout({
               <button
                 type="button"
                 onClick={() => handleSelectView("pos")}
-                className={`inline-flex min-h-[38px] items-center gap-1 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold shadow-[inset_0_1px_0_rgb(255_255_255/0.26)] transition active:scale-95 ${
+                className={`inline-flex min-h-[38px] items-center gap-1 whitespace-nowrap rounded-xl px-3.5 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.24)] transition active:scale-95 ${
                   isLight
-                    ? "bg-emerald-600 text-white shadow-emerald-600/25 hover:bg-emerald-500"
-                    : "bg-emerald-400 text-[#04130d] shadow-emerald-400/20 hover:bg-emerald-300"
+                    ? "bg-[#2A67E8] shadow-[#2A67E8]/25 hover:bg-[#1E56D5]"
+                    : "bg-[#2D5BFF] shadow-[#2D5BFF]/30 hover:bg-[#4770FF]"
                 }`}
                 id="header-quick-new-order"
               >
@@ -488,14 +482,14 @@ export function StaffLayout({
               aria-label="เปิดเมนูจัดการร้านและตั้งค่า"
               aria-expanded={drawerOpen}
               onClick={toggleDrawer}
-              className={`inline-flex size-10 items-center justify-center rounded-full border transition active:scale-95 ${
+              className={`inline-flex size-10 items-center justify-center rounded-xl border transition active:scale-95 ${
                 drawerOpen || activeDrawerItem
                   ? isLight
-                    ? "border-emerald-500/45 bg-emerald-50 text-emerald-700 shadow-xs"
-                    : "border-emerald-400/45 bg-emerald-500/18 text-emerald-300 shadow-[0_0_16px_rgb(16_185_129/0.24)]"
+                    ? "border-[#2A67E8]/40 bg-[#2A67E8]/12 text-[#2A67E8] shadow-xs"
+                    : "border-[#2D5BFF]/45 bg-[#2D5BFF]/18 text-[#7DA0FF] shadow-[0_0_16px_rgb(45_91_255/0.24)]"
                   : isLight
-                    ? "border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-500/35 hover:bg-emerald-50/70 hover:text-emerald-800"
-                    : "border-white/12 bg-[#101714] text-[#eef3f0] hover:border-emerald-400/45 hover:bg-emerald-500/14 hover:text-emerald-200"
+                    ? "border-[#E2E8F0] bg-[#EEF2F7] text-[#0A1A36] hover:border-[#2A67E8]/35 hover:bg-[#2A67E8]/10 hover:text-[#2A67E8]"
+                    : "border-[#252C3D] bg-[#161B26] text-[#F8FAFC] hover:border-[#2D5BFF]/45 hover:bg-[#2D5BFF]/14 hover:text-white"
               }`}
             >
               <AlignRightIcon key={iconReplayKey} size={20} />
@@ -516,10 +510,10 @@ export function StaffLayout({
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="ค้นหาสินค้า หรือรหัสออเดอร์..."
                 aria-label="ค้นหาสินค้า หรือรหัสออเดอร์"
-                className={`min-h-[40px] w-full rounded-full border pl-9 pr-4 text-sm transition focus:outline-none ${
+                className={`min-h-[42px] w-full rounded-xl border pl-9 pr-4 text-sm transition focus:outline-none ${
                   isLight
-                    ? "border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:border-emerald-500/50"
-                    : "border-white/10 bg-[#101714] text-white placeholder:text-white/40 focus:border-emerald-400/50"
+                    ? "border-[#E2E8F0] bg-white text-[#0A1A36] placeholder:text-[#8A94A6] focus:border-[#2A67E8]"
+                    : "border-[#252C3D] bg-[#161B26] text-white placeholder:text-[#64748B] focus:border-[#2D5BFF]"
                 }`}
                 id="owner-search"
               />
@@ -530,7 +524,7 @@ export function StaffLayout({
         <div className="min-w-0 pb-24 md:pb-10">{children}</div>
       </div>
 
-      {/* Unified Right-Side Slide-Over Corbel Drawer (Desktop & Mobile) */}
+      {/* Unified Right-Side Slide-Over Fintech Drawer (Desktop & Mobile) */}
       {typeof document !== "undefined" &&
         createPortal(
           <AnimatePresence>
@@ -555,31 +549,31 @@ export function StaffLayout({
                   onClick={(e) => e.stopPropagation()}
                   className={`flex h-full w-full max-w-[340px] flex-col justify-between overflow-y-auto border-l p-5 shadow-2xl ${
                     isLight
-                      ? "border-slate-200 bg-white bg-[radial-gradient(120%_40%_at_100%_0%,rgb(5_150_105/0.09),transparent_60%)] text-slate-900"
-                      : "border-emerald-400/18 bg-[#0d1411] bg-[radial-gradient(120%_40%_at_100%_0%,rgb(16_185_129/0.15),transparent_60%)] text-[#eef3f0]"
+                      ? "border-[#E2E8F0] bg-white bg-[radial-gradient(120%_40%_at_100%_0%,rgb(42_103_232/0.08),transparent_60%)] text-[#0A1A36]"
+                      : "border-[#252C3D] bg-[#161B26] bg-[radial-gradient(120%_40%_at_100%_0%,rgb(45_91_255/0.16),transparent_60%)] text-[#F8FAFC]"
                   }`}
                 >
                   <div className="grid gap-4">
                     {/* Drawer Top Header */}
                     <div
                       className={`flex items-center justify-between border-b pb-3.5 ${
-                        isLight ? "border-slate-200" : "border-white/10"
+                        isLight ? "border-[#E2E8F0]" : "border-[#252C3D]"
                       }`}
                     >
                       <div>
-                        <p className="font-display text-sm font-bold">เมนูจัดการร้าน</p>
-                        <p className="text-[11px] opacity-60">
-                          {isOwner ? "สิทธิ์เจ้าของร้าน" : `กะพนักงาน · ${staffName || "ออนไลน์"}`}
+                        <p className="font-display text-sm font-bold">เมนูจัดการร้าน &amp; การเงิน</p>
+                        <p className="text-[11px] opacity-65">
+                          {isOwner ? "สิทธิ์เจ้าของร้าน · Dual-Mode Fintech" : `กะพนักงาน · ${staffName || "ออนไลน์"}`}
                         </p>
                       </div>
                       <button
                         type="button"
                         aria-label="ปิดเมนูจัดการ"
                         onClick={() => setDrawerOpen(false)}
-                        className={`grid size-9 place-items-center rounded-full border transition active:scale-95 ${
+                        className={`grid size-9 place-items-center rounded-xl border transition active:scale-95 ${
                           isLight
-                            ? "border-slate-200 bg-slate-50 text-slate-600 hover:border-emerald-500/35 hover:bg-emerald-50 hover:text-emerald-800"
-                            : "border-white/10 bg-white/5 text-white/80 hover:border-emerald-400/35 hover:bg-emerald-500/15 hover:text-white"
+                            ? "border-[#E2E8F0] bg-[#EEF2F7] text-[#5B677D] hover:border-[#2A67E8]/35 hover:bg-[#2A67E8]/10 hover:text-[#0A1A36]"
+                            : "border-[#252C3D] bg-[#1F2636] text-[#94A3B8] hover:border-[#2D5BFF]/40 hover:bg-[#2D5BFF]/16 hover:text-white"
                         }`}
                       >
                         <X size={16} />
@@ -588,8 +582,8 @@ export function StaffLayout({
 
                     {/* All 7 Management Workspaces */}
                     <div className="grid gap-1">
-                      <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider opacity-50">
-                        คลัง · บัญชี · ระบบร้าน
+                      <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider opacity-55">
+                        คลัง · บัญชีการเงิน · ระบบร้าน
                       </p>
                       {DRAWER_ADMIN_ITEMS.map((item) => {
                         const on = activeView === item.id;
@@ -600,25 +594,25 @@ export function StaffLayout({
                             type="button"
                             id={`staff-more-${item.id}`}
                             onClick={() => handleSelectView(item.id)}
-                            className={`flex min-h-[48px] items-center gap-3 rounded-2xl border px-3 py-2 text-left transition active:scale-[0.985] ${
+                            className={`flex min-h-[48px] items-center gap-3 rounded-xl border px-3 py-2 text-left transition active:scale-[0.985] ${
                               on
                                 ? isLight
-                                  ? "border-emerald-500/30 bg-emerald-50 text-emerald-800 shadow-2xs"
-                                  : "border-emerald-400/30 bg-emerald-500/16 text-emerald-300"
+                                  ? "border-[#2A67E8]/30 bg-[#2A67E8]/10 text-[#0A1A36] shadow-2xs"
+                                  : "border-[#2D5BFF]/35 bg-[#2D5BFF]/18 text-white"
                                 : isLight
-                                  ? "border-transparent hover:border-emerald-500/20 hover:bg-emerald-50/60"
-                                  : "border-transparent hover:border-emerald-400/20 hover:bg-emerald-500/10"
+                                  ? "border-transparent hover:border-[#2A67E8]/20 hover:bg-[#EEF2F7]"
+                                  : "border-transparent hover:border-[#2D5BFF]/25 hover:bg-[#1F2636]"
                             }`}
                           >
                             <span
                               className={`grid size-8 shrink-0 place-items-center rounded-xl transition ${
                                 on
                                   ? isLight
-                                    ? "bg-emerald-600 text-white"
-                                    : "bg-emerald-500/25 text-emerald-300"
+                                    ? "bg-[#2A67E8] text-white"
+                                    : "bg-[#2D5BFF] text-white"
                                   : isLight
-                                    ? "bg-slate-100 text-slate-600"
-                                    : "bg-white/6 text-[#8fa399]"
+                                    ? "bg-[#EEF2F7] text-[#5B677D]"
+                                    : "bg-[#1F2636] text-[#94A3B8]"
                               }`}
                             >
                               <Icon size={16} />
@@ -626,7 +620,7 @@ export function StaffLayout({
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-xs font-semibold">{item.label}</span>
                               {item.drawerHint && (
-                                <span className="block truncate text-[10px] opacity-60">
+                                <span className="block truncate text-[10px] opacity-65">
                                   {item.drawerHint}
                                 </span>
                               )}
@@ -637,10 +631,10 @@ export function StaffLayout({
                     </div>
                   </div>
 
-                  {/* Clean Quick Utility Toggles (replaces crowded header circles) */}
+                  {/* Clean Quick Utility Toggles */}
                   <div
                     className={`mt-6 grid gap-2 border-t pt-4 ${
-                      isLight ? "border-slate-200" : "border-white/10"
+                      isLight ? "border-[#E2E8F0]" : "border-[#252C3D]"
                     }`}
                   >
                     <div className="grid grid-cols-3 gap-1.5">
@@ -655,11 +649,11 @@ export function StaffLayout({
                         }}
                         className={`flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition active:scale-95 ${
                           isLight
-                            ? "border-slate-200 bg-slate-50 hover:border-emerald-500/35 hover:bg-emerald-50/70 hover:text-emerald-800"
-                            : "border-white/10 bg-[#141d19] hover:border-emerald-400/35 hover:bg-emerald-500/12 hover:text-emerald-200"
+                            ? "border-[#E2E8F0] bg-[#EEF2F7] hover:border-[#2A67E8]/35 hover:bg-[#2A67E8]/10 hover:text-[#2A67E8]"
+                            : "border-[#252C3D] bg-[#1F2636] hover:border-[#2D5BFF]/40 hover:bg-[#2D5BFF]/15 hover:text-white"
                         }`}
                       >
-                        <RefreshCw size={14} className={loading ? "animate-spin text-emerald-500" : ""} />
+                        <RefreshCw size={14} className={loading ? "animate-spin text-[#2A67E8]" : ""} />
                         <span>รีเฟรช</span>
                       </button>
 
@@ -673,12 +667,12 @@ export function StaffLayout({
                         }}
                         className={`flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition active:scale-95 ${
                           isLight
-                            ? "border-slate-200 bg-slate-50 hover:border-emerald-500/35 hover:bg-emerald-50/70 hover:text-emerald-800"
-                            : "border-white/10 bg-[#141d19] hover:border-emerald-400/35 hover:bg-emerald-500/12 hover:text-emerald-200"
+                            ? "border-[#E2E8F0] bg-[#EEF2F7] hover:border-[#2A67E8]/35 hover:bg-[#2A67E8]/10 hover:text-[#2A67E8]"
+                            : "border-[#252C3D] bg-[#1F2636] hover:border-[#2D5BFF]/40 hover:bg-[#2D5BFF]/15 hover:text-white"
                         }`}
                       >
                         {isLight ? <Moon size={14} /> : <Sun size={14} />}
-                        <span>{isLight ? "โหมดมืด" : "โหมดสว่าง"}</span>
+                        <span>{isLight ? "Dark Crypto" : "Light Banking"}</span>
                       </button>
 
                       <button
@@ -687,11 +681,11 @@ export function StaffLayout({
                         onClick={onToggleSound}
                         className={`flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition active:scale-95 ${
                           isLight
-                            ? "border-slate-200 bg-slate-50 hover:border-emerald-500/35 hover:bg-emerald-50/70 hover:text-emerald-800"
-                            : "border-white/10 bg-[#141d19] hover:border-emerald-400/35 hover:bg-emerald-500/12 hover:text-emerald-200"
+                            ? "border-[#E2E8F0] bg-[#EEF2F7] hover:border-[#2A67E8]/35 hover:bg-[#2A67E8]/10 hover:text-[#2A67E8]"
+                            : "border-[#252C3D] bg-[#1F2636] hover:border-[#2D5BFF]/40 hover:bg-[#2D5BFF]/15 hover:text-white"
                         }`}
                       >
-                        {soundOn ? <Volume2 size={14} className="text-emerald-500" /> : <VolumeX size={14} className="opacity-50" />}
+                        {soundOn ? <Volume2 size={14} className="text-[#10B981]" /> : <VolumeX size={14} className="opacity-50" />}
                         <span>{soundOn ? "เสียงเปิด" : "เสียงปิด"}</span>
                       </button>
                     </div>
@@ -708,7 +702,7 @@ export function StaffLayout({
                       className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border text-xs font-semibold transition active:scale-[0.985] ${
                         isLight
                           ? "border-rose-300 bg-rose-50 text-rose-700 hover:border-rose-400 hover:bg-rose-100"
-                          : "border-rose-500/28 bg-rose-500/10 text-rose-300 hover:border-rose-400/45 hover:bg-rose-500/20"
+                          : "border-rose-500/30 bg-rose-500/12 text-rose-300 hover:border-rose-400/50 hover:bg-rose-500/20"
                       }`}
                     >
                       <LogOut size={14} />
@@ -722,14 +716,14 @@ export function StaffLayout({
           document.body,
         )}
 
-      {/* Mobile Clean 5-Slot Corbel Bottom Dock (< md) */}
+      {/* Mobile Clean 5-Slot Fintech Bottom Dock (< md) */}
       <nav
         aria-label="แถบนำทางหลักมือถือ"
         id="mobile-bottom-nav"
         className={`fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 gap-1 border-t px-2 pt-1.5 pb-[calc(0.35rem+env(safe-area-inset-bottom))] backdrop-blur-md md:hidden ${
           isLight
-            ? "border-slate-200/90 bg-white/95 text-slate-500"
-            : "border-white/10 bg-[#090e0c]/95 text-[#8fa399]"
+            ? "border-[#E2E8F0] bg-white/95 text-[#5B677D]"
+            : "border-[#252C3D] bg-[#0D1117]/95 text-[#94A3B8]"
         }`}
       >
         {CORE_DOCK_ITEMS.map((item) => {
@@ -742,20 +736,20 @@ export function StaffLayout({
               id={`staff-bottom-${item.id}`}
               aria-current={on ? "page" : undefined}
               onClick={() => handleSelectView(item.id)}
-              className={`relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl py-1 text-[11px] font-semibold transition active:scale-95 ${
+              className={`relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl py-1 text-[11px] font-semibold transition active:scale-95 ${
                 on
                   ? isLight
-                    ? "bg-emerald-50 text-emerald-700 shadow-[inset_0_0_0_1px_rgb(5_150_105/0.2)]"
-                    : "bg-emerald-500/14 text-emerald-300 shadow-[inset_0_0_0_1px_rgb(52_211_153/0.24)]"
+                    ? "bg-[#2A67E8]/10 text-[#2A67E8]"
+                    : "bg-[#2D5BFF]/16 text-[#7DA0FF]"
                   : isLight
-                    ? "hover:bg-slate-100/80 hover:text-slate-800"
-                    : "hover:bg-white/6 hover:text-white"
+                    ? "hover:bg-[#EEF2F7] hover:text-[#0A1A36]"
+                    : "hover:bg-[#161B26] hover:text-white"
               }`}
             >
               <Icon size={18} strokeWidth={on ? 2.4 : 1.9} />
               <span className="truncate">{item.short}</span>
               {item.id === "orders" && activeOrders.length > 0 && (
-                <span className="absolute right-2.5 top-1 grid min-w-4 place-items-center rounded-full bg-amber-400 px-1 text-[9px] font-bold text-zinc-950">
+                <span className="absolute right-2.5 top-1 grid min-w-4 place-items-center rounded-full bg-amber-400 px-1 text-[9px] font-bold tabular-nums text-zinc-950">
                   {activeOrders.length}
                 </span>
               )}
@@ -768,14 +762,14 @@ export function StaffLayout({
           id="staff-bottom-more"
           onClick={toggleDrawer}
           aria-expanded={drawerOpen}
-          className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl py-1 text-[11px] font-semibold transition active:scale-95 ${
+          className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl py-1 text-[11px] font-semibold transition active:scale-95 ${
             Boolean(activeDrawerItem) || drawerOpen
               ? isLight
-                ? "bg-emerald-50 text-emerald-700 shadow-[inset_0_0_0_1px_rgb(5_150_105/0.2)]"
-                : "bg-emerald-500/14 text-emerald-300 shadow-[inset_0_0_0_1px_rgb(52_211_153/0.24)]"
+                ? "bg-[#2A67E8]/10 text-[#2A67E8]"
+                : "bg-[#2D5BFF]/16 text-[#7DA0FF]"
               : isLight
-                ? "hover:bg-slate-100/80 hover:text-slate-800"
-                : "hover:bg-white/6 hover:text-white"
+                ? "hover:bg-[#EEF2F7] hover:text-[#0A1A36]"
+                : "hover:bg-[#161B26] hover:text-white"
           }`}
         >
           <AlignRightIcon key={`mob-${iconReplayKey}`} size={19} />

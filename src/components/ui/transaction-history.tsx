@@ -389,12 +389,12 @@ export function TransactionHistoryList({
       className="fy-card p-4 sm:p-5"
       id="tx-history-section"
     >
-      {/* Clean Corbel Header + View Switcher (Timeline vs Data Table) */}
+      {/* Fintech Banking Header + View Switcher (Timeline vs Data Table) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="flex items-center gap-2 font-display text-base font-bold tracking-tight text-[var(--fy-fg)]">
-              <ReceiptText size={17} className="text-emerald-600 dark:text-emerald-400" />
+              <ReceiptText size={17} className="text-[var(--fintech-cobalt)]" />
               {title}
             </h2>
             {!canEdit && (
@@ -409,7 +409,7 @@ export function TransactionHistoryList({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] p-1">
+          <div className="inline-flex rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-1">
             <button
               type="button"
               onClick={() => {
@@ -418,9 +418,9 @@ export function TransactionHistoryList({
                 setViewMode("timeline");
               }}
               id="tx-view-timeline"
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition ${
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3.5 text-xs font-bold transition ${
                 viewMode === "timeline"
-                  ? "bg-emerald-500 text-zinc-950 shadow-2xs"
+                  ? "bg-[var(--fintech-cobalt)] text-white shadow-2xs"
                   : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
               }`}
             >
@@ -434,9 +434,9 @@ export function TransactionHistoryList({
                 setViewMode("table");
               }}
               id="tx-view-table"
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition ${
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3.5 text-xs font-bold transition ${
                 viewMode === "table"
-                  ? "bg-emerald-500 text-zinc-950 shadow-2xs"
+                  ? "bg-[var(--fintech-cobalt)] text-white shadow-2xs"
                   : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
               }`}
             >
@@ -451,9 +451,9 @@ export function TransactionHistoryList({
               playSfx("tap");
               setShowNotesOnAll((v) => !v);
             }}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition ${
+            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition ${
               showNotesOnAll
-                ? "border-emerald-500/45 bg-emerald-500/12 text-emerald-700 dark:text-emerald-200"
+                ? "border-[var(--fintech-cobalt)]/40 bg-[var(--fintech-cobalt)]/12 text-[var(--fintech-cobalt)]"
                 : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)]"
             }`}
             id="tx-toggle-banknotes"
@@ -464,7 +464,7 @@ export function TransactionHistoryList({
         </div>
       </div>
 
-      {/* Search + Calm Corbel Segmented Filter Pills */}
+      {/* Search + Fintech Segmented Filter Pills */}
       <div className="mt-3.5 grid gap-2.5">
         <div className="relative">
           <Search
@@ -477,7 +477,7 @@ export function TransactionHistoryList({
             onChange={(e) => setQ(e.target.value)}
             placeholder="ค้นหารหัสออเดอร์ SPK-XXXX, ยอดเงิน, หมายเหตุ..."
             aria-label="ค้นหารหัสออเดอร์ ยอดเงิน หรือหมายเหตุ"
-            className="min-h-[42px] w-full rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3.5 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none sm:text-xs"
+            className="min-h-[42px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3.5 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[var(--fintech-cobalt)] focus:outline-none sm:text-xs"
             id="tx-search"
           />
         </div>
@@ -495,16 +495,16 @@ export function TransactionHistoryList({
                   setFilter(f.id);
                 }}
                 id={`tx-filter-${f.id}`}
-                className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+                className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-bold transition ${
                   on
-                    ? "border-emerald-500 bg-emerald-500 text-zinc-950"
+                    ? "border-[var(--fintech-cobalt)] bg-[var(--fintech-cobalt)] text-white shadow-2xs"
                     : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                 }`}
               >
                 <span>{f.label}</span>
                 <span
-                  className={`rounded-full px-1.5 font-mono text-[10px] font-black ${
-                    on ? "bg-zinc-950/15 text-zinc-950" : "bg-[var(--fy-card)] text-[var(--fy-fg)]"
+                  className={`rounded-full px-1.5 font-mono text-[10px] font-black tabular-nums ${
+                    on ? "bg-white/20 text-white" : "bg-[var(--fy-card)] text-[var(--fy-fg)]"
                   }`}
                 >
                   {f.count}
@@ -532,19 +532,19 @@ export function TransactionHistoryList({
           {emptyText}
         </div>
       ) : (
-        /* Mode B: Calm Corbel Day Timeline */
+        /* Mode B: Fintech Banking & Crypto Day Timeline (Ref 753 / 749) */
         <div className="mt-4 grid gap-4">
           {groupedByDay.map((group) => (
             <div key={group.dayKey} className="grid gap-2">
               {/* Day Header Bar */}
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3.5 py-2 text-xs">
                 <span className="font-display font-bold text-[var(--fy-fg)]">{group.dayLabel}</span>
-                <div className="flex items-center gap-3 font-mono text-[11px] font-bold">
-                  <span className="text-emerald-600 dark:text-emerald-400">
+                <div className="flex items-center gap-3 font-mono text-[11px] font-bold tabular-nums">
+                  <span className="text-[#10B981]">
                     +฿{Math.round(group.inSum).toLocaleString("th-TH")}
                   </span>
                   {group.outSum > 0 && (
-                    <span className="text-rose-600 dark:text-rose-400">
+                    <span className="text-[#EF4444] dark:text-[#F43F5E]">
                       −฿{Math.round(group.outSum).toLocaleString("th-TH")}
                     </span>
                   )}
@@ -552,7 +552,7 @@ export function TransactionHistoryList({
                 </div>
               </div>
 
-              {/* Clean Scannable Transaction Rows */}
+              {/* Clean Scannable Fintech Transaction Rows */}
               <ul className="grid gap-2" id={`tx-day-${group.dayKey}`}>
                 {group.rows.map((item) => {
                   const ch = detectChannel(item);
@@ -573,24 +573,27 @@ export function TransactionHistoryList({
                               : Bike;
 
                   return (
-                    <li key={item.key} className="relative overflow-hidden rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-3.5 transition hover:border-emerald-500/40">
+                    <li
+                      key={item.key}
+                      className="relative overflow-hidden rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-3.5 transition hover:border-[var(--fintech-cobalt)]/45"
+                    >
                       <div className="flex items-start justify-between gap-2.5">
-                        {/* Left: Channel Icon + Clear Typography */}
-                        <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                          <div className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl border ${ch.badgeCls}`}>
+                        {/* Left: 40x40 Tinted Channel Avatar + SemiBold Title + Meta */}
+                        <div className="flex min-w-0 flex-1 items-start gap-3">
+                          <div className={`mt-0.5 grid size-10 shrink-0 place-items-center rounded-2xl border ${ch.badgeCls}`}>
                             <ChannelIcon size={17} />
                           </div>
 
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className={`truncate font-display text-sm font-extrabold ${ch.textCls}`}>
+                              <span className={`truncate font-display text-sm font-bold ${ch.textCls}`}>
                                 {item.label}
                               </span>
-                              <span className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${ch.badgeCls}`}>
+                              <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${ch.badgeCls}`}>
                                 {ch.label}
                               </span>
                               {!item.counted && (
-                                <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-500/35 bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-200">
+                                <span className="inline-flex items-center gap-0.5 rounded-full border border-[#10B981]/35 bg-[#10B981]/12 px-1.5 py-0.5 text-[10px] font-semibold text-[#10B981]">
                                   <CheckCircle2 size={10} /> ผูกออเดอร์
                                 </span>
                               )}
@@ -598,7 +601,7 @@ export function TransactionHistoryList({
 
                             <p className="mt-0.5 break-words text-xs text-[var(--fy-fg-m)]">{item.sub}</p>
 
-                            <p className="mt-1 inline-flex items-center gap-1 font-mono text-[10px] text-[var(--fy-fg-m)]">
+                            <p className="mt-1 inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-[var(--fy-fg-m)]">
                               <Clock size={10} /> {fmtClock(item.at)} น.
                             </p>
 
@@ -608,11 +611,11 @@ export function TransactionHistoryList({
                           </div>
                         </div>
 
-                        {/* Right: Amount + Edit / Delete (Owner) or Lock (Staff) */}
+                        {/* Right: Tabular-Nums Amount + Edit / Delete (Owner) or Lock (Staff) */}
                         <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
                           <span
-                            className={`inline-flex items-center gap-0.5 font-mono text-base font-black sm:text-lg ${
-                              isIncome ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+                            className={`inline-flex items-center gap-0.5 font-mono text-base font-extrabold tabular-nums sm:text-lg ${
+                              isIncome ? "text-[#10B981]" : "text-[#EF4444] dark:text-[#F43F5E]"
                             }`}
                           >
                             {isIncome ? <ArrowDownLeft size={14} /> : <ArrowUpRight size={14} />}

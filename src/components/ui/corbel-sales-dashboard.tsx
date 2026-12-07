@@ -39,7 +39,7 @@ import {
   X,
 } from "lucide-react";
 
-export type CorbelPalette = "mono" | "pastel" | "ocean" | "sage";
+export type CorbelPalette = "mono" | "pastel" | "ocean" | "sage" | "fintech";
 export type CorbelTheme = "light" | "dark";
 export type CorbelScope = "all" | "online" | "store";
 
@@ -277,6 +277,32 @@ const PALETTE_TOKENS: Record<
       accentFg: "#ffffff",
       accentSoft: "rgba(217, 119, 6, 0.1)",
       barIdle: "rgba(217, 119, 6, 0.18)",
+    },
+  },
+  fintech: {
+    dark: {
+      bg: "#0D1117",
+      card: "#161B26",
+      muted: "#1F2636",
+      fg: "#F8FAFC",
+      sub: "#94A3B8",
+      border: "#252C3D",
+      accent: "#2D5BFF",
+      accentFg: "#FFFFFF",
+      accentSoft: "rgba(45, 91, 255, 0.16)",
+      barIdle: "rgba(45, 91, 255, 0.24)",
+    },
+    light: {
+      bg: "#F5F7FB",
+      card: "#FFFFFF",
+      muted: "#EEF2F7",
+      fg: "#0A1A36",
+      sub: "#5B677D",
+      border: "#E2E8F0",
+      accent: "#2A67E8",
+      accentFg: "#FFFFFF",
+      accentSoft: "rgba(42, 103, 232, 0.12)",
+      barIdle: "rgba(42, 103, 232, 0.2)",
     },
   },
 };

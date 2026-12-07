@@ -586,10 +586,10 @@ export function StaffLedgerPanel({
                 </button>
               )}
             </div>
-            <p className="mt-1 font-mono text-2xl font-black text-emerald-600 dark:text-emerald-300">
+            <p className="mt-1 font-mono text-2xl font-black tabular-nums text-emerald-600 dark:text-emerald-300">
               {baht(pockets.counterCash.available)}
             </p>
-            <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">
+            <p className="mt-0.5 text-[11px] tabular-nums text-[var(--fy-fg-m)]">
               รับสด {baht(pockets.counterCash.todayCashIn)} · เงินทอน {baht(pockets.counterCash.openingFloat)} · ใช้ไป {baht(pockets.counterCash.todaySpent)}
             </p>
           </div>
@@ -614,10 +614,10 @@ export function StaffLedgerPanel({
                 </button>
               )}
             </div>
-            <p className="mt-1 font-mono text-2xl font-black text-amber-700 dark:text-amber-300">
+            <p className="mt-1 font-mono text-2xl font-black tabular-nums text-amber-700 dark:text-amber-300">
               {baht(pockets.workingCapital.available)}
             </p>
-            <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">
+            <p className="mt-0.5 text-[11px] tabular-nums text-[var(--fy-fg-m)]">
               เติมไว้รวม {baht(pockets.workingCapital.totalFunded)} · ใช้ไป {baht(pockets.workingCapital.totalSpent)}
             </p>
           </div>
@@ -651,10 +651,10 @@ export function StaffLedgerPanel({
                 </div>
               )}
             </div>
-            <p className="mt-1 font-mono text-2xl font-black text-sky-600 dark:text-sky-300">
+            <p className="mt-1 font-mono text-2xl font-black tabular-nums text-sky-600 dark:text-sky-300">
               {baht(pockets.advance.pendingReimburse)}
             </p>
-            <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">
+            <p className="mt-0.5 text-[11px] tabular-nums text-[var(--fy-fg-m)]">
               วันนี้สำรอง {baht(pockets.advance.todayAdvance)} · เคลียร์คืนแล้ว {baht(pockets.advance.clearedTotal)}
             </p>
           </div>

@@ -138,39 +138,46 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
 
   return (
     <div
-      className="mx-auto mt-6 w-full max-w-sm rounded-3xl border border-white/10 bg-[#101714] p-6 text-center shadow-2xl"
+      className="mx-auto mt-6 w-full max-w-sm rounded-[24px] border border-[#252C3D] bg-[#161B26] p-6 text-center shadow-[0_20px_50px_rgba(0,0,0,0.45)]"
       id="staff-pin"
     >
-      <p className="font-display text-lg font-bold tracking-tight text-zinc-100">ใส่รหัส PIN ร้าน / เจ้าของ</p>
-      <p className="mt-1 text-xs text-zinc-400">
+      <p className="font-display text-lg font-bold tracking-tight text-[#F8FAFC]">ใส่รหัส PIN ร้าน / เจ้าของ</p>
+      <p className="mt-1 text-xs text-[#94A3B8]">
         ปลดล็อกด้วยรหัสพนักงาน หรือรหัสเจ้าของร้าน <span className="whitespace-nowrap">(12 ชม.)</span>
       </p>
       <div className="pin-dots mt-5" aria-label={`ใส่แล้ว ${pin.length} หลัก`}>
         {Array.from({ length: Math.max(4, pin.length) }, (_, i) => (
-          <i key={i} className={i < pin.length ? "on" : ""} />
+          <i
+            key={i}
+            className={
+              i < pin.length
+                ? "on !border-[#2D5BFF] !bg-[#2D5BFF] shadow-[0_0_12px_rgba(45,91,255,0.65)]"
+                : "!border-[#334155]"
+            }
+          />
         ))}
       </div>
       {error && (
-        <p className="mt-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-2.5 text-xs font-medium text-rose-200" role="alert" id="staff-pin-error">
+        <p className="mt-4 rounded-xl border border-rose-500/35 bg-rose-500/12 p-2.5 text-xs font-medium text-rose-200" role="alert" id="staff-pin-error">
           {error}
         </p>
       )}
       <div className="pinpad mt-5">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
-          <button key={d} type="button" onClick={() => tapDigit(d)} id={`pin-${d}`}>
+          <button key={d} type="button" onClick={() => tapDigit(d)} id={`pin-${d}`} className="tabular-nums">
             {d}
           </button>
         ))}
         <button type="button" aria-label="ลบ" onClick={tapDelete} id="pin-del">
           <Delete className="mx-auto" size={20} />
         </button>
-        <button type="button" onClick={() => tapDigit("0")} id="pin-0">
+        <button type="button" onClick={() => tapDigit("0")} id="pin-0" className="tabular-nums">
           0
         </button>
         <button
           type="button"
           aria-label="ยืนยัน"
-          className="pin-ok-btn !bg-emerald-500 !font-bold !text-zinc-950"
+          className="pin-ok-btn !border-[#2D5BFF] !bg-[#2D5BFF] !font-bold !text-white shadow-[0_8px_20px_-6px_rgba(45,91,255,0.65)] hover:!bg-[#4770FF]"
           disabled={pin.length < 4 || busy}
           onClick={() => void submit()}
           id="pin-ok"
@@ -179,8 +186,8 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
         </button>
       </div>
       {previewPin && (
-        <p className="mt-4 text-xs text-zinc-400" id="staff-preview-pin">
-          โหมดพรีวิว: PIN ทดลอง <b className="font-mono text-zinc-100">{previewPin}</b> (ใช้ไม่ได้บนเว็บจริง)
+        <p className="mt-4 text-xs text-[#94A3B8]" id="staff-preview-pin">
+          โหมดพรีวิว: PIN ทดลอง <b className="font-mono tabular-nums text-[#F8FAFC]">{previewPin}</b> (ใช้ไม่ได้บนเว็บจริง)
         </p>
       )}
     </div>
@@ -259,11 +266,14 @@ export function StaffGate({
 
   if (state === "open" || !isStaffPath) return <>{children}</>;
   return (
-    <div className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#090e0c] px-4 pb-10 pt-16 text-zinc-100" id="staff-gate">
+    <div
+      className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#0D1117] bg-[radial-gradient(90%_55%_at_50%_0%,rgba(45,91,255,0.16),transparent_60%)] px-4 pb-10 pt-16 text-[#F8FAFC]"
+      id="staff-gate"
+    >
       <Link
         to="/"
         id="staff-back-home"
-        className="fixed left-4 top-4 z-40 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/10 bg-[#101714] px-4 py-1.5 text-xs font-semibold text-zinc-200 no-underline transition hover:border-white/25 hover:text-white sm:left-6 sm:top-6"
+        className="fixed left-4 top-4 z-40 inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#252C3D] bg-[#161B26] px-4 py-1.5 text-xs font-semibold text-[#F8FAFC] no-underline transition hover:border-[#2D5BFF]/45 hover:bg-[#1F2636] sm:left-6 sm:top-6"
       >
         <span aria-hidden="true">←</span>
         <span>กลับหน้าร้าน</span>
@@ -274,19 +284,19 @@ export function StaffGate({
         width={56}
         height={56}
         decoding="async"
-        className="size-14 rounded-2xl border border-white/10 object-cover shadow-md"
+        className="size-14 rounded-2xl border border-[#252C3D] object-cover shadow-md"
         onError={(e) => (e.currentTarget.style.display = "none")}
       />
-      <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-300">
+      <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#2D5BFF]/35 bg-[#2D5BFF]/14 px-3 py-1 text-[11px] font-semibold text-[#93B4FF]">
         <ShieldCheck size={13} /> เฉพาะพนักงาน &amp; เจ้าของร้าน
       </p>
-      <h1 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-zinc-100">JAGUAR SPK · หลังบ้านร้าน</h1>
+      <h1 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-[#F8FAFC]">JAGUAR SPK · หลังบ้านร้าน</h1>
       {state === "loading" || !mode ? (
-        <div className="mt-8 text-emerald-400">
+        <div className="mt-8 text-[#2D5BFF]">
           <Loader2 className="animate-spin" />
         </div>
       ) : !mode.configured ? (
-        <p className="mt-6 text-sm text-zinc-400">ยังไม่ได้ตั้งรหัส PIN ในระบบ</p>
+        <p className="mt-6 text-sm text-[#94A3B8]">ยังไม่ได้ตั้งรหัส PIN ในระบบ</p>
       ) : (
         <PinScreen
           previewPin={mode.previewPin}

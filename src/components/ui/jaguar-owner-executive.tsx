@@ -1,5 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, ClipboardList, Lock, Stamp, Users } from "lucide-react";
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  ClipboardCheck,
+  ClipboardList,
+  Download,
+  Lock,
+  Plus,
+  ShoppingBag,
+  Stamp,
+  Users,
+  Vault,
+  Wallet,
+} from "lucide-react";
 import { useShop } from "@/lib/loyalty";
 import type { OrderView, StaffDashboardData } from "@/lib/ops-api";
 import type { FeedItem } from "@/lib/ledger-api";
@@ -41,6 +54,8 @@ const CAT_LABEL: Record<string, string> = {
   addon: "มิกเซอร์ & เสริม",
 };
 
+type HeroCardVariant = "navy" | "azure" | "crypto";
+
 export function JaguarOwnerExecutive({
   isOwner = true,
   theme = "dark",
@@ -57,6 +72,13 @@ export function JaguarOwnerExecutive({
   const shop = useShop();
   const [fallbackToken, setFallbackToken] = useState<string>("");
   const [detailTab, setDetailTab] = useState<"tx" | "vip" | "members" | "heatmap">("tx");
+  const [heroStyle, setHeroStyle] = useState<HeroCardVariant>(
+    theme === "dark" ? "crypto" : "navy",
+  );
+
+  useEffect(() => {
+    setHeroStyle(theme === "dark" ? "crypto" : "navy");
+  }, [theme]);
 
   useEffect(() => {
     if (token !== undefined) return;
@@ -169,14 +191,21 @@ export function JaguarOwnerExecutive({
     onViewChange(view);
   };
 
+  const heroClass =
+    heroStyle === "azure"
+      ? "ft-hero-azure"
+      : heroStyle === "crypto"
+        ? "ft-hero-crypto"
+        : "ft-hero-navy";
+
   return (
     <div className="grid min-w-0 grid-cols-1 gap-5" id="staff-dash-panel">
       {!isOwner && (
         <div
-          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-500/25 bg-emerald-500/8 px-4 py-2.5 text-xs"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--fintech-cobalt)]/25 bg-[var(--fintech-cobalt)]/8 px-4 py-2.5 text-xs"
           id="dash-staff-readonly-banner"
         >
-          <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-300">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--fintech-cobalt)]">
             <CheckCircle2 size={14} /> โหมดพนักงาน · ดูสถิติยอดขายสดได้ครบทุกหมวด
           </span>
           <span className="inline-flex items-center gap-1 opacity-70">
@@ -185,11 +214,147 @@ export function JaguarOwnerExecutive({
         </div>
       )}
 
-      {/* Calm Minimalist Corbel Sales Analytics Dashboard */}
+      {/* Fintech Balance & Portfolio Hero Card + Circular Quick Action Dock (Refs 753, 751, 749) */}
+      <section className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-12" id="fintech-portfolio-hero">
+        <div className={`${heroClass} flex flex-col justify-between p-5 sm:p-6 lg:col-span-7`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-white/75">
+                PORTFOLIO BALANCE · ยอดขายวันนี้
+              </span>
+            </div>
+            <div className="inline-flex items-center gap-1 rounded-xl bg-black/25 p-1 backdrop-blur-xs">
+              {(
+                [
+                  { id: "navy", label: "Navy" },
+                  { id: "azure", label: "Azure" },
+                  { id: "crypto", label: "X-Wallet" },
+                ] as const
+              ).map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => {
+                    playSfx("tap");
+                    setHeroStyle(v.id);
+                  }}
+                  className={`rounded-lg px-2 py-0.5 text-[10px] font-semibold transition ${
+                    heroStyle === v.id
+                      ? "bg-white text-[#0A1A36]"
+                      : "text-white/75 hover:text-white"
+                  }`}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="my-4 flex flex-wrap items-baseline gap-3">
+            <p className="font-mono text-3xl font-extrabold tracking-tight tabular-nums text-white sm:text-4xl">
+              ฿{Math.round(todayRev).toLocaleString("th-TH")}
+            </p>
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-[#10B981]/22 px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums text-[#6EE7B7]">
+              <ArrowUpRight size={13} /> สำเร็จ {completionPct}%
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 border-t border-white/15 pt-3.5 text-xs">
+            <div>
+              <span className="block text-[10px] text-white/65">ยอดสะสม 7 วัน</span>
+              <b className="font-mono text-sm font-bold tabular-nums text-white">
+                ฿{Math.round(weekRev).toLocaleString("th-TH")}
+              </b>
+            </div>
+            <div>
+              <span className="block text-[10px] text-white/65">เฉลี่ยต่อบิล</span>
+              <b className="font-mono text-sm font-bold tabular-nums text-white">
+                ฿{avgBill.toLocaleString("th-TH")}
+              </b>
+            </div>
+            <div>
+              <span className="block text-[10px] text-white/65">ส่งสำเร็จวันนี้</span>
+              <b className="font-mono text-sm font-bold tabular-nums text-white">
+                {dash?.todayDelivered ?? 0} บิล
+              </b>
+            </div>
+          </div>
+        </div>
+
+        {/* Circular Fintech Quick Services Card (Ref 749 Nefo / Ref 753 Personal Banking) */}
+        <div className="fy-card flex flex-col justify-between p-5 lg:col-span-5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold tracking-tight text-[var(--fy-fg)]">
+                เมนูลัดการเงิน &amp; ปฏิบัติการ
+              </h2>
+              <p className="text-[11px] text-[var(--fy-fg-m)]">
+                แตะปุ่มกลมเพื่อเข้าหน้าขาย บัญชี เซฟ หรือปิดกะทันที
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                playSfx("save");
+                onExportCsv();
+              }}
+              className="fy-ghost-btn !min-h-[36px] !px-2.5 !text-[11px]"
+            >
+              <Download size={13} /> CSV
+            </button>
+          </div>
+
+          <div className="my-3 grid grid-cols-5 gap-2 text-center">
+            {(
+              [
+                { id: "pos", label: "เปิดบิล", icon: Plus },
+                { id: "orders", label: "ออเดอร์", icon: ShoppingBag },
+                { id: "vault", label: "ตู้เซฟ", icon: Vault },
+                { id: "ledger", label: "บัญชีเงิน", icon: Wallet },
+                { id: "shift", label: "ปิดกะ", icon: ClipboardCheck },
+              ] as const
+            ).map((act) => {
+              const Icon = act.icon;
+              return (
+                <button
+                  key={act.id}
+                  type="button"
+                  onClick={() => navigate(act.id)}
+                  className="group flex flex-col items-center gap-1.5"
+                >
+                  <span className="ft-action-circle">
+                    <Icon size={18} />
+                  </span>
+                  <span className="truncate text-[11px] font-semibold text-[var(--fy-fg)] group-hover:text-[var(--fintech-cobalt)]">
+                    {act.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 border-t border-[var(--fy-border)] pt-3 text-xs">
+            <div className="rounded-xl bg-[var(--fy-muted)] px-3 py-2">
+              <span className="block text-[10px] text-[var(--fy-fg-m)]">ออเดอร์กำลังดำเนินการ</span>
+              <b className="font-mono text-sm font-bold tabular-nums text-[var(--fy-fg)]">
+                {dash?.activeOrders ?? 0} รายการ
+              </b>
+            </div>
+            <div className="rounded-xl bg-[var(--fy-muted)] px-3 py-2">
+              <span className="block text-[10px] text-[var(--fy-fg-m)]">สมาชิกสะสมแต้ม</span>
+              <b className="font-mono text-sm font-bold tabular-nums text-[var(--fy-fg)]">
+                {(dash?.totalMembers ?? 0).toLocaleString("th-TH")} คน
+              </b>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Fintech Analytics Charts & Breakdown */}
       <CorbelSalesDashboard
         embedded
         theme={theme}
-        palette="sage"
+        palette="fintech"
         storeName="JAGUAR SPK"
         liveShop={{
           currencySymbol: "฿",
@@ -220,12 +385,12 @@ export function JaguarOwnerExecutive({
         }}
       />
 
-      {/* Clean Segmented Detail Switcher — Shows 1 Focused Section at a Time (Zero Vertical Wall Clutter!) */}
+      {/* Clean Fintech Segmented Detail Switcher */}
       <div className="grid min-w-0 gap-3.5">
         <div
           role="tablist"
           aria-label="ข้อมูลเชิงลึกเพิ่มเติม"
-          className="inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-full border border-[var(--fy-border)] bg-[var(--fy-card)] p-1"
+          className="inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-1 shadow-[var(--fy-shadow)]"
         >
           {(
             [
@@ -246,9 +411,9 @@ export function JaguarOwnerExecutive({
                   playSfx("tap");
                   setDetailTab(t.id);
                 }}
-                className={`min-h-[34px] rounded-full px-3.5 text-xs font-semibold transition ${
+                className={`min-h-[36px] rounded-xl px-3.5 text-xs font-semibold transition ${
                   on
-                    ? "bg-emerald-500 text-zinc-950"
+                    ? "bg-[var(--fintech-cobalt)] text-white shadow-xs"
                     : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                 }`}
               >

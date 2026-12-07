@@ -92,13 +92,13 @@ function BackofficeLoadingFallback({ label = "กำลังโหลดระ�
     <div
       role="status"
       aria-busy="true"
-      className="flex min-h-[55dvh] flex-col items-center justify-center gap-3 rounded-2xl border border-white/[0.08] bg-[#101714] px-6 py-12 text-center text-zinc-100"
+      className="flex min-h-[55dvh] flex-col items-center justify-center gap-3 rounded-2xl border border-[#252C3D] bg-[#161B26] px-6 py-12 text-center text-[#F8FAFC]"
     >
-      <div className="flex size-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-emerald-400">
+      <div className="flex size-12 items-center justify-center rounded-2xl border border-[#2D5BFF]/35 bg-[#2D5BFF]/14 text-[#7DA0FF]">
         <ShieldCheck size={22} />
       </div>
-      <div className="flex items-center gap-2 text-sm font-semibold text-zinc-300">
-        <Loader2 size={16} className="animate-spin text-emerald-400" />
+      <div className="flex items-center gap-2 text-sm font-semibold text-[#94A3B8]">
+        <Loader2 size={16} className="animate-spin text-[#2D5BFF]" />
         <span>{label}</span>
       </div>
     </div>
@@ -181,23 +181,36 @@ function StaffPage() {
   }, [logout]);
 
   return (
-    <div className={session ? "w-full min-h-dvh p-0 md:mx-auto md:max-w-[86rem] md:px-4 md:py-4" : "wrap max-w-lg py-6 pb-20"}>
+    <div
+      className={
+        session
+          ? "min-h-dvh w-full p-0"
+          : "relative flex min-h-dvh w-full flex-col items-center justify-center bg-[#0D1117] bg-[radial-gradient(90%_55%_at_50%_0%,rgba(45,91,255,0.16),transparent_60%)] px-4 pb-16 pt-16 text-[#F8FAFC]"
+      }
+    >
       {!session && (
         <>
-          <div className="flex items-center justify-between gap-2">
-            <Link
-              to="/"
-              onClick={() => playSfx("tap")}
-              className="inline-flex min-h-[44px] items-center gap-1.5 text-sm text-muted hover:text-ink"
-              id="staff-back"
-            >
-              <ArrowLeft size={16} /> หน้าร้าน
-            </Link>
-          </div>
-          <p className="kicker mt-3 flex items-center gap-1.5">
-            <ShieldCheck size={14} /> JAGUAR SPK · ระบบหลังบ้านร้าน
+          <Link
+            to="/"
+            onClick={() => playSfx("tap")}
+            className="fixed left-4 top-4 z-40 inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#252C3D] bg-[#161B26] px-4 py-1.5 text-xs font-semibold text-[#F8FAFC] no-underline transition hover:border-[#2D5BFF]/45 hover:bg-[#1F2636] sm:left-6 sm:top-6"
+            id="staff-back"
+          >
+            <ArrowLeft size={15} /> หน้าร้าน
+          </Link>
+          <img
+            src="/icons/icon-192.png"
+            alt="JAGUAR SPK"
+            width={56}
+            height={56}
+            decoding="async"
+            className="size-14 rounded-2xl border border-[#252C3D] object-cover shadow-md"
+            onError={(e) => (e.currentTarget.style.display = "none")}
+          />
+          <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#2D5BFF]/35 bg-[#2D5BFF]/14 px-3 py-1 text-[11px] font-semibold text-[#93B4FF]">
+            <ShieldCheck size={13} /> JAGUAR SPK · ระบบหลังบ้านร้าน
           </p>
-          <h1 className="mt-1 font-display text-3xl font-extrabold italic">เข้าสู่ระบบพนักงาน</h1>
+          <h1 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-[#F8FAFC]">เข้าสู่ระบบพนักงาน &amp; เจ้าของร้าน</h1>
         </>
       )}
 
@@ -205,15 +218,15 @@ function StaffPage() {
         <div
           role="status"
           aria-busy="true"
-          className="mt-10 flex items-center justify-center gap-2 text-sm text-muted"
+          className="mt-10 flex items-center justify-center gap-2 text-sm text-[#94A3B8]"
         >
-          <Loader2 className="animate-spin" size={18} />
+          <Loader2 className="animate-spin text-[#2D5BFF]" size={18} />
           <span>กำลังตรวจสอบสิทธิ์...</span>
         </div>
       ) : !mode.configured ? (
-        <div className="gate-card mt-8 text-left" style={{ animation: "none" }} id="staff-off">
-          <p className="font-display text-lg font-bold">ระบบพนักงานยังไม่เปิด</p>
-          <p className="mt-2 text-sm text-muted">
+        <div className="mx-auto mt-8 w-full max-w-sm rounded-[24px] border border-[#252C3D] bg-[#161B26] p-6 text-left" id="staff-off">
+          <p className="font-display text-lg font-bold text-[#F8FAFC]">ระบบพนักงานยังไม่เปิด</p>
+          <p className="mt-2 text-sm text-[#94A3B8]">
             เจ้าของร้านต้องตั้งรหัส PIN พนักงาน (ตัวเลข 4–12 หลัก) ในการตั้งค่าโปรเจกต์ก่อน
           </p>
         </div>

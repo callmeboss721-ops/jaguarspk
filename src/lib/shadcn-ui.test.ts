@@ -56,6 +56,7 @@ const EXPECTED_UI_EXPORTS: Record<string, string[]> = {
     "DropdownMenuLabel",
     "DropdownMenuSeparator",
   ],
+  "fintech-keypad.tsx": ["FintechAmountKeypad"],
   "input.tsx": ["Input"],
   "label.tsx": ["Label"],
   "popover.tsx": ["Popover", "PopoverTrigger", "PopoverContent"],
@@ -101,7 +102,7 @@ const EXPECTED_UI_EXPORTS: Record<string, string[]> = {
   ],
 };
 
-describe("shadcn/ui Tailwind v4 kit & Corbel Sage token bridge", () => {
+describe("shadcn/ui Tailwind v4 kit & Dual-Mode Fintech/Corbel token bridge", () => {
   it("cn() merges conditional classes and deduplicates Tailwind conflicts", () => {
     assert.equal(
       cn("px-2 py-1", false && "hidden", "px-4"),
@@ -124,7 +125,7 @@ describe("shadcn/ui Tailwind v4 kit & Corbel Sage token bridge", () => {
     assert.equal(cfg.aliases.utils, "@/lib/utils");
   });
 
-  it("ships all 22 core & companion shadcn/ui components without bg-muted collision", () => {
+  it("ships all core shadcn/ui & Fintech UI components without bg-muted collision", () => {
     const indexSrc = fs.readFileSync(path.join(UI_DIR, "index.ts"), "utf8");
 
     for (const [file, symbols] of Object.entries(EXPECTED_UI_EXPORTS)) {
@@ -154,7 +155,7 @@ describe("shadcn/ui Tailwind v4 kit & Corbel Sage token bridge", () => {
     }
   });
 
-  it("imports tw-animate-css and bridges Light/Dark Corbel semantic tokens & color overlays", () => {
+  it("imports tw-animate-css and bridges Light Banking / Dark Crypto & Storefront semantic tokens", () => {
     const stylesCss = fs.readFileSync(
       path.join(REPO_ROOT, "src/styles.css"),
       "utf8"
@@ -173,7 +174,11 @@ describe("shadcn/ui Tailwind v4 kit & Corbel Sage token bridge", () => {
     );
     assert.ok(backofficeCss.includes("body:has(.fy-root:not(.fy-dark))"));
     assert.ok(backofficeCss.includes("--color-popover: #ffffff;"));
-    assert.ok(backofficeCss.includes("--color-popover: #101714;"));
+    assert.ok(backofficeCss.includes("--color-popover: #161b26;"));
+    assert.ok(backofficeCss.includes("--fintech-cobalt: #2a67e8;"));
+    assert.ok(backofficeCss.includes("--fintech-cobalt: #2d5bff;"));
+    assert.ok(backofficeCss.includes(".ft-action-circle"));
+    assert.ok(backofficeCss.includes(".ft-banner-indigo"));
     assert.ok(backofficeCss.includes("--jg-overlay-scrim:"));
 
     const alignIconSrc = fs.readFileSync(
