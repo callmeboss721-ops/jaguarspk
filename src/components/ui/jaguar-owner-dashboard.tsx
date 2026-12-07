@@ -1435,6 +1435,7 @@ export function JaguarOwnerDashboard({
             {canonicalView === "dash" && (
               <JaguarOwnerExecutive
                 isOwner={isOwner}
+                theme={theme}
                 dash={dash}
                 orders={orders}
                 completionPct={completionPct}

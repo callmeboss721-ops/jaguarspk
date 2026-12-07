@@ -250,271 +250,106 @@ export function TeslaMarketingShowcase() {
       ];
 
   return (
-    <section id="tesla-marketing-hub" aria-label="โปรโมชันและเมนูมาแรงคืนนี้" className="mt-5 grid gap-4">
+    <section id="tesla-marketing-hub" aria-label="สิทธิพิเศษและเครื่องมือช่วยเลือกคืนนี้" className="mt-4 grid gap-2.5">
       {/* Referred-by Welcome Strip (when opened via ?ref=...) */}
       {referredBy && (
         <div
           id="referral-welcome-strip"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-[#1c1505] via-[#092616] to-[#06170e] px-3.5 py-2 text-xs text-amber-100"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/40 bg-[#0d1912] px-3.5 py-2 text-xs text-amber-100"
         >
-          <span className="inline-flex items-center gap-1.5 font-bold">
+          <span className="inline-flex items-center gap-1.5 font-semibold">
             <Gift size={14} className="text-amber-300" />
-            <span>ลิงก์ชวนเพื่อนจาก <b>{referredBy}</b> · รับสิทธิ์ใช้โค้ดลดกะดึกได้ทันที!</span>
+            <span>ลิงก์ชวนเพื่อนจาก <b>{referredBy}</b> · รับสิทธิ์ใช้โค้ด NIGHT20 ลด ฿20</span>
           </span>
           <button
             type="button"
             onClick={() => void handleCopyAndApplyPromo("NIGHT20")}
-            className="rounded-full border border-amber-300/60 bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-black text-amber-200"
+            className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-zinc-950"
           >
             ใช้โค้ด NIGHT20
           </button>
         </div>
       )}
 
-      {/* 1. Tesla-Style Swipeable Hero Promo Banner Carousel */}
+      {/* Slim Corbel-Inspired Single-Strip Promo & Concierge Bar (Zero Clutter) */}
       <div
         id="promo-banner-slider"
-        className={`relative overflow-hidden rounded-3xl border bg-gradient-to-br p-4 shadow-[0_18px_44px_rgba(0,0,0,0.68)] transition-all sm:p-5 ${activeSlide.accentCls}`}
+        className="flex min-w-0 flex-col justify-between gap-2.5 overflow-hidden rounded-2xl border border-white/10 bg-[#0b1510]/90 p-3 backdrop-blur-md sm:flex-row sm:items-center sm:px-4"
       >
-        <div className="grid items-center gap-3 sm:grid-cols-[1fr_auto]">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/60 bg-black/45 px-2.5 py-0.5 text-[10px] font-black tracking-wide text-amber-300">
-                <Flame size={12} className="text-amber-400" />
-                {activeSlide.badge}
-              </span>
-              {feed && feed.tonightOrdersCount > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-200">
-                  ส่งแล้ววันนี้ {feed.tonightOrdersCount} บิล
-                </span>
-              )}
-            </div>
-
-            <h2 className="mt-2 font-display text-xl font-black leading-tight text-white sm:text-2xl">
-              {activeSlide.title}{" "}
-              <span className="bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 bg-clip-text text-transparent">
-                {activeSlide.highlight}
-              </span>
-            </h2>
-            <p className="mt-1 max-w-xl text-xs leading-relaxed text-emerald-50/80 sm:text-sm">
-              {activeSlide.desc}
-            </p>
-
-            <div className="mt-3.5 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                id={`promo-slide-cta-${activeSlide.id}`}
-                onClick={() => handleSlideAction(activeSlide)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 px-4 text-xs font-black text-zinc-950 shadow-[0_8px_24px_rgba(245,158,11,0.38)] transition active:scale-95 sm:text-sm"
-              >
-                <TicketPercent size={16} />
-                <span>{activeSlide.ctaLabel}</span>
-              </button>
-
-              {activeSlide.promoCode && (
-                <button
-                  type="button"
-                  onClick={() => void handleCopyAndApplyPromo(activeSlide.promoCode!)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-2xl border border-white/20 bg-black/40 px-3.5 font-mono text-xs font-extrabold text-amber-200 transition hover:border-amber-300/60"
-                >
-                  {copiedCode === activeSlide.promoCode ? <Check size={14} className="text-emerald-400" /> : <Copy size={13} />}
-                  <span>{copiedCode === activeSlide.promoCode ? "ใช้โค้ดแล้ว!" : `โค้ด: ${activeSlide.promoCode}`}</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="hidden sm:flex sm:flex-col sm:items-center">
-            <img
-              src={activeSlide.image}
-              alt=""
-              width={132}
-              height={132}
-              loading="lazy"
-              decoding="async"
-              className="size-28 rounded-2xl object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.75)]"
-            />
-          </div>
-        </div>
-
-        {/* Carousel Dots + Prev/Next Controls */}
-        <div className="mt-3.5 flex items-center justify-between border-t border-white/10 pt-2.5">
-          <div className="flex items-center gap-1.5" role="tablist" aria-label="สไลด์โปรโมชัน">
-            {PROMO_SLIDES.map((s, idx) => (
-              <button
-                key={s.id}
-                type="button"
-                role="tab"
-                aria-selected={idx === slideIdx}
-                aria-label={`โปรที่ ${idx + 1}: ${s.title}`}
-                onClick={() => setSlideIdx(idx)}
-                className={`h-2 rounded-full transition-all ${
-                  idx === slideIdx ? "w-7 bg-amber-400" : "w-2 bg-white/25 hover:bg-white/45"
-                }`}
-              />
-            ))}
-          </div>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              aria-label="โปรก่อนหน้า"
-              onClick={() => setSlideIdx((cur) => (cur - 1 + PROMO_SLIDES.length) % PROMO_SLIDES.length)}
-              className="inline-flex size-8 items-center justify-center rounded-xl border border-white/15 bg-black/35 text-white/80 hover:text-white"
-            >
-              <ChevronLeft size={15} />
-            </button>
-            <button
-              type="button"
-              aria-label="โปรถัดไป"
-              onClick={() => setSlideIdx((cur) => (cur + 1) % PROMO_SLIDES.length)}
-              className="inline-flex size-8 items-center justify-center rounded-xl border border-white/15 bg-black/35 text-white/80 hover:text-white"
-            >
-              <ChevronRight size={15} />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Tesla/Tempura 3-Shortcut Marketing Action Bar */}
-      <div className="grid grid-cols-3 gap-2" id="marketing-quick-actions">
-        <button
-          type="button"
-          id="mkt-btn-promos"
-          onClick={() => {
-            unlockSfx();
-            playSfx("tap");
-            setActiveModal("promos");
-          }}
-          className="flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-2xl border border-amber-400/40 bg-gradient-to-b from-[#171206] to-[#0b0d0b] px-2 py-2 text-center transition hover:border-amber-300 active:scale-95 sm:flex-row sm:gap-2"
-        >
-          <TicketPercent size={17} className="shrink-0 text-amber-300" />
-          <div className="min-w-0">
-            <p className="truncate font-display text-xs font-extrabold text-amber-200 sm:text-sm">โค้ดส่วนลด</p>
-            <p className="hidden text-[10px] text-amber-100/65 sm:block">แจกฟรี {promos.length} โค้ด</p>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          id="mkt-btn-ai-concierge"
-          onClick={() => {
-            unlockSfx();
-            playSfx("tap");
-            setActiveModal("concierge");
-            if (!aiRec && !aiLoading) {
-              void runAiConcierge(CONCIERGE_PRESETS[0]);
-            }
-          }}
-          className="flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-2xl border border-emerald-400/45 bg-gradient-to-b from-[#072617] to-[#08120d] px-2 py-2 text-center transition hover:border-emerald-300 active:scale-95 sm:flex-row sm:gap-2"
-        >
-          <Sparkles size={17} className="shrink-0 text-emerald-300" />
-          <div className="min-w-0">
-            <p className="truncate font-display text-xs font-extrabold text-emerald-200 sm:text-sm">AI จัดเซตคืนนี้</p>
-            <p className="hidden text-[10px] text-emerald-100/65 sm:block">Gemini 4 แนะนำคุ้มสุด</p>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          id="mkt-btn-referral"
-          onClick={() => {
-            unlockSfx();
-            playSfx("tap");
-            setActiveModal("referral");
-          }}
-          className="flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-2xl border border-purple-400/40 bg-gradient-to-b from-[#170c26] to-[#0a0c10] px-2 py-2 text-center transition hover:border-purple-300 active:scale-95 sm:flex-row sm:gap-2"
-        >
-          <Users size={17} className="shrink-0 text-purple-300" />
-          <div className="min-w-0">
-            <p className="truncate font-display text-xs font-extrabold text-purple-200 sm:text-sm">ชวนเพื่อน</p>
-            <p className="hidden text-[10px] text-purple-100/65 sm:block">แชร์ลิงก์รับโบนัส</p>
-          </div>
-        </button>
-      </div>
-
-      {/* 3. "ฮิตสุดคืนนี้ · Hot Meter %" Horizontal Carousel (Real 7-Day Sales) */}
-      {feed && feed.hotItems.length > 0 && (
-        <div
-          id="hot-meter-carousel"
-          className="rounded-3xl border border-emerald-400/30 bg-gradient-to-b from-[#061b10]/95 to-[#050e09]/95 p-3.5 sm:p-4"
-        >
-          <div className="mb-2.5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-amber-400/50 bg-amber-500/15 text-amber-300">
-                <Flame size={16} />
-              </span>
-              <div>
-                <h3 className="font-display text-sm font-black text-white sm:text-base">
-                  ฮิตติดชาร์ตคืนนี้ · <span className="text-amber-300">HOT METER</span>
-                </h3>
-                <p className="text-[11px] text-emerald-100/65">จัดอันดับจากยอดสั่งจริง 7 วันล่าสุด · แตะบวกหยิบด่วน</p>
-              </div>
-            </div>
-            <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-black text-emerald-300">
-              LIVE TOP {feed.hotItems.length}
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-2 sm:justify-start">
+          <button
+            type="button"
+            onClick={() => handleSlideAction(activeSlide)}
+            id={`promo-slide-cta-${activeSlide.id}`}
+            className="flex min-w-0 flex-1 items-center gap-2 text-left transition hover:opacity-90 sm:flex-initial"
+          >
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300 sm:px-2.5 sm:text-[11px]">
+              <Flame size={11} />
+              {activeSlide.promoCode ?? "DEAL"}
             </span>
-          </div>
+            <span className="min-w-0 truncate text-xs font-semibold text-white sm:text-sm">
+              {activeSlide.title} · <span className="text-emerald-300">{activeSlide.highlight}</span>
+            </span>
+          </button>
 
-          <div className="-mx-1 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {feed.hotItems.map((item, idx) => (
-              <article
-                key={item.id}
-                data-hot-item={item.id}
-                className="flex w-[166px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-white/12 bg-black/45 p-2.5 transition hover:border-amber-400/45 sm:w-[184px]"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="rounded-md bg-amber-400/20 px-1.5 py-0.5 font-mono text-[10px] font-black text-amber-300">
-                      #{idx + 1}
-                    </span>
-                    <span className="truncate text-[10px] font-bold text-emerald-300">{item.tag}</span>
-                  </div>
-
-                  <div className="my-2 flex h-20 items-center justify-center">
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      width={88}
-                      height={88}
-                      loading="lazy"
-                      decoding="async"
-                      className="max-h-20 w-auto object-contain drop-shadow-[0_8px_14px_rgba(0,0,0,0.7)]"
-                    />
-                  </div>
-
-                  <p className="line-clamp-1 font-display text-xs font-extrabold text-white sm:text-sm">{item.name}</p>
-
-                  {/* Tesla/Tempura-style Hot Meter % Bar */}
-                  <div className="mt-1.5">
-                    <div className="flex items-center justify-between text-[10px] font-extrabold">
-                      <span className="text-amber-300">ความฮิต</span>
-                      <span className="font-mono text-emerald-300">{item.hotPct}%</span>
-                    </div>
-                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-amber-300 to-amber-500"
-                        style={{ width: `${item.hotPct}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-white/10 pt-2">
-                  <span className="font-mono text-sm font-black text-amber-300">฿{item.price}</span>
-                  <button
-                    type="button"
-                    aria-label={`หยิบ ${item.name}`}
-                    onClick={() => cart.add(item.id)}
-                    className="inline-flex size-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow transition hover:bg-emerald-500 active:scale-95"
-                  >
-                    <Plus size={16} />
-                  </button>
-                </div>
-              </article>
-            ))}
-          </div>
+          {activeSlide.promoCode && (
+            <button
+              type="button"
+              onClick={() => void handleCopyAndApplyPromo(activeSlide.promoCode!)}
+              className="shrink-0 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-200 transition hover:border-amber-300/50"
+            >
+              {copiedCode === activeSlide.promoCode ? "ใช้แล้ว ✓" : "เก็บโค้ด"}
+            </button>
+          )}
         </div>
-      )}
+
+        <div className="grid w-full min-w-0 grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:shrink-0 sm:items-center" id="marketing-quick-actions">
+          <button
+            type="button"
+            id="mkt-btn-promos"
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+              setActiveModal("promos");
+            }}
+            className="inline-flex min-h-[36px] min-w-0 items-center justify-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 text-[11px] font-semibold text-amber-200 transition hover:bg-white/10 active:scale-95 sm:gap-1.5 sm:px-3 sm:text-xs"
+          >
+            <TicketPercent size={13} className="shrink-0 text-amber-300" />
+            <span className="truncate">โค้ดลด ({promos.length})</span>
+          </button>
+
+          <button
+            type="button"
+            id="mkt-btn-ai-concierge"
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+              setActiveModal("concierge");
+              if (!aiRec && !aiLoading) {
+                void runAiConcierge(CONCIERGE_PRESETS[0]);
+              }
+            }}
+            className="inline-flex min-h-[36px] min-w-0 items-center justify-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/12 px-2 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-500/20 active:scale-95 sm:gap-1.5 sm:px-3 sm:text-xs"
+          >
+            <Sparkles size={13} className="shrink-0 text-emerald-300" />
+            <span className="truncate">AI จัดเซต</span>
+          </button>
+
+          <button
+            type="button"
+            id="mkt-btn-referral"
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+              setActiveModal("referral");
+            }}
+            className="inline-flex min-h-[36px] min-w-0 items-center justify-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 text-[11px] font-semibold text-white/85 transition hover:bg-white/10 active:scale-95 sm:gap-1.5 sm:px-3 sm:text-xs"
+          >
+            <Users size={13} className="shrink-0 text-emerald-300" />
+            <span className="truncate">ชวนเพื่อน</span>
+          </button>
+        </div>
+      </div>
 
       {/* Portaled Modals to document.body so ancestor CSS transforms never offset fixed positioning */}
       {typeof document !== "undefined" &&

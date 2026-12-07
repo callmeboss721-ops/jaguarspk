@@ -1,20 +1,33 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { motion } from "motion/react";
 import {
   ArrowLeft,
+  Bot,
+  ChartColumn,
+  ChevronDown,
+  ClipboardCheck,
   Crown,
-  LayoutDashboard,
+  LayoutGrid,
   LogOut,
   Moon,
   MoreHorizontal,
+  Package,
   Plus,
   RefreshCw,
   Search,
+  Settings,
   ShieldCheck,
+  ShoppingBag,
+  ShoppingCart,
+  Stamp,
   Sun,
+  Vault,
   Volume2,
   VolumeX,
+  Wallet,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import type { OrderView } from "@/lib/ops-api";
 import type { OwnerView } from "@/lib/staff-views";
@@ -29,8 +42,8 @@ export interface StaffNavItem {
   hint: string;
   drawerHint?: string;
   img: string;
+  icon: LucideIcon;
   group: StaffNavGroup;
-  /** Color psychology active pill & subheader aura */
   activeCls: string;
   dotCls: string;
   auraLight: string;
@@ -47,98 +60,62 @@ export const STAFF_NAV_GROUPS: {
   { id: "finance", label: "การเงิน & ระบบ", dotCls: "bg-amber-500" },
 ];
 
-const JAGUAR_ACTIVE_PILL =
-  "border-amber-400/80 bg-gradient-to-r from-[#092918] via-[#0e3922] to-[#261b06] text-amber-200 shadow-[0_4px_16px_rgb(16_185_129/0.32)]";
+const CORBEL_ACTIVE_PILL =
+  "border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
 
-/**
- * Direct 1-Tap Backoffice Navigation (11 Direct Workspaces — zero nested hidden sub-tabs):
- * 1. pos      - ขายหน้าร้าน POS
- * 2. orders   - รายการออเดอร์
- * 3. stamp    - สมาชิก & ตอกบัตร
- * 4. shift    - ปิดกะ VIP
- * 5. dash     - ภาพรวม & วิเคราะห์
- * 6. menu     - จัดการเมนู & ราคา
- * 7. stock    - คลังสต็อก & หม้อต้ม
- * 8. ledger   - บัญชีรายรับ-จ่าย
- * 9. vault    - ตู้เซฟเก็บกำไร
- * 10. bot     - บอทแชท AI (Telegram & Messenger)
- * 11. settings - ตั้งค่าระบบ & บันทึก
- */
 export const STAFF_NAV_ITEMS: StaffNavItem[] = [
+  {
+    id: "dash",
+    label: "ภาพรวม & วิเคราะห์",
+    short: "ภาพรวม",
+    drawerHint: "ยอดขาย · กราฟ · สินค้าขายดี",
+    hint: "แดชบอร์ดยอดขายสด Corbel และแนวโน้มรายวัน",
+    img: "/brand/staff/nav-png/dash.png",
+    icon: ChartColumn,
+    group: "finance",
+    activeCls: CORBEL_ACTIVE_PILL,
+    dotCls: "bg-emerald-400",
+    auraLight: "border-slate-200 bg-white",
+    auraDark: "border-white/10 bg-[#101714]",
+  },
   {
     id: "pos",
     label: "ขายหน้าร้าน POS",
     short: "ขาย POS",
     hint: "คิดเงินด่วน ออกบิลหน้าร้าน และพิมพ์การ์ดสลิป VIP",
     img: "/brand/staff/nav-png/pos.png",
+    icon: ShoppingCart,
     group: "front",
-    activeCls: JAGUAR_ACTIVE_PILL,
+    activeCls: CORBEL_ACTIVE_PILL,
     dotCls: "bg-emerald-400",
-    auraLight: "border-emerald-200/80 bg-gradient-to-r from-emerald-50/90 via-white to-teal-50/60",
-    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
+    auraLight: "border-slate-200 bg-white",
+    auraDark: "border-white/10 bg-[#101714]",
   },
   {
     id: "orders",
     label: "รายการออเดอร์",
     short: "ออเดอร์",
-    hint: "รับบิล จัดส่งเดลิเวอรี่ และแก้ไขสถานะออเดอร์สด",
+    hint: "รับบิล จัดส่งเดลิเวอรี่ และอัปเดตสถานะออเดอร์สด",
     img: "/brand/staff/nav-png/orders.png",
+    icon: ShoppingBag,
     group: "front",
-    activeCls: JAGUAR_ACTIVE_PILL,
+    activeCls: CORBEL_ACTIVE_PILL,
     dotCls: "bg-amber-400",
-    auraLight: "border-amber-200/80 bg-gradient-to-r from-amber-50/90 via-white to-orange-50/60",
-    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
+    auraLight: "border-slate-200 bg-white",
+    auraDark: "border-white/10 bg-[#101714]",
   },
   {
     id: "stamp",
     label: "สมาชิก & ตอกบัตร",
-    short: "สมาชิก/แต้ม",
-    hint: "ค้นหาสมาชิก 10 รายการต่อหน้า ตอกบัตร 10 แถม 1 และแก้ไขข้อมูลลูกค้า",
+    short: "สมาชิก",
+    hint: "ค้นหาสมาชิก ตอกบัตร 10 แถม 1 และแก้ไขข้อมูลลูกค้า",
     img: "/brand/staff/nav-png/stamp.png",
+    icon: Stamp,
     group: "front",
-    activeCls: JAGUAR_ACTIVE_PILL,
+    activeCls: CORBEL_ACTIVE_PILL,
     dotCls: "bg-emerald-400",
-    auraLight: "border-emerald-200/80 bg-gradient-to-r from-emerald-50/90 via-white to-amber-50/60",
-    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
-  },
-  {
-    id: "shift",
-    label: "สรุปปิดกะ VIP",
-    short: "ปิดกะ",
-    drawerHint: "นับเงินสด · ออกใบเสร็จทอง PNG",
-    hint: "ตรวจนับเงินสด สรุปยอดกะ และออกใบเสร็จทอง VIP ส่งแชท",
-    img: "/brand/staff/nav-png/shift.png",
-    group: "finance",
-    activeCls: JAGUAR_ACTIVE_PILL,
-    dotCls: "bg-amber-400",
-    auraLight: "border-amber-200/80 bg-gradient-to-r from-amber-50/90 via-white to-emerald-50/60",
-    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
-  },
-  {
-    id: "dash",
-    label: "ภาพรวม & วิเคราะห์",
-    short: "ภาพรวม",
-    drawerHint: "ยอดขาย · VIP Radar · Heatmap",
-    hint: "ยอดขาย เรดาร์ลูกค้าประจำ VIP และช่วงเวลาทอง 7×24",
-    img: "/brand/staff/nav-png/dash.png",
-    group: "finance",
-    activeCls: JAGUAR_ACTIVE_PILL,
-    dotCls: "bg-emerald-400",
-    auraLight: "border-emerald-200/80 bg-gradient-to-r from-emerald-50/90 via-white to-teal-50/60",
-    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
-  },
-  {
-    id: "menu",
-    label: "จัดการเมนู & ราคา",
-    short: "จัดการเมนู",
-    drawerHint: "เพิ่มสินค้า · แก้ราคา · เปิด/ปิดของ",
-    hint: "เพิ่มรายการสินค้าใหม่ แก้ราคา และเปิด/ปิดสินค้าหมด",
-    img: "/brand/staff/nav-png/menu.png",
-    group: "stock",
-    activeCls: JAGUAR_ACTIVE_PILL,
-    dotCls: "bg-emerald-400",
-    auraLight: "border-emerald-200/80 bg-gradient-to-r from-emerald-50/90 via-white to-teal-50/60",
-    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
+    auraLight: "border-slate-200 bg-white",
+    auraDark: "border-white/10 bg-[#101714]",
   },
   {
     id: "stock",
@@ -147,11 +124,40 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
     drawerHint: "นับสต็อก · รับของเข้า · หม้อต้ม",
     hint: "นับสต็อก รับของเข้า และติดตามรอบต้มน้ำสมุนไพร",
     img: "/brand/staff/nav-png/stock.png",
+    icon: Package,
     group: "stock",
-    activeCls: JAGUAR_ACTIVE_PILL,
+    activeCls: CORBEL_ACTIVE_PILL,
     dotCls: "bg-sky-400",
-    auraLight: "border-sky-200/80 bg-gradient-to-r from-sky-50/90 via-white to-cyan-50/60",
-    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
+    auraLight: "border-slate-200 bg-white",
+    auraDark: "border-white/10 bg-[#101714]",
+  },
+  {
+    id: "menu",
+    label: "จัดการเมนู & ราคา",
+    short: "จัดการเมนู",
+    drawerHint: "เพิ่มสินค้า · แก้ราคา · เปิด/ปิดของ",
+    hint: "เพิ่มรายการสินค้าใหม่ แก้ราคา และเปิด/ปิดสินค้าหมด",
+    img: "/brand/staff/nav-png/menu.png",
+    icon: LayoutGrid,
+    group: "stock",
+    activeCls: CORBEL_ACTIVE_PILL,
+    dotCls: "bg-emerald-400",
+    auraLight: "border-slate-200 bg-white",
+    auraDark: "border-white/10 bg-[#101714]",
+  },
+  {
+    id: "shift",
+    label: "สรุปปิดกะ VIP",
+    short: "ปิดกะ",
+    drawerHint: "นับเงินสด · ออกใบสรุปกะ",
+    hint: "ตรวจนับเงินสด สรุปยอดกะ และออกใบสรุปกะส่งแชท",
+    img: "/brand/staff/nav-png/shift.png",
+    icon: ClipboardCheck,
+    group: "finance",
+    activeCls: CORBEL_ACTIVE_PILL,
+    dotCls: "bg-amber-400",
+    auraLight: "border-slate-200 bg-white",
+    auraDark: "border-white/10 bg-[#101714]",
   },
   {
     id: "ledger",
@@ -160,11 +166,12 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
     drawerHint: "รายรับ-จ่าย · 3 กระเป๋าเงิน",
     hint: "บันทึกค่าใช้จ่าย 3 กระเป๋าเงิน เบิกเงิน และเช็กกำไรสุทธิ",
     img: "/brand/staff/nav-png/ledger.png",
+    icon: Wallet,
     group: "finance",
-    activeCls: JAGUAR_ACTIVE_PILL,
+    activeCls: CORBEL_ACTIVE_PILL,
     dotCls: "bg-emerald-400",
-    auraLight: "border-emerald-200/80 bg-gradient-to-r from-emerald-50/90 via-white to-teal-50/60",
-    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
+    auraLight: "border-slate-200 bg-white",
+    auraDark: "border-white/10 bg-[#101714]",
   },
   {
     id: "vault",
@@ -173,24 +180,26 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
     drawerHint: "โอนเก็บกำไร · เงินสำรองเจ้าของ",
     hint: "แยกเงินทุนหมุนเวียนและโอนเก็บกำไรเข้าตู้เซฟเจ้าของร้าน",
     img: "/brand/staff/nav-png/vault.png",
+    icon: Vault,
     group: "finance",
-    activeCls: JAGUAR_ACTIVE_PILL,
+    activeCls: CORBEL_ACTIVE_PILL,
     dotCls: "bg-amber-400",
-    auraLight: "border-amber-200/80 bg-gradient-to-r from-amber-50/90 via-white to-yellow-50/60",
-    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
+    auraLight: "border-slate-200 bg-white",
+    auraDark: "border-white/10 bg-[#101714]",
   },
   {
     id: "bot",
     label: "บอทแชท AI",
     short: "บอทแชท",
     drawerHint: "Telegram · Messenger · AI OCR",
-    hint: "เชื่อมต่อบอท Telegram, แชทเพจ/กลุ่ม Facebook และสมอง AI อ่านสลิป",
+    hint: "เชื่อมต่อบอท Telegram, แชทเพจ Facebook และ AI อ่านสลิป",
     img: "/brand/v4/png/128/line-chat.png",
+    icon: Bot,
     group: "finance",
-    activeCls: JAGUAR_ACTIVE_PILL,
+    activeCls: CORBEL_ACTIVE_PILL,
     dotCls: "bg-emerald-400",
-    auraLight: "border-emerald-200/80 bg-gradient-to-r from-emerald-50/90 via-white to-teal-50/60",
-    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
+    auraLight: "border-slate-200 bg-white",
+    auraDark: "border-white/10 bg-[#101714]",
   },
   {
     id: "settings",
@@ -199,15 +208,36 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
     drawerHint: "โทนสี · ชื่อกะ · บันทึกระบบ",
     hint: "โทนสีหลังบ้าน ชื่อผู้ใช้งานกะนี้ และประวัติกิจกรรมระบบ",
     img: "/brand/staff/nav-png/settings.png",
+    icon: Settings,
     group: "finance",
-    activeCls: JAGUAR_ACTIVE_PILL,
+    activeCls: CORBEL_ACTIVE_PILL,
     dotCls: "bg-amber-400",
-    auraLight: "border-slate-200/90 bg-gradient-to-r from-slate-100/90 via-white to-slate-50",
-    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
+    auraLight: "border-slate-200 bg-white",
+    auraDark: "border-white/10 bg-[#101714]",
   },
 ];
 
 const SHOW_SEARCH_VIEWS: OwnerView[] = ["pos", "orders"];
+
+/** Desktop Corbel Dock: 5 calm primary pills + 1 clean "จัดการร้าน ▾" menu for the remaining 6 tools */
+const DESKTOP_PRIMARY_IDS: OwnerView[] = ["dash", "pos", "orders", "stamp", "stock"];
+const DESKTOP_PRIMARY_ITEMS = DESKTOP_PRIMARY_IDS.map(
+  (id) => STAFF_NAV_ITEMS.find((i) => i.id === id)!,
+).filter(Boolean);
+const DESKTOP_OVERFLOW_ITEMS = STAFF_NAV_ITEMS.filter(
+  (i) => !DESKTOP_PRIMARY_IDS.includes(i.id),
+);
+
+/** Mobile Corbel Bottom Dock: 4 clean primary slots + 1 "จัดการ" sheet trigger (5 clean spacious slots, zero cramping) */
+const MOBILE_PRIMARY_IDS: OwnerView[] = ["dash", "pos", "orders", "stamp"];
+const MOBILE_PRIMARY_ITEMS = MOBILE_PRIMARY_IDS.map(
+  (id) => STAFF_NAV_ITEMS.find((i) => i.id === id)!,
+).filter(Boolean);
+const MOBILE_SHEET_ITEMS = STAFF_NAV_ITEMS.filter(
+  (i) => !MOBILE_PRIMARY_IDS.includes(i.id),
+);
+
+const EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 interface StaffLayoutProps {
   isOwner: boolean;
@@ -233,62 +263,11 @@ interface StaffLayoutProps {
   children: ReactNode;
 }
 
-const PRIMARY_MOBILE_IDS: OwnerView[] = ["pos", "orders", "stamp", "shift", "dash"];
-const PRIMARY_MOBILE_ITEMS: StaffNavItem[] = PRIMARY_MOBILE_IDS.map(
-  (id) => STAFF_NAV_ITEMS.find((i) => i.id === id)!,
-).filter(Boolean);
-const SECONDARY_MOBILE_ITEMS: StaffNavItem[] = STAFF_NAV_ITEMS.filter(
-  (i) => !PRIMARY_MOBILE_IDS.includes(i.id),
-);
-
-function ShiftClock({ running }: { running: boolean }) {
-  const startRef = useRef<number>(Date.now());
-  const [sec, setSec] = useState(0);
-
-  useEffect(() => {
-    if (!running || typeof window === "undefined") return;
-    const mq = window.matchMedia("(min-width: 1536px)");
-    let timer: number | null = null;
-
-    const syncElapsed = () => {
-      setSec(Math.max(0, Math.floor((Date.now() - startRef.current) / 1000)));
-    };
-
-    const updateTimer = () => {
-      const shouldTick = mq.matches && document.visibilityState === "visible";
-      if (shouldTick) {
-        syncElapsed();
-        if (timer === null) {
-          timer = window.setInterval(syncElapsed, 1000);
-        }
-      } else if (timer !== null) {
-        window.clearInterval(timer);
-        timer = null;
-      }
-    };
-
-    updateTimer();
-    mq.addEventListener("change", updateTimer);
-    document.addEventListener("visibilitychange", updateTimer);
-    return () => {
-      if (timer !== null) window.clearInterval(timer);
-      mq.removeEventListener("change", updateTimer);
-      document.removeEventListener("visibilitychange", updateTimer);
-    };
-  }, [running]);
-
-  const text = [sec / 3600, (sec % 3600) / 60, sec % 60]
-    .map((v) => String(Math.floor(v)).padStart(2, "0"))
-    .join(":");
-  return <span className="font-mono font-bold text-emerald-600">{text}</span>;
-}
-
 export function StaffLayout({
   isOwner,
   activeView,
   onViewChange,
   staffName,
-  shiftRunning,
   search,
   onSearchChange,
   loading,
@@ -301,40 +280,42 @@ export function StaffLayout({
   onLogout,
   children,
 }: StaffLayoutProps) {
-  const currentItem = STAFF_NAV_ITEMS.find((i) => i.id === activeView) ?? STAFF_NAV_ITEMS[0];
   const showSearch = SHOW_SEARCH_VIEWS.includes(activeView);
   const isLight = theme === "light";
-  const mobileNavRef = useRef<HTMLDivElement>(null);
   const headerMenuRef = useRef<HTMLDivElement>(null);
+  const desktopMoreRef = useRef<HTMLDivElement>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [desktopMoreOpen, setDesktopMoreOpen] = useState(false);
 
-  const isSecondaryActive = SECONDARY_MOBILE_ITEMS.some((i) => i.id === activeView);
+  const activeDesktopOverflow = DESKTOP_OVERFLOW_ITEMS.find((i) => i.id === activeView);
+  const isMobileSheetActive = MOBILE_SHEET_ITEMS.some((i) => i.id === activeView);
 
   const handleSelectView = (id: OwnerView) => {
     unlockSfx();
     playSfx("tap");
     onViewChange(id);
+    setDesktopMoreOpen(false);
+    setMoreOpen(false);
   };
 
-  // Keep the active pill centered horizontally without ever scrolling the vertical window
+  // Dismiss popovers on Escape / outside pointerdown
   useEffect(() => {
-    const rail = mobileNavRef.current;
-    const btn = rail?.querySelector<HTMLElement>(`#staff-tab-${activeView}`);
-    if (!rail || !btn) return;
-    const targetLeft = Math.max(0, btn.offsetLeft - (rail.clientWidth - btn.offsetWidth) / 2);
-    rail.scrollTo({ left: targetLeft, behavior: "smooth" });
-  }, [activeView]);
-
-  // Dismiss mobile header popover on Escape or outside pointerdown
-  useEffect(() => {
-    if (!mobileMenuOpen) return;
+    if (!mobileMenuOpen && !desktopMoreOpen && !moreOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMobileMenuOpen(false);
+      if (e.key === "Escape") {
+        setMobileMenuOpen(false);
+        setDesktopMoreOpen(false);
+        setMoreOpen(false);
+      }
     };
     const onPointerDown = (e: PointerEvent) => {
-      if (!headerMenuRef.current?.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (mobileMenuOpen && !headerMenuRef.current?.contains(target)) {
         setMobileMenuOpen(false);
+      }
+      if (desktopMoreOpen && !desktopMoreRef.current?.contains(target)) {
+        setDesktopMoreOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -343,120 +324,265 @@ export function StaffLayout({
       window.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPointerDown);
     };
-  }, [mobileMenuOpen]);
-
-  // Dismiss mobile "เพิ่มเติม" drawer on Escape
-  useEffect(() => {
-    if (!moreOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMoreOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [moreOpen]);
+  }, [mobileMenuOpen, desktopMoreOpen, moreOpen]);
 
   return (
-    <div className="min-h-[86vh] min-w-0 overflow-x-clip">
-      {/* Top Navigation Bar */}
+    <div
+      className={`min-h-[88vh] min-w-0 overflow-x-clip ${
+        isLight ? "bg-[#f6f8f7] text-slate-900" : "bg-[#090e0c] text-[#eef3f0]"
+      }`}
+    >
+      {/* Single-Row Minimalist Corbel Top Bar */}
       <header
-        className={`sticky top-0 z-30 border-b px-2.5 py-1.5 sm:px-3 md:px-5 md:py-2.5 md:backdrop-blur-md ${
+        className={`sticky top-0 z-30 border-b px-3 py-2 backdrop-blur-md sm:px-5 ${
           isLight
-            ? "border-slate-200/90 bg-white/97 text-slate-900 shadow-[0_2px_12px_rgb(15_23_42/0.04)]"
-            : "border-[var(--fy-border)] bg-[#0b120e]/97 text-white"
+            ? "border-slate-200/80 bg-white/92 text-slate-900"
+            : "border-white/8 bg-[#090e0c]/92 text-[#eef3f0]"
         }`}
       >
-        {/* Top Row: Brand Logo + Desktop Horizontal Pill Nav (strictly 7) + Right Action Cluster */}
-        <div className="flex items-center justify-between gap-2">
-          {/* Left: Store Link + Brand Identity */}
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2 xl:flex-none xl:shrink-0">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2.5">
+          {/* Left: Minimal Brand + Role */}
+          <div className="flex shrink-0 items-center gap-2">
             <Link
               to="/"
               onClick={() => {
                 unlockSfx();
                 playSfx("tap");
               }}
-              className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border transition no-underline md:min-h-9 md:min-w-9 ${
+              className={`inline-flex size-9 items-center justify-center rounded-full border transition no-underline ${
                 isLight
                   ? "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                  : "border-white/10 bg-white/5 text-white/80 hover:bg-white/10 hover:text-white"
+                  : "border-white/10 bg-white/5 text-white/75 hover:bg-white/10 hover:text-white"
               }`}
               aria-label="กลับหน้าร้าน"
               id="staff-back"
             >
-              <ArrowLeft size={16} />
+              <ArrowLeft size={15} />
             </Link>
-            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-2">
               <img
                 src="/icons/icon-192.png"
                 alt="JAGUAR SPK"
-                width={56}
-                height={56}
+                width={32}
+                height={32}
                 decoding="async"
-                className="size-7 shrink-0 rounded-xl border border-amber-400/80 object-cover shadow-sm sm:size-7.5"
+                className="size-7 shrink-0 rounded-lg object-cover"
               />
-              <div className="flex min-w-0 flex-col items-start gap-0.5 leading-none sm:flex-row sm:items-center sm:gap-1.5">
-                <span className="whitespace-nowrap font-display text-[13px] font-extrabold tracking-tight sm:text-sm">
-                  JAGUAR{" "}
-                  <span className="bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">
-                    POS
-                  </span>
-                </span>
-                <span
-                  className={`inline-flex items-center gap-0.5 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                    isOwner
-                      ? isLight
-                        ? "bg-amber-100 text-amber-800 ring-1 ring-amber-300"
-                        : "bg-amber-400/20 text-amber-200 ring-1 ring-amber-400/40"
-                      : isLight
-                        ? "bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300"
-                        : "bg-emerald-500/20 text-emerald-300"
-                  }`}
-                >
-                  {isOwner ? <Crown size={10} /> : <ShieldCheck size={10} />}
-                  {isOwner ? "เจ้าของ" : "พนักงาน"}
-                </span>
-              </div>
+              <span className="font-display text-sm font-bold tracking-tight">
+                JAGUAR
+              </span>
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  isOwner
+                    ? isLight
+                      ? "bg-emerald-50 text-emerald-700"
+                      : "bg-emerald-500/15 text-emerald-300"
+                    : isLight
+                      ? "bg-slate-100 text-slate-700"
+                      : "bg-white/8 text-white/75"
+                }`}
+              >
+                {isOwner ? <Crown size={10} /> : <ShieldCheck size={10} />}
+                {isOwner ? "เจ้าของ" : staffName || "พนักงาน"}
+              </span>
             </div>
           </div>
 
-          {/* Center (md+): Inline Search when active so it takes zero extra vertical row */}
-          {showSearch && (
-            <div className="hidden min-w-0 flex-1 justify-center px-2 md:flex">
-              <div className="relative w-full max-w-xs lg:max-w-sm">
+          {/* Center (md+): Calm Corbel Floating Segmented Pill Dock (5 Primary + 1 Clean "จัดการร้าน ▾" Menu) */}
+          <nav
+            id="staff-direct-nav"
+            aria-label="แถบนำทางหลักหลังบ้าน"
+            className="hidden items-center md:flex"
+          >
+            <div
+              className={`inline-flex items-center gap-0.5 rounded-full border p-1 ${
+                isLight
+                  ? "border-slate-200/90 bg-slate-100/80"
+                  : "border-white/8 bg-[#101714]"
+              }`}
+            >
+              {DESKTOP_PRIMARY_ITEMS.map((item) => {
+                const on = activeView === item.id;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    id={`staff-tab-${item.id}`}
+                    aria-current={on ? "page" : undefined}
+                    onClick={() => handleSelectView(item.id)}
+                    className={`relative inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold whitespace-nowrap transition ${
+                      on
+                        ? isLight
+                          ? "text-white"
+                          : "text-[#04130d]"
+                        : isLight
+                          ? "text-slate-600 hover:text-slate-900"
+                          : "text-[#8fa399] hover:text-white"
+                    }`}
+                  >
+                    {on && (
+                      <motion.span
+                        layoutId="staff-corbel-dock-pill"
+                        transition={{ duration: 0.26, ease: EXPO }}
+                        className={`absolute inset-0 rounded-full ${
+                          isLight ? "bg-emerald-600" : "bg-emerald-400"
+                        }`}
+                      />
+                    )}
+                    <Icon size={14} className="relative z-10 shrink-0" />
+                    <span className="relative z-10">{item.short}</span>
+                    {item.id === "orders" && activeOrders.length > 0 && (
+                      <span
+                        className={`relative z-10 rounded-full px-1.5 text-[10px] font-bold ${
+                          on
+                            ? isLight
+                              ? "bg-white text-emerald-700"
+                              : "bg-[#04130d] text-emerald-300"
+                            : "bg-amber-400 text-zinc-950"
+                        }`}
+                      >
+                        {activeOrders.length}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+
+              {/* Clean Overflow Popover for Secondary Management Tools */}
+              <div ref={desktopMoreRef} className="relative">
+                <button
+                  type="button"
+                  id="staff-tab-more"
+                  aria-expanded={desktopMoreOpen}
+                  onClick={() => {
+                    unlockSfx();
+                    playSfx("tap");
+                    setDesktopMoreOpen((v) => !v);
+                  }}
+                  className={`relative inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold whitespace-nowrap transition ${
+                    activeDesktopOverflow
+                      ? isLight
+                        ? "text-white"
+                        : "text-[#04130d]"
+                      : isLight
+                        ? "text-slate-600 hover:text-slate-900"
+                        : "text-[#8fa399] hover:text-white"
+                  }`}
+                >
+                  {activeDesktopOverflow && (
+                    <motion.span
+                      layoutId="staff-corbel-dock-pill"
+                      transition={{ duration: 0.26, ease: EXPO }}
+                      className={`absolute inset-0 rounded-full ${
+                        isLight ? "bg-emerald-600" : "bg-emerald-400"
+                      }`}
+                    />
+                  )}
+                  <span className="relative z-10">
+                    {activeDesktopOverflow ? activeDesktopOverflow.short : "จัดการร้าน"}
+                  </span>
+                  <ChevronDown
+                    size={13}
+                    className={`relative z-10 transition-transform ${desktopMoreOpen ? "rotate-180" : ""}`}
+                  />
+                </button>
+
+                {desktopMoreOpen && (
+                  <div
+                    role="menu"
+                    aria-label="เมนูจัดการร้านเพิ่มเติม"
+                    className={`absolute right-0 top-11 z-50 grid w-[360px] grid-cols-2 gap-1.5 rounded-2xl border p-2 shadow-2xl ${
+                      isLight
+                        ? "border-slate-200 bg-white text-slate-900"
+                        : "border-white/10 bg-[#101714] text-[#eef3f0]"
+                    }`}
+                  >
+                    {DESKTOP_OVERFLOW_ITEMS.map((item) => {
+                      const on = activeView === item.id;
+                      const Icon = item.icon;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          role="menuitem"
+                          id={`staff-tab-${item.id}`}
+                          onClick={() => handleSelectView(item.id)}
+                          className={`flex items-start gap-2.5 rounded-xl p-2.5 text-left transition ${
+                            on
+                              ? isLight
+                                ? "bg-emerald-50 text-emerald-800"
+                                : "bg-emerald-500/15 text-emerald-300"
+                              : isLight
+                                ? "hover:bg-slate-50"
+                                : "hover:bg-white/5"
+                          }`}
+                        >
+                          <span
+                            className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg ${
+                              on
+                                ? "bg-emerald-500/20 text-emerald-400"
+                                : isLight
+                                  ? "bg-slate-100 text-slate-600"
+                                  : "bg-white/6 text-[#8fa399]"
+                            }`}
+                          >
+                            <Icon size={15} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-xs font-semibold">{item.short}</span>
+                            <span className="mt-0.5 block truncate text-[10px] opacity-65">
+                              {item.drawerHint ?? item.label}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </nav>
+
+          {/* Right: Compact Search + Quick POS + Clean Utility Icons */}
+          <div ref={headerMenuRef} className="relative flex shrink-0 items-center gap-1.5">
+            {showSearch && (
+              <div className="relative hidden w-44 xl:block">
                 <Search
-                  size={14}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 opacity-60"
+                  size={13}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 opacity-50"
                 />
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => onSearchChange(e.target.value)}
-                  placeholder="ค้นหาสินค้า หรือรหัสออเดอร์..."
+                  placeholder="ค้นหา..."
                   aria-label="ค้นหาสินค้า หรือรหัสออเดอร์"
-                  className={`h-9 w-full rounded-xl border pl-8 pr-3 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+                  className={`h-8 w-full rounded-full border pl-8 pr-3 text-xs focus:outline-none ${
                     isLight
                       ? "border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400"
-                      : "border-white/12 bg-white/6 text-white placeholder:text-white/45"
+                      : "border-white/10 bg-white/5 text-white placeholder:text-white/40"
                   }`}
                 />
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Right: Mobile (+ เปิดบิล & Popover) + Desktop Action Cluster */}
-          <div ref={headerMenuRef} className="relative flex shrink-0 items-center gap-1.5 md:gap-1">
             {activeView !== "pos" && (
               <button
                 type="button"
                 onClick={() => handleSelectView("pos")}
-                className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-xl bg-emerald-600 px-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 active:scale-95 sm:px-3 md:min-h-9 md:px-2.5 md:text-[11px]"
+                className={`inline-flex min-h-[36px] items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-semibold transition active:scale-95 ${
+                  isLight
+                    ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                    : "bg-emerald-400 text-[#04130d] hover:bg-emerald-300"
+                }`}
                 id="header-quick-new-order"
               >
-                <Plus size={14} /> เปิดบิล
+                <Plus size={13} /> เปิดบิล
               </button>
             )}
 
-            {/* Mobile Popover Trigger (< md) */}
+            {/* Mobile Utility Menu Trigger */}
             <button
               type="button"
               onClick={() => {
@@ -464,23 +590,24 @@ export function StaffLayout({
                 playSfx("tap");
                 setMobileMenuOpen((v) => !v);
               }}
-              aria-label="เมนูเพิ่มเติม"
+              aria-label="ตั้งค่าด่วน"
               aria-expanded={mobileMenuOpen}
               id="mobile-header-more"
-              className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border transition md:hidden ${
+              className={`inline-flex size-9 items-center justify-center rounded-full border transition md:hidden ${
                 isLight
-                  ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                  : "border-white/10 bg-white/5 text-white/85 hover:bg-white/10"
+                  ? "border-slate-200 bg-slate-50 text-slate-700"
+                  : "border-white/10 bg-white/5 text-white/80"
               }`}
             >
-              {mobileMenuOpen ? <X size={18} /> : <MoreHorizontal size={18} />}
+              {mobileMenuOpen ? <X size={16} /> : <MoreHorizontal size={16} />}
             </button>
 
-            {/* Mobile Header Popover Menu */}
             {mobileMenuOpen && (
               <div
-                className={`absolute right-0 top-13 z-50 w-56 rounded-2xl border p-2 shadow-xl md:hidden ${
-                  isLight ? "border-slate-200 bg-white text-slate-900" : "border-[var(--fy-border)] bg-[#151f1a] text-white"
+                className={`absolute right-0 top-11 z-50 w-52 rounded-2xl border p-1.5 shadow-xl md:hidden ${
+                  isLight
+                    ? "border-slate-200 bg-white text-slate-900"
+                    : "border-white/10 bg-[#101714] text-white"
                 }`}
                 id="mobile-header-popover"
               >
@@ -493,9 +620,9 @@ export function StaffLayout({
                     setMobileMenuOpen(false);
                   }}
                   disabled={loading}
-                  className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-xs font-bold hover:bg-emerald-500/10"
+                  className="flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 text-xs font-medium hover:bg-emerald-500/10"
                 >
-                  <RefreshCw size={15} className={loading ? "animate-spin text-emerald-600" : ""} />
+                  <RefreshCw size={14} className={loading ? "animate-spin text-emerald-500" : ""} />
                   รีเฟรชข้อมูล
                 </button>
                 <button
@@ -506,10 +633,10 @@ export function StaffLayout({
                     onToggleTheme();
                     setMobileMenuOpen(false);
                   }}
-                  className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-xs font-bold hover:bg-emerald-500/10"
+                  className="flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 text-xs font-medium hover:bg-emerald-500/10"
                 >
-                  {isLight ? <Moon size={15} /> : <Sun size={15} className="text-amber-300" />}
-                  {isLight ? "สลับเป็นโหมดมืด" : "สลับเป็นโหมดสว่าง"}
+                  {isLight ? <Moon size={14} /> : <Sun size={14} />}
+                  {isLight ? "โหมดมืด" : "โหมดสว่าง"}
                 </button>
                 <button
                   type="button"
@@ -517,12 +644,12 @@ export function StaffLayout({
                     onToggleSound();
                     setMobileMenuOpen(false);
                   }}
-                  className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-xs font-bold hover:bg-emerald-500/10"
+                  className="flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 text-xs font-medium hover:bg-emerald-500/10"
                 >
-                  {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} className="opacity-50" />}
-                  {soundOn ? "ปิดเสียงแจ้งเตือน" : "เปิดเสียงแจ้งเตือน"}
+                  {soundOn ? <Volume2 size={14} /> : <VolumeX size={14} className="opacity-50" />}
+                  {soundOn ? "ปิดเสียง" : "เปิดเสียง"}
                 </button>
-                <div className="my-1 border-t border-[var(--fy-border)]" />
+                <div className="my-1 border-t border-white/10" />
                 <button
                   type="button"
                   onClick={() => {
@@ -531,14 +658,15 @@ export function StaffLayout({
                     setMobileMenuOpen(false);
                     onLogout();
                   }}
-                  className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-xs font-bold text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+                  className="flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 text-xs font-medium text-rose-500 hover:bg-rose-500/10"
                 >
-                  <LogOut size={15} />
+                  <LogOut size={14} />
                   ออกจากระบบ
                 </button>
               </div>
             )}
 
+            {/* Desktop Utility Icons */}
             <button
               type="button"
               onClick={() => {
@@ -547,15 +675,14 @@ export function StaffLayout({
                 onToggleTheme();
               }}
               aria-label={isLight ? "สลับเป็นโหมดมืด" : "สลับเป็นโหมดสว่าง"}
-              title={isLight ? "โหมดมืด" : "โหมดสว่าง"}
-              className={`hidden size-9 items-center justify-center rounded-xl border transition md:inline-flex ${
+              className={`hidden size-8 items-center justify-center rounded-full border transition md:inline-flex ${
                 isLight
-                  ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                  : "border-white/10 bg-white/5 text-amber-300 hover:bg-white/10"
+                  ? "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                  : "border-white/10 bg-white/5 text-[#8fa399] hover:text-white"
               }`}
               id="owner-theme-toggle"
             >
-              {isLight ? <Moon size={15} /> : <Sun size={15} />}
+              {isLight ? <Moon size={14} /> : <Sun size={14} />}
             </button>
 
             <button
@@ -567,14 +694,14 @@ export function StaffLayout({
               }}
               disabled={loading}
               aria-label="รีเฟรชข้อมูล"
-              className={`hidden size-9 items-center justify-center rounded-xl border transition md:inline-flex ${
+              className={`hidden size-8 items-center justify-center rounded-full border transition md:inline-flex ${
                 isLight
-                  ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                  : "border-white/10 bg-white/5 text-white/80 hover:bg-white/10"
+                  ? "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                  : "border-white/10 bg-white/5 text-[#8fa399] hover:text-white"
               }`}
               id="owner-refresh"
             >
-              <RefreshCw size={15} className={loading ? "animate-spin text-emerald-600" : ""} />
+              <RefreshCw size={14} className={loading ? "animate-spin text-emerald-500" : ""} />
             </button>
 
             <button
@@ -582,24 +709,15 @@ export function StaffLayout({
               onClick={onToggleSound}
               aria-label={soundOn ? "ปิดเสียงแจ้งเตือน" : "เปิดเสียงแจ้งเตือน"}
               aria-pressed={soundOn}
-              className={`hidden size-9 items-center justify-center rounded-xl border transition md:inline-flex ${
+              className={`hidden size-8 items-center justify-center rounded-full border transition md:inline-flex ${
                 isLight
-                  ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                  : "border-white/10 bg-white/5 text-white/80 hover:bg-white/10"
+                  ? "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                  : "border-white/10 bg-white/5 text-[#8fa399] hover:text-white"
               }`}
               id="owner-sound-toggle"
             >
-              {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} className="opacity-45" />}
+              {soundOn ? <Volume2 size={14} /> : <VolumeX size={14} className="opacity-45" />}
             </button>
-
-            <div
-              className={`hidden items-center gap-1 rounded-xl border px-2 py-1 text-[11px] 2xl:flex ${
-                isLight ? "border-slate-200 bg-slate-50 text-slate-700" : "border-white/10 bg-white/5 text-white/80"
-              }`}
-            >
-              <span className="max-w-[72px] truncate font-semibold">{staffName || "กะนี้"}</span>
-              <ShiftClock running={shiftRunning} />
-            </div>
 
             <button
               type="button"
@@ -608,92 +726,36 @@ export function StaffLayout({
                 playSfx("tap");
                 onLogout();
               }}
-              className={`hidden size-9 items-center justify-center rounded-xl border text-xs font-bold transition md:inline-flex md:w-auto md:gap-1 md:px-2.5 ${
+              className={`hidden size-8 items-center justify-center rounded-full border transition md:inline-flex ${
                 isLight
-                  ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-rose-50 hover:text-rose-700"
-                  : "border-white/10 bg-white/5 text-white/85 hover:bg-rose-500/20 hover:text-rose-200"
+                  ? "border-slate-200 bg-slate-50 text-slate-600 hover:bg-rose-50 hover:text-rose-600"
+                  : "border-white/10 bg-white/5 text-[#8fa399] hover:bg-rose-500/15 hover:text-rose-300"
               }`}
               id="staff-logout"
               aria-label="ออกจากระบบ"
+              title="ออกจากระบบ"
             >
-              <LogOut size={15} />
-              <span className="hidden sm:inline">ออก</span>
+              <LogOut size={14} />
             </button>
           </div>
         </div>
-
-        {/* Desktop & Tablet (md+): Unified Full-Width 1-Tap 11-Workspace Pill Dock */}
-        <nav id="staff-direct-nav" aria-label="แถบนำทางหลังบ้านครบทุกหมวด" className="mt-2 hidden md:block">
-          <div
-            ref={mobileNavRef}
-            className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 xl:mx-0 xl:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {STAFF_NAV_ITEMS.map((item) => {
-              const on = activeView === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  id={`staff-tab-${item.id}`}
-                  aria-current={on ? "page" : undefined}
-                  onClick={() => handleSelectView(item.id)}
-                  className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-bold whitespace-nowrap transition active:scale-95 ${
-                    on
-                      ? item.activeCls
-                      : isLight
-                        ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                        : "border-white/10 bg-white/5 text-white/80 hover:border-amber-400/35 hover:bg-white/10 hover:text-white"
-                  }`}
-                >
-                  <span
-                    className={`inline-flex size-5.5 shrink-0 items-center justify-center overflow-hidden rounded-full border p-0.5 ${
-                      on
-                        ? "border-amber-300 bg-black/30 shadow-[0_0_8px_rgba(251,191,36,0.35)]"
-                        : "border-amber-400/50 bg-gradient-to-br from-[#071f13] to-[#1a1507]"
-                    }`}
-                  >
-                    <img
-                      src={item.img}
-                      alt=""
-                      aria-hidden="true"
-                      width={32}
-                      height={32}
-                      decoding="async"
-                      className="h-full w-full object-contain"
-                    />
-                  </span>
-                  <span>{item.short}</span>
-                  {item.id === "orders" && activeOrders.length > 0 && (
-                    <span
-                      className={`rounded-full px-1.5 text-[10px] font-black ${
-                        on ? "bg-white text-amber-700" : "bg-amber-400 text-slate-950"
-                      }`}
-                    >
-                      {activeOrders.length}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </nav>
       </header>
 
-      {/* Main Content Container (no duplicate title banner — each workspace renders its single MedallionSectionHeader) */}
-      <div className="px-3 pt-2.5 sm:px-5 sm:pt-3">
+      {/* Main Content Container */}
+      <div className="mx-auto max-w-[1440px] px-3 pt-4 sm:px-5 sm:pt-5">
         {showSearch && (
-          <div className="mb-2.5 md:hidden">
+          <div className="mb-3 xl:hidden">
             <div className="relative w-full">
-              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]" />
+              <Search size={14} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 opacity-50" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="ค้นหาสินค้า หรือรหัสออเดอร์..."
-                className={`min-h-[42px] w-full rounded-xl border pl-9 pr-3 text-base focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+                className={`min-h-[40px] w-full rounded-full border pl-9 pr-4 text-sm focus:outline-none ${
                   isLight
                     ? "border-slate-200 bg-white text-slate-900 placeholder:text-slate-400"
-                    : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)]"
+                    : "border-white/10 bg-[#101714] text-white placeholder:text-white/40"
                 }`}
                 id="owner-search"
               />
@@ -701,87 +763,74 @@ export function StaffLayout({
           </div>
         )}
 
-        {/* Active View Content — padded at bottom on mobile so Fixed Bottom Bar never covers content */}
-        <div className="min-w-0 pb-24 md:pb-8">{children}</div>
+        <div className="min-w-0 pb-24 md:pb-10">{children}</div>
       </div>
 
-      {/* Mobile Secondary Menu Drawer ("เมนูเพิ่ม") — 1-Tap Direct Access to all remaining workspaces */}
+      {/* Mobile Clean Corbel Management Sheet */}
       {moreOpen && (
         <div
-          className="fixed inset-0 z-50 flex flex-col justify-end bg-black/70 md:hidden"
+          className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-xs md:hidden"
           onClick={() => setMoreOpen(false)}
         >
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="เมนูเพิ่มเติม"
+            aria-label="เมนูจัดการร้าน"
             onClick={(e) => e.stopPropagation()}
-            className={`rounded-t-3xl border-t p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl ${
-              isLight ? "border-slate-200 bg-white text-slate-900" : "border-amber-400/35 bg-[#08130d] text-white"
+            className={`rounded-t-3xl border-t p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl ${
+              isLight ? "border-slate-200 bg-white text-slate-900" : "border-white/10 bg-[#101714] text-white"
             }`}
             id="mobile-more-drawer"
           >
-            <div className="mb-3 flex items-center justify-between">
+            <div className="mb-3.5 flex items-center justify-between">
               <div>
-                <span className="font-display text-sm font-extrabold text-amber-300">เมนูจัดการร้าน (กดเข้าตรง 1 แตะ)</span>
-                <p className="text-[11px] opacity-70">ไม่ซ้อนหลายชั้น · เลือกหน้าแล้วเข้าทำงานทันที</p>
+                <p className="font-display text-sm font-bold">จัดการร้าน &amp; ระบบหลังบ้าน</p>
+                <p className="text-[11px] opacity-60">เลือกหมวดเพื่อเข้าใช้งานทันที</p>
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  unlockSfx();
-                  playSfx("tap");
-                  setMoreOpen(false);
-                }}
-                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[var(--fy-border)]"
-                aria-label="ปิดเมนูเพิ่มเติม"
+                onClick={() => setMoreOpen(false)}
+                className="grid size-8 place-items-center rounded-full border border-white/10 bg-white/5"
+                aria-label="ปิดเมนูจัดการ"
               >
-                <X size={18} />
+                <X size={16} />
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              {SECONDARY_MOBILE_ITEMS.map((item) => {
+              {MOBILE_SHEET_ITEMS.map((item) => {
                 const on = activeView === item.id;
+                const Icon = item.icon;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     id={`staff-more-${item.id}`}
-                    onClick={() => {
-                      handleSelectView(item.id);
-                      setMoreOpen(false);
-                    }}
-                    className={`flex min-h-[58px] items-center gap-2.5 rounded-2xl border px-3 py-2 text-left transition active:scale-[0.98] ${
+                    onClick={() => handleSelectView(item.id)}
+                    className={`flex min-h-[54px] items-center gap-2.5 rounded-2xl border px-3 py-2 text-left transition active:scale-[0.98] ${
                       on
-                        ? item.activeCls
+                        ? isLight
+                          ? "border-emerald-500/40 bg-emerald-50 text-emerald-800"
+                          : "border-emerald-400/40 bg-emerald-500/15 text-emerald-300"
                         : isLight
-                          ? "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"
-                          : "border-amber-400/25 bg-[#0e1f16] text-white/95 hover:border-amber-400/60"
+                          ? "border-slate-200 bg-slate-50 text-slate-800"
+                          : "border-white/8 bg-[#16201c] text-white/90"
                     }`}
                   >
                     <span
-                      className={`inline-flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border p-1 ${
+                      className={`grid size-8 shrink-0 place-items-center rounded-xl ${
                         on
-                          ? "border-amber-300 bg-black/40"
-                          : "border-amber-400/60 bg-gradient-to-br from-[#071f13] to-[#1a1507]"
+                          ? "bg-emerald-500/20 text-emerald-400"
+                          : isLight
+                            ? "bg-white text-slate-600"
+                            : "bg-white/6 text-[#8fa399]"
                       }`}
                     >
-                      <img
-                        src={item.img}
-                        alt=""
-                        aria-hidden="true"
-                        width={28}
-                        height={28}
-                        decoding="async"
-                        className="h-full w-full object-contain"
-                      />
+                      <Icon size={16} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-extrabold">{item.short}</span>
+                      <span className="block truncate text-xs font-semibold">{item.short}</span>
                       {item.drawerHint && (
-                        <span className={`block truncate text-[10px] font-medium ${on ? "text-amber-100/90" : "opacity-65"}`}>
-                          {item.drawerHint}
-                        </span>
+                        <span className="block truncate text-[10px] opacity-60">{item.drawerHint}</span>
                       )}
                     </span>
                   </button>
@@ -792,56 +841,38 @@ export function StaffLayout({
         </div>
       )}
 
-      {/* Mobile Fixed Bottom Navigation Bar (< md) — strictly 6 raster medallion slots, zero flat SVGs */}
+      {/* Mobile Clean 5-Slot Corbel Bottom Dock (< md) */}
       <nav
         aria-label="แถบนำทางหลักมือถือ"
         id="mobile-bottom-nav"
-        className={`fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t px-1 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] md:hidden ${
+        className={`fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t px-2 pt-1.5 pb-[calc(0.35rem+env(safe-area-inset-bottom))] backdrop-blur-md md:hidden ${
           isLight
-            ? "border-slate-200/90 bg-white/[0.98] text-slate-600 shadow-[0_-4px_16px_rgb(15_23_42/0.06)]"
-            : "border-amber-400/25 bg-[#08120d]/[0.98] text-white/75 shadow-[0_-4px_20px_rgb(0_0_0/0.6)]"
+            ? "border-slate-200/90 bg-white/95 text-slate-500"
+            : "border-white/10 bg-[#090e0c]/95 text-[#8fa399]"
         }`}
       >
-        {PRIMARY_MOBILE_ITEMS.map((item) => {
+        {MOBILE_PRIMARY_ITEMS.map((item) => {
           const on = activeView === item.id;
+          const Icon = item.icon;
           return (
             <button
               key={item.id}
               type="button"
               id={`staff-bottom-${item.id}`}
               aria-current={on ? "page" : undefined}
-              onClick={() => {
-                handleSelectView(item.id);
-                setMoreOpen(false);
-              }}
-              className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[10px] font-extrabold transition active:scale-95 ${
+              onClick={() => handleSelectView(item.id)}
+              className={`relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl py-1 text-[11px] font-semibold transition active:scale-95 ${
                 on
                   ? isLight
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "bg-emerald-500/15 text-amber-300"
+                    ? "text-emerald-700"
+                    : "text-emerald-300"
                   : ""
               }`}
             >
-              <span
-                className={`inline-flex size-6.5 shrink-0 items-center justify-center overflow-hidden rounded-full border p-0.5 ${
-                  on
-                    ? "border-amber-400 bg-gradient-to-br from-[#071f13] to-[#1a1507] shadow-[0_0_10px_rgba(251,191,36,0.45)]"
-                    : "border-amber-400/40 bg-gradient-to-br from-[#071f13]/90 to-[#1a1507]/90"
-                }`}
-              >
-                <img
-                  src={item.img}
-                  alt=""
-                  aria-hidden="true"
-                  width={24}
-                  height={24}
-                  decoding="async"
-                  className="h-full w-full object-contain"
-                />
-              </span>
-              <span className="max-w-full truncate">{item.short}</span>
+              <Icon size={18} strokeWidth={on ? 2.4 : 1.9} />
+              <span className="truncate">{item.short}</span>
               {item.id === "orders" && activeOrders.length > 0 && (
-                <span className="absolute right-1 top-0.5 grid min-w-4 place-items-center rounded-full bg-amber-400 px-1 text-[9px] font-black text-slate-950">
+                <span className="absolute right-2.5 top-1 grid min-w-4 place-items-center rounded-full bg-amber-400 px-1 text-[9px] font-bold text-zinc-950">
                   {activeOrders.length}
                 </span>
               )}
@@ -858,32 +889,16 @@ export function StaffLayout({
             setMoreOpen((v) => !v);
           }}
           aria-expanded={moreOpen}
-          className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[10px] font-extrabold transition active:scale-95 ${
-            isSecondaryActive || moreOpen
+          className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl py-1 text-[11px] font-semibold transition active:scale-95 ${
+            isMobileSheetActive || moreOpen
               ? isLight
-                ? "bg-amber-50 text-amber-800"
-                : "bg-amber-500/15 text-amber-300"
+                ? "text-emerald-700"
+                : "text-emerald-300"
               : ""
           }`}
         >
-          <span
-            className={`inline-flex size-6.5 shrink-0 items-center justify-center overflow-hidden rounded-full border p-0.5 ${
-              isSecondaryActive || moreOpen
-                ? "border-amber-400 bg-gradient-to-br from-[#071f13] to-[#1a1507] shadow-[0_0_10px_rgba(251,191,36,0.45)]"
-                : "border-amber-400/40 bg-gradient-to-br from-[#071f13]/90 to-[#1a1507]/90"
-            }`}
-          >
-            <img
-              src="/brand/ui/ic-menu.webp"
-              alt=""
-              aria-hidden="true"
-              width={24}
-              height={24}
-              decoding="async"
-              className="h-full w-full object-contain"
-            />
-          </span>
-          <span className="max-w-full truncate">เพิ่มเติม</span>
+          <LayoutGrid size={18} strokeWidth={isMobileSheetActive || moreOpen ? 2.4 : 1.9} />
+          <span className="truncate">จัดการ</span>
         </button>
       </nav>
     </div>

@@ -328,108 +328,19 @@ function Home() {
       </div>
 
       <div className="wrap">
-        {/* ── Tesla/Tempura-Inspired Promo Carousel + 3 Marketing Shortcuts + Live Hot Meter % ── */}
+        {/* ── Slim Promo & AI Concierge Bar ── */}
         <TeslaMarketingShowcase />
 
-        {/* ── Signature 3-Perk Banner: ส่งไว 30 นาที · 10 ฟรี 1 · ซื้อครบ ฿150 ส่งฟรี ── */}
-        <section
-          id="storefront-highlight-banner"
-          aria-label="สิทธิพิเศษ JAGUAR SPK"
-          className="relative mt-4 overflow-hidden rounded-3xl border border-amber-400/45 bg-gradient-to-br from-[#072917] via-[#05180f] to-[#171206] p-4 shadow-[0_18px_42px_rgb(0_0_0/0.65)] sm:p-5"
-        >
-          {/* Subtle Royal Emerald & Gold Ambient Glow */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-12 -top-12 size-44 rounded-full bg-amber-400/12 blur-2xl"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-14 -left-10 size-44 rounded-full bg-emerald-500/15 blur-2xl"
-          />
-
-          <div className="relative z-10 grid grid-cols-3 divide-x divide-white/10">
-            {/* 1. ส่งไว 30 นาที */}
-            <a
-              href="#menu"
-              className="flex min-h-11 min-w-0 flex-col items-center px-1.5 py-1 text-center no-underline transition active:scale-95 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:text-left"
-            >
-              <img
-                src="/assets/icons/png/rider-3d.png"
-                alt=""
-                width={128}
-                height={128}
-                loading="lazy"
-                decoding="async"
-                className="size-11 shrink-0 object-contain drop-shadow-[0_6px_12px_rgb(0_0_0/0.6)] sm:size-13"
-              />
-              <div className="min-w-0">
-                <p className="mt-1.5 font-display text-[12px] font-extrabold leading-tight text-white sm:mt-0 sm:whitespace-nowrap sm:text-lg">
-                  ส่งไว <span className="text-emerald-300">30 นาที</span>
-                </p>
-                <p className="mt-1 text-[10px] font-medium leading-tight text-emerald-100/75 sm:whitespace-nowrap sm:text-xs">
-                  เปิดส่งดึก 24 ชม.
-                </p>
-              </div>
-            </a>
-
-            {/* 2. 10 ฟรี 1 */}
-            <Link
-              to="/card"
-              className="flex min-h-11 min-w-0 flex-col items-center px-1.5 py-1 text-center no-underline transition active:scale-95 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:text-left"
-            >
-              <img
-                src="/assets/icons/png/reward-3d.png"
-                alt=""
-                width={128}
-                height={128}
-                loading="lazy"
-                decoding="async"
-                className="size-11 shrink-0 object-contain drop-shadow-[0_6px_12px_rgb(0_0_0/0.6)] sm:size-13"
-              />
-              <div className="min-w-0">
-                <p className="mt-1.5 font-display text-[12px] font-extrabold leading-tight text-amber-300 sm:mt-0 sm:whitespace-nowrap sm:text-lg">
-                  {STAMP_GOAL} ฟรี 1
-                </p>
-                <p className="mt-1 text-[10px] font-medium leading-tight text-amber-100/75 sm:whitespace-nowrap sm:text-xs">
-                  บัตรสะสมแต้ม
-                </p>
-              </div>
-            </Link>
-
-            {/* 3. ซื้อครบ ฿150 ส่งฟรี */}
-            <a
-              href="#menu"
-              className="flex min-h-11 min-w-0 flex-col items-center px-1.5 py-1 text-center no-underline transition active:scale-95 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:text-left"
-            >
-              <img
-                src="/assets/icons/png/bottle-1l.png"
-                alt=""
-                width={128}
-                height={128}
-                loading="lazy"
-                decoding="async"
-                className="size-11 shrink-0 object-contain drop-shadow-[0_6px_12px_rgb(0_0_0/0.6)] sm:size-13"
-              />
-              <div className="min-w-0">
-                <p className="mt-1.5 font-display text-[12px] font-extrabold leading-tight text-white sm:mt-0 sm:whitespace-nowrap sm:text-lg">
-                  ครบ <span className="text-amber-300">฿{FREE_SHIP}</span> ส่งฟรี
-                </p>
-                <p className="mt-1 text-[10px] font-medium leading-tight text-emerald-100/75 sm:whitespace-nowrap sm:text-xs">
-                  คละได้ทั้งร้าน
-                </p>
-              </div>
-            </a>
-          </div>
-        </section>
-
         {/* ── Menu ── */}
-        <section id="menu" className="section wall wall-menu" aria-labelledby="menu-title">
-          <BrandEyebrow>เมนูพร้อมส่งคืนนี้</BrandEyebrow>
-          <div className="mt-2 flex items-end justify-between gap-3">
-            <BrandDisplay as="h2" id="menu-title" className="text-3xl sm:text-4xl">
-              เมนูคืนนี้
-            </BrandDisplay>
-            <p className="pb-1 text-xs font-semibold text-muted">{displayCount} รายการ</p>
+        <section id="menu" className="section wall wall-menu !mt-5" aria-labelledby="menu-title">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <BrandEyebrow>ส่งไว 30 นาที · ครบ ฿{FREE_SHIP} ส่งฟรี · {STAMP_GOAL} แถม 1</BrandEyebrow>
+              <BrandDisplay as="h2" id="menu-title" className="mt-1 text-2xl sm:text-3xl">
+                เมนูพร้อมส่งคืนนี้
+              </BrandDisplay>
+            </div>
+            <p className="pb-0.5 font-mono text-xs font-semibold text-muted">{displayCount} รายการ</p>
           </div>
 
           {lastCart.length > 0 && cart.count === 0 && (() => {
@@ -447,13 +358,13 @@ function Home() {
             return (
               <div
                 id="home-reorder-bar"
-                className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-[#0a2618] via-[#103220] to-[#231908] px-3.5 py-2.5 text-white shadow-md"
+                className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-white/12 bg-[#0b1811] px-3.5 py-2.5 text-white"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
-                    สั่งซ้ำชุดเดิมคืนก่อน · {totalUnits} ชิ้น
+                  <p className="text-[11px] font-bold text-amber-300">
+                    สั่งซ้ำบิลเดิม · {totalUnits} ชิ้น
                   </p>
-                  <p className="truncate text-xs text-emerald-100/90">
+                  <p className="truncate text-xs text-emerald-100/85">
                     {previewNames}
                     {validLines.length > 2 ? ` +อีก ${validLines.length - 2}` : ""} · ฿{totalAmt.toLocaleString("th-TH")}
                   </p>
@@ -466,16 +377,17 @@ function Home() {
                     }
                     cart.setCartOpen(true);
                   }}
-                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-amber-300/70 bg-gradient-to-r from-amber-400 to-yellow-300 px-3.5 text-xs font-black text-zinc-950 shadow transition active:scale-95"
+                  className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-amber-400 px-3.5 text-xs font-bold text-zinc-950 transition active:scale-95"
                   id="home-reorder-btn"
                 >
-                  <RotateCcw size={14} /> สั่งชุดเดิมเลย
+                  <RotateCcw size={13} /> สั่งซ้ำ
                 </button>
               </div>
             );
           })()}
 
-          <div className="seg-wrap mt-3">
+          {/* Clean Minimalist Filter Pills */}
+          <div className="seg-wrap mt-3.5 mb-3">
             <div ref={segRef} className="seg" role="tablist" aria-label="กรองเมนู">
               {FILTERS.map((f) => (
                 <button
@@ -488,56 +400,12 @@ function Home() {
                   id={`filter-${f.id}`}
                   className="inline-flex items-center gap-1.5"
                 >
-                  <span className="inline-flex size-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-400/60 bg-black/30 p-0.5">
-                    <img
-                      src={f.icon}
-                      alt=""
-                      aria-hidden="true"
-                      width={40}
-                      height={40}
-                      loading={hydrated ? "eager" : "lazy"}
-                      decoding="async"
-                      className="h-full w-full rounded-full object-cover"
-                    />
-                  </span>
-                  {f.label} <span className="seg-count">{counts[f.id]}</span>
+                  <span>{f.label}</span>
+                  <span className="seg-count">{counts[f.id]}</span>
                 </button>
               ))}
             </div>
           </div>
-
-          {(() => {
-            const activeMeta = FILTERS.find((f) => f.id === filter) ?? FILTERS[0]!;
-            return (
-              <div className="mb-3 mt-3 flex items-center justify-between gap-3 rounded-2xl border border-amber-400/35 bg-gradient-to-r from-[#091f14] via-[#0e2a1b] to-[#171c14] px-3.5 py-2.5 shadow-sm">
-                <div className="flex items-center gap-3">
-                  <div className="relative flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-amber-400/80 bg-black/50 p-0.5 shadow-[0_0_16px_rgba(245,158,11,0.3)]">
-                    <img
-                      src={activeMeta.icon}
-                      alt=""
-                      aria-hidden="true"
-                      width={40}
-                      height={40}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full rounded-full object-cover"
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-display text-sm font-black uppercase italic tracking-wider text-amber-300 sm:text-base">
-                      {activeMeta.label}
-                    </p>
-                    <p className="text-[10px] font-bold tracking-[0.14em] text-emerald-300/80">
-                      JAGUAR SPK · {activeMeta.sub}
-                    </p>
-                  </div>
-                </div>
-                <span className="shrink-0 rounded-full border border-amber-400/45 bg-amber-500/15 px-2.5 py-0.5 font-mono text-[11px] font-black text-amber-300">
-                  {displayCount} รายการ
-                </span>
-              </div>
-            );
-          })()}
 
           <div
             ref={gridRef}
