@@ -13,6 +13,7 @@ import {
   handleSmartPosCallback,
   handleSmartPosText,
   openQuickPosMenu,
+  suggestSlipMatches,
   undoLastChatSale,
   type PosBtn,
   type SmartPosReply,
@@ -26,6 +27,7 @@ import { parseAmountText } from "@/lib/telegram-flow.server";
 import { notifyLowStock, refreshLiveBoards } from "@/lib/telegram.server";
 import {
   answerShopConversation,
+  ocrSlipWithVision,
   parseNaturalBoilText,
   parseNaturalExpense,
   parseNaturalPocketCommand,
@@ -312,6 +314,53 @@ export async function handleMessengerWebhook(body: FbWebhookPayload) {
           }
           continue;
         }
+      }
+
+      // 2.5 Image attachment OCR (Thai Bank Slip + Thai Cash Banknotes + Receipt)
+      const imgUrl = ev.message?.attachments?.find((a) => a.type === "image" && a.payload?.url)?.payload?.url;
+      if (imgUrl && !rawText) {
+        try {
+          const r = await fetch(imgUrl);
+          if (r.ok) {
+            const buf = Buffer.from(await r.arrayBuffer());
+            const mime = r.headers.get("content-type")?.split(";")[0] || "image/jpeg";
+            const info = await ocrSlipWithVision(buf, mime, sql);
+            if (info?.amount) {
+              const isCash = info.sourceType === "cash";
+              const isReceipt = info.sourceType === "receipt";
+              const detail = isCash
+                ? info.cashBreakdown
+                  ? ` (${info.cashBreakdown})`
+                  : ""
+                : [info.bank, info.ref ? `Ref:${info.ref.slice(-8)}` : null].filter(Boolean).join(" · ");
+              if (isReceipt) {
+                await sendMessenger(
+                  psid,
+                  `🧾 อ่านใบเสร็จได้ ${baht(info.amount)}${detail ? `\n📝 ${detail}` : ""}\nพิมพ์หมวดรายจ่ายเพื่อบันทึกได้เลย เช่น "ค่าของ ${Math.round(info.amount)} พักทุน"`,
+                  FB_HOME_BTNS,
+                );
+              } else {
+                const matches = await suggestSlipMatches(sql, info.amount);
+                const hint = matches.products.slice(0, 3).map((p) => `• ${p.shortLabel}`).join("\n");
+                await sendMessenger(
+                  psid,
+                  `${isCash ? "💵 ตรวจพบภาพเงินสด" : "📲 ตรวจพบสลิปโอน"} +${baht(info.amount)}${detail ? `\n📝 ${detail}` : ""}` +
+                    `${hint ? `\n\n🎯 สินค้าที่ตรงยอด:\n${hint}` : ""}\n\nพิมพ์ยืนยันสั้นๆ ได้เลย เช่น "${isCash ? "แดง 1 สด" : "แดง 1 โอน"}"`,
+                  FB_HOME_BTNS,
+                );
+              }
+              continue;
+            }
+          }
+        } catch {
+          /* fall through */
+        }
+        await sendMessenger(
+          psid,
+          "📷 ได้รับรูปแล้วครับ · พิมพ์ยอดหรือสินค้าสั้นๆ เพื่อบันทึกได้เลย เช่น \"แดง 1 โอน\" หรือ \"แดง 1 สด\"",
+          FB_HOME_BTNS,
+        );
+        continue;
       }
 
       if (!rawText) continue;

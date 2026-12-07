@@ -34,24 +34,33 @@ export type BotAiConfig = {
   provider: AiProvider | null;
   endpoint: string | null;
   textModel: string | null;
+  textFallbackModel: string | null;
   visionModel: string | null;
+  visionFallbackModel: string | null;
   apiKey: string | null;
   source: "db" | "env" | null;
 };
+
+let aiConfigCache: { value: BotAiConfig; expiresAt: number } | null = null;
+let botConfigTableEnsured = false;
 
 function detectAiProvider(key: string, explicitModel?: string | null): {
   provider: AiProvider;
   endpoint: string;
   textModel: string;
+  textFallbackModel: string;
   visionModel: string;
+  visionFallbackModel: string;
 } {
   const m = explicitModel?.trim() || "";
   if (key.startsWith("xai-") || (!key.startsWith("AIza") && !key.startsWith("gsk_") && !key.startsWith("sk-") && process.env.XAI_API_KEY === key)) {
     return {
       provider: "xai",
       endpoint: "https://api.x.ai/v1/chat/completions",
-      textModel: m || "grok-4.5",
-      visionModel: m && /vision/i.test(m) ? m : "grok-2-vision-1212",
+      textModel: m || "grok-3-mini-fast",
+      textFallbackModel: "grok-3-mini",
+      visionModel: m && /vision|grok-4/i.test(m) ? m : "grok-2-vision-1212",
+      visionFallbackModel: "grok-4-fast-non-reasoning",
     };
   }
   if (key.startsWith("AIza") || /gemini/i.test(m)) {
@@ -59,7 +68,9 @@ function detectAiProvider(key: string, explicitModel?: string | null): {
       provider: "gemini",
       endpoint: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
       textModel: m || "gemini-2.5-flash",
+      textFallbackModel: "gemini-2.0-flash",
       visionModel: m || "gemini-2.5-flash",
+      visionFallbackModel: "gemini-2.0-flash",
     };
   }
   if (key.startsWith("gsk_") || /llama|mixtral|qwen/i.test(m)) {
@@ -67,24 +78,34 @@ function detectAiProvider(key: string, explicitModel?: string | null): {
       provider: "groq",
       endpoint: "https://api.groq.com/openai/v1/chat/completions",
       textModel: m || "llama-3.3-70b-versatile",
-      visionModel: m || "llama-3.2-11b-vision-preview",
+      textFallbackModel: "llama-3.1-8b-instant",
+      visionModel: m && /vision|scout|maverick/i.test(m) ? m : "meta-llama/llama-4-scout-17b-16e-instruct",
+      visionFallbackModel: "llama-3.2-11b-vision-preview",
     };
   }
   return {
     provider: "openai",
     endpoint: "https://api.openai.com/v1/chat/completions",
     textModel: m || "gpt-4o-mini",
+    textFallbackModel: "gpt-4o-mini",
     visionModel: m || "gpt-4o-mini",
+    visionFallbackModel: "gpt-4o-mini",
   };
 }
 
 export async function getBotAiConfig(sql: Sql): Promise<BotAiConfig> {
-  await sql`
-    create table if not exists bot_config (
-      key text primary key,
-      value text not null,
-      updated_at timestamptz not null default now()
-    )`;
+  if (aiConfigCache && aiConfigCache.expiresAt > Date.now()) {
+    return aiConfigCache.value;
+  }
+  if (!botConfigTableEnsured) {
+    await sql`
+      create table if not exists bot_config (
+        key text primary key,
+        value text not null,
+        updated_at timestamptz not null default now()
+      )`;
+    botConfigTableEnsured = true;
+  }
   const rows = await sql<{ key: string; value: string }>`
     select key, value from bot_config where key in ('ai_api_key', 'ai_model')`;
   const map = new Map(rows.map((r) => [r.key, r.value.trim()]));
@@ -100,39 +121,49 @@ export async function getBotAiConfig(sql: Sql): Promise<BotAiConfig> {
 
   const apiKey = dbKey || envKey;
   if (!apiKey) {
-    return {
+    const empty: BotAiConfig = {
       configured: false,
       provider: null,
       endpoint: null,
       textModel: null,
+      textFallbackModel: null,
       visionModel: null,
+      visionFallbackModel: null,
       apiKey: null,
       source: null,
     };
+    aiConfigCache = { value: empty, expiresAt: Date.now() + 30_000 };
+    return empty;
   }
 
   const info = detectAiProvider(apiKey, dbModel || null);
-  return {
+  const cfg: BotAiConfig = {
     configured: true,
     provider: info.provider,
     endpoint: info.endpoint,
     textModel: info.textModel,
+    textFallbackModel: info.textFallbackModel,
     visionModel: info.visionModel,
+    visionFallbackModel: info.visionFallbackModel,
     apiKey,
     source: dbKey ? "db" : "env",
   };
+  aiConfigCache = { value: cfg, expiresAt: Date.now() + 30_000 };
+  return cfg;
 }
 
 export async function saveBotAiConfig(
   sql: Sql,
   opts: { apiKey?: string; model?: string; clearKey?: boolean },
 ): Promise<void> {
+  aiConfigCache = null;
   await sql`
     create table if not exists bot_config (
       key text primary key,
       value text not null,
       updated_at timestamptz not null default now()
     )`;
+  botConfigTableEnsured = true;
   if (opts.clearKey) {
     await sql`delete from bot_config where key in ('ai_api_key', 'ai_model')`;
     return;
@@ -155,72 +186,121 @@ export async function saveBotAiConfig(
   }
 }
 
-/** Vision OCR for Thai bank transfer slips (5.5s bounded). Falls back cleanly to null when unconfigured or offline. */
+async function callChatCompletion(
+  endpoint: string,
+  apiKey: string,
+  models: string[],
+  payload: Omit<Record<string, unknown>, "model">,
+  timeoutMs: number,
+): Promise<string | null> {
+  const uniqueModels = [...new Set(models.filter(Boolean))];
+  const deadline = Date.now() + timeoutMs;
+
+  for (const model of uniqueModels) {
+    const remaining = deadline - Date.now();
+    if (remaining < 400) break;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), remaining);
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        signal: ctrl.signal,
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({ model, ...payload }),
+      });
+      if (!res.ok) continue;
+      const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+      const content = body.choices?.[0]?.message?.content?.trim() ?? "";
+      if (content) return content;
+    } catch {
+      /* try fallback model */
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return null;
+}
+
+/**
+ * High-speed Vision OCR for BOTH Thai Bank Transfer Slips AND Thai Cash (Banknotes/Coins) + Printed Receipts.
+ * Bounded to 5.2s with automatic model fallback so Telegram/Messenger webhooks stay snappy.
+ */
 export async function ocrSlipWithVision(buf: Buffer, mimeType: string, sql: Sql): Promise<SlipInfo | null> {
   const cfg = await getBotAiConfig(sql);
   if (!cfg.configured || !cfg.apiKey || !cfg.endpoint || !cfg.visionModel) return null;
 
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 5500);
-  try {
-    const b64 = buf.toString("base64");
-    const res = await fetch(cfg.endpoint, {
-      method: "POST",
-      signal: ctrl.signal,
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${cfg.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: cfg.visionModel,
-        temperature: 0,
-        max_tokens: 220,
-        messages: [
-          {
-            role: "system",
-            content:
-              'Read the Thai bank transfer slip or receipt image and respond ONLY with raw JSON: {"amount": number|null, "bank": string|null, "ref": string|null}. Never count 0.00 fee as amount.',
-          },
-          {
-            role: "user",
-            content: [
-              { type: "text", text: "Extract transfer amount in THB, bank name, and reference ID." },
-              { type: "image_url", image_url: { url: `data:${mimeType || "image/jpeg"};base64,${b64}` } },
-            ],
-          },
-        ],
-      }),
-    });
-    if (!res.ok) return null;
-    const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    const content = body.choices?.[0]?.message?.content?.trim() ?? "";
-    if (!content) return null;
+  const b64 = buf.toString("base64");
+  const content = await callChatCompletion(
+    cfg.endpoint,
+    cfg.apiKey,
+    [cfg.visionModel, cfg.visionFallbackModel ?? ""],
+    {
+      temperature: 0,
+      max_tokens: 240,
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are an ultra-accurate Thai POS Vision OCR engine. Analyze the image and classify it as:\n" +
+            '1) "slip": Thai bank transfer slip (K PLUS, SCB, KTB, BBL, KMA, ttb, MyMo, PromptPay, TrueMoney, LINE BK, Make). Extract exact transfer amount (NEVER count 0.00 fee), bank name in Thai, and reference ID.\n' +
+            '2) "cash": Photo of Thai Baht cash banknotes (20 green, 50 blue, 100 red, 500 purple, 1000 gray/brown) and/or Thai coins (1, 2, 5, 10). Carefully count EVERY visible bill/coin, sum total THB into "amount", and summarize bills in Thai in "cashBreakdown" (e.g. "แบงก์ 100×2 + แบงก์ 50×1").\n' +
+            '3) "receipt": Printed store/expense receipt or bill. Extract grand total THB.\n' +
+            'Respond ONLY with raw JSON: {"sourceType":"slip"|"cash"|"receipt","amount":number|null,"bank":string|null,"ref":string|null,"cashBreakdown":string|null,"confidence":"high"|"medium"|"low"}.',
+        },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Identify whether this is a Thai bank slip, Thai cash banknotes/coins, or a receipt, and extract the exact THB amount." },
+            { type: "image_url", image_url: { url: `data:${mimeType || "image/jpeg"};base64,${b64}` } },
+          ],
+        },
+      ],
+    },
+    5200,
+  );
+  if (!content) return null;
 
-    const jsonMatch = content.match(/\{[\s\S]*\}/);
-    if (jsonMatch) {
-      try {
-        const parsed = JSON.parse(jsonMatch[0]) as { amount?: number | string | null; bank?: string | null; ref?: string | null };
-        const amt = Number(String(parsed.amount ?? "").replace(/,/g, ""));
-        if (Number.isFinite(amt) && amt > 0 && amt < 1_000_000) {
-          return {
-            amount: Math.round(amt * 100) / 100,
-            bank: parsed.bank ? String(parsed.bank).slice(0, 40) : null,
-            ref: parsed.ref ? String(parsed.ref).slice(0, 40) : null,
-            dateIso: new Date().toISOString(),
-            raw: content,
-          };
-        }
-      } catch {
-        /* fall through to text parser */
+  const jsonMatch = content.match(/\{[\s\S]*\}/);
+  if (jsonMatch) {
+    try {
+      const parsed = JSON.parse(jsonMatch[0]) as {
+        sourceType?: string | null;
+        amount?: number | string | null;
+        bank?: string | null;
+        ref?: string | null;
+        cashBreakdown?: string | null;
+        confidence?: string | null;
+      };
+      const amt = Number(String(parsed.amount ?? "").replace(/,/g, ""));
+      const srcType =
+        parsed.sourceType === "cash" || parsed.sourceType === "receipt" || parsed.sourceType === "slip"
+          ? parsed.sourceType
+          : "slip";
+      const conf =
+        parsed.confidence === "high" || parsed.confidence === "medium" || parsed.confidence === "low"
+          ? parsed.confidence
+          : "high";
+      if (Number.isFinite(amt) && amt > 0 && amt < 1_000_000) {
+        return {
+          amount: Math.round(amt * 100) / 100,
+          bank: parsed.bank ? String(parsed.bank).slice(0, 40) : null,
+          ref: parsed.ref ? String(parsed.ref).slice(0, 40) : null,
+          dateIso: new Date().toISOString(),
+          raw: content,
+          sourceType: srcType,
+          cashBreakdown: parsed.cashBreakdown ? String(parsed.cashBreakdown).slice(0, 80) : null,
+          confidence: conf,
+        };
       }
+    } catch {
+      /* fall through to text parser */
     }
-    const textParsed = parseSlipText(content);
-    return textParsed.amount ? textParsed : null;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
   }
+  const textParsed = parseSlipText(content);
+  return textParsed.amount ? textParsed : null;
 }
 
 async function buildLiveShopContext(sql: Sql) {
@@ -265,51 +345,38 @@ async function buildLiveShopContext(sql: Sql) {
   };
 }
 
-/** Open-ended conversational shop AI assistant (4.5s timeout). */
+/** Open-ended conversational shop AI assistant (3.6s fast timeout with fallback). */
 export async function askShopAi(sql: Sql, userText: string, staffName: string): Promise<string | null> {
   const cfg = await getBotAiConfig(sql);
   if (!cfg.configured || !cfg.apiKey || !cfg.endpoint || !cfg.textModel) return null;
 
   const ctx = await buildLiveShopContext(sql);
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 4500);
-  try {
-    const body: Record<string, unknown> = {
-      model: cfg.textModel,
-      temperature: 0.35,
-      max_tokens: 420,
+  const reply = await callChatCompletion(
+    cfg.endpoint,
+    cfg.apiKey,
+    [cfg.textModel, cfg.textFallbackModel ?? ""],
+    {
+      temperature: 0.25,
+      max_tokens: 280,
       messages: [
         {
           role: "system",
           content:
-            "คุณคือผู้จัดการร้านอัจฉริยะของร้าน JAGUAR SPK (ขายน้ำสมุนไพร 3 สูตร, ดอก, บุหรี่ซอง) ตอบภาษาไทยสั้น กระชับ ฉลาด เป็นมิตร และอ้างอิงเฉพาะตัวเลขจริงจากบริบทร้านที่ให้เท่านั้น ห้ามแต่งตัวเลขเองเด็ดขาด\n" +
-            "ถ้าคำถามเกี่ยวกับการขาย/ลงรายจ่าย/เบิกเงิน/เช็กสต๊อก ให้ตอบคำถามและแนะนำวิธีพิมพ์สั้นๆ (เช่น แดง2 โอน, ค่าน้ำแข็ง 100 พักทุน, บอย เบิก 300) ด้วยเสมอ",
+            "คุณคือผู้ช่วยผู้จัดการร้านอัจฉริยะของ JAGUAR SPK (ขายน้ำสมุนไพร 3 สูตร, ดอก, บุหรี่ซอง)\n" +
+            "กฎเหล็ก:\n" +
+            "1. ตอบภาษาไทยสั้น กระชับ ตรงประเด็น ทันใจ (ไม่เกิน 4-5 บรรทัด) ขึ้นตัวเลขจริงก่อนเสมอ\n" +
+            "2. อ้างอิงเฉพาะตัวเลขจริงจากข้อมูลร้านที่แนบเท่านั้น ห้ามเดาหรือแต่งตัวเลข\n" +
+            "3. ถ้าเกี่ยวข้อง แนะนำคำสั่งสั้น 1 ตัวอย่าง (เช่น แดง2 โอน, ค่าน้ำแข็ง 100 พักทุน, บอย เบิก 300, ส่งรูปสลิป/รูปเงินสด)",
         },
         {
           role: "user",
-          content: `พนักงานที่ถาม: ${staffName}\nข้อมูลร้านล่าสุด: ${JSON.stringify(ctx)}\nคำถาม/ข้อความ: ${userText}`,
+          content: `พนักงาน: ${staffName}\nข้อมูลร้านตอนนี้: ${JSON.stringify(ctx)}\nคำถาม: ${userText}`,
         },
       ],
-    };
-
-    const res = await fetch(cfg.endpoint, {
-      method: "POST",
-      signal: ctrl.signal,
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${cfg.apiKey}`,
-      },
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    const reply = data.choices?.[0]?.message?.content?.trim();
-    return reply ? esc(reply) : null;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
+    },
+    3600,
+  );
+  return reply ? esc(reply) : null;
 }
 
 /* ============================================================================
@@ -762,6 +829,68 @@ export async function answerShopConversation(
   if (!t) return { handled: false, html: "" };
   const allowAi = opts?.allowAi !== false;
 
+  // 0a. Ultra-fast conversational acknowledgements (no wasted DB/LLM latency)
+  if (/^(?:ขอบคุณ(?:ครับ|ค่ะ|มาก|จ้า)?|ขอบใจ|โอเค(?:ครับ|ค่ะ)?|ok|okay|รับทราบ(?:ครับ|ค่ะ)?|เยี่ยม|สุดยอด|ดีมาก|จัดไป|555+|🙏+|👍+)$/i.test(t)) {
+    return {
+      handled: true,
+      html: `รับทราบครับ ${esc(staffName)} ⚡ มีอะไรให้ช่วยพิมพ์สั่งหรือส่งรูปสลิป/รูปเงินสดมาได้เลย!`,
+    };
+  }
+
+  // 0b. Instant Cash vs Transfer breakdown ("ยอดโอนวันนี้", "รับสดเท่าไหร่", "โอนเข้ากี่บาท")
+  if (/(?:ยอดโอน|โอนเข้า|รับโอน|ยอดสด|รับสด|ขายสด|เงินสดวันนี้|สดกับโอน|โอนกับสด)/.test(t)) {
+    const [snap, pockets] = await Promise.all([ledgerSnapshot(sql), getPocketBalances(sql)]);
+    const transfer = Math.max(0, snap.income - snap.cash);
+    return {
+      handled: true,
+      html:
+        `💳 <b>แยกยอดรับวันนี้ (${snap.orders} บิล)</b>\n` +
+        `• 📲 โอน / QR: <b>${baht(transfer)}</b>\n` +
+        `• 💵 เงินสดขายหน้าร้าน: <b>${baht(snap.cash)}</b>\n` +
+        `• 💰 รวมรายรับทั้งหมด: <b>${baht(snap.income)}</b>\n` +
+        `• 🧾 สดเหลือในเก๊ะตอนนี้: <b>${baht(pockets.counterCash.available)}</b>`,
+      buttons: [
+        [
+          { text: "📊 สรุปยอดวันนี้", data: "c:today" },
+          { text: "💼 3 กระเป๋าเงิน", data: "c:exp" },
+        ],
+      ],
+    };
+  }
+
+  // 0c. Instant Yesterday vs Today / Shift Close summary ("เมื่อวาน", "เทียบเมื่อวาน", "ปิดกะ", "ปิดร้าน", "สรุปกะ")
+  if (/(?:เมื่อวาน|เทียบเมื่อวาน|ปิดกะ|ปิดร้าน|สรุปกะ|ส่งกะ)/.test(t)) {
+    const [snap, pockets, yRows] = await Promise.all([
+      ledgerSnapshot(sql),
+      getPocketBalances(sql),
+      sql<{ kind: string; total: number }>`
+        select kind, coalesce(sum(amount), 0)::float8 as total
+        from ledger_entries
+        where (created_at at time zone 'Asia/Bangkok')::date = ((now() at time zone 'Asia/Bangkok')::date - interval '1 day')::date
+        group by kind`,
+    ]);
+    const yInc = yRows.find((r) => r.kind === "income")?.total ?? 0;
+    const yExp = yRows.find((r) => r.kind === "expense")?.total ?? 0;
+    const diff = snap.income - yInc;
+    const pct = yInc > 0 ? Math.round((diff / yInc) * 100) : null;
+    const trend = diff >= 0 ? `📈 +${baht(diff)}${pct !== null ? ` (+${pct}%)` : ""}` : `📉 -${baht(Math.abs(diff))}${pct !== null ? ` (${pct}%)` : ""}`;
+    return {
+      handled: true,
+      html:
+        `🌙 <b>สรุปกะ & เทียบเมื่อวาน</b>\n` +
+        `• วันนี้: รับ <b>${baht(snap.income)}</b> · จ่าย <b>${baht(snap.expense)}</b> · สุทธิ <b>${baht(snap.income - snap.expense)}</b>\n` +
+        `• เมื่อวาน: รับ <b>${baht(yInc)}</b> · จ่าย <b>${baht(yExp)}</b> · สุทธิ <b>${baht(yInc - yExp)}</b>\n` +
+        `• เทียบรายรับ: <b>${trend}</b>\n` +
+        `• เงินเก๊ะคงเหลือ: <b>${baht(pockets.counterCash.available)}</b> · พักทุน: <b>${baht(pockets.workingCapital.available)}</b>`,
+      buttons: [
+        [
+          { text: "📊 การ์ดสรุปวันนี้", data: "c:today" },
+          { text: "🔐 เซฟกำไร", data: "c:vault" },
+        ],
+      ],
+    };
+  }
+
   // 1. Low stock questions
   if (/(?:อะไรใกล้หมด|ของใกล้หมด|ใกล้หมด|อะไรหมด|ของหมด|ต้องเติมอะไร)/.test(t)) {
     const stock = await listStock(sql);
@@ -1041,7 +1170,8 @@ export async function answerShopConversation(
   }
 
   // 10. Optional external LLM AI (Grok / Gemini / OpenAI / Groq) if configured
-  if (allowAi && (opts?.isPrivate || opts?.isMentioned)) {
+  const looksLikeQuestion = /[?？]|(?:ไหม|มั้ย|กี่|เท่าไหร่|เท่าไร|ยังไง|อย่างไร|ทำไม|อะไร|ช่วย|แนะนำ|สรุป|วิเคราะห์)/.test(t);
+  if (allowAi && (opts?.isPrivate || opts?.isMentioned || looksLikeQuestion)) {
     const aiReply = await askShopAi(sql, t, staffName);
     if (aiReply) {
       return { handled: true, html: `🤖 ${aiReply}` };
@@ -1061,8 +1191,8 @@ export async function answerShopConversation(
         `• ขายของ: <code>แดง 2 โอน</code> · <code>น้ำแดง 1 คิง 1 สด</code>\n` +
         `• รายจ่าย: <code>ค่าน้ำแข็ง 100 พักทุน</code> · <code>ค่าของ 500 สด 200 พักทุน 300</code>\n` +
         `• พนักงานเบิก: <code>บอย เบิก 300</code>\n` +
-        `• ถามข้อมูล: <code>วันนี้ขายได้เท่าไหร่</code> · <code>น้ำแดงเหลือกี่ขวด</code> · <code>เก๊ะเหลือเท่าไหร่</code>\n` +
-        `• ส่งรูปสลิป: ส่งรูปแล้วพิมพ์บอกชื่อสินค้าได้เลย!`,
+        `• ถามข้อมูล: <code>วันนี้ขายได้เท่าไหร่</code> · <code>ยอดโอนวันนี้</code> · <code>เทียบเมื่อวาน</code>\n` +
+        `• ส่งรูปสลิป / รูปเงินสด: บอทอ่านยอด + นับแบงก์ให้อัตโนมัติ!`,
       buttons: [
         [
           { text: "⚡ ขายด่วน", data: "c:pos" },

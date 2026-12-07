@@ -870,6 +870,7 @@ export async function commitSlipSale(
     orderCode?: string | null;
     staffName: string;
     platform?: ChatPlatform | "web";
+    method?: "cash" | "transfer";
     slipRef?: string | null;
     slipBank?: string | null;
     slipAt?: string | null;
@@ -883,6 +884,8 @@ export async function commitSlipSale(
   lowStock: { id: string; qty: number }[];
 }> {
   const plat = opts.platform ?? "tg";
+  const payMethod = opts.method ?? "transfer";
+  const isCash = payMethod === "cash";
   const staffLabel = opts.staffName.includes(":") ? opts.staffName.slice(0, 40) : `${plat}:${opts.staffName}`.slice(0, 40);
 
   if (opts.slipRef) {
@@ -920,14 +923,20 @@ export async function commitSlipSale(
     if (!items.length) throw new Error("ไม่มีรายการสินค้าให้บันทึก");
     const itemsTotal = cartTotal(items);
     if (!(total > 0)) total = itemsTotal;
-    const area = plat === "web" ? "สลิปโอน · จับคู่สินค้า" : "แชท POS · สลิปโอน";
+    const area = isCash
+      ? plat === "web"
+        ? "ภาพเงินสด · จับคู่สินค้า"
+        : "แชท POS · เงินสด"
+      : plat === "web"
+        ? "สลิปโอน · จับคู่สินค้า"
+        : "แชท POS · สลิปโอน";
     const itemsJson = JSON.stringify(items);
     orderCode = newOrderCode();
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = newOrderCode();
       const r = await sql<{ order_code: string }>`
         insert into orders (order_code, user_id, items_json, total, status, area, note, staff_label)
-        values (${code}, null, ${itemsJson}, ${total}, 'delivered', ${area}, ${opts.note || "ยืนยันจากสลิปโอน"}, ${staffLabel})
+        values (${code}, null, ${itemsJson}, ${total}, 'delivered', ${area}, ${opts.note || (isCash ? "ยืนยันจากภาพเงินสด" : "ยืนยันจากสลิปโอน")}, ${staffLabel})
         on conflict (order_code) do nothing
         returning order_code`;
       if (r[0]) {
@@ -944,10 +953,10 @@ export async function commitSlipSale(
     values (
       'income',
       ${total},
-      'ลูกค้าโอน',
-      'transfer',
-      ${(opts.note || itemSummary || `ยืนยันสลิป ${orderCode}`).slice(0, 120)},
-      ${plat === "web" ? "slip" : "telegram"},
+      ${isCash ? "ขายหน้าร้าน" : "ลูกค้าโอน"},
+      ${payMethod},
+      ${(opts.note || itemSummary || `${isCash ? "ยืนยันเงินสด" : "ยืนยันสลิป"} ${orderCode}`).slice(0, 120)},
+      ${plat === "web" ? "slip" : plat === "fb" ? "messenger" : "telegram"},
       ${opts.slipRef ?? null},
       ${opts.slipBank ?? null},
       ${opts.slipAt ?? null},

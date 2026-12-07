@@ -292,8 +292,14 @@ export const HELP = `🐆 <b>JAGUAR SPK · บอทอัจฉริยะ</b>
 /pos ขายด่วน · /today สรุปยอด · /boil หม้อต้ม · /draw พนักงานเบิก
 /vault เซฟกำไร · /sweep โอนเก็บ · /stock สต๊อก · /live ปักหมุดยอดสด`;
 
+const linkedCache = new Map<string, { ok: boolean; exp: number }>();
+
 export async function isLinked(sql: Sql, chatId: string) {
-  return (await sql`select 1 from telegram_chats where chat_id = ${chatId}`).length > 0;
+  const hit = linkedCache.get(chatId);
+  if (hit && hit.exp > Date.now()) return hit.ok;
+  const ok = (await sql`select 1 from telegram_chats where chat_id = ${chatId}`).length > 0;
+  linkedCache.set(chatId, { ok, exp: Date.now() + 60_000 });
+  return ok;
 }
 
 function stockLine(r: { shortCode: string; name: string; id: string; qty: number; low: number; tracked: boolean }) {
@@ -318,6 +324,7 @@ export async function handleTelegramMessage(chatId: string, name: string, textRa
     }
     await sql`insert into telegram_chats (chat_id, name) values (${chatId}, ${name})
       on conflict (chat_id) do update set name = excluded.name`;
+    linkedCache.set(chatId, { ok: true, exp: Date.now() + 60_000 });
     return `✅ เชื่อมต่อแล้ว ยินดีต้อนรับ ${esc(name)}\n\n${HELP}`;
   }
   if (!(await isLinked(sql, chatId))) return "🔐 ส่ง <code>/login PIN</code> เพื่อเริ่มใช้งาน";
@@ -326,6 +333,7 @@ export async function handleTelegramMessage(chatId: string, name: string, textRa
   switch (cmd) {
     case "/logout":
       await sql`delete from telegram_chats where chat_id = ${chatId}`;
+      linkedCache.delete(chatId);
       return "👋 ยกเลิกการเชื่อมต่อแล้ว";
     case "/stock": {
       const rows = await listStock(sql);

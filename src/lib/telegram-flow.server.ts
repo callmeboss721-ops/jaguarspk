@@ -65,7 +65,7 @@ import {
   type Kb,
 } from "@/lib/telegram.server";
 
-type TgPhoto = { file_id: string; file_unique_id: string };
+type TgPhoto = { file_id: string; file_unique_id: string; width?: number; height?: number };
 type TgMessage = {
   message_id: number;
   chat: { id: number; type?: string };
@@ -124,7 +124,7 @@ async function getWarmWorker(): Promise<TessWorker> {
   return warmWorkerPromise;
 }
 
-/** Try Vision OCR first, then cached warm Tesseract worker (bounded 6.5s so webhook stays responsive). */
+/** Try Vision OCR (Thai slip + Thai cash banknotes) first, then cached warm Tesseract worker (bounded 4.5s). */
 async function ocrTgPhotoAmount(fileId: string, chat: number, sql: Sql): Promise<SlipInfo | null> {
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
   if (!token) return null;
@@ -153,28 +153,35 @@ async function ocrTgPhotoAmount(fileId: string, chat: number, sql: Sql): Promise
       }
     };
 
-    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 6500));
+    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 4500));
     return await Promise.race([runOcr(), timeout]);
   } catch {
     return null;
   }
 }
 
+function isCashDraftNote(note?: string | null) {
+  return Boolean(note && /(?:💵|เงินสด|แบงก์|ธนบัตร)/.test(note));
+}
+
 async function draftView(sql: Sql, d: Draft): Promise<{ text: string; kb: Kb }> {
   const isInc = d.kind === "income";
-  const toggle = { text: isInc ? "↔️ เป็นรายจ่าย" : "↔️ เป็นรายรับสลิป", callback_data: `x:${d.id}:k` };
+  const isCash = isCashDraftNote(d.note);
+  const toggle = { text: isInc ? "↔️ เป็นรายจ่าย" : "↔️ เป็นรายรับ", callback_data: `x:${d.id}:k` };
   const cancel = { text: "🚫 ยกเลิก", callback_data: `x:${d.id}:z` };
 
   if (isInc) {
-    const head = d.amount ? `<b>คำนวณรายรับ +${baht(Number(d.amount))}</b>` : "สลิปรายรับ · ยังไม่ระบุยอด";
+    const labelIcon = isCash ? "💵" : "📲";
+    const srcTitle = isCash ? "ภาพเงินสด" : "สลิปโอนเข้า";
+    const head = d.amount ? `<b>คำนวณรายรับ +${baht(Number(d.amount))}</b>` : `${srcTitle} · ยังไม่ระบุยอด`;
     const note = d.note ? `\n📝 ${esc(d.note)}` : "";
-    const slip = d.file_uid ? "\n📷 ตรวจสลิปแล้ว (กันบันทึกซ้ำอัตโนมัติ)" : "";
+    const slip = d.file_uid ? `\n📷 ตรวจ${isCash ? "ภาพเงินสด" : "สลิป"}แล้ว (กันบันทึกซ้ำอัตโนมัติ)` : "";
 
     if (!d.amount) {
       const amts = QUICK_SLIP_AMOUNTS.map((n) => ({ text: `฿${n}`, callback_data: `x:${d.id}:a:${n}` }));
       return {
-        text: `💰 <b>สลิปโอนเข้า · ${head}</b>${note}${slip}\n\nเลือกยอดเงินบนสลิป เพื่อแนะนำรายการสินค้าที่ตรงกัน 👇`,
-        kb: [amts.slice(0, 3), amts.slice(3), [{ text: "✏️ พิมพ์ยอดสลิปเอง", callback_data: `x:${d.id}:ask` }], [toggle, cancel]],
+        text: `${labelIcon} <b>${srcTitle} · ${head}</b>${note}${slip}\n\nเลือกยอดเงินเพื่อแนะนำรายการสินค้าที่ตรงกัน 👇`,
+        kb: [amts.slice(0, 3), amts.slice(3), [{ text: "✏️ พิมพ์ยอดเงินเอง", callback_data: `x:${d.id}:ask` }], [toggle, cancel]],
       };
     }
 
@@ -193,16 +200,16 @@ async function draftView(sql: Sql, d: Draft): Promise<{ text: string; kb: Kb }> 
       callback_data: `x:${d.id}:m:${p.code}`,
     }));
     for (let i = 0; i < prodBtns.length; i += 2) rows.push(prodBtns.slice(i, i + 2));
-    rows.push([{ text: "💰 บันทึกรายรับ (ไม่ระบุสินค้า)", callback_data: `x:${d.id}:c:income` }]);
+    rows.push([{ text: `${labelIcon} บันทึกรายรับ (ไม่ระบุสินค้า)`, callback_data: `x:${d.id}:c:income` }]);
     rows.push([{ text: "✏️ แก้ยอด", callback_data: `x:${d.id}:ask` }, toggle, cancel]);
 
     const hintLines: string[] = [];
     if (suggestions.orders.length > 0) hintLines.push(`• พบออเดอร์รอจ่ายยอดตรงกัน ${suggestions.orders.length} บิล`);
     if (suggestions.products.length > 0) hintLines.push(`• แนะนำจับคู่สินค้าตรงยอด ${baht(Number(d.amount))} กดยืนยันได้เลย 👇`);
-    else hintLines.push("กดบันทึกรายรับ หรือแก้ยอดให้ตรงสลิป 👇");
+    else hintLines.push("กดบันทึกรายรับ หรือแก้ยอดให้ตรงได้เลย 👇");
 
     return {
-      text: `💰 ${head}${note}${slip}\n\n${hintLines.join("\n")}`,
+      text: `${labelIcon} <b>${srcTitle}</b> · ${head}${note}${slip}\n\n${hintLines.join("\n")}`,
       kb: rows,
     };
   }
@@ -1033,19 +1040,21 @@ async function handleDraftCallback(cq: NonNullable<TgUpdate["callback_query"]>, 
     return void (await edit(dv.text, dv.kb));
   }
 
-  // Confirm slip matched to pending order OR matched to product(s)
+  // Confirm slip or cash photo matched to pending order OR matched to product(s)
   if ((act === "o" || act === "m") && val) {
     const items = act === "m" ? (await parseSlipProductCode(sql, val)) ?? [] : undefined;
     const orderCode = act === "o" ? val : undefined;
     if (act === "m" && (!items || items.length === 0)) {
       return void (await edit("❌ ไม่พบข้อมูลสินค้าที่เลือก กรุณาลองใหม่"));
     }
+    const payMethod = isCashDraftNote(d.note) ? "cash" : "transfer";
     const res = await commitSlipSale(sql, {
       amount: Number(d.amount) || 0,
       items,
       orderCode,
       staffName: by,
       platform: "tg",
+      method: payMethod,
       slipRef: d.file_uid ? `tg:${d.file_uid}` : null,
       note: d.note,
     });
@@ -1054,16 +1063,20 @@ async function handleDraftCallback(cq: NonNullable<TgUpdate["callback_query"]>, 
       return void (await edit("⚠️ สลิป/รูปนี้เคยบันทึกไปแล้ว — กันบันทึกซ้ำ"));
     }
     await sql`delete from telegram_drafts where id = ${d.id}`;
-    await edit(`✅ <b>จับคู่สลิป & ยืนยันออเดอร์ ${esc(res.orderCode)} เสร็จสิ้น!</b> (+${baht(res.total)})`);
+    await edit(
+      `✅ <b>${payMethod === "cash" ? "ยืนยันเงินสด" : "จับคู่สลิป"} & ออเดอร์ ${esc(res.orderCode)} เสร็จสิ้น!</b> (+${baht(res.total)})`,
+    );
     await sendCompletedSaleCard(sql, dest, {
       orderCode: res.orderCode,
       total: res.total,
-      method: "transfer",
+      method: payMethod,
       items: res.items,
       staffName: by,
     });
-    if (res.lowStock.length > 0) await notifyLowStock(res.lowStock);
-    await refreshLiveBoards();
+    await Promise.all([
+      res.lowStock.length > 0 ? notifyLowStock(res.lowStock) : Promise.resolve(),
+      refreshLiveBoards(),
+    ]);
     return;
   }
 
@@ -1281,12 +1294,14 @@ export async function handleUpdate(update: TgUpdate) {
     return;
   }
 
-  // Photo (slip / receipt / goods):
+  // Photo (Thai bank slip / Thai cash banknotes / receipt / goods):
   if (m.photo?.length) {
-    const ph = m.photo[m.photo.length - 1];
+    // Pick medium-high resolution (~720-1280px) so download + Vision/Tesseract OCR is 2-3x faster with crisp accuracy
+    const ph = m.photo.find((p) => (p.width ?? 0) >= 720) ?? m.photo[m.photo.length - 1];
     if (m.caption) {
       const capClean = m.caption.trim();
-      const posPhoto = await handleSmartPosText(sql, "tg", String(chat), uid, name, `${capClean} โอน`);
+      const hasMethodHint = /(?:สด|โอน|qr)/i.test(capClean);
+      const posPhoto = await handleSmartPosText(sql, "tg", String(chat), uid, name, hasMethodHint ? capClean : `${capClean} โอน`);
       if (posPhoto.handled) {
         await deliverSmartPosReply(sql, chat, name, posPhoto);
         return;
@@ -1294,11 +1309,17 @@ export async function handleUpdate(update: TgUpdate) {
     }
     const cap = m.caption ?? "";
     const isExpCap = /^\/exp/i.test(cap) || /(?:ค่า|ซื้อ|เบิก|จ่าย|น้ำแข็ง|น้ำตาลสด|ติ่งฟง|ไซรัป)/.test(cap);
+    const isCashCap = /(?:เงินสด|สด|แบงก์|ธนบัตร)/.test(cap);
     const parsedCap = cap ? parseAmountText(cap.replace(/^\/(exp|inc)\s*/i, "")) : null;
     const ocrInfo = parsedCap?.amount ? null : await ocrTgPhotoAmount(ph.file_id, chat, sql);
     const detectedAmt = parsedCap?.amount ?? ocrInfo?.amount ?? null;
-    const slipMeta = [ocrInfo?.bank, ocrInfo?.ref ? `Ref:${ocrInfo.ref.slice(-8)}` : null].filter(Boolean).join(" ");
-    const noteText = parsedCap?.note ?? (cap && !parsedCap ? cap : slipMeta || null);
+    const isCashDetected = isCashCap || ocrInfo?.sourceType === "cash";
+    const isReceiptDetected = !isCashDetected && ocrInfo?.sourceType === "receipt";
+
+    const ocrMeta = isCashDetected
+      ? `💵 เงินสด${ocrInfo?.cashBreakdown ? ` (${ocrInfo.cashBreakdown})` : ""}`
+      : [ocrInfo?.bank, ocrInfo?.ref ? `Ref:${ocrInfo.ref.slice(-8)}` : null].filter(Boolean).join(" ");
+    const noteText = parsedCap?.note ?? (cap && !parsedCap ? cap : ocrMeta || null);
 
     const d = await newDraft(sql, {
       chat: String(chat),
@@ -1307,7 +1328,7 @@ export async function handleUpdate(update: TgUpdate) {
       note: noteText,
       fileId: ph.file_id,
       fileUid: ph.file_unique_id,
-      kind: isExpCap ? "expense" : "income",
+      kind: isExpCap || isReceiptDetected ? "expense" : "income",
       awaiting: detectedAmt == null,
     });
     const dv = await draftView(sql, d);
@@ -1323,6 +1344,7 @@ export async function handleUpdate(update: TgUpdate) {
 
   if (!text) return;
   const trimmed = text.trim();
+  void tgCall("sendChatAction", { chat_id: chat, action: "typing" });
 
   if (cmd === "/pos") {
     const posRes = await openQuickPosMenu(sql, "tg", String(chat), uid);
@@ -1337,7 +1359,7 @@ export async function handleUpdate(update: TgUpdate) {
   }
   if (cmd) return runCommand(chat, uid, name, text, m.message_id);
 
-  // 2) Open slip / draft follow-up handler (within 15 mins)
+  // 2) Open slip / cash draft follow-up handler (within 15 mins)
   const open = await sql<{ id: number }>`
     select id::int as id from telegram_drafts
     where chat_id = ${String(chat)} and user_id = ${uid}
@@ -1361,11 +1383,13 @@ export async function handleUpdate(update: TgUpdate) {
         if (concreteItems.length > 0 && !hasGroup) {
           const calcTotal = concreteItems.reduce((s, it) => s + it.price * it.qty, 0);
           const slipTotal = d.amount && d.amount > 0 ? Number(d.amount) : calcTotal;
+          const payMethod = isCashDraftNote(d.note) ? "cash" : "transfer";
           const res = await commitSlipSale(sql, {
             amount: slipTotal,
             items: concreteItems,
             staffName: name,
             platform: "tg",
+            method: payMethod,
             slipRef: d.file_uid ? `tg:${d.file_uid}` : null,
             note: d.note,
           });
@@ -1374,16 +1398,21 @@ export async function handleUpdate(update: TgUpdate) {
             await sendTelegram(chat, "⚠️ สลิป/รูปนี้เคยบันทึกไปแล้ว — กันบันทึกซ้ำ", MAIN_KB);
             return;
           }
-          await sendTelegram(chat, `✅ <b>จับคู่สลิป & ยืนยันออเดอร์ ${esc(res.orderCode)} เสร็จสิ้น!</b> (+${baht(res.total)})`);
+          await sendTelegram(
+            chat,
+            `✅ <b>${payMethod === "cash" ? "ยืนยันเงินสด" : "จับคู่สลิป"} & ออเดอร์ ${esc(res.orderCode)} เสร็จสิ้น!</b> (+${baht(res.total)})`,
+          );
           await sendCompletedSaleCard(sql, chat, {
             orderCode: res.orderCode,
             total: res.total,
-            method: "transfer",
+            method: payMethod,
             items: res.items,
             staffName: name,
           });
-          if (res.lowStock.length > 0) await notifyLowStock(res.lowStock);
-          await refreshLiveBoards();
+          await Promise.all([
+            res.lowStock.length > 0 ? notifyLowStock(res.lowStock) : Promise.resolve(),
+            refreshLiveBoards(),
+          ]);
           return;
         }
       } else {
