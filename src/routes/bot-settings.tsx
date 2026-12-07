@@ -679,12 +679,12 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
                       />
                     </label>
                     <label className="grid gap-1 text-[11px] font-semibold text-muted">
-                      Model (ไม่บังคับ · ระบบเลือกให้อัตโนมัติ)
+                      Model (ไม่บังคับ · ระบบเลือกให้อัตโนมัติ เช่น gemini-4-hydrogen)
                       <input
                         type="text"
                         value={aiModel}
                         onChange={(e) => setAiModel(e.target.value)}
-                        placeholder="grok-4.5 / gemini-2.5-flash / gpt-4o-mini"
+                        placeholder="gemini-4-hydrogen / gemini-3.5-flash-lite / grok-3-mini-fast"
                         className="min-h-9 w-full rounded-xl border border-white/10 bg-black/40 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
                       />
                     </label>

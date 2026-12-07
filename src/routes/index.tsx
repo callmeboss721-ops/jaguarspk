@@ -7,6 +7,7 @@ import { useMyCard } from "@/lib/use-my-card";
 import { getBackofficeHref, getConfiguredBackofficeHost, isBackofficeHost } from "@/lib/domain-mode";
 import { JaguarMascot } from "@/components/jaguar-mascot";
 import { SHOP_LOCATION, StoreLocator } from "@/components/store-locator";
+import { TeslaMarketingShowcase } from "@/components/tesla-marketing-showcase";
 import { BrandDisplay, BrandEyebrow, BrandPrice } from "@/components/ui/brand-typography";
 import { useHoloTilt, useScrollReveal } from "@/components/ui/holo-tilt";
 
@@ -327,11 +328,14 @@ function Home() {
       </div>
 
       <div className="wrap">
+        {/* ── Tesla/Tempura-Inspired Promo Carousel + 3 Marketing Shortcuts + Live Hot Meter % ── */}
+        <TeslaMarketingShowcase />
+
         {/* ── Signature 3-Perk Banner: ส่งไว 30 นาที · 10 ฟรี 1 · ซื้อครบ ฿150 ส่งฟรี ── */}
         <section
           id="storefront-highlight-banner"
           aria-label="สิทธิพิเศษ JAGUAR SPK"
-          className="relative mt-6 overflow-hidden rounded-3xl border border-amber-400/45 bg-gradient-to-br from-[#072917] via-[#05180f] to-[#171206] p-4 shadow-[0_18px_42px_rgb(0_0_0/0.65)] sm:p-5"
+          className="relative mt-4 overflow-hidden rounded-3xl border border-amber-400/45 bg-gradient-to-br from-[#072917] via-[#05180f] to-[#171206] p-4 shadow-[0_18px_42px_rgb(0_0_0/0.65)] sm:p-5"
         >
           {/* Subtle Royal Emerald & Gold Ambient Glow */}
           <div

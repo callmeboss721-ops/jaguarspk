@@ -214,19 +214,85 @@ async function syncOrderStockOnStatusChange(
 async function insertOrder(
   sql: Sql,
   userId: string | null,
-  data: { items: OrderLine[]; total: number; area: string | null; note: string | null },
+  data: {
+    items: OrderLine[];
+    total: number;
+    area: string | null;
+    note: string | null;
+    promoCode?: string | null;
+    referralCode?: string | null;
+    deliveryPin?: {
+      lat: number;
+      lng: number;
+      distanceKm: number | null;
+      etaMinutes: number | null;
+      label: string | null;
+    } | null;
+  },
 ): Promise<OrderView> {
+  const subtotal = data.total;
+  let finalTotal = subtotal;
+  let appliedPromoCode: string | null = null;
+  const noteSegments: string[] = [];
+  if (data.note) noteSegments.push(data.note);
+
+  if (data.promoCode) {
+    const { evaluatePromoCodeInDb } = await import("@/lib/marketing-api");
+    const promo = await evaluatePromoCodeInDb(sql, data.promoCode, subtotal);
+    if (promo.valid && promo.discountThb > 0) {
+      finalTotal = Math.max(0, subtotal - promo.discountThb);
+      appliedPromoCode = promo.code;
+      noteSegments.push(`โค้ด ${promo.code} -฿${promo.discountThb}`);
+    }
+  }
+
+  if (data.deliveryPin) {
+    const pin = data.deliveryPin;
+    const pinSummary = [
+      pin.label ? pin.label : null,
+      pin.distanceKm ? `${pin.distanceKm}กม.` : null,
+      pin.etaMinutes ? `~${pin.etaMinutes}น.` : null,
+      `https://maps.google.com/?q=${pin.lat},${pin.lng}`,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    noteSegments.push(`หมุดส่ง: ${pinSummary}`);
+  }
+
+  if (data.referralCode) {
+    noteSegments.push(`เพื่อนชวน: ${data.referralCode}`);
+  }
+
+  const finalNote = noteSegments.join(" · ").slice(0, 260) || null;
   const itemsJson = JSON.stringify(data.items);
+
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = newOrderCode();
     const rows = await sql<OrderRow>`
       insert into orders (order_code, user_id, items_json, total, status, area, note)
-      values (${code}, ${userId}, ${itemsJson}, ${data.total}, 'received', ${data.area}, ${data.note})
+      values (${code}, ${userId}, ${itemsJson}, ${finalTotal}, 'received', ${data.area}, ${finalNote})
       on conflict (order_code) do nothing
       returning id, order_code, items_json, total, status, area, note, staff_label,
                 created_at::text as created_at, updated_at::text as updated_at`;
     if (rows[0]) {
-      await afterOrderCreated(sql, data.items, rows[0].order_code, data.total, data.area, true);
+      if (appliedPromoCode) {
+        await sql`
+          update promo_codes
+          set used_count = used_count + 1, updated_at = now()
+          where code = ${appliedPromoCode}`.catch(() => {});
+      }
+      if (data.referralCode) {
+        const { ensureMarketingTables } = await import("@/lib/marketing-api");
+        await ensureMarketingTables(sql)
+          .then(() =>
+            sql`
+              insert into referral_events (referrer_code, order_code, subtotal)
+              values (${data.referralCode!}, ${rows[0].order_code}, ${subtotal})
+              on conflict (order_code) do nothing`,
+          )
+          .catch(() => {});
+      }
+      await afterOrderCreated(sql, data.items, rows[0].order_code, finalTotal, data.area, true);
       return toOrderView(rows[0]);
     }
   }

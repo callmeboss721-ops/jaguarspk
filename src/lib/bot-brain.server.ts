@@ -19,6 +19,13 @@ import { resolveProductAlias, type PosBtn } from "@/lib/chat-pos.server";
 import { BOT_CATS, guessCat, ledgerSnapshot, vaultSnapshot } from "@/lib/ledger.server";
 import { parseSlipText, type SlipInfo } from "@/lib/slip-ocr";
 import { listStock, resolveStockRow, type StockRow } from "@/lib/stock.server";
+import {
+  callGeminiText,
+  callGeminiVision,
+  DEFAULT_GEMINI_MODEL,
+  FALLBACK_GEMINI_MODEL,
+  normalizeGeminiModel,
+} from "@/lib/gemini-interactions.server";
 
 const baht = (n: number) => `฿${Math.round(n).toLocaleString("en-US")}`;
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -63,14 +70,15 @@ function detectAiProvider(key: string, explicitModel?: string | null): {
       visionFallbackModel: "grok-4-fast-non-reasoning",
     };
   }
-  if (key.startsWith("AIza") || /gemini/i.test(m)) {
+  if (key.startsWith("AIza") || /gemini/i.test(m) || process.env.GEMINI_API_KEY === key) {
+    const primary = normalizeGeminiModel(m) || DEFAULT_GEMINI_MODEL;
     return {
       provider: "gemini",
-      endpoint: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-      textModel: m || "gemini-2.5-flash",
-      textFallbackModel: "gemini-2.0-flash",
-      visionModel: m || "gemini-2.5-flash",
-      visionFallbackModel: "gemini-2.0-flash",
+      endpoint: "https://generativelanguage.googleapis.com/v1/interactions",
+      textModel: primary,
+      textFallbackModel: FALLBACK_GEMINI_MODEL,
+      visionModel: primary,
+      visionFallbackModel: FALLBACK_GEMINI_MODEL,
     };
   }
   if (key.startsWith("gsk_") || /llama|mixtral|qwen/i.test(m)) {
@@ -233,34 +241,46 @@ export async function ocrSlipWithVision(buf: Buffer, mimeType: string, sql: Sql)
   if (!cfg.configured || !cfg.apiKey || !cfg.endpoint || !cfg.visionModel) return null;
 
   const b64 = buf.toString("base64");
-  const content = await callChatCompletion(
-    cfg.endpoint,
-    cfg.apiKey,
-    [cfg.visionModel, cfg.visionFallbackModel ?? ""],
-    {
-      temperature: 0,
-      max_tokens: 240,
-      messages: [
-        {
-          role: "system",
-          content:
-            "You are an ultra-accurate Thai POS Vision OCR engine. Analyze the image and classify it as:\n" +
-            '1) "slip": Thai bank transfer slip (K PLUS, SCB, KTB, BBL, KMA, ttb, MyMo, PromptPay, TrueMoney, LINE BK, Make). Extract exact transfer amount (NEVER count 0.00 fee), bank name in Thai, and reference ID.\n' +
-            '2) "cash": Photo of Thai Baht cash banknotes (20 green, 50 blue, 100 red, 500 purple, 1000 gray/brown) and/or Thai coins (1, 2, 5, 10). Carefully count EVERY visible bill/coin, sum total THB into "amount", and summarize bills in Thai in "cashBreakdown" (e.g. "แบงก์ 100×2 + แบงก์ 50×1").\n' +
-            '3) "receipt": Printed store/expense receipt or bill. Extract grand total THB.\n' +
-            'Respond ONLY with raw JSON: {"sourceType":"slip"|"cash"|"receipt","amount":number|null,"bank":string|null,"ref":string|null,"cashBreakdown":string|null,"confidence":"high"|"medium"|"low"}.',
-        },
-        {
-          role: "user",
-          content: [
-            { type: "text", text: "Identify whether this is a Thai bank slip, Thai cash banknotes/coins, or a receipt, and extract the exact THB amount." },
-            { type: "image_url", image_url: { url: `data:${mimeType || "image/jpeg"};base64,${b64}` } },
-          ],
-        },
-      ],
-    },
-    5200,
-  );
+  const systemPrompt =
+    "You are an ultra-accurate Thai POS Vision OCR engine. Analyze the image and classify it as:\n" +
+    '1) "slip": Thai bank transfer slip (K PLUS, SCB, KTB, BBL, KMA, ttb, MyMo, PromptPay, TrueMoney, LINE BK, Make). Extract exact transfer amount (NEVER count 0.00 fee), bank name in Thai, and reference ID.\n' +
+    '2) "cash": Photo of Thai Baht cash banknotes (20 green, 50 blue, 100 red, 500 purple, 1000 gray/brown) and/or Thai coins (1, 2, 5, 10). Carefully count EVERY visible bill/coin, sum total THB into "amount", and summarize bills in Thai in "cashBreakdown" (e.g. "แบงก์ 100×2 + แบงก์ 50×1").\n' +
+    '3) "receipt": Printed store/expense receipt or bill. Extract grand total THB.\n' +
+    'Respond ONLY with raw JSON: {"sourceType":"slip"|"cash"|"receipt","amount":number|null,"bank":string|null,"ref":string|null,"cashBreakdown":string|null,"confidence":"high"|"medium"|"low"}.';
+  const userPrompt =
+    "Identify whether this is a Thai bank slip, Thai cash banknotes/coins, or a receipt, and extract the exact THB amount.";
+
+  const content =
+    cfg.provider === "gemini"
+      ? await callGeminiVision({
+          apiKey: cfg.apiKey,
+          models: [cfg.visionModel, cfg.visionFallbackModel ?? ""],
+          systemInstruction: systemPrompt,
+          prompt: userPrompt,
+          base64Data: b64,
+          mimeType: mimeType || "image/jpeg",
+          timeoutMs: 5200,
+        })
+      : await callChatCompletion(
+          cfg.endpoint,
+          cfg.apiKey,
+          [cfg.visionModel, cfg.visionFallbackModel ?? ""],
+          {
+            temperature: 0,
+            max_tokens: 240,
+            messages: [
+              { role: "system", content: systemPrompt },
+              {
+                role: "user",
+                content: [
+                  { type: "text", text: userPrompt },
+                  { type: "image_url", image_url: { url: `data:${mimeType || "image/jpeg"};base64,${b64}` } },
+                ],
+              },
+            ],
+          },
+          5200,
+        );
   if (!content) return null;
 
   const jsonMatch = content.match(/\{[\s\S]*\}/);
@@ -351,31 +371,37 @@ export async function askShopAi(sql: Sql, userText: string, staffName: string): 
   if (!cfg.configured || !cfg.apiKey || !cfg.endpoint || !cfg.textModel) return null;
 
   const ctx = await buildLiveShopContext(sql);
-  const reply = await callChatCompletion(
-    cfg.endpoint,
-    cfg.apiKey,
-    [cfg.textModel, cfg.textFallbackModel ?? ""],
-    {
-      temperature: 0.25,
-      max_tokens: 280,
-      messages: [
-        {
-          role: "system",
-          content:
-            "คุณคือผู้ช่วยผู้จัดการร้านอัจฉริยะของ JAGUAR SPK (ขายน้ำสมุนไพร 3 สูตร, ดอก, บุหรี่ซอง)\n" +
-            "กฎเหล็ก:\n" +
-            "1. ตอบภาษาไทยสั้น กระชับ ตรงประเด็น ทันใจ (ไม่เกิน 4-5 บรรทัด) ขึ้นตัวเลขจริงก่อนเสมอ\n" +
-            "2. อ้างอิงเฉพาะตัวเลขจริงจากข้อมูลร้านที่แนบเท่านั้น ห้ามเดาหรือแต่งตัวเลข\n" +
-            "3. ถ้าเกี่ยวข้อง แนะนำคำสั่งสั้น 1 ตัวอย่าง (เช่น แดง2 โอน, ค่าน้ำแข็ง 100 พักทุน, บอย เบิก 300, ส่งรูปสลิป/รูปเงินสด)",
-        },
-        {
-          role: "user",
-          content: `พนักงาน: ${staffName}\nข้อมูลร้านตอนนี้: ${JSON.stringify(ctx)}\nคำถาม: ${userText}`,
-        },
-      ],
-    },
-    3600,
-  );
+  const systemPrompt =
+    "คุณคือผู้ช่วยผู้จัดการร้านอัจฉริยะของ JAGUAR SPK (ขายน้ำสมุนไพร 3 สูตร, ดอกกัญชาคัดเกรด, บุหรี่ซอง, มิกเซอร์น้ำแข็ง/น้ำตาลสด)\n" +
+    "กฎเหล็ก:\n" +
+    "1. ตอบภาษาไทยสั้น กระชับ ตรงประเด็น ทันใจ (ไม่เกิน 4-5 บรรทัด) ขึ้นตัวเลขจริงก่อนเสมอ\n" +
+    "2. อ้างอิงเฉพาะตัวเลขจริงจากข้อมูลร้านที่แนบเท่านั้น ห้ามเดาหรือแต่งตัวเลข\n" +
+    "3. ถ้าเกี่ยวข้อง แนะนำคำสั่งสั้น 1 ตัวอย่าง (เช่น แดง2 โอน, ค่าน้ำแข็ง 100 พักทุน, บอย เบิก 300, ส่งรูปสลิป/รูปเงินสด)";
+  const userPrompt = `พนักงาน: ${staffName}\nข้อมูลร้านตอนนี้: ${JSON.stringify(ctx)}\nคำถาม: ${userText}`;
+
+  const reply =
+    cfg.provider === "gemini"
+      ? await callGeminiText({
+          apiKey: cfg.apiKey,
+          models: [cfg.textModel, cfg.textFallbackModel ?? ""],
+          systemInstruction: systemPrompt,
+          prompt: userPrompt,
+          timeoutMs: 3600,
+        })
+      : await callChatCompletion(
+          cfg.endpoint,
+          cfg.apiKey,
+          [cfg.textModel, cfg.textFallbackModel ?? ""],
+          {
+            temperature: 0.25,
+            max_tokens: 280,
+            messages: [
+              { role: "system", content: systemPrompt },
+              { role: "user", content: userPrompt },
+            ],
+          },
+          3600,
+        );
   return reply ? esc(reply) : null;
 }
 

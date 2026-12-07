@@ -98,6 +98,14 @@ function isOmittedOptional(raw: unknown): boolean {
   return raw === undefined || raw === null || (typeof raw === "string" && raw.trim() === "");
 }
 
+export type ValidatedDeliveryPin = {
+  lat: number;
+  lng: number;
+  distanceKm: number | null;
+  etaMinutes: number | null;
+  label: string | null;
+};
+
 /**
  * Validates customer/POS order line items (`qty` in `1..50`, `price` in `0..10000`)
  * with strict finite-integer checks so `NaN` / non-numeric inputs can never bypass bounds.
@@ -106,11 +114,17 @@ export function validateOrderInput(input: {
   items: unknown;
   area?: unknown;
   note?: unknown;
+  promoCode?: unknown;
+  referralCode?: unknown;
+  deliveryPin?: unknown;
 }): {
   items: ValidatedOrderLine[];
   total: number;
   area: string | null;
   note: string | null;
+  promoCode?: string | null;
+  referralCode?: string | null;
+  deliveryPin?: ValidatedDeliveryPin | null;
 } {
   const raw = Array.isArray(input?.items) ? input.items : [];
   if (raw.length === 0 || raw.length > 30) throw new Error("ไม่มีสินค้าในออเดอร์");
@@ -137,8 +151,53 @@ export function validateOrderInput(input: {
   });
   const total = items.reduce((s, l) => s + l.price * l.qty, 0);
   const area = typeof input?.area === "string" ? input.area.trim().slice(0, 60) || null : null;
-  const note = typeof input?.note === "string" ? input.note.trim().slice(0, 140) || null : null;
-  return { items, total, area, note };
+  const note = typeof input?.note === "string" ? input.note.trim().slice(0, 200) || null : null;
+
+  const promoCode =
+    typeof input?.promoCode === "string"
+      ? input.promoCode
+          .trim()
+          .toUpperCase()
+          .replace(/[^A-Z0-9_-]/g, "")
+          .slice(0, 20) || null
+      : null;
+
+  const rawRef =
+    typeof input?.referralCode === "string"
+      ? input.referralCode
+          .trim()
+          .replace(/[^a-zA-Z0-9ก-๙_-]/g, "")
+          .slice(0, 24)
+      : "";
+  const referralCode = rawRef && !isSixDigitPin(rawRef) ? rawRef : null;
+
+  let deliveryPin: ValidatedDeliveryPin | null = null;
+  if (input?.deliveryPin && typeof input.deliveryPin === "object") {
+    const p = input.deliveryPin as Record<string, unknown>;
+    const lat = Number(p.lat);
+    const lng = Number(p.lng);
+    if (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+      const dist = Number(p.distanceKm);
+      const eta = Number(p.etaMinutes);
+      deliveryPin = {
+        lat: Number(lat.toFixed(5)),
+        lng: Number(lng.toFixed(5)),
+        distanceKm: Number.isFinite(dist) && dist > 0 && dist < 500 ? Math.round(dist * 10) / 10 : null,
+        etaMinutes: Number.isFinite(eta) && eta > 0 && eta < 600 ? Math.round(eta) : null,
+        label: typeof p.label === "string" ? p.label.trim().slice(0, 60) || null : null,
+      };
+    }
+  }
+
+  return {
+    items,
+    total,
+    area,
+    note,
+    ...(promoCode ? { promoCode } : {}),
+    ...(referralCode ? { referralCode } : {}),
+    ...(deliveryPin ? { deliveryPin } : {}),
+  };
 }
 
 /**

@@ -1,6 +1,9 @@
 import { useState } from "react";
-import { Check, Clock3, Copy, MapPin, Navigation } from "lucide-react";
+import { Check, Clock3, Copy, Loader2, LocateFixed, MapPin, Navigation } from "lucide-react";
+import { JaguarInteractiveShopMap } from "@/components/delivery-pin-picker";
 import { BrandDisplay, BrandEyebrow } from "@/components/ui/brand-typography";
+import { computeDeliveryRouteEta, type DeliveryEtaResult } from "@/lib/marketing-api";
+import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export const SHOP_LOCATION = {
   title: "Jaguar spk กระท่อม กัญชา น้ำท่อม ใกล้ฉัน",
@@ -20,6 +23,9 @@ const EMBED_SRC = `https://maps.google.com/maps?q=${ENCODED_SHOP_TITLE}%2097%2F5
 
 export function StoreLocator() {
   const [copied, setCopied] = useState(false);
+  const [checkingEta, setCheckingEta] = useState(false);
+  const [myEta, setMyEta] = useState<DeliveryEtaResult | null>(null);
+  const [etaErr, setEtaErr] = useState<string | null>(null);
 
   const copyAddress = async () => {
     try {
@@ -31,6 +37,36 @@ export function StoreLocator() {
     } catch {
       /* ignore */
     }
+  };
+
+  const checkMyEta = () => {
+    unlockSfx();
+    playSfx("tap");
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setEtaErr("อุปกรณ์ไม่รองรับ GPS — ปักหมุดในตะกร้าตอนสั่งซื้อได้เลย");
+      return;
+    }
+    setCheckingEta(true);
+    setEtaErr(null);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const res = await computeDeliveryRouteEta({
+            data: { lat: pos.coords.latitude, lng: pos.coords.longitude },
+          });
+          setMyEta(res);
+        } catch (e) {
+          setEtaErr(e instanceof Error ? e.message : "คำนวณระยะทางไม่สำเร็จ");
+        } finally {
+          setCheckingEta(false);
+        }
+      },
+      () => {
+        setCheckingEta(false);
+        setEtaErr("กรุณาอนุญาต GPS เพื่อเช็คระยะทาง หรือเลือกโซนในหน้าตะกร้าได้เลย");
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 },
+    );
   };
 
   return (
@@ -46,22 +82,8 @@ export function StoreLocator() {
       </div>
 
       <div className="panel mt-4 overflow-hidden p-0">
-        {/* Interactive Google Maps Embed pinned to exact Place coords */}
-        <div className="relative h-64 w-full bg-[#041a0e] sm:h-72">
-          <iframe
-            title={SHOP_LOCATION.title}
-            src={EMBED_SRC}
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            className="dark-map-iframe h-full w-full border-0"
-            style={{ filter: "invert(92%) hue-rotate(180deg) brightness(0.92) contrast(0.95)" }}
-            allowFullScreen
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/10"
-          />
-        </div>
+        {/* Interactive Dark JAGUAR Google Map (@vis.gl/react-google-maps when key set, dark embed fallback) */}
+        <JaguarInteractiveShopMap embedSrc={EMBED_SRC} title={SHOP_LOCATION.title} />
 
         {/* Store Details & One-Tap Actions */}
         <div className="grid gap-4 p-4 sm:grid-cols-[1fr_auto] sm:items-center sm:p-5">
@@ -73,9 +95,32 @@ export function StoreLocator() {
                 {SHOP_LOCATION.address1} · {SHOP_LOCATION.address2}
               </span>
             </p>
+            {myEta && (
+              <p
+                id="locator-live-eta"
+                className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-200"
+              >
+                <Check size={14} className="text-emerald-400" />
+                <span>
+                  ห่างจากคุณ <b>{myEta.distanceKm} กม.</b> · ไรเดอร์ส่งถึงใน{" "}
+                  <b className="text-amber-300">~{myEta.etaMinutes} นาที</b> ({myEta.zoneLabel})
+                </span>
+              </p>
+            )}
+            {etaErr && <p className="mt-1.5 text-xs font-semibold text-amber-300">{etaErr}</p>}
           </div>
 
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={checkMyEta}
+              disabled={checkingEta}
+              className="btn btn-ghost !min-h-11 !border-emerald-400/45 !bg-emerald-500/15 !px-3.5 !text-sm !text-emerald-200"
+              id="locator-check-eta"
+            >
+              {checkingEta ? <Loader2 size={15} className="animate-spin" /> : <LocateFixed size={15} className="text-emerald-300" />}
+              เช็คเวลาส่งถึงฉัน
+            </button>
             <a
               href={SHOP_MAPS_URL}
               target="_blank"
