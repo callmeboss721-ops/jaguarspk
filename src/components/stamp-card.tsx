@@ -4,6 +4,7 @@ import { Crown, Gift, History, Loader2, QrCode, RefreshCw, ShoppingBag, Sparkles
 import { QrNight } from "@/components/qr-night";
 import { MemberAuthForm } from "@/components/member-auth-form";
 import { JaguarMascot } from "@/components/jaguar-mascot";
+import { useHoloTilt } from "@/components/ui/holo-tilt";
 import { STAMP_GOAL, type StampEvent, type StampKind } from "@/lib/loyalty-api";
 import { useMyCard } from "@/lib/use-my-card";
 import { playSfx } from "@/lib/sfx";
@@ -63,6 +64,7 @@ function when(ts: string) {
 
 export function StampCard({ kind }: { kind: StampKind }) {
   const copy = COPY[kind];
+  const holo = useHoloTilt<HTMLDivElement>(6);
   const [night, setNight] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const my = useMyCard(night ? 3000 : 20000);
@@ -170,9 +172,15 @@ export function StampCard({ kind }: { kind: StampKind }) {
         </div>
 
         {/* New VIP Holographic Tiered Card */}
-        <div className={`vip-stage vip-card-v2 ${copy.skin} ${ready ? "is-ready" : ""}`}>
+        <div
+          ref={holo.ref}
+          {...holo.handlers}
+          className={`vip-stage vip-card-v2 holo-tilt-card ${copy.skin} ${ready ? "is-ready" : ""}`}
+        >
           <div className="vip-scrim" />
           <div className="vip-shine" aria-hidden="true" />
+          <span className="holo-foil" aria-hidden="true" />
+          <span className="holo-glare" aria-hidden="true" />
           <div className="relative z-10 flex h-full flex-col justify-between gap-4">
             {/* Card Header: Admin Girl + Title + Tier Badge */}
             <div className="flex items-center justify-between gap-2">

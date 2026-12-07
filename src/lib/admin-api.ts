@@ -144,9 +144,20 @@ export type BotStatus = {
     notifyOn: number;
     recent: { chatId: string; name: string | null; notify: boolean; createdAt: string }[];
   };
+  messenger: {
+    configured: boolean;
+    verifyToken: string;
+    appSecretSet: boolean;
+    groupThreadId: string | null;
+    groupWebhookUrl: string | null;
+    groupAutoBroadcast: boolean;
+    chatsCount: number;
+    chats: { psid: string; name: string | null; createdAt: string }[];
+  };
   liveBoards: { count: number; lastUpdatedAt: string | null };
   draftsAwaiting: number;
   automations: BotAutomation[];
+  ai: { configured: boolean; provider: string | null; model: string | null; source: "env" | "db" | null };
 };
 
 export const staffBotStatus = createServerFn({ method: "POST" })
@@ -221,6 +232,13 @@ export const staffBotStatus = createServerFn({ method: "POST" })
       },
     ];
 
+    const { getMessengerConfig } = await import("@/lib/messenger.server");
+    const fbCfg = await getMessengerConfig(sql);
+    const fbChats = await sql<{ psid: string; name: string | null; created_at: string }>`
+      select psid, name, created_at::text as created_at from messenger_chats order by created_at desc limit 20`;
+    const { getBotAiConfig } = await import("@/lib/bot-brain.server");
+    const aiCfg = await getBotAiConfig(sql);
+
     return {
       configured,
       webhookSecretSet: Boolean(process.env.TELEGRAM_WEBHOOK_SECRET?.trim()),
@@ -248,10 +266,130 @@ export const staffBotStatus = createServerFn({ method: "POST" })
           createdAt: c.created_at,
         })),
       },
+      messenger: {
+        configured: Boolean(fbCfg.pageAccessToken || fbCfg.groupWebhookUrl),
+        verifyToken: fbCfg.verifyToken,
+        appSecretSet: Boolean(fbCfg.appSecret),
+        groupThreadId: fbCfg.groupThreadId,
+        groupWebhookUrl: fbCfg.groupWebhookUrl,
+        groupAutoBroadcast: fbCfg.groupAutoBroadcast,
+        chatsCount: fbChats.length,
+        chats: fbChats.map((c) => ({ psid: c.psid, name: c.name, createdAt: c.created_at })),
+      },
       liveBoards: { count: liveCount, lastUpdatedAt: liveLast },
       draftsAwaiting: Number(draftRows[0]?.n ?? 0),
       automations,
+      ai: {
+        configured: aiCfg.configured,
+        provider: aiCfg.provider,
+        model: aiCfg.textModel,
+        source: aiCfg.source,
+      },
     };
+  });
+
+export const staffBotSaveAiConfig = createServerFn({ method: "POST" })
+  .validator((input: { token: string; apiKey?: string; model?: string; clear?: boolean }) => ({
+    token: String(input?.token ?? ""),
+    apiKey: String(input?.apiKey ?? "").trim().slice(0, 300),
+    model: String(input?.model ?? "").trim().slice(0, 120),
+    clear: Boolean(input?.clear),
+  }))
+  .handler(async ({ data }): Promise<{ ok: true }> => {
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
+    const sql = await getSql();
+    const { saveBotAiConfig } = await import("@/lib/bot-brain.server");
+    await saveBotAiConfig(sql, { apiKey: data.apiKey, model: data.model, clearKey: data.clear });
+    return { ok: true };
+  });
+
+export const staffBotSimulate = createServerFn({ method: "POST" })
+  .validator((input: { token: string; message: string }) => ({
+    token: String(input?.token ?? ""),
+    message: String(input?.message ?? "").trim().slice(0, 300),
+  }))
+  .handler(async ({ data }): Promise<{ intent: string; text: string }> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    if (!data.message) throw new Error("กรุณาพิมพ์ข้อความทดสอบ");
+    const sql = await getSql();
+    const { simulateBotBrain } = await import("@/lib/bot-brain.server");
+    const res = await simulateBotBrain(sql, data.message, "ทดสอบระบบ");
+    const plain = res.html
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/?(?:b|strong|i|em|code|pre)>/gi, "")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&")
+      .trim();
+    return { intent: res.intent, text: plain };
+  });
+
+export const staffMessengerSaveConfig = createServerFn({ method: "POST" })
+  .validator(
+    (input: {
+      token: string;
+      pageAccessToken?: string;
+      verifyToken?: string;
+      appSecret?: string;
+      groupThreadId?: string;
+      groupWebhookUrl?: string;
+      groupAutoBroadcast?: boolean;
+    }) => ({
+      token: String(input?.token ?? ""),
+      pageAccessToken: String(input?.pageAccessToken ?? "").trim().slice(0, 600),
+      verifyToken: String(input?.verifyToken ?? "").trim().slice(0, 120),
+      appSecret: String(input?.appSecret ?? "").trim().slice(0, 120),
+      groupThreadId: input?.groupThreadId !== undefined ? String(input.groupThreadId).trim().slice(0, 160) : undefined,
+      groupWebhookUrl: input?.groupWebhookUrl !== undefined ? String(input.groupWebhookUrl).trim().slice(0, 500) : undefined,
+      groupAutoBroadcast: typeof input?.groupAutoBroadcast === "boolean" ? input.groupAutoBroadcast : undefined,
+    }),
+  )
+  .handler(async ({ data }): Promise<{ ok: true }> => {
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
+    const sql = await getSql();
+    const { ensureChatPosTables } = await import("@/lib/chat-pos.server");
+    await ensureChatPosTables(sql);
+    const upsert = async (k: string, v: string) => {
+      if (!v) return;
+      await sql`
+        insert into bot_config (key, value, updated_at)
+        values (${k}, ${v}, now())
+        on conflict (key) do update set value = excluded.value, updated_at = now()`;
+    };
+    const setOrClear = async (k: string, v: string | undefined) => {
+      if (v === undefined) return;
+      if (!v) await sql`delete from bot_config where key = ${k}`;
+      else await upsert(k, v);
+    };
+    await upsert("fb_page_token", data.pageAccessToken);
+    await upsert("fb_verify_token", data.verifyToken);
+    await upsert("fb_app_secret", data.appSecret);
+    await setOrClear("fb_group_thread_id", data.groupThreadId);
+    await setOrClear("fb_group_webhook_url", data.groupWebhookUrl);
+    if (data.groupAutoBroadcast !== undefined) {
+      await upsert("fb_group_broadcast", data.groupAutoBroadcast ? "true" : "false");
+    }
+    return { ok: true };
+  });
+
+export const staffMessengerTestGroup = createServerFn({ method: "POST" })
+  .validator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
+  .handler(async ({ data }): Promise<{ sent: number; channels: string[] }> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const { ledgerSnapshot } = await import("@/lib/ledger.server");
+    const { summaryCard } = await import("@/lib/bot-cards.server");
+    const { sendMessengerGroup } = await import("@/lib/messenger.server");
+    const snap = await ledgerSnapshot(sql);
+    const png = await summaryCard(snap, "JAGUAR SPK · ทดสอบการ์ด v2.0");
+    return sendMessengerGroup(
+      `🐆 ทดสอบการเชื่อมต่อ Messenger Group สำเร็จ! (Card v2.0)\n💰 รายรับวันนี้ ฿${Math.round(snap.income).toLocaleString("en-US")} · 💸 รายจ่าย ฿${Math.round(snap.expense).toLocaleString("en-US")}`,
+      { png, includeStaffChats: true },
+    );
   });
 
 export const staffTelegramSetWebhook = createServerFn({ method: "POST" })

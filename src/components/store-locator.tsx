@@ -53,8 +53,13 @@ export function StoreLocator() {
             src={EMBED_SRC}
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
-            className="h-full w-full border-0"
+            className="dark-map-iframe h-full w-full border-0"
+            style={{ filter: "invert(92%) hue-rotate(180deg) brightness(0.92) contrast(0.95)" }}
             allowFullScreen
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/10"
           />
         </div>
 

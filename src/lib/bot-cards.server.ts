@@ -17,6 +17,7 @@ import riderUrl from "@/assets/bot/ui/rider.png?inline";
 import vaultUrl from "@/assets/bot/ui/vault.png?inline";
 import vipUrl from "@/assets/bot/ui/vip.png?inline";
 import type { StockRow } from "@/lib/stock.server";
+import type { SaleReceiptData } from "@/lib/batch-constants";
 
 const thumbs = import.meta.glob("/src/assets/bot/*.png", { query: "?inline", import: "default", eager: true }) as Record<string, string>;
 const THUMB: Record<string, string> = {};
@@ -25,15 +26,15 @@ for (const [path, url] of Object.entries(thumbs)) {
   if (name !== "logo") THUMB[name] = url;
 }
 
-const GOLD = "#FFC400";
-const GOLD_HI = "#FFE382";
-const GOLD_LO = "#9E7312";
-const EM = "#34E08F";
-const EM_LO = "#087F46";
-const RED = "#FF6359";
-const ORANGE = "#FFA640";
-const TEXT_SUB = "#A7BEAF";
-const DARK = "#04080E";
+const GOLD = "#E8C35E";
+const GOLD_HI = "#FFF1B8";
+const GOLD_LO = "#8F6A1A";
+const EM = "#2EE88A";
+const EM_LO = "#056E3B";
+const RED = "#FF6B6B";
+const ORANGE = "#FFB057";
+const TEXT_SUB = "#9BB5A6";
+const DARK = "#030706";
 
 const bahtF = (n: number) => `${n < 0 ? "-" : ""}฿${Math.abs(Math.round(n)).toLocaleString("en-US")}`;
 const decode = (u: string) => Buffer.from(u.split(",")[1], "base64");
@@ -49,36 +50,34 @@ const img = (src: string, w: number, hgt: number, style: Record<string, any> = {
   props: { src, width: w, height: hgt, style },
 });
 
-const ease = (t: number) => 1 - Math.pow(1 - t, 3);
-const appear = (p: number, i: number, step = 0.08) => Math.min(1, Math.max(0, (p - i * step) * 2.4));
 const ANIM = { on: false };
 
-/** Corner gold bracket ornament. */
-function cornerPins(w: number, hgt: number): N[] {
-  const s = 22;
+/** Minimal hairline gold corner ticks (v2.0 Obsidian Glass). */
+function cornerPins(): N[] {
+  const s = 18;
   const off = 14;
-  const base = { position: "absolute", width: s, height: s };
+  const base = { position: "absolute", width: s, height: s, opacity: 0.65 };
   return [
-    h("div", { ...base, top: off, left: off, borderTop: `3px solid ${GOLD_HI}`, borderLeft: `3px solid ${GOLD_HI}`, borderTopLeftRadius: 8 }),
-    h("div", { ...base, top: off, right: off, borderTop: `3px solid ${GOLD_HI}`, borderRight: `3px solid ${GOLD_HI}`, borderTopRightRadius: 8 }),
-    h("div", { ...base, bottom: off, left: off, borderBottom: `3px solid ${GOLD_HI}`, borderLeft: `3px solid ${GOLD_HI}`, borderBottomLeftRadius: 8 }),
-    h("div", { ...base, bottom: off, right: off, borderBottom: `3px solid ${GOLD_HI}`, borderRight: `3px solid ${GOLD_HI}`, borderBottomRightRadius: 8 }),
+    h("div", { ...base, top: off, left: off, borderTop: `2px solid ${GOLD_HI}`, borderLeft: `2px solid ${GOLD_HI}`, borderTopLeftRadius: 6 }),
+    h("div", { ...base, top: off, right: off, borderTop: `2px solid ${GOLD_HI}`, borderRight: `2px solid ${GOLD_HI}`, borderTopRightRadius: 6 }),
+    h("div", { ...base, bottom: off, left: off, borderBottom: `2px solid ${GOLD_HI}`, borderLeft: `2px solid ${GOLD_HI}`, borderBottomLeftRadius: 6 }),
+    h("div", { ...base, bottom: off, right: off, borderBottom: `2px solid ${GOLD_HI}`, borderRight: `2px solid ${GOLD_HI}`, borderBottomRightRadius: 6 }),
   ];
 }
 
-/** Luxury Atelier Octane 3D outer shell with carbon-emerald backdrop, double gold bevel & watermark crest. */
+/** Obsidian Glass v2.0 outer shell — ultra-clean 1.5px metallic gold hairline rim, deep emerald-obsidian lighting & subtle studio depth. */
 function frame(w: number, hgt: number, children: any[], p = 1, watermark = true): N {
-  const innerW = w - 32;
-  const innerH = hgt - 32;
+  const innerW = w - 28;
+  const innerH = hgt - 28;
   const shine = ANIM.on
     ? [
         h("div", {
           position: "absolute",
           top: -80,
           left: -360 + p * (w + 620),
-          width: 160,
+          width: 140,
           height: hgt + 240,
-          background: "linear-gradient(90deg, rgba(255,227,130,0), rgba(255,227,130,.15), rgba(255,227,130,0))",
+          background: "linear-gradient(90deg, rgba(255,241,184,0), rgba(255,241,184,.12), rgba(255,241,184,0))",
           transform: "rotate(18deg)",
         }),
       ]
@@ -89,11 +88,11 @@ function frame(w: number, hgt: number, children: any[], p = 1, watermark = true)
     {
       width: w,
       height: hgt,
-      padding: 16,
+      padding: 14,
       boxSizing: "border-box",
-      background: `linear-gradient(145deg, #0b1610 0%, ${DARK} 60%, #09130d 100%)`,
+      background: `linear-gradient(150deg, #07120d 0%, ${DARK} 55%, #060d0a 100%)`,
       fontFamily: "Kanit",
-      color: "#fff",
+      color: "#F6F3EC",
     },
     h(
       "div",
@@ -101,9 +100,9 @@ function frame(w: number, hgt: number, children: any[], p = 1, watermark = true)
         width: innerW,
         height: innerH,
         boxSizing: "border-box",
-        borderRadius: 34,
-        padding: 3,
-        background: `linear-gradient(135deg, ${GOLD_HI} 0%, ${GOLD} 28%, ${GOLD_LO} 55%, ${GOLD} 82%, ${GOLD_HI} 100%)`,
+        borderRadius: 32,
+        padding: 2,
+        background: `linear-gradient(135deg, ${GOLD_HI} 0%, ${GOLD} 24%, rgba(143,106,26,.45) 52%, ${GOLD} 78%, ${GOLD_HI} 100%)`,
       },
       h(
         "div",
@@ -111,113 +110,127 @@ function frame(w: number, hgt: number, children: any[], p = 1, watermark = true)
           flex: 1,
           boxSizing: "border-box",
           flexDirection: "column",
-          borderRadius: 31,
-          padding: "28px 36px",
-          background: "#06110b",
+          borderRadius: 30,
+          padding: "24px 34px 20px 34px",
+          background: "#040b08",
           position: "relative",
           overflow: "hidden",
         },
-        // Carbon-emerald studio texture
-        img(bgUrl, innerW, innerH, { position: "absolute", top: 0, left: 0, objectFit: "cover", opacity: 0.9 }),
-        // Top emerald spotlight + bottom vignette
+        // Subtle carbon-emerald backdrop at low opacity for Obsidian Glass clarity
+        img(bgUrl, innerW, innerH, { position: "absolute", top: 0, left: 0, objectFit: "cover", opacity: 0.42 }),
+        // Asymmetric emerald + champagne gold studio rim lighting
         h("div", {
           position: "absolute",
           top: 0,
           left: 0,
           width: innerW,
           height: innerH,
-          background: "radial-gradient(circle at 18% 0%, rgba(52,224,143,.22) 0%, rgba(4,10,7,.55) 55%, rgba(3,6,10,.88) 100%)",
+          background:
+            "radial-gradient(circle at 14% 4%, rgba(46,232,138,.20) 0%, rgba(4,11,8,0) 48%), radial-gradient(circle at 88% 12%, rgba(232,195,94,.16) 0%, rgba(4,11,8,0) 44%), linear-gradient(180deg, rgba(3,8,6,.25) 0%, rgba(3,7,6,.82) 100%)",
         }),
-        // Subtle crowned jaguar crest watermark on right
+        // Subtle crowned jaguar crest watermark
         ...(watermark
-          ? [img(emblemUrl, 250, 250, { position: "absolute", right: -26, bottom: -32, opacity: 0.1, objectFit: "contain" })]
+          ? [img(emblemUrl, 240, 240, { position: "absolute", right: -28, bottom: -36, opacity: 0.08, objectFit: "contain" })]
           : []),
-        ...cornerPins(innerW - 6, innerH - 6),
+        ...cornerPins(),
         // Foreground content container
         h("div", { flex: 1, flexDirection: "column", position: "relative", boxSizing: "border-box" }, ...children),
+        // Micro Obsidian v2.0 footer signature
+        h(
+          "div",
+          {
+            position: "relative",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginTop: 12,
+            paddingTop: 10,
+            borderTop: "1px solid rgba(255,255,255,.07)",
+            fontSize: 13,
+            color: "rgba(155,181,166,.78)",
+            letterSpacing: 1.2,
+          },
+          h("div", { fontWeight: 700, color: "rgba(232,195,94,.85)" }, "JAGUAR SPK · MIDNIGHT ATELIER"),
+          h("div", {}, "LIVE OPS · CARD v2.0"),
+        ),
         ...shine,
       ),
     ),
   );
 }
 
-/** Branded Atelier header with original logo, subtitle, status pill + 3D crest accent. */
+/** Executive Obsidian v2.0 header with sleek hairline divider, frosted LIVE status capsule & 3D emblem. */
 function header(title: string, sub: string, badge?: string, p = 1, iconSrc = emblemUrl): N {
-  const live = badge === "LIVE" || badge === "NEW";
-  const pulse = ANIM.on ? 0.35 + 0.65 * Math.abs(Math.sin(p * Math.PI * 3)) : 1;
-  const headAppear = ANIM.on ? Math.min(1, p * 4) : 1;
+  const live = Boolean(badge && /LIVE|NEW|VAULT|โอนเก็บ|จ่าย|รับ|เสร็จสิ้น/i.test(badge));
+  const pulse = ANIM.on ? 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(p * Math.PI * 2)) : 1;
   return h(
     "div",
     {
       alignItems: "center",
       justifyContent: "space-between",
-      paddingBottom: 16,
-      marginBottom: 18,
-      borderBottom: "1px solid rgba(255,196,0,.25)",
+      paddingBottom: 14,
+      marginBottom: 16,
+      borderBottom: "1px solid rgba(232,195,94,.22)",
     },
     h(
       "div",
       { alignItems: "center" },
-      img(logoUrl, 206, 91, { marginRight: 20, objectFit: "contain" }),
-      h("div", { width: 2, height: 62, background: "linear-gradient(180deg, rgba(255,196,0,0), rgba(255,196,0,.65), rgba(255,196,0,0))", marginRight: 20 }),
+      img(logoUrl, 186, 82, { marginRight: 18, objectFit: "contain" }),
+      h("div", { width: 1.5, height: 54, background: "linear-gradient(180deg, rgba(232,195,94,0), rgba(232,195,94,.6), rgba(232,195,94,0))", marginRight: 18 }),
       h(
         "div",
-        {
-          flexDirection: "column",
-          opacity: headAppear,
-          marginLeft: ANIM.on ? Math.round((1 - headAppear) * -18) : 0,
-        },
-        h("div", { fontSize: 14, fontWeight: 700, color: GOLD, letterSpacing: 2 }, "JAGUAR SPK · OPS VAULT"),
-        h("div", { fontSize: 40, fontWeight: 700, lineHeight: 1.08, color: "#FFFFFF" }, title),
-        h("div", { fontSize: 19, color: TEXT_SUB, marginTop: 2 }, `${sub}${ANIM.on ? "  ·  อัปเดตเรียลไทม์" : ""}`),
+        { flexDirection: "column" },
+        h("div", { fontSize: 13, fontWeight: 700, color: GOLD, letterSpacing: 2.4 }, "JAGUAR SPK · LIVE POS v2.0"),
+        h("div", { fontSize: 38, fontWeight: 700, lineHeight: 1.08, color: "#FFFFFF" }, title),
+        h("div", { fontSize: 17, color: TEXT_SUB, marginTop: 2 }, sub),
       ),
     ),
     h(
       "div",
-      { alignItems: "center" },
+      { alignItems: "center", flexShrink: 0 },
       badge
         ? h(
             "div",
             {
               alignItems: "center",
-              padding: "9px 22px",
+              padding: "8px 18px",
               borderRadius: 99,
-              border: `2px solid ${GOLD}`,
+              border: `1.5px solid rgba(232,195,94,.65)`,
               color: GOLD_HI,
-              fontSize: 21,
+              fontSize: 18,
               fontWeight: 700,
-              background: "linear-gradient(180deg, rgba(255,196,0,.22), rgba(20,14,2,.75))",
+              whiteSpace: "nowrap",
+              background: "linear-gradient(180deg, rgba(20,38,28,.88), rgba(7,15,11,.94))",
               marginRight: 14,
             },
             live
               ? h("div", {
-                  width: 12,
-                  height: 12,
-                  borderRadius: 6,
+                  width: 10,
+                  height: 10,
+                  borderRadius: 5,
                   background: EM,
-                  marginRight: 10,
+                  marginRight: 9,
                   opacity: pulse,
                 })
               : h("div", {}),
             badge,
           )
         : h("div", {}),
-      img(iconSrc, 74, 74, { objectFit: "contain" }),
+      img(iconSrc, 66, 66, { objectFit: "contain" }),
     ),
   );
 }
 
-function pill(text: string, color: string, bg = "rgba(5,12,8,.72)"): N {
+function pill(text: string, color: string, bg = "rgba(6,14,10,.82)"): N {
   return h(
     "div",
     {
       alignItems: "center",
-      padding: "4px 14px",
+      padding: "4px 13px",
       borderRadius: 99,
-      fontSize: 17,
+      fontSize: 16,
       fontWeight: 700,
       color,
-      border: `1.5px solid ${color}`,
+      border: `1px solid ${color}`,
       background: bg,
     },
     h("div", { width: 7, height: 7, borderRadius: 4, background: color, marginRight: 7 }),
@@ -225,7 +238,7 @@ function pill(text: string, color: string, bg = "rgba(5,12,8,.72)"): N {
   );
 }
 
-/** Luxury beveled KPI tile with top accent bar. */
+/** Smoked-glass KPI tile v2.0 with subtle hairline rim and luminous top accent line. */
 function kpiCard(label: string, subLabel: string, value: string, accent: string, mr = 16): N {
   return h(
     "div",
@@ -234,21 +247,33 @@ function kpiCard(label: string, subLabel: string, value: string, accent: string,
       flexDirection: "column",
       justifyContent: "space-between",
       padding: "16px 22px 18px 22px",
-      borderRadius: 24,
-      border: "1.5px solid rgba(255,196,0,.38)",
-      background: "linear-gradient(165deg, rgba(16,42,27,.86) 0%, rgba(6,13,10,.92) 100%)",
+      borderRadius: 22,
+      border: "1px solid rgba(255,255,255,.11)",
+      background: "linear-gradient(165deg, rgba(13,30,21,.88) 0%, rgba(5,12,9,.94) 100%)",
       marginRight: mr,
       position: "relative",
       overflow: "hidden",
     },
-    h("div", { position: "absolute", top: 0, left: 22, right: 22, height: 4, borderRadius: 4, background: accent }),
+    h("div", { position: "absolute", top: 0, left: 20, right: 20, height: 3, borderRadius: 3, background: accent }),
     h(
       "div",
       { justifyContent: "space-between", alignItems: "center" },
-      h("div", { fontSize: 21, fontWeight: 700, color: "#E7F2EB" }, label),
-      h("div", { fontSize: 14, fontWeight: 700, color: accent, letterSpacing: 1 }, subLabel),
+      h("div", { fontSize: 19, fontWeight: 700, color: "#EAF3EE" }, label),
+      h(
+        "div",
+        {
+          fontSize: 12,
+          fontWeight: 700,
+          color: accent,
+          letterSpacing: 1.4,
+          padding: "2px 9px",
+          borderRadius: 99,
+          background: "rgba(255,255,255,.06)",
+        },
+        subLabel,
+      ),
     ),
-    h("div", { fontSize: 56, fontWeight: 700, color: accent, lineHeight: 1.1, marginTop: 6 }, value),
+    h("div", { fontSize: 54, fontWeight: 700, color: accent, lineHeight: 1.08, marginTop: 8 }, value),
   );
 }
 
@@ -325,12 +350,10 @@ function stockTree(rows: StockRow[], title: string, p: number) {
   const cellH = cols === 5 ? 256 : 272;
   const imgS = cols === 5 ? 142 : 156;
   const H = 32 + 126 + 18 + nRows * cellH + (nRows - 1) * gap + 64;
-  const k = ease(p);
 
   const cells = items.map((r, i) => {
     const tag = stockTag(r);
     const t = thumbOf(r);
-    const a = ANIM.on ? appear(p, i, 0.045) : 1;
     const isAlert = r.tracked && r.qty <= r.low;
     const borderCol = isAlert ? tag.color : "rgba(255,196,0,.45)";
     const priceTxt = r.price ? `฿${r.price}` : "";
@@ -350,8 +373,6 @@ function stockTree(rows: StockRow[], title: string, p: number) {
         background: isAlert
           ? "linear-gradient(170deg, rgba(58,24,12,.92) 0%, rgba(16,7,5,.96) 100%)"
           : "linear-gradient(170deg, rgba(15,40,26,.9) 0%, rgba(6,13,10,.96) 100%)",
-        opacity: a,
-        marginTop: Math.round((1 - a) * 18),
         position: "relative",
         overflow: "hidden",
       },
@@ -383,7 +404,7 @@ function stockTree(rows: StockRow[], title: string, p: number) {
           ? img(t, imgS, imgS, { borderRadius: 20, border: "1.5px solid rgba(255,196,0,.28)" })
           : h("div", { width: imgS, height: imgS, borderRadius: 20, background: "rgba(255,255,255,.07)" }),
       ),
-      // Bottom shortCode + name + live count
+      // Bottom shortCode + name + live count (steady)
       h(
         "div",
         { flexDirection: "column", width: "100%", paddingTop: 4, borderTop: "1px solid rgba(255,255,255,.09)" },
@@ -397,7 +418,7 @@ function stockTree(rows: StockRow[], title: string, p: number) {
             h("div", { fontSize: cols === 5 ? 16 : 19, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.15 }, r.name.slice(0, cols === 5 ? 22 : 20)),
           ),
           r.tracked
-            ? h("div", { fontSize: cols === 5 ? 22 : 26, fontWeight: 700, color: tag.color, lineHeight: 1 }, `${Math.round(r.qty * k)}`)
+            ? h("div", { fontSize: cols === 5 ? 22 : 26, fontWeight: 700, color: tag.color, lineHeight: 1 }, `${Math.round(r.qty)}`)
             : h("div", { fontSize: 15, fontWeight: 700, color: GOLD_HI }, "∞"),
         ),
       ),
@@ -413,7 +434,7 @@ function stockTree(rows: StockRow[], title: string, p: number) {
     tree: frame(
       W,
       H,
-      [header(title, nowTh(), low ? `ใกล้หมด ${low} รายการ` : "LIVE MENU", p, vipUrl), h("div", { flexDirection: "column" }, ...grid)],
+      [header(title, nowTh(), low ? `LIVE · ใกล้หมด ${low}` : "LIVE MENU", p, vipUrl), h("div", { flexDirection: "column" }, ...grid)],
       p,
       false,
     ),
@@ -425,7 +446,7 @@ export async function stockCard(rows: StockRow[], title = "สต๊อกสิ
   const t = stockTree(rows, title, 1);
   return toPng(t.tree, t.w, t.h);
 }
-export const stockGif = (rows: StockRow[], title = "สต๊อกสินค้า") => toGif((p) => stockTree(rows, title, p), 960);
+export const stockGif = (rows: StockRow[], title = "สต๊อกสินค้า") => toGif((p) => stockTree(rows, title, p), 960, 8, 2800);
 
 /* ---------------- 2. Executive Summary & Animated Banner ---------------- */
 export type SummaryData = {
@@ -445,9 +466,9 @@ export type BannerEntry = { kind: "income" | "expense"; amount: number; category
 function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: number) {
   const W = 1280;
   const H = 720;
-  const k = ease(p);
-  const inc = Math.round(d.income * k);
-  const exp = Math.round(d.expense * k);
+  // Numbers & bars stay 100% steady for instant readability; p drives LIVE pulse & gold shimmer in frame/header.
+  const inc = Math.round(d.income);
+  const exp = Math.round(d.expense);
   const net = inc - exp;
   const other = Math.max(0, d.income - d.cash);
   const payMax = Math.max(1, d.cash, other);
@@ -456,16 +477,16 @@ function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: nu
   const isExp = e?.kind === "expense";
 
   const badgeText = e
-    ? `${isExp ? "จ่าย" : "รับ"} ${isExp ? "-" : "+"}${bahtF(e.amount)} · ${e.category.slice(0, 14)}`
+    ? `LIVE · ${isExp ? "จ่าย" : "รับ"} ${isExp ? "-" : "+"}${bahtF(e.amount)}`
     : "LIVE VAULT";
 
   const bars = d.days.map((x, i) => {
     const isToday = i === d.days.length - 1;
-    const bh = Math.max(8, Math.round((x.income / dmax) * 128 * k));
+    const bh = Math.max(8, Math.round((x.income / dmax) * 128));
     return h(
       "div",
       { flexDirection: "column", alignItems: "center", justifyContent: "flex-end", flex: 1, height: 175 },
-      h("div", { fontSize: 14, fontWeight: 700, color: isToday ? GOLD_HI : TEXT_SUB, marginBottom: 4 }, x.income > 0 ? `${Math.round((x.income * k) / 100) / 10}k` : ""),
+      h("div", { fontSize: 14, fontWeight: 700, color: isToday ? GOLD_HI : TEXT_SUB, marginBottom: 4 }, x.income > 0 ? `${Math.round(x.income / 100) / 10}k` : ""),
       h("div", {
         width: 38,
         height: bh,
@@ -477,9 +498,8 @@ function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: nu
     );
   });
 
-  const topRows = (d.top.length ? d.top : [{ name: "รอออเดอร์แรกของวัน", qty: 0, amount: 0 }]).slice(0, 4).map((t, i) => {
-    const a = ANIM.on ? appear(p, i, 0.1) : 1;
-    return h(
+  const topRows = (d.top.length ? d.top : [{ name: "รอออเดอร์แรกของวัน", qty: 0, amount: 0 }]).slice(0, 4).map((t, i) =>
+    h(
       "div",
       {
         justifyContent: "space-between",
@@ -489,8 +509,6 @@ function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: nu
         marginBottom: 8,
         background: "rgba(255,255,255,.045)",
         border: "1px solid rgba(255,255,255,.07)",
-        opacity: a,
-        marginLeft: Math.round((1 - a) * 24),
       },
       h(
         "div",
@@ -513,17 +531,23 @@ function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: nu
         ),
         h("div", { fontSize: 19, fontWeight: 700, color: t.qty ? "#FFFFFF" : TEXT_SUB }, `${t.name.slice(0, 18)}${t.qty ? ` ×${t.qty}` : ""}`),
       ),
-      h("div", { fontSize: 20, fontWeight: 700, color: GOLD_HI }, t.amount ? bahtF(t.amount * k) : "—"),
-    );
-  });
+      h("div", { fontSize: 20, fontWeight: 700, color: GOLD_HI }, t.amount ? bahtF(t.amount) : "—"),
+    ),
+  );
 
   return {
     tree: frame(
       W,
       H,
       [
-        header(title, e ? `เพิ่งบันทึกโดย ${e.by}${e.note ? ` · ${e.note.slice(0, 22)}` : ""} · ${nowTh()}` : nowTh(), badgeText, p, emblemUrl),
-        // 3 luxury beveled KPI cards
+        header(
+          title,
+          e ? `${e.category} · โดย ${e.by}${e.note ? ` (${e.note.slice(0, 20)})` : ""} · ${nowTh()}` : nowTh(),
+          badgeText,
+          p,
+          emblemUrl,
+        ),
+        // 3 luxury beveled KPI cards (rock-steady numbers)
         h(
           "div",
           { marginBottom: 18 },
@@ -583,7 +607,7 @@ function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: nu
                     "div",
                     { justifyContent: "space-between", fontSize: 18, marginBottom: 6 },
                     h("div", { color: "#E7F2EB" }, String(l)),
-                    h("div", { fontWeight: 700, color: String(c) }, bahtF(Number(v) * k)),
+                    h("div", { fontWeight: 700, color: String(c) }, bahtF(Number(v))),
                   ),
                   h(
                     "div",
@@ -591,7 +615,7 @@ function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: nu
                     h("div", {
                       height: 12,
                       borderRadius: 8,
-                      width: Math.max(8, Math.round((Number(v) / payMax) * 280 * k)),
+                      width: Math.max(8, Math.round((Number(v) / payMax) * 280)),
                       background: String(c) === EM ? `linear-gradient(90deg, ${EM_LO}, ${EM})` : `linear-gradient(90deg, ${GOLD_LO}, ${GOLD_HI})`,
                     }),
                   ),
@@ -636,9 +660,9 @@ export async function summaryCard(d: SummaryData, title = "สรุปยอด
   return toPng(t.tree, t.w, t.h);
 }
 
-/** Animated count-up summary banner as a high-clarity 960x540 GIF. */
+/** LIVE ambient summary card GIF (blinking emerald LIVE dot + subtle gold shimmer; all numbers stay steady). */
 export const summaryGif = (d: SummaryData, entry: BannerEntry | null): Promise<Gif> =>
-  toGif((p) => summaryTree(d, "สรุปยอดวันนี้", entry, p), 960, 10, 4200);
+  toGif((p) => summaryTree(d, "สรุปยอดวันนี้", entry, p), 960, 8, 2800);
 
 /* ---------------- 3. New Order Ticket (3D Rider Edition) ---------------- */
 type OrderIn = { code: string; total: number; area: string | null; items: { name: string; qty: number; image?: string }[] };
@@ -646,10 +670,8 @@ function orderTree(o: OrderIn, p: number) {
   const W = 1280;
   const shown = o.items.slice(0, 5);
   const H = Math.max(540, 32 + 126 + 20 + shown.length * 92 + 150);
-  const k = ease(p);
-  const rows = shown.map((i, n) => {
+  const rows = shown.map((i) => {
     const t = i.image ? THUMB[(i.image.split("/").pop() ?? "").replace(/-cut$/, "").replace(/\.\w+$/, "")] : undefined;
-    const a = ANIM.on ? appear(p, n, 0.09) : 1;
     return h(
       "div",
       {
@@ -660,8 +682,6 @@ function orderTree(o: OrderIn, p: number) {
         marginBottom: 10,
         background: "linear-gradient(90deg, rgba(16,42,27,.85), rgba(6,14,10,.9))",
         border: "1.5px solid rgba(255,196,0,.35)",
-        opacity: a,
-        marginLeft: Math.round((1 - a) * 48),
       },
       h(
         "div",
@@ -692,7 +712,7 @@ function orderTree(o: OrderIn, p: number) {
       W,
       H,
       [
-        header(`ออเดอร์ใหม่ ${o.code}`, nowTh(), "NEW", p, riderUrl),
+        header(`ออเดอร์ใหม่ ${o.code}`, nowTh(), "LIVE · NEW", p, riderUrl),
         h("div", { flexDirection: "column" }, ...rows),
         h(
           "div",
@@ -706,7 +726,7 @@ function orderTree(o: OrderIn, p: number) {
             border: `1.5px solid ${GOLD}`,
           },
           h("div", { fontSize: 26, fontWeight: 700, color: "#E7F2EB" }, o.area ? `จัดส่ง: ${o.area.slice(0, 42)}` : "รับหน้าร้าน · ซอยบุญศิริ 6"),
-          h("div", { alignItems: "baseline" }, h("div", { fontSize: 22, color: GOLD_HI, marginRight: 12 }, "ยอดสุทธิ"), h("div", { fontSize: 60, fontWeight: 700, color: GOLD_HI, lineHeight: 1 }, bahtF(o.total * k))),
+          h("div", { alignItems: "baseline" }, h("div", { fontSize: 22, color: GOLD_HI, marginRight: 12 }, "ยอดสุทธิ"), h("div", { fontSize: 60, fontWeight: 700, color: GOLD_HI, lineHeight: 1 }, bahtF(o.total))),
         ),
       ],
       p,
@@ -720,7 +740,7 @@ export async function orderCard(o: OrderIn): Promise<Buffer> {
   const t = orderTree(o, 1);
   return toPng(t.tree, t.w, t.h);
 }
-export const orderGif = (o: OrderIn) => toGif((p) => orderTree(o, p), 960);
+export const orderGif = (o: OrderIn) => toGif((p) => orderTree(o, p), 960, 8, 2800);
 
 /* ---------------- 4. Entry Confirmation Voucher (Gold Ticket Style) ---------------- */
 type EntryIn = { kind: "income" | "expense"; amount: number; category: string; note: string | null; by: string };
@@ -729,7 +749,6 @@ function entryTree(e: EntryIn, today: { income: number; expense: number }, p: nu
   const H = 540;
   const isExp = e.kind === "expense";
   const accent = isExp ? ORANGE : EM;
-  const k = ease(p);
   const net = today.income - today.expense;
 
   return {
@@ -737,7 +756,7 @@ function entryTree(e: EntryIn, today: { income: number; expense: number }, p: nu
       W,
       H,
       [
-        header(isExp ? "บันทึกรายจ่ายสำเร็จ" : "บันทึกรายรับสำเร็จ", nowTh(), isExp ? "EXPENSE LOGGED" : "INCOME LOGGED", p, rewardUrl),
+        header(isExp ? "บันทึกรายจ่ายสำเร็จ" : "บันทึกรายรับสำเร็จ", nowTh(), isExp ? "LIVE · EXPENSE" : "LIVE · INCOME", p, rewardUrl),
         h(
           "div",
           { flex: 1, alignItems: "stretch", justifyContent: "space-between" },
@@ -755,16 +774,16 @@ function entryTree(e: EntryIn, today: { income: number; expense: number }, p: nu
               marginRight: 20,
             },
             h("div", { justifyContent: "space-between", alignItems: "center" }, pill(e.category, accent), h("div", { fontSize: 20, color: TEXT_SUB }, `บันทึกโดย ${e.by}`)),
-            h("div", { fontSize: 104, fontWeight: 700, color: accent, lineHeight: 1.05 }, `${isExp ? "-" : "+"}${bahtF(e.amount * k)}`),
+            h("div", { fontSize: 104, fontWeight: 700, color: accent, lineHeight: 1.05 }, `${isExp ? "-" : "+"}${bahtF(e.amount)}`),
             h("div", { fontSize: 23, color: "#E7F2EB" }, e.note ? `หมายเหตุ: ${e.note.slice(0, 44)}` : "บันทึกลงสมุดบัญชีร้านเรียบร้อยแล้ว"),
           ),
           // Right live day balance stack
           h(
             "div",
             { flex: 0.9, flexDirection: "column", justifyContent: "space-between" },
-            kpiCard("รายรับวันนี้", "TODAY IN", bahtF(today.income * k), EM, 0),
+            kpiCard("รายรับวันนี้", "TODAY IN", bahtF(today.income), EM, 0),
             h("div", { height: 12 }),
-            kpiCard("คงเหลือสุทธิวันนี้", "NET TODAY", bahtF(net * k), net >= 0 ? GOLD : RED, 0),
+            kpiCard("คงเหลือสุทธิวันนี้", "NET TODAY", bahtF(net), net >= 0 ? GOLD : RED, 0),
           ),
         ),
       ],
@@ -779,7 +798,7 @@ export async function entryCard(e: EntryIn, today: { income: number; expense: nu
   const t = entryTree(e, today, 1);
   return toPng(t.tree, t.w, t.h);
 }
-export const entryGif = (e: EntryIn, today: { income: number; expense: number }) => toGif((p) => entryTree(e, today, p), 960);
+export const entryGif = (e: EntryIn, today: { income: number; expense: number }) => toGif((p) => entryTree(e, today, p), 960, 8, 2800);
 
 /* ---------------- 5. Profit Vault & Sweep Card (3D Safe Edition) ---------------- */
 export type VaultCardData = {
@@ -797,22 +816,20 @@ export type SweepBadge = { amount: number; destination: string; by: string };
 function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
   const W = 1280;
   const H = 720;
-  const k = ease(p);
-  const net = Math.round(v.netProfit * k);
-  const swept = Math.round(v.sweptTotal * k);
-  const avail = Math.round(v.unsweptAvailable * k);
+  const net = Math.round(v.netProfit);
+  const swept = Math.round(v.sweptTotal);
+  const avail = Math.round(v.unsweptAvailable);
   const chMax = Math.max(1, v.channels.bank, v.channels.cash_safe, v.channels.promptpay);
   const dmax = Math.max(1, ...v.days.map((d) => Math.max(Math.abs(d.netProfit), d.swept)));
   const dayName = (s: string) => ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"][new Date(s + "T12:00:00").getDay()];
 
-  const badge = justSwept ? `โอนเก็บ +${bahtF(justSwept.amount)}` : "PROFIT VAULT";
+  const badge = justSwept ? `LIVE · โอนเก็บ +${bahtF(justSwept.amount)}` : "LIVE · PROFIT VAULT";
   const sub = justSwept ? `${justSwept.destination} · โดย ${justSwept.by} · ${nowTh()}` : nowTh();
 
   const recentRows = (v.recent.length ? v.recent : [{ amount: 0, destination: "ยังไม่มีรายการโอนเก็บ", channel: "bank", by: null }])
     .slice(0, 4)
-    .map((r, i) => {
-      const a = ANIM.on ? appear(p, i, 0.1) : 1;
-      return h(
+    .map((r) =>
+      h(
         "div",
         {
           justifyContent: "space-between",
@@ -822,8 +839,6 @@ function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
           marginBottom: 8,
           background: "rgba(255,255,255,.045)",
           border: "1px solid rgba(255,196,0,.16)",
-          opacity: a,
-          marginLeft: Math.round((1 - a) * 24),
         },
         h(
           "div",
@@ -831,14 +846,14 @@ function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
           h("div", { fontSize: 18, fontWeight: 700, color: r.amount ? "#FFFFFF" : TEXT_SUB }, r.destination.slice(0, 22)),
           r.by ? h("div", { fontSize: 13, color: TEXT_SUB }, `โดย ${r.by}`) : h("div", {}),
         ),
-        h("div", { fontSize: 21, fontWeight: 700, color: GOLD_HI }, r.amount ? bahtF(r.amount * k) : "—"),
-      );
-    });
+        h("div", { fontSize: 21, fontWeight: 700, color: GOLD_HI }, r.amount ? bahtF(r.amount) : "—"),
+      ),
+    );
 
   const bars = v.days.map((x, i) => {
     const isToday = i === v.days.length - 1;
-    const hProf = Math.max(6, Math.round((Math.max(0, x.netProfit) / dmax) * 124 * k));
-    const hSwept = Math.max(6, Math.round((x.swept / dmax) * 124 * k));
+    const hProf = Math.max(6, Math.round((Math.max(0, x.netProfit) / dmax) * 124));
+    const hSwept = Math.max(6, Math.round((x.swept / dmax) * 124));
     return h(
       "div",
       { flexDirection: "column", alignItems: "center", justifyContent: "flex-end", flex: 1, height: 170 },
@@ -884,7 +899,7 @@ function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
               "div",
               { justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
               h("div", { fontSize: 19, fontWeight: 700, color: GOLD_HI }, "รายการโอนเก็บล่าสุด"),
-              pill(`วันนี้ ${bahtF(v.sweptToday * k)}`, GOLD),
+              pill(`วันนี้ ${bahtF(v.sweptToday)}`, GOLD),
             ),
             ...recentRows,
           ),
@@ -917,7 +932,7 @@ function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
                     "div",
                     { justifyContent: "space-between", fontSize: 17, marginBottom: 4 },
                     h("div", { color: "#E7F2EB" }, String(l)),
-                    h("div", { fontWeight: 700, color: String(c) }, bahtF(Number(val) * k)),
+                    h("div", { fontWeight: 700, color: String(c) }, bahtF(Number(val))),
                   ),
                   h(
                     "div",
@@ -925,7 +940,7 @@ function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
                     h("div", {
                       height: 10,
                       borderRadius: 6,
-                      width: Math.max(6, Math.round((Number(val) / chMax) * 280 * k)),
+                      width: Math.max(6, Math.round((Number(val) / chMax) * 280)),
                       background: String(c),
                     }),
                   ),
@@ -975,5 +990,148 @@ export async function vaultCard(v: VaultCardData, justSwept: SweepBadge | null =
   return toPng(t.tree, t.w, t.h);
 }
 export const vaultGif = (v: VaultCardData, justSwept: SweepBadge | null = null): Promise<Gif> =>
-  toGif((p) => vaultTree(v, justSwept, p), 960, 10, 4200);
+  toGif((p) => vaultTree(v, justSwept, p), 960, 8, 2800);
 
+/* ---------------- 6. Completed Sale Receipt Card (ยืนยันขาย/สลิป เสร็จสิ้น) ---------------- */
+function resolveThumbKey(image?: string): string | undefined {
+  if (!image) return undefined;
+  const key = (image.split("/").pop() ?? "").replace(/-cut$/, "").replace(/\.\w+$/, "");
+  return THUMB[key];
+}
+
+function receiptMetaTile(label: string, value: string, valueColor = "#FFFFFF", mr = 0): N {
+  return h(
+    "div",
+    {
+      flex: 1,
+      flexDirection: "column",
+      justifyContent: "space-between",
+      padding: "13px 18px",
+      borderRadius: 18,
+      border: "1px solid rgba(255,255,255,.10)",
+      background: "linear-gradient(160deg, rgba(13,28,20,.88), rgba(5,11,8,.94))",
+      marginRight: mr,
+    },
+    h("div", { fontSize: 15, fontWeight: 700, color: TEXT_SUB, letterSpacing: 0.4 }, label),
+    h("div", { fontSize: 25, fontWeight: 700, color: valueColor, lineHeight: 1.18, marginTop: 4 }, value.slice(0, 30)),
+  );
+}
+
+function saleReceiptTree(d: SaleReceiptData, p: number) {
+  const W = 1280;
+  const H = 680;
+  const thumb = resolveThumbKey(d.productImage) ?? THUMB["kratom-red"] ?? rewardUrl;
+  const isCash = Boolean(d.methodLabel && /สด|cash/i.test(d.methodLabel));
+  const channelColor = isCash ? GOLD_HI : EM;
+
+  return {
+    tree: frame(
+      W,
+      H,
+      [
+        header(`ออเดอร์ ${d.orderCode}`, `${d.methodLabel ?? "ยืนยันรายการขาย"} · ${d.dateText}`, "LIVE · เสร็จสิ้น", p, rewardUrl),
+        h(
+          "div",
+          { flex: 1, alignItems: "stretch", justifyContent: "space-between" },
+          // Left: Dark-Studio Product Pedestal v2.0
+          h(
+            "div",
+            {
+              flex: 0.88,
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "space-between",
+              padding: "18px 22px",
+              borderRadius: 24,
+              border: `1.5px solid rgba(232,195,94,.42)`,
+              background:
+                "radial-gradient(circle at 50% 42%, rgba(46,232,138,.18) 0%, rgba(7,16,12,.92) 62%, rgba(4,9,7,.98) 100%)",
+              marginRight: 18,
+              position: "relative",
+              overflow: "hidden",
+            },
+            h(
+              "div",
+              { width: "100%", justifyContent: "space-between", alignItems: "center" },
+              pill("เสร็จสิ้น", EM, "rgba(5,110,59,.35)"),
+              h("div", { fontSize: 13, fontWeight: 700, color: GOLD_HI, letterSpacing: 1.4 }, "VERIFIED ORDER"),
+            ),
+            h(
+              "div",
+              {
+                padding: 5,
+                borderRadius: 24,
+                border: `1.5px solid rgba(255,241,184,.65)`,
+                background: "rgba(3,8,6,.6)",
+              },
+              img(thumb, 198, 198, { borderRadius: 19, objectFit: "cover" }),
+            ),
+            h(
+              "div",
+              { flexDirection: "column", alignItems: "center", width: "100%" },
+              h("div", { fontSize: 13, fontWeight: 700, color: GOLD, letterSpacing: 1.6 }, "รายการสินค้า"),
+              h("div", { fontSize: 24, fontWeight: 700, color: "#FFFFFF", textAlign: "center", lineHeight: 1.2, marginTop: 2 }, d.productSummary.slice(0, 38)),
+            ),
+          ),
+          // Right: Hero Income + 2x2 Smoked-Glass Meta Grid
+          h(
+            "div",
+            { flex: 1.32, flexDirection: "column", justifyContent: "space-between" },
+            h(
+              "div",
+              {
+                flexDirection: "column",
+                justifyContent: "space-between",
+                padding: "16px 24px",
+                borderRadius: 22,
+                border: `1.5px solid rgba(46,232,138,.55)`,
+                background:
+                  "linear-gradient(145deg, rgba(9,46,28,.92) 0%, rgba(5,14,10,.96) 100%)",
+                marginBottom: 12,
+                position: "relative",
+                overflow: "hidden",
+              },
+              h("div", { position: "absolute", top: 0, left: 22, right: 22, height: 3, borderRadius: 3, background: EM }),
+              h(
+                "div",
+                { justifyContent: "space-between", alignItems: "center" },
+                h("div", { fontSize: 18, fontWeight: 700, color: "#E7F2EB" }, "รายรับจากรายการนี้"),
+                pill(d.methodLabel ?? "COMPLETED", channelColor, "rgba(0,0,0,.4)"),
+              ),
+              h(
+                "div",
+                { justifyContent: "space-between", alignItems: "baseline", marginTop: 4 },
+                h("div", { fontSize: 68, fontWeight: 700, color: EM, lineHeight: 1.04 }, `+${bahtF(d.incomeAmount)}`),
+                h("div", { fontSize: 21, fontWeight: 700, color: GOLD_HI }, d.productName.slice(0, 24)),
+              ),
+            ),
+            h(
+              "div",
+              { flex: 1, marginBottom: 12 },
+              receiptMetaTile("ทำรายการโดย", d.staffName, GOLD_HI, 12),
+              receiptMetaTile("วันที่ / เวลา", d.dateText, "#FFFFFF", 0),
+            ),
+            h(
+              "div",
+              { flex: 1 },
+              receiptMetaTile("คงเหลือในร้าน", d.remainingText, EM, 12),
+              receiptMetaTile("ขายแล้ววันนี้", d.soldTodayText, GOLD_HI, 0),
+            ),
+          ),
+        ),
+      ],
+      p,
+      false,
+    ),
+    w: W,
+    h: H,
+  };
+}
+
+export async function saleReceiptCard(d: SaleReceiptData): Promise<Buffer> {
+  const t = saleReceiptTree(d, 1);
+  return toPng(t.tree, t.w, t.h);
+}
+
+export const saleReceiptGif = (d: SaleReceiptData): Promise<Gif> =>
+  toGif((p) => saleReceiptTree(d, p), 960, 8, 2800);

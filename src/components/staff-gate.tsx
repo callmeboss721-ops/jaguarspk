@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { Delete, Loader2, ShieldCheck } from "lucide-react";
 import { safeSessionStorageSet } from "@/lib/ops-validators";
 import { playSfx, unlockSfx } from "@/lib/sfx";
@@ -137,8 +137,11 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
   };
 
   return (
-    <div className="gate-card mx-auto mt-8 w-full max-w-sm" style={{ animation: "none" }} id="staff-pin">
-      <p className="font-display text-lg font-bold">ใส่รหัส PIN ร้าน / เจ้าของ</p>
+    <div
+      className="staff-pin-glass mx-auto mt-7 w-full max-w-sm rounded-3xl border border-[#D4AF37]/45 bg-[#0b120e]/85 p-6 text-center shadow-[0_0_40px_rgba(0,166,81,0.18)] backdrop-blur-xl"
+      id="staff-pin"
+    >
+      <p className="font-display text-lg font-bold text-[#F3EFE6]">ใส่รหัส PIN ร้าน / เจ้าของ</p>
       <p className="mt-1 text-sm text-muted">ปลดล็อกด้วยรหัสพนักงาน หรือ รหัสเจ้าของร้าน (12 ชม.)</p>
       <div className="pin-dots mt-5" aria-label={`ใส่แล้ว ${pin.length} หลัก`}>
         {Array.from({ length: Math.max(4, pin.length) }, (_, i) => (
@@ -146,7 +149,7 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
         ))}
       </div>
       {error && (
-        <p className="mt-4 rounded-xl bg-bg/60 p-2.5 text-sm text-gold ring-1 ring-line" role="alert" id="staff-pin-error">
+        <p className="mt-4 rounded-xl bg-bg/60 p-2.5 text-sm text-gold ring-1 ring-[#D4AF37]/35" role="alert" id="staff-pin-error">
           {error}
         </p>
       )}
@@ -165,7 +168,7 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
         <button
           type="button"
           aria-label="ยืนยัน"
-          className="!bg-em !text-white"
+          className="pin-ok-btn !bg-em !text-white"
           disabled={pin.length < 4 || busy}
           onClick={() => void submit()}
           id="pin-ok"
@@ -254,7 +257,15 @@ export function StaffGate({
 
   if (state === "open" || !isStaffPath) return <>{children}</>;
   return (
-    <div className="wrap flex min-h-screen max-w-lg flex-col items-center justify-center py-10" id="staff-gate">
+    <div className="wrap relative flex min-h-screen max-w-lg flex-col items-center justify-center pb-10 pt-16" id="staff-gate">
+      <Link
+        to="/"
+        id="staff-back-home"
+        className="staff-back-btn fixed left-4 top-4 z-40 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#D4AF37]/45 bg-[#0b120e]/85 px-4 py-1.5 text-xs font-semibold text-[#F3EFE6] no-underline shadow-[0_8px_24px_rgba(0,0,0,0.55)] backdrop-blur-md transition hover:border-[#D4AF37]/80 hover:text-[#FFF0A8] sm:left-6 sm:top-6 sm:text-sm"
+      >
+        <span aria-hidden="true">←</span>
+        <span>กลับหน้าหลัก</span>
+      </Link>
       <img
         src="/brand/logo-hd-2026/logo-hero.webp"
         alt="JAGUAR SPK"

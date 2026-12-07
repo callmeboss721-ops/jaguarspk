@@ -123,7 +123,7 @@ export const MENU: MenuItem[] = [
     tag: "ซองละ 35",
     price: 35,
     cat: "smoke",
-    image: "/brand/menu/smoke-kruengthip.webp",
+    image: "/brand/menu/smoke-krongthip.webp",
     note: "บุหรี่ซอง",
   },
   {

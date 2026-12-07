@@ -59,7 +59,7 @@ export type MemberProfile = {
 const ensuredCrmSql = new WeakSet<object>();
 
 /**
- * Runtime additive schema guard matching `migrations/0012_member_crm_fields.sql`
+ * Runtime additive schema guard matching `migrations/0015_member_crm_fields.sql`
  * and `migrations/0010_member_quick_keys.sql`. Runs once per `Sql` instance and
  * never caches transient failures.
  */

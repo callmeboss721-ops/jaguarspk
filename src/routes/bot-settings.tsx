@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Bot,
+  Brain,
   CheckCircle2,
   Link2,
   Loader2,
@@ -31,7 +32,11 @@ import {
 } from "@/components/admin/admin-ui";
 import { readStaffSession } from "@/components/staff-gate";
 import {
+  staffBotSaveAiConfig,
+  staffBotSimulate,
   staffBotStatus,
+  staffMessengerSaveConfig,
+  staffMessengerTestGroup,
   staffTelegramDeleteWebhook,
   staffTelegramSetWebhook,
   staffTelegramTest,
@@ -41,21 +46,28 @@ import {
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export const Route = createFileRoute("/bot-settings")({
-  head: () => ({ meta: [{ title: "ตั้งค่าบอท Telegram · JAGUAR SPK" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "ตั้งค่าบอท Telegram & Facebook · JAGUAR SPK" }, { name: "robots", content: "noindex" }] }),
   component: BotSettingsPage,
 });
 
 const COMMANDS = [
-  { cmd: "/stock", desc: "การ์ดสต๊อกคงเหลือทั้งหมด" },
-  { cmd: "/low", desc: "รายการสินค้าใกล้หมด" },
-  { cmd: "/today", desc: "สรุปยอดขายและแต้มของวัน (การ์ด 3D)" },
-  { cmd: "/vault", desc: "การ์ดเซฟเก็บกำไร & ยอดกำไรรอตัดโอน" },
-  { cmd: "/sweep 1500", desc: "ตัดยอดโอนเก็บกำไรเข้าเซฟ/ธนาคาร" },
-  { cmd: "/orders", desc: "ออเดอร์ที่ยังค้างจัดส่ง" },
-  { cmd: "/live", desc: "ปักหมุดการ์ดสรุปยอดสด" },
-  { cmd: "/exp 350 ค่าขวด", desc: "บันทึกรายจ่ายด่วน" },
-  { cmd: "/inc 500 โอนหน้าร้าน", desc: "บันทึกรายรับด่วน" },
-  { cmd: "/done SPK-XXXX", desc: "ปิดออเดอร์ว่าส่งแล้ว" },
+  { cmd: "น้ำ1 · แดง2 โอน · น้ำท่อมแดง2", desc: "ลงขาย + ตัดสต๊อก + ปิดบิลพร้อมการ์ดเสร็จสิ้น v2.0" },
+  { cmd: "ค่าน้ำแข็ง 100 พักทุน", desc: "บันทึกรายจ่ายทันที พร้อมระบุส่วนเงินที่ใช้จ่าย" },
+  { cmd: "ค่าของ 500 สด 200 พักทุน 300", desc: "จ่ายผสม 2 กระเป๋าเงินสัมพันธ์ตามยอดที่มี" },
+  { cmd: "บอย เบิก 300 · เติมเก๊ะ 500", desc: "บันทึกพนักงานเบิก หรือเติมเงินทอน/พักทุน" },
+  { cmd: "น้ำแดงเหลือกี่ขวด · อะไรใกล้หมด", desc: "เช็กสต๊อกรายตัว/หมวด และรายการใกล้หมดทันที" },
+  { cmd: "ยอดโอนวันนี้ · เทียบเมื่อวาน · ปิดกะ", desc: "สรุปยอดสด แยกสด/โอน กำไร หม้อต้ม และเทียบเมื่อวาน" },
+  { cmd: "ส่งรูปสลิป / รูปเงินสด", desc: "OCR อ่านยอดสลิปไทย + นับแบงก์เงินสดอัตโนมัติ" },
+  { cmd: "/today · /pocket · /boil · /live", desc: "การ์ด Obsidian v2.0 · กระเป๋า 3 ส่วน · หม้อต้ม · LIVE" },
+];
+
+const SIM_SAMPLES = [
+  "วันนี้ขายได้เท่าไหร่",
+  "ยอดโอนวันนี้",
+  "เทียบเมื่อวาน",
+  "น้ำแดงเหลือกี่ขวด",
+  "เก๊ะเหลือเท่าไหร่",
+  "ค่าน้ำแข็ง 100 พักทุน",
 ];
 
 function BotSettingsPage() {
@@ -68,6 +80,16 @@ function BotSettingsPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; msg: string } | null>(null);
   const [webhookUrl, setWebhookUrl] = useState("");
+  const [fbPageToken, setFbPageToken] = useState("");
+  const [fbVerifyToken, setFbVerifyToken] = useState("");
+  const [fbAppSecret, setFbAppSecret] = useState("");
+  const [fbGroupThreadId, setFbGroupThreadId] = useState("");
+  const [fbGroupWebhookUrl, setFbGroupWebhookUrl] = useState("");
+  const [fbGroupBroadcast, setFbGroupBroadcast] = useState(true);
+  const [aiApiKey, setAiApiKey] = useState("");
+  const [aiModel, setAiModel] = useState("");
+  const [simText, setSimText] = useState("วันนี้ขายได้เท่าไหร่");
+  const [simResult, setSimResult] = useState<{ intent: string; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -78,6 +100,11 @@ function BotSettingsPage() {
       const s = await staffBotStatus({ data: { token, probe: true } });
       setStatus(s);
       setWebhookUrl((prev) => prev || s.webhook?.url || "");
+      setFbVerifyToken((prev) => prev || s.messenger?.verifyToken || "jaguarspk-fb-verify");
+      setFbGroupThreadId(s.messenger?.groupThreadId ?? "");
+      setFbGroupWebhookUrl(s.messenger?.groupWebhookUrl ?? "");
+      setFbGroupBroadcast(s.messenger?.groupAutoBroadcast ?? true);
+      setAiModel((prev) => prev || s.ai?.model || "");
     } catch (e) {
       setError(e instanceof Error ? e.message : "โหลดสถานะบอทไม่สำเร็จ");
     } finally {
@@ -104,6 +131,68 @@ function BotSettingsPage() {
       setBusy(null);
     }
   };
+
+  const runSimulate = async (msgOverride?: string) => {
+    const q = (msgOverride ?? simText).trim();
+    if (!q || !token) return;
+    setSimText(q);
+    setBusy("sim");
+    try {
+      const r = await staffBotSimulate({ data: { token, message: q } });
+      setSimResult(r);
+    } catch (e) {
+      setSimResult({ intent: "ผิดพลาด", text: e instanceof Error ? e.message : "ทดสอบไม่สำเร็จ" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const saveAiConfig = () =>
+    run("ai", async () => {
+      await staffBotSaveAiConfig({
+        data: { token, apiKey: aiApiKey.trim(), model: aiModel.trim() },
+      });
+      setAiApiKey("");
+      await load();
+      return "บันทึกการตั้งค่า AI / Vision เรียบร้อย";
+    });
+
+  const clearAiConfig = () =>
+    run("ai-clear", async () => {
+      await staffBotSaveAiConfig({ data: { token, clear: true } });
+      setAiApiKey("");
+      setAiModel("");
+      await load();
+      return "ล้างคีย์ AI ที่บันทึกไว้แล้ว (ยังคงใช้สมองภาษาไทยในตัวได้ตามปกติ)";
+    });
+
+  const saveFbConfig = () =>
+    run("fb", async () => {
+      await staffMessengerSaveConfig({
+        data: {
+          token,
+          pageAccessToken: fbPageToken.trim(),
+          verifyToken: fbVerifyToken.trim(),
+          appSecret: fbAppSecret.trim(),
+          groupThreadId: fbGroupThreadId.trim(),
+          groupWebhookUrl: fbGroupWebhookUrl.trim(),
+          groupAutoBroadcast: fbGroupBroadcast,
+        },
+      });
+      setFbPageToken("");
+      setFbAppSecret("");
+      await load();
+      return "บันทึกการตั้งค่า Facebook Messenger & Group เรียบร้อย";
+    });
+
+  const testFbGroup = () =>
+    run("fb-test", async () => {
+      const r = await staffMessengerTestGroup({ data: { token } });
+      if (r.sent === 0) {
+        throw new Error("ยังส่งไม่สำเร็จ — กรุณาใส่ Page Token + Group Thread ID หรือ Group Relay Webhook URL ก่อนทดสอบ");
+      }
+      return `ส่งการ์ด v2.0 ทดสอบแล้ว ${r.sent} ช่องทาง (${r.channels.join(", ")})`;
+    });
 
   const saveWebhook = () =>
     run("webhook", async () => {
@@ -391,13 +480,247 @@ function BotSettingsPage() {
           </div>
 
           <AdminCard className="p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="grid size-8 place-items-center rounded-lg bg-blue-500/15 text-blue-300">
+                  <MessageSquare size={15} />
+                </span>
+                <div>
+                  <h2 className="font-display text-sm font-extrabold text-ink">แชท Facebook Messenger &amp; Messenger Group (Smart POS)</h2>
+                  <p className="text-[11px] text-muted">เชื่อมต่อแชทเพจและกลุ่ม Messenger ทีมร้าน · รองรับ OCR สลิป/เงินสด &amp; ส่งการ์ด Obsidian v2.0 อัตโนมัติ</p>
+                </div>
+              </div>
+              <Pill tone={status.messenger?.configured ? "emerald" : "gold"}>
+                {status.messenger?.configured ? "พร้อมใช้งาน" : "รอตั้งค่าเชื่อมต่อ"}
+              </Pill>
+            </div>
+
+            <div className="grid gap-1 sm:grid-cols-2">
+              <KeyValue label="Callback URL (Page / Group Relay)" value="https://jaguarspk.vercel.app/api/messenger" />
+              <KeyValue label="Verify Token" value={status.messenger?.verifyToken || "jaguarspk-fb-verify"} />
+              <KeyValue label="Messenger Group Thread ID" value={status.messenger?.groupThreadId || "ยังไม่ระบุ"} />
+              <KeyValue
+                label="Group Relay Webhook"
+                value={status.messenger?.groupWebhookUrl ? "เชื่อมต่อแล้ว" : "ยังไม่ตั้งค่า (ทางเลือก)"}
+              />
+              <KeyValue label="Page Access Token" value={status.messenger?.configured ? "ตั้งค่าแล้ว" : "ยังไม่ตั้งค่า"} />
+              <KeyValue label="พนักงานที่ผูกแชทเฟสแล้ว" value={`${formatNumber(status.messenger?.chatsCount ?? 0)} คน`} />
+            </div>
+
+            {isOwner && (
+              <div className="mt-3 grid gap-2.5 border-t border-white/5 pt-3 sm:grid-cols-3">
+                <label className="grid gap-1 text-[11px] font-semibold text-muted sm:col-span-2">
+                  Page Access Token (จาก Meta Developer → Messenger Settings)
+                  <input
+                    type="password"
+                    value={fbPageToken}
+                    onChange={(e) => setFbPageToken(e.target.value)}
+                    placeholder={status.messenger?.configured ? "•••••••• (ใส่ใหม่เมื่อต้องการเปลี่ยน)" : "EAA..."}
+                    className="min-h-9 w-full rounded-xl border border-white/10 bg-black/25 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                  />
+                </label>
+                <label className="grid gap-1 text-[11px] font-semibold text-muted">
+                  Verify Token
+                  <input
+                    type="text"
+                    value={fbVerifyToken}
+                    onChange={(e) => setFbVerifyToken(e.target.value)}
+                    placeholder="jaguarspk-fb-verify"
+                    className="min-h-9 w-full rounded-xl border border-white/10 bg-black/25 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                  />
+                </label>
+                <label className="grid gap-1 text-[11px] font-semibold text-muted">
+                  Messenger Group Thread ID
+                  <input
+                    type="text"
+                    value={fbGroupThreadId}
+                    onChange={(e) => setFbGroupThreadId(e.target.value)}
+                    placeholder="เช่น t_1234567890123456"
+                    className="min-h-9 w-full rounded-xl border border-white/10 bg-black/25 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                  />
+                </label>
+                <label className="grid gap-1 text-[11px] font-semibold text-muted sm:col-span-2">
+                  Group Bridge / Relay Webhook URL (สำหรับกลุ่ม Messenger ส่วนตัวผ่าน Make / n8n / Bridge)
+                  <input
+                    type="url"
+                    value={fbGroupWebhookUrl}
+                    onChange={(e) => setFbGroupWebhookUrl(e.target.value)}
+                    placeholder="https://hook.eu2.make.com/... หรือ URL ตัวกลางส่งเข้ากลุ่ม"
+                    className="min-h-9 w-full rounded-xl border border-white/10 bg-black/25 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                  />
+                </label>
+                <label className="flex items-center gap-2 text-xs font-semibold text-ink sm:col-span-3">
+                  <input
+                    type="checkbox"
+                    checked={fbGroupBroadcast}
+                    onChange={(e) => setFbGroupBroadcast(e.target.checked)}
+                    className="size-4 accent-emerald-400"
+                  />
+                  ส่งการ์ด Obsidian v2.0 (ยอดขาย / รายจ่าย / เตือนสต๊อก) เข้า Messenger Group อัตโนมัติ
+                </label>
+                <div className="sm:col-span-3 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[10px] text-muted">
+                    เชื่อมกลุ่ม: ส่ง POST <code className="text-em-hi">{`{"object":"messenger_group","group_id":"...","text":"แดง2 โอน"}`}</code> พร้อม header{" "}
+                    <code className="text-em-hi">x-jaguar-verify-token</code> มาที่ Callback URL ด้านบน
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void testFbGroup()}
+                      disabled={busy !== null}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-blue-400/35 bg-blue-500/15 px-3 text-[11px] font-bold text-blue-200 transition hover:bg-blue-500/25 disabled:opacity-50"
+                    >
+                      {busy === "fb-test" ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />} ทดสอบส่งการ์ด v2 เข้ากลุ่ม
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void saveFbConfig()}
+                      disabled={busy !== null}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-3 text-[11px] font-bold text-em-hi transition hover:bg-emerald-500/25 disabled:opacity-50"
+                    >
+                      {busy === "fb" ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />} บันทึกค่า Messenger &amp; Group
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </AdminCard>
+
+          <AdminCard className="p-4">
+            <div id="bot-brain-card" className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="grid size-8 place-items-center rounded-lg bg-emerald-500/15 text-em-hi">
+                  <Brain size={16} />
+                </span>
+                <div>
+                  <h2 className="font-display text-sm font-extrabold text-ink">
+                    สมองบอทอัจฉริยะ (Thai Shop Brain + AI Vision/LLM)
+                  </h2>
+                  <p className="text-[11px] text-muted">
+                    เข้าใจภาษาคนหน้าร้าน ถาม-ตอบยอดขาย สต๊อก กระเป๋า 3 ส่วน และลงรายจ่ายอัตโนมัติ (ทำงานแม้ไม่มี API Key + รองรับ AI เสริม)
+                  </p>
+                </div>
+              </div>
+              <Pill tone={status.ai?.configured ? "emerald" : "gold"}>
+                {status.ai?.configured ? `AI พร้อม (${status.ai.provider?.toUpperCase()} · ${status.ai.model})` : "โหมดสมองร้านภาษาไทย"}
+              </Pill>
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-2">
+              {/* Live Bot Tester */}
+              <div className="rounded-xl border border-white/10 bg-black/25 p-3">
+                <p className="mb-2 text-xs font-extrabold text-ink">ทดลองพิมพ์คุยกับบอทสด (ไม่แก้ข้อมูลจริง)</p>
+                <div className="flex gap-2">
+                  <input
+                    id="bot-sim-input"
+                    type="text"
+                    value={simText}
+                    onChange={(e) => setSimText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") void runSimulate();
+                    }}
+                    placeholder="พิมพ์ถามหรือสั่งบอท เช่น วันนี้ขายได้เท่าไหร่..."
+                    className="min-h-9 flex-1 rounded-xl border border-white/10 bg-black/40 px-3 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                  />
+                  <button
+                    id="bot-sim-btn"
+                    type="button"
+                    onClick={() => void runSimulate()}
+                    disabled={busy !== null || !simText.trim()}
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl border border-emerald-400/35 bg-emerald-500/20 px-3 text-xs font-bold text-em-hi transition hover:bg-emerald-500/30 disabled:opacity-50"
+                  >
+                    {busy === "sim" ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />} ทดสอบ
+                  </button>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {SIM_SAMPLES.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => void runSimulate(s)}
+                      className="rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-[10px] font-semibold text-muted transition hover:border-emerald-400/35 hover:text-ink"
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+                {simResult && (
+                  <div id="bot-sim-output" className="mt-3 rounded-xl border border-emerald-400/25 bg-emerald-950/20 p-3">
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-em-hi">
+                        ความเข้าใจ: {simResult.intent}
+                      </span>
+                    </div>
+                    <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-ink">{simResult.text}</pre>
+                  </div>
+                )}
+              </div>
+
+              {/* Optional AI Vision/LLM Key Settings */}
+              <div className="rounded-xl border border-white/10 bg-black/25 p-3">
+                <p className="mb-1 text-xs font-extrabold text-ink">อัปเกรด Vision อ่านสลิป + ผู้ช่วย AI เต็มรูปแบบ (เสริม)</p>
+                <p className="mb-2.5 text-[11px] text-muted">
+                  รองรับคีย์ <code className="text-em-hi">xAI Grok (xai-...)</code>, <code className="text-em-hi">Gemini (AIza...)</code>,{" "}
+                  <code className="text-em-hi">OpenAI (sk-...)</code> หรือ <code className="text-em-hi">Groq (gsk_...)</code> เพื่อช่วยอ่านสลิปที่ลายมือ/ฟอนต์ยาก และตอบคำถามอิสระทุกเรื่อง
+                </p>
+                {isOwner ? (
+                  <div className="grid gap-2">
+                    <label className="grid gap-1 text-[11px] font-semibold text-muted">
+                      AI API Key ({status.ai?.configured ? "ตั้งค่าแล้ว" : "ยังไม่ใส่ · ใช้สมองภาษาไทย"})
+                      <input
+                        type="password"
+                        value={aiApiKey}
+                        onChange={(e) => setAiApiKey(e.target.value)}
+                        placeholder={status.ai?.configured ? "•••••••• (ใส่ใหม่เมื่อต้องการเปลี่ยน)" : "xai-... หรือ AIza... หรือ sk-..."}
+                        className="min-h-9 w-full rounded-xl border border-white/10 bg-black/40 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                      />
+                    </label>
+                    <label className="grid gap-1 text-[11px] font-semibold text-muted">
+                      Model (ไม่บังคับ · ระบบเลือกให้อัตโนมัติ)
+                      <input
+                        type="text"
+                        value={aiModel}
+                        onChange={(e) => setAiModel(e.target.value)}
+                        placeholder="grok-4.5 / gemini-2.5-flash / gpt-4o-mini"
+                        className="min-h-9 w-full rounded-xl border border-white/10 bg-black/40 px-2.5 text-xs text-ink placeholder:text-muted focus:border-emerald-400/50 focus:outline-none"
+                      />
+                    </label>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => void saveAiConfig()}
+                        disabled={busy !== null || (!aiApiKey.trim() && !aiModel.trim())}
+                        className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-3 text-[11px] font-bold text-em-hi transition hover:bg-emerald-500/25 disabled:opacity-50"
+                      >
+                        {busy === "ai" ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />} บันทึกคีย์ AI
+                      </button>
+                      {status.ai?.source === "db" && (
+                        <button
+                          type="button"
+                          onClick={() => void clearAiConfig()}
+                          disabled={busy !== null}
+                          className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-3 text-[11px] font-bold text-muted transition hover:border-rose-400/30 hover:bg-rose-500/15 hover:text-rose-200 disabled:opacity-50"
+                        >
+                          <Trash2 size={12} /> ล้างคีย์
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-muted">เฉพาะเจ้าของร้านเท่านั้นที่แก้ไขคีย์ AI ได้ (พนักงานทดสอบคุยกับบอททางซ้ายได้ทันที)</p>
+                )}
+              </div>
+            </div>
+          </AdminCard>
+
+          <AdminCard className="p-4">
             <div className="mb-2.5 flex items-center gap-2">
               <span className="grid size-8 place-items-center rounded-lg bg-white/5 text-muted">
                 <Settings2 size={15} />
               </span>
               <div>
-                <h2 className="font-display text-sm font-extrabold text-ink">คำสั่งบอทที่ใช้บ่อย</h2>
-                <p className="text-[11px] text-muted">พิมพ์ในแชท Telegram ที่ผูกไว้</p>
+                <h2 className="font-display text-sm font-extrabold text-ink">คำสั่งลัดอัจฉริยะ (ใช้ได้ทั้ง Telegram & แชทเฟส)</h2>
+                <p className="text-[11px] text-muted">พิมพ์สั้นๆ หรือถามเป็นภาษาคนได้เลย</p>
               </div>
             </div>
             <ul className="grid gap-1.5 sm:grid-cols-2">

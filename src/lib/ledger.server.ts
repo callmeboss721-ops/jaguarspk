@@ -3,9 +3,12 @@ import type { Sql } from "@/lib/db";
 import type { SummaryData, VaultCardData } from "@/lib/bot-cards.server";
 
 export const BOT_CATS = [
+  { key: "ice", label: "ค่าน้ำแข็ง", icon: "🧊" },
+  { key: "mixer", label: "มิกเซอร์/ไซรัป", icon: "🧪" },
+  { key: "draw", label: "พนักงานเบิก", icon: "👷" },
   { key: "stock", label: "ค่าของ/สต๊อก", icon: "📦" },
   { key: "ship", label: "ค่าส่ง", icon: "🛵" },
-  { key: "wage", label: "ค่าแรง", icon: "👷" },
+  { key: "wage", label: "ค่าแรง", icon: "💵" },
   { key: "rent", label: "ค่าเช่า", icon: "🏠" },
   { key: "util", label: "ค่าน้ำ-ไฟ", icon: "💡" },
   { key: "mkt", label: "การตลาด", icon: "📣" },
@@ -18,12 +21,15 @@ export const SWEEP_CHANNELS = [
   { key: "promptpay" as const, label: "พร้อมเพย์เก็บ", dest: "พร้อมเพย์ส่วนตัว", icon: "📲" },
 ] as const;
 
-/** Guess a category from free text, e.g. "ค่าขวด" → stock. */
+/** Guess a category from free text, e.g. "ค่าน้ำแข็ง" → ice. */
 export function guessCat(text: string): (typeof BOT_CATS)[number]["key"] | null {
   const t = text.toLowerCase();
   const rules: [RegExp, (typeof BOT_CATS)[number]["key"]][] = [
-    [/ของ|ขวด|ฝา|น้ำแข็ง|ใบ|วัตถุดิบ|สต๊อก|สต็อก|ซื้อ|ถุง|กล่อง|แพ็ค/, "stock"],
-    [/ส่ง|ไรเดอร์|grab|lineman|ไลน์แมน|น้ำมัน|ค่าเดินทาง/, "ship"],
+    [/น้ำแข็ง|กระสอบ/, "ice"],
+    [/น้ำตาลสด|ติ่งฟง|ไซรัป|syrup|มิกเซอร์/, "mixer"],
+    [/เบิก/, "draw"],
+    [/ของ|ขวด|ฝา|ใบ|แก๊ส|ก๊าซ|น้ำดื่ม|หลอด|สติ๊กเกอร์|สติกเกอร์|ซิป|ซอง|วัตถุดิบ|สต๊อก|สต็อก|ซื้อ|ถุง|กล่อง|แพ็ค|แพ็ก/, "stock"],
+    [/ส่ง|ไรเดอร์|grab|lineman|ไลน์แมน|น้ำมัน|ค่าเดินทาง|แกร็บ/, "ship"],
     [/แรง|เงินเดือน|พนักงาน|โอที|ot/, "wage"],
     [/เช่า/, "rent"],
     [/ค่าน้ำ|ค่าไฟ|ไฟฟ้า|ประปา|เน็ต|อินเทอร์เน็ต/, "util"],
@@ -204,18 +210,34 @@ export type EntryInput = {
   note: string | null;
   slipRef: string | null;
   staff: string;
+  pocket?: "counter_cash" | "working_capital" | "advance";
+  pocketAmount?: number | null;
+  pocket2?: "counter_cash" | "working_capital" | "advance" | null;
 };
 
 export async function addEntry(sql: Sql, e: EntryInput) {
   const isSlip = !!e.slipRef;
+  const { ensureBatchAndWithdrawalTables, resolveExpensePockets } = await import("@/lib/batch.server");
+  await ensureBatchAndWithdrawalTables(sql);
+  const pocketRes =
+    e.kind === "expense"
+      ? await resolveExpensePockets(sql, e.amount, {
+          pocket: e.pocket ?? "counter_cash",
+          pocketAmount: e.pocketAmount,
+          pocket2: e.pocket2,
+          autoSplit: e.pocket2 == null,
+        })
+      : { pocket: "counter_cash" as const, pocketAmount: null, pocket2: null, pocket2Amount: 0, label: "" };
+
   try {
     const r = await sql<{ id: number }>`
-      insert into ledger_entries (kind, amount, category, method, note, source, slip_ref, staff_label)
-      values (${e.kind}, ${e.amount}, ${e.category}, ${isSlip ? "transfer" : "cash"}, ${e.note}, 'telegram', ${e.slipRef}, ${e.staff})
+      insert into ledger_entries (kind, amount, category, method, note, source, slip_ref, staff_label, pocket, pocket_amount, pocket2, pocket2_amount)
+      values (${e.kind}, ${e.amount}, ${e.category}, ${isSlip ? "transfer" : "cash"}, ${e.note}, 'telegram', ${e.slipRef}, ${e.staff},
+              ${pocketRes.pocket}, ${pocketRes.pocketAmount}, ${pocketRes.pocket2}, ${pocketRes.pocket2Amount})
       returning id::int as id`;
-    return { id: r[0].id, duplicate: false };
+    return { id: r[0].id, duplicate: false, pocketLabel: pocketRes.label };
   } catch (err) {
-    if (e.slipRef && /ledger_slip_ref_uidx|unique|duplicate/i.test(String(err instanceof Error ? err.message : err))) return { id: 0, duplicate: true };
+    if (e.slipRef && /ledger_slip_ref_uidx|unique|duplicate/i.test(String(err instanceof Error ? err.message : err))) return { id: 0, duplicate: true, pocketLabel: "" };
     throw err;
   }
 }

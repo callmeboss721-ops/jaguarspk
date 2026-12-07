@@ -37,6 +37,7 @@ import {
 import type { MoveKind, StockRow } from "@/lib/stock.server";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDataTable } from "@/components/ui/jaguar-data-table";
+import { BatchBoilCard } from "@/components/batch-boil-card";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
 type Toast = { msg: string; error?: boolean } | null;
@@ -1603,6 +1604,16 @@ export function StaffStockPanel({
           </div>
         )}
       </section>
+
+      {/* 4.5 Boil Pot Cost & Yield Tracker (หม้อต้ม & เติมสต๊อกขวด) */}
+      <BatchBoilCard
+        token={token}
+        staffName={staffName}
+        canEdit={canEdit}
+        onSaved={() => void load()}
+        onError={onError}
+        setToast={setToast}
+      />
 
       {/* 5. Telegram Stock Bot Quick Commands Reference */}
       <section className="fy-card p-4">
