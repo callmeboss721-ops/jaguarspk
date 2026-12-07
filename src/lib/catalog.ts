@@ -5,7 +5,7 @@ export const MAPS_URL =
 export const FREE_SHIP = 150;
 export const STAMP_GOAL = 10;
 
-export type MenuCat = "bottle" | "flower" | "smoke";
+export type MenuCat = "bottle" | "flower" | "smoke" | "addon";
 
 export type MenuItem = {
   id: string;
@@ -135,6 +135,33 @@ export const MENU: MenuItem[] = [
     image: "/brand/menu/smoke-texas.webp",
     note: "บุหรี่ซอง",
   },
+  {
+    id: "ice-cup",
+    name: "ชุดแก้วน้ำแข็ง JAGUAR",
+    tag: "แก้วละ 10",
+    price: 10,
+    cat: "addon",
+    image: "/brand/menu/addon-ice-cup.webp",
+    note: "แก้วใส่น้ำแข็งหลอดเย็นจัด พร้อมเทดื่มทันที",
+  },
+  {
+    id: "palm-fresh",
+    name: "น้ำตาลสดแท้แช่เย็น",
+    tag: "ขวดละ 25",
+    price: 25,
+    cat: "addon",
+    image: "/brand/menu/addon-palm-fresh.webp",
+    note: "หวานหอมธรรมชาติ มิกเซอร์ยอดฮิตดื่มคู่สมุนไพร",
+  },
+  {
+    id: "roll-kit",
+    name: "ชุดกระดาษโรล + ไฟแช็ก",
+    tag: "ชุดละ 20",
+    price: 20,
+    cat: "addon",
+    image: "/brand/menu/addon-roll-kit.webp",
+    note: "กระดาษโรลพร้อมก้นกรองและไฟแช็กพกพา",
+  },
 ];
 
 export const COMBO = {
@@ -143,10 +170,24 @@ export const COMBO = {
   price: 150,
 } as const;
 
+export const COMBO_TRIO = {
+  id: "pos-trio-mix",
+  name: "เซต 3 ขวด 150฿ (คละสูตร)",
+  price: 150,
+} as const;
+
+export const COMBO_DUO = {
+  id: "combo-120",
+  name: "เซตดูโอ้ 120฿ (น้ำ 1L + ดอก)",
+  price: 120,
+} as const;
+
 export type Priced = { id: string; name: string; price: number };
 
 export function findProduct(id: string): Priced | undefined {
   if (id === COMBO.id) return COMBO;
+  if (id === COMBO_TRIO.id) return COMBO_TRIO;
+  if (id === COMBO_DUO.id) return COMBO_DUO;
   return MENU.find((item) => item.id === id);
 }
 

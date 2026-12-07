@@ -47,15 +47,22 @@ export const STAFF_NAV_GROUPS: {
   { id: "finance", label: "การเงิน & ระบบ", dotCls: "bg-amber-500" },
 ];
 
+const JAGUAR_ACTIVE_PILL =
+  "border-amber-400/80 bg-gradient-to-r from-[#092918] via-[#0e3922] to-[#261b06] text-amber-200 shadow-[0_4px_16px_rgb(16_185_129/0.32)]";
+
 /**
- * Consolidated 7-Workspace Backoffice Navigation:
+ * Direct 1-Tap Backoffice Navigation (11 Direct Workspaces — zero nested hidden sub-tabs):
  * 1. pos      - ขายหน้าร้าน POS
  * 2. orders   - รายการออเดอร์
  * 3. stamp    - สมาชิก & ตอกบัตร
- * 4. dash     - ภาพรวม & วิเคราะห์
- * 5. stock    - สินค้า & คลัง (sub-tabs: คลังสต๊อก | เมนู & ราคา)
- * 6. ledger   - การเงิน & ปิดกะ (sub-tabs: บัญชีรับ-จ่าย | ตู้เซฟโอนเก็บกำไร | สรุปปิดกะ)
- * 7. settings - ตั้งค่า & ระบบ (sub-tabs: ทั่วไป / โทนสี | บอท Telegram | บันทึกระบบ)
+ * 4. shift    - ปิดกะ VIP
+ * 5. dash     - ภาพรวม & วิเคราะห์
+ * 6. menu     - จัดการเมนู & ราคา
+ * 7. stock    - คลังสต็อก & หม้อต้ม
+ * 8. ledger   - บัญชีรายรับ-จ่าย
+ * 9. vault    - ตู้เซฟเก็บกำไร
+ * 10. bot     - บอทแชท AI (Telegram & Messenger)
+ * 11. settings - ตั้งค่าระบบ & บันทึก
  */
 export const STAFF_NAV_ITEMS: StaffNavItem[] = [
   {
@@ -65,11 +72,10 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
     hint: "คิดเงินด่วน ออกบิลหน้าร้าน และพิมพ์การ์ดสลิป VIP",
     img: "/brand/staff/nav-png/pos.png",
     group: "front",
-    activeCls:
-      "border-emerald-600 bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-[0_4px_14px_rgb(5_150_105/0.38)]",
-    dotCls: "bg-emerald-500",
+    activeCls: JAGUAR_ACTIVE_PILL,
+    dotCls: "bg-emerald-400",
     auraLight: "border-emerald-200/80 bg-gradient-to-r from-emerald-50/90 via-white to-teal-50/60",
-    auraDark: "border-emerald-500/25 bg-gradient-to-r from-emerald-500/12 via-[#151f1a] to-teal-500/10",
+    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
   },
   {
     id: "orders",
@@ -78,11 +84,10 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
     hint: "รับบิล จัดส่งเดลิเวอรี่ และแก้ไขสถานะออเดอร์สด",
     img: "/brand/staff/nav-png/orders.png",
     group: "front",
-    activeCls:
-      "border-amber-500 bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-[0_4px_14px_rgb(245_158_11/0.38)]",
-    dotCls: "bg-amber-500",
+    activeCls: JAGUAR_ACTIVE_PILL,
+    dotCls: "bg-amber-400",
     auraLight: "border-amber-200/80 bg-gradient-to-r from-amber-50/90 via-white to-orange-50/60",
-    auraDark: "border-amber-500/25 bg-gradient-to-r from-amber-500/12 via-[#151f1a] to-orange-500/10",
+    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
   },
   {
     id: "stamp",
@@ -91,64 +96,114 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
     hint: "ค้นหาสมาชิก 10 รายการต่อหน้า ตอกบัตร 10 แถม 1 และแก้ไขข้อมูลลูกค้า",
     img: "/brand/staff/nav-png/stamp.png",
     group: "front",
-    activeCls:
-      "border-fuchsia-600 bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white shadow-[0_4px_14px_rgb(192_38_211/0.35)]",
-    dotCls: "bg-fuchsia-500",
-    auraLight: "border-fuchsia-200/80 bg-gradient-to-r from-fuchsia-50/90 via-white to-pink-50/60",
-    auraDark: "border-fuchsia-500/25 bg-gradient-to-r from-fuchsia-500/12 via-[#151f1a] to-pink-500/10",
+    activeCls: JAGUAR_ACTIVE_PILL,
+    dotCls: "bg-emerald-400",
+    auraLight: "border-emerald-200/80 bg-gradient-to-r from-emerald-50/90 via-white to-amber-50/60",
+    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
+  },
+  {
+    id: "shift",
+    label: "สรุปปิดกะ VIP",
+    short: "ปิดกะ",
+    drawerHint: "นับเงินสด · ออกใบเสร็จทอง PNG",
+    hint: "ตรวจนับเงินสด สรุปยอดกะ และออกใบเสร็จทอง VIP ส่งแชท",
+    img: "/brand/staff/nav-png/shift.png",
+    group: "finance",
+    activeCls: JAGUAR_ACTIVE_PILL,
+    dotCls: "bg-amber-400",
+    auraLight: "border-amber-200/80 bg-gradient-to-r from-amber-50/90 via-white to-emerald-50/60",
+    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
   },
   {
     id: "dash",
     label: "ภาพรวม & วิเคราะห์",
     short: "ภาพรวม",
+    drawerHint: "ยอดขาย · VIP Radar · Heatmap",
     hint: "ยอดขาย เรดาร์ลูกค้าประจำ VIP และช่วงเวลาทอง 7×24",
     img: "/brand/staff/nav-png/dash.png",
     group: "finance",
-    activeCls:
-      "border-indigo-600 bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-[0_4px_14px_rgb(79_70_229/0.35)]",
-    dotCls: "bg-indigo-500",
-    auraLight: "border-indigo-200/80 bg-gradient-to-r from-indigo-50/90 via-white to-violet-50/60",
-    auraDark: "border-indigo-500/25 bg-gradient-to-r from-indigo-500/12 via-[#151f1a] to-violet-500/10",
+    activeCls: JAGUAR_ACTIVE_PILL,
+    dotCls: "bg-emerald-400",
+    auraLight: "border-emerald-200/80 bg-gradient-to-r from-emerald-50/90 via-white to-teal-50/60",
+    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
+  },
+  {
+    id: "menu",
+    label: "จัดการเมนู & ราคา",
+    short: "จัดการเมนู",
+    drawerHint: "เพิ่มสินค้า · แก้ราคา · เปิด/ปิดของ",
+    hint: "เพิ่มรายการสินค้าใหม่ แก้ราคา และเปิด/ปิดสินค้าหมด",
+    img: "/brand/staff/nav-png/menu.png",
+    group: "stock",
+    activeCls: JAGUAR_ACTIVE_PILL,
+    dotCls: "bg-emerald-400",
+    auraLight: "border-emerald-200/80 bg-gradient-to-r from-emerald-50/90 via-white to-teal-50/60",
+    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
   },
   {
     id: "stock",
-    label: "สินค้า & คลัง",
-    short: "สินค้า/คลัง",
-    hint: "นับสต๊อก รับของเข้า จัดการเมนูและราคาหน้าร้าน",
+    label: "คลังสต็อก & หม้อต้ม",
+    short: "สต็อก",
+    drawerHint: "นับสต็อก · รับของเข้า · หม้อต้ม",
+    hint: "นับสต็อก รับของเข้า และติดตามรอบต้มน้ำสมุนไพร",
     img: "/brand/staff/nav-png/stock.png",
     group: "stock",
-    activeCls:
-      "border-sky-600 bg-gradient-to-r from-sky-600 to-cyan-600 text-white shadow-[0_4px_14px_rgb(2_132_199/0.35)]",
-    dotCls: "bg-sky-500",
+    activeCls: JAGUAR_ACTIVE_PILL,
+    dotCls: "bg-sky-400",
     auraLight: "border-sky-200/80 bg-gradient-to-r from-sky-50/90 via-white to-cyan-50/60",
-    auraDark: "border-sky-500/25 bg-gradient-to-r from-sky-500/12 via-[#151f1a] to-cyan-500/10",
+    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
   },
   {
     id: "ledger",
-    label: "การเงิน & ปิดกะ",
-    short: "การเงิน",
-    hint: "บัญชีรับ-จ่าย ตู้เซฟโอนเก็บกำไร และใบสรุปปิดกะ VIP",
-    drawerHint: "บัญชีรับ-จ่าย · ตู้เซฟ · สรุปปิดกะ",
+    label: "บัญชีรายรับ-จ่าย",
+    short: "บัญชี",
+    drawerHint: "รายรับ-จ่าย · 3 กระเป๋าเงิน",
+    hint: "บันทึกค่าใช้จ่าย 3 กระเป๋าเงิน เบิกเงิน และเช็กกำไรสุทธิ",
     img: "/brand/staff/nav-png/ledger.png",
     group: "finance",
-    activeCls:
-      "border-blue-600 bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_4px_14px_rgb(37_99_235/0.35)]",
-    dotCls: "bg-blue-500",
-    auraLight: "border-blue-200/80 bg-gradient-to-r from-blue-50/90 via-white to-indigo-50/60",
-    auraDark: "border-blue-500/25 bg-gradient-to-r from-blue-500/12 via-[#151f1a] to-indigo-500/10",
+    activeCls: JAGUAR_ACTIVE_PILL,
+    dotCls: "bg-emerald-400",
+    auraLight: "border-emerald-200/80 bg-gradient-to-r from-emerald-50/90 via-white to-teal-50/60",
+    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
+  },
+  {
+    id: "vault",
+    label: "ตู้เซฟเก็บกำไร",
+    short: "ตู้เซฟ",
+    drawerHint: "โอนเก็บกำไร · เงินสำรองเจ้าของ",
+    hint: "แยกเงินทุนหมุนเวียนและโอนเก็บกำไรเข้าตู้เซฟเจ้าของร้าน",
+    img: "/brand/staff/nav-png/vault.png",
+    group: "finance",
+    activeCls: JAGUAR_ACTIVE_PILL,
+    dotCls: "bg-amber-400",
+    auraLight: "border-amber-200/80 bg-gradient-to-r from-amber-50/90 via-white to-yellow-50/60",
+    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
+  },
+  {
+    id: "bot",
+    label: "บอทแชท AI",
+    short: "บอทแชท",
+    drawerHint: "Telegram · Messenger · AI OCR",
+    hint: "เชื่อมต่อบอท Telegram, แชทเพจ/กลุ่ม Facebook และสมอง AI อ่านสลิป",
+    img: "/brand/v4/png/128/line-chat.png",
+    group: "finance",
+    activeCls: JAGUAR_ACTIVE_PILL,
+    dotCls: "bg-emerald-400",
+    auraLight: "border-emerald-200/80 bg-gradient-to-r from-emerald-50/90 via-white to-teal-50/60",
+    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
   },
   {
     id: "settings",
-    label: "ตั้งค่า & ระบบ",
+    label: "ตั้งค่า & บันทึก",
     short: "ตั้งค่า",
-    hint: "โทนสี เสียงแจ้งเตือน บอท Telegram และบันทึกระบบ",
-    drawerHint: "โทนสี · บอท Telegram · บันทึกระบบ",
+    drawerHint: "โทนสี · ชื่อกะ · บันทึกระบบ",
+    hint: "โทนสีหลังบ้าน ชื่อผู้ใช้งานกะนี้ และประวัติกิจกรรมระบบ",
     img: "/brand/staff/nav-png/settings.png",
     group: "finance",
-    activeCls: "border-slate-700 bg-gradient-to-r from-slate-700 to-slate-900 text-white shadow-sm",
-    dotCls: "bg-slate-400",
+    activeCls: JAGUAR_ACTIVE_PILL,
+    dotCls: "bg-amber-400",
     auraLight: "border-slate-200/90 bg-gradient-to-r from-slate-100/90 via-white to-slate-50",
-    auraDark: "border-white/15 bg-gradient-to-r from-white/8 via-[#151f1a] to-transparent",
+    auraDark: "border-amber-400/30 bg-gradient-to-r from-[#092416] via-[#0d1c14] to-[#191509]",
   },
 ];
 
@@ -178,7 +233,7 @@ interface StaffLayoutProps {
   children: ReactNode;
 }
 
-const PRIMARY_MOBILE_IDS: OwnerView[] = ["pos", "orders", "stamp", "dash", "stock"];
+const PRIMARY_MOBILE_IDS: OwnerView[] = ["pos", "orders", "stamp", "shift", "dash"];
 const PRIMARY_MOBILE_ITEMS: StaffNavItem[] = PRIMARY_MOBILE_IDS.map(
   (id) => STAFF_NAV_ITEMS.find((i) => i.id === id)!,
 ).filter(Boolean);
@@ -262,11 +317,13 @@ export function StaffLayout({
     onViewChange(id);
   };
 
-  // Keep the active pill visible in the tablet swipe row
+  // Keep the active pill centered horizontally without ever scrolling the vertical window
   useEffect(() => {
-    mobileNavRef.current
-      ?.querySelector<HTMLElement>(`#staff-tab-${activeView}`)
-      ?.scrollIntoView({ inline: "center", block: "nearest" });
+    const rail = mobileNavRef.current;
+    const btn = rail?.querySelector<HTMLElement>(`#staff-tab-${activeView}`);
+    if (!rail || !btn) return;
+    const targetLeft = Math.max(0, btn.offsetLeft - (rail.clientWidth - btn.offsetWidth) / 2);
+    rail.scrollTo({ left: targetLeft, behavior: "smooth" });
   }, [activeView]);
 
   // Dismiss mobile header popover on Escape or outside pointerdown
@@ -362,61 +419,29 @@ export function StaffLayout({
             </div>
           </div>
 
-          {/* Center (Desktop xl+): Strictly 7 Canonical Workspaces */}
-          <nav
-            aria-label="เมนูหลักหลังบ้าน"
-            className={`hidden min-w-0 items-center gap-1 overflow-x-auto rounded-2xl p-1 xl:flex ${
-              isLight ? "bg-slate-100/90" : "bg-white/5"
-            }`}
-          >
-            {STAFF_NAV_ITEMS.map((item) => {
-              const on = activeView === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  id={`staff-side-${item.id}`}
-                  aria-current={on ? "page" : undefined}
-                  onClick={() => handleSelectView(item.id)}
-                  className={`relative inline-flex min-h-9 items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-bold whitespace-nowrap transition 2xl:px-3 ${
-                    on
-                      ? item.activeCls
-                      : isLight
-                        ? "text-slate-600 hover:bg-white hover:text-slate-900"
-                        : "text-white/75 hover:bg-white/10 hover:text-white"
+          {/* Center (md+): Inline Search when active so it takes zero extra vertical row */}
+          {showSearch && (
+            <div className="hidden min-w-0 flex-1 justify-center px-2 md:flex">
+              <div className="relative w-full max-w-xs lg:max-w-sm">
+                <Search
+                  size={14}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 opacity-60"
+                />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => onSearchChange(e.target.value)}
+                  placeholder="ค้นหาสินค้า หรือรหัสออเดอร์..."
+                  aria-label="ค้นหาสินค้า หรือรหัสออเดอร์"
+                  className={`h-9 w-full rounded-xl border pl-8 pr-3 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+                    isLight
+                      ? "border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400"
+                      : "border-white/12 bg-white/6 text-white placeholder:text-white/45"
                   }`}
-                >
-                  <span
-                    className={`inline-flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full border p-0.5 ${
-                      on
-                        ? "border-amber-300 bg-black/30 shadow-[0_0_8px_rgba(251,191,36,0.4)]"
-                        : "border-amber-400/45 bg-gradient-to-br from-[#071f13] to-[#1a1507]"
-                    }`}
-                  >
-                    <img
-                      src={item.img}
-                      alt=""
-                      aria-hidden="true"
-                      width={36}
-                      height={36}
-                      decoding="async"
-                      className="h-full w-full object-contain"
-                    />
-                  </span>
-                  <span>{item.short}</span>
-                  {item.id === "orders" && activeOrders.length > 0 && (
-                    <span
-                      className={`ml-0.5 rounded-full px-1.5 py-0.2 text-[10px] font-black ${
-                        on ? "bg-white text-amber-700" : "bg-amber-400 text-slate-950"
-                      }`}
-                    >
-                      {activeOrders.length}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
+                />
+              </div>
+            </div>
+          )}
 
           {/* Right: Mobile (+ เปิดบิล & Popover) + Desktop Action Cluster */}
           <div ref={headerMenuRef} className="relative flex shrink-0 items-center gap-1.5 md:gap-1">
@@ -497,18 +522,6 @@ export function StaffLayout({
                   {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} className="opacity-50" />}
                   {soundOn ? "ปิดเสียงแจ้งเตือน" : "เปิดเสียงแจ้งเตือน"}
                 </button>
-                <Link
-                  to="/dashboard"
-                  onClick={() => {
-                    unlockSfx();
-                    playSfx("tap");
-                    setMobileMenuOpen(false);
-                  }}
-                  className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-xs font-bold no-underline hover:bg-emerald-500/10"
-                >
-                  <LayoutDashboard size={15} />
-                  ศูนย์จัดการร้าน
-                </Link>
                 <div className="my-1 border-t border-[var(--fy-border)]" />
                 <button
                   type="button"
@@ -525,24 +538,6 @@ export function StaffLayout({
                 </button>
               </div>
             )}
-
-            <Link
-              to="/dashboard"
-              onClick={() => {
-                unlockSfx();
-                playSfx("tap");
-              }}
-              aria-label="ศูนย์จัดการร้าน"
-              title="ศูนย์จัดการร้าน"
-              className={`hidden size-9 items-center justify-center rounded-xl border transition md:inline-flex ${
-                isLight
-                  ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                  : "border-white/10 bg-white/5 text-white/80 hover:bg-white/10"
-              }`}
-              id="staff-admin-console"
-            >
-              <LayoutDashboard size={15} />
-            </Link>
 
             <button
               type="button"
@@ -627,9 +622,12 @@ export function StaffLayout({
           </div>
         </div>
 
-        {/* Tablet (md..lg): Strictly 7 Canonical Workspaces */}
-        <nav id="staff-direct-nav" aria-label="แถบนำทางหลังบ้านครบทุกหมวด" className="mt-2 hidden md:block xl:hidden">
-          <div ref={mobileNavRef} className="-mx-3 flex gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {/* Desktop & Tablet (md+): Unified Full-Width 1-Tap 11-Workspace Pill Dock */}
+        <nav id="staff-direct-nav" aria-label="แถบนำทางหลังบ้านครบทุกหมวด" className="mt-2 hidden md:block">
+          <div
+            ref={mobileNavRef}
+            className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 xl:mx-0 xl:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
             {STAFF_NAV_ITEMS.map((item) => {
               const on = activeView === item.id;
               return (
@@ -639,18 +637,18 @@ export function StaffLayout({
                   id={`staff-tab-${item.id}`}
                   aria-current={on ? "page" : undefined}
                   onClick={() => handleSelectView(item.id)}
-                  className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-bold whitespace-nowrap transition active:scale-95 ${
+                  className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-bold whitespace-nowrap transition active:scale-95 ${
                     on
                       ? item.activeCls
                       : isLight
                         ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                        : "border-white/10 bg-white/5 text-white/80"
+                        : "border-white/10 bg-white/5 text-white/80 hover:border-amber-400/35 hover:bg-white/10 hover:text-white"
                   }`}
                 >
                   <span
-                    className={`inline-flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full border p-0.5 ${
+                    className={`inline-flex size-5.5 shrink-0 items-center justify-center overflow-hidden rounded-full border p-0.5 ${
                       on
-                        ? "border-amber-300 bg-black/30"
+                        ? "border-amber-300 bg-black/30 shadow-[0_0_8px_rgba(251,191,36,0.35)]"
                         : "border-amber-400/50 bg-gradient-to-br from-[#071f13] to-[#1a1507]"
                     }`}
                   >
@@ -681,37 +679,18 @@ export function StaffLayout({
         </nav>
       </header>
 
-      {/* Compact Page Title Bar (shared search lives here for POS & Orders) */}
+      {/* Main Content Container (no duplicate title banner — each workspace renders its single MedallionSectionHeader) */}
       <div className="px-3 pt-2.5 sm:px-5 sm:pt-3">
-        <div
-          className={`mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-1.5 ${
-            isLight ? currentItem.auraLight : currentItem.auraDark
-          }`}
-        >
-          <div className="flex min-w-0 items-center gap-2">
-            <img
-              src={currentItem.img}
-              alt=""
-              aria-hidden="true"
-              width={28}
-              height={28}
-              decoding="async"
-              className="size-6 shrink-0 object-contain"
-            />
-            <h1 className="truncate font-display text-base font-extrabold leading-tight sm:text-lg">
-              {currentItem.label}
-            </h1>
-          </div>
-
-          {showSearch && (
-            <div className="relative w-full sm:w-64">
+        {showSearch && (
+          <div className="mb-2.5 md:hidden">
+            <div className="relative w-full">
               <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="ค้นหาสินค้า หรือรหัสออเดอร์..."
-                className={`min-h-[44px] w-full rounded-xl border pl-9 pr-3 text-base focus:outline-none focus:ring-2 focus:ring-emerald-500 md:min-h-9 md:text-xs ${
+                className={`min-h-[42px] w-full rounded-xl border pl-9 pr-3 text-base focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
                   isLight
                     ? "border-slate-200 bg-white text-slate-900 placeholder:text-slate-400"
                     : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)]"
@@ -719,17 +698,17 @@ export function StaffLayout({
                 id="owner-search"
               />
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Active View Content — padded at bottom on mobile so Fixed Bottom Bar never covers content */}
         <div className="min-w-0 pb-24 md:pb-8">{children}</div>
       </div>
 
-      {/* Mobile Secondary Menu Drawer ("เพิ่มเติม") — strictly 2 overflow workspaces */}
+      {/* Mobile Secondary Menu Drawer ("เมนูเพิ่ม") — 1-Tap Direct Access to all remaining workspaces */}
       {moreOpen && (
         <div
-          className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 md:hidden"
+          className="fixed inset-0 z-50 flex flex-col justify-end bg-black/70 md:hidden"
           onClick={() => setMoreOpen(false)}
         >
           <div
@@ -738,12 +717,15 @@ export function StaffLayout({
             aria-label="เมนูเพิ่มเติม"
             onClick={(e) => e.stopPropagation()}
             className={`rounded-t-3xl border-t p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl ${
-              isLight ? "border-slate-200 bg-white text-slate-900" : "border-[var(--fy-border)] bg-[#0b120e] text-white"
+              isLight ? "border-slate-200 bg-white text-slate-900" : "border-amber-400/35 bg-[#08130d] text-white"
             }`}
             id="mobile-more-drawer"
           >
             <div className="mb-3 flex items-center justify-between">
-              <span className="font-display text-sm font-extrabold">เมนูเพิ่มเติม</span>
+              <div>
+                <span className="font-display text-sm font-extrabold text-amber-300">เมนูจัดการร้าน (กดเข้าตรง 1 แตะ)</span>
+                <p className="text-[11px] opacity-70">ไม่ซ้อนหลายชั้น · เลือกหน้าแล้วเข้าทำงานทันที</p>
+              </div>
               <button
                 type="button"
                 onClick={() => {
@@ -751,13 +733,13 @@ export function StaffLayout({
                   playSfx("tap");
                   setMoreOpen(false);
                 }}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--fy-border)]"
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[var(--fy-border)]"
                 aria-label="ปิดเมนูเพิ่มเติม"
               >
                 <X size={18} />
               </button>
             </div>
-            <div className="grid grid-cols-1 gap-2.5">
+            <div className="grid grid-cols-2 gap-2">
               {SECONDARY_MOBILE_ITEMS.map((item) => {
                 const on = activeView === item.id;
                 return (
@@ -769,35 +751,35 @@ export function StaffLayout({
                       handleSelectView(item.id);
                       setMoreOpen(false);
                     }}
-                    className={`flex min-h-[56px] items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition active:scale-[0.98] ${
+                    className={`flex min-h-[58px] items-center gap-2.5 rounded-2xl border px-3 py-2 text-left transition active:scale-[0.98] ${
                       on
                         ? item.activeCls
                         : isLight
                           ? "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"
-                          : "border-white/10 bg-white/5 text-white/90"
+                          : "border-amber-400/25 bg-[#0e1f16] text-white/95 hover:border-amber-400/60"
                     }`}
                   >
                     <span
-                      className={`inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border p-1 ${
+                      className={`inline-flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border p-1 ${
                         on
-                          ? "border-amber-300 bg-black/30"
-                          : "border-amber-400/55 bg-gradient-to-br from-[#071f13] to-[#1a1507]"
+                          ? "border-amber-300 bg-black/40"
+                          : "border-amber-400/60 bg-gradient-to-br from-[#071f13] to-[#1a1507]"
                       }`}
                     >
                       <img
                         src={item.img}
                         alt=""
                         aria-hidden="true"
-                        width={32}
-                        height={32}
+                        width={28}
+                        height={28}
                         decoding="async"
                         className="h-full w-full object-contain"
                       />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-extrabold">{item.label}</span>
+                      <span className="block truncate text-xs font-extrabold">{item.short}</span>
                       {item.drawerHint && (
-                        <span className={`block truncate text-[11px] font-medium ${on ? "text-white/85" : "opacity-70"}`}>
+                        <span className={`block truncate text-[10px] font-medium ${on ? "text-amber-100/90" : "opacity-65"}`}>
                           {item.drawerHint}
                         </span>
                       )}
@@ -817,7 +799,7 @@ export function StaffLayout({
         className={`fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t px-1 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] md:hidden ${
           isLight
             ? "border-slate-200/90 bg-white/[0.98] text-slate-600 shadow-[0_-4px_16px_rgb(15_23_42/0.06)]"
-            : "border-[var(--fy-border)] bg-[#0b120e]/[0.98] text-white/75 shadow-[0_-4px_20px_rgb(0_0_0/0.45)]"
+            : "border-amber-400/25 bg-[#08120d]/[0.98] text-white/75 shadow-[0_-4px_20px_rgb(0_0_0/0.6)]"
         }`}
       >
         {PRIMARY_MOBILE_ITEMS.map((item) => {
@@ -836,7 +818,7 @@ export function StaffLayout({
                 on
                   ? isLight
                     ? "bg-emerald-50 text-emerald-700"
-                    : "bg-emerald-500/15 text-emerald-300"
+                    : "bg-emerald-500/15 text-amber-300"
                   : ""
               }`}
             >
@@ -879,8 +861,8 @@ export function StaffLayout({
           className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[10px] font-extrabold transition active:scale-95 ${
             isSecondaryActive || moreOpen
               ? isLight
-                ? "bg-indigo-50 text-indigo-700"
-                : "bg-indigo-500/15 text-indigo-300"
+                ? "bg-amber-50 text-amber-800"
+                : "bg-amber-500/15 text-amber-300"
               : ""
           }`}
         >

@@ -1265,8 +1265,8 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  margin-top: -4rem;
-  padding: 5rem 0 2.5rem;
+  margin-top: -4.25rem;
+  padding: 5.75rem 0 2.5rem;
 }
 
 .hero-street::before {

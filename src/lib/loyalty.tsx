@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { COMBO, FREE_SHIP, MENU, type MenuItem, type Priced } from "@/lib/catalog";
+import { COMBO, COMBO_DUO, COMBO_TRIO, FREE_SHIP, MENU, type MenuItem, type Priced } from "@/lib/catalog";
 import { getHotSellers, getMenuOverrides, type HotSeller, type MenuOverride } from "@/lib/ops-api";
 import { getPublicStock, type PublicStock } from "@/lib/stock-api";
 import { playSfx } from "@/lib/sfx";
@@ -173,6 +173,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const findLiveProduct = useCallback(
     (id: string): (Priced & { image?: string }) | undefined => {
       if (id === COMBO.id) return { ...COMBO, image: "/brand/menu-v2/kratom-red.webp" };
+      if (id === COMBO_TRIO.id) return { ...COMBO_TRIO, image: "/brand/menu-v2/kratom-red.webp" };
+      if (id === COMBO_DUO.id) return { ...COMBO_DUO, image: "/brand/pos/pos-cat-combo.webp" };
       return menu.find((item) => item.id === id);
     },
     [menu],

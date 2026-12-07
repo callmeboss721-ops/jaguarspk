@@ -15,7 +15,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { COMBO, LINE_ID } from "@/lib/catalog";
+import { COMBO, COMBO_DUO, COMBO_TRIO, LINE_ID } from "@/lib/catalog";
 import { useShop } from "@/lib/loyalty";
 import { staffSearchMembers, type StaffMemberRow } from "@/lib/loyalty-api";
 import {
@@ -38,7 +38,7 @@ import { MedallionSectionHeader } from "@/components/ui/medallion-section-header
 import { THAI_DENOMS, ThaiCashBreakdownStrip, ThaiMoneyIcon } from "@/components/ui/thai-cash";
 import { VipSlipModal } from "@/components/ui/vip-slip-modal";
 
-type PosCat = "all" | "bottle" | "flower" | "smoke" | "combo";
+type PosCat = "all" | "bottle" | "flower" | "smoke" | "addon" | "combo";
 
 type PosProduct = {
   id: string;
@@ -72,15 +72,15 @@ const CAT_TABS: {
     label: "ทั้งหมด",
     cue: "รวมทุกหมวด",
     icon: "/brand/pos/pos-cat-all.webp",
-    activeCls: "border-slate-700 bg-gradient-to-br from-slate-800 to-slate-950 text-white shadow-md shadow-slate-900/20",
-    dotCls: "bg-slate-400",
+    activeCls: "border-amber-400/70 bg-gradient-to-br from-[#0c2919] to-[#1a1507] text-amber-200 shadow-md",
+    dotCls: "bg-amber-400",
   },
   {
     id: "bottle",
-    label: "น้ำสมุนไพร 1L",
+    label: "น้ำสมุนไพร",
     cue: "เขียวสดชื่น · ดับกระหาย",
     icon: "/brand/pos/pos-cat-bottle.webp",
-    activeCls: "border-emerald-600 bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-md shadow-emerald-600/25",
+    activeCls: "border-emerald-500 bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-md shadow-emerald-600/25",
     dotCls: "bg-emerald-500",
   },
   {
@@ -88,7 +88,7 @@ const CAT_TABS: {
     label: "ดอกกัญชา",
     cue: "ม่วงผ่อนคลาย · พรีเมียม",
     icon: "/brand/pos/pos-cat-flower.webp",
-    activeCls: "border-purple-600 bg-gradient-to-br from-purple-600 to-fuchsia-700 text-white shadow-md shadow-purple-600/25",
+    activeCls: "border-purple-500 bg-gradient-to-br from-purple-600 to-fuchsia-700 text-white shadow-md shadow-purple-600/25",
     dotCls: "bg-purple-500",
   },
   {
@@ -96,15 +96,23 @@ const CAT_TABS: {
     label: "บุหรี่",
     cue: "ฟ้าคูลมิ้นต์ · แยกชัด",
     icon: "/brand/pos/pos-cat-smoke.webp",
-    activeCls: "border-sky-600 bg-gradient-to-br from-sky-600 to-cyan-700 text-white shadow-md shadow-sky-600/25",
+    activeCls: "border-sky-500 bg-gradient-to-br from-sky-600 to-cyan-700 text-white shadow-md shadow-sky-600/25",
     dotCls: "bg-sky-500",
   },
   {
+    id: "addon",
+    label: "มิกเซอร์/เสริม",
+    cue: "น้ำแข็ง · น้ำตาลสด · โรล",
+    icon: "/brand/pos/pos-cat-addon.webp",
+    activeCls: "border-teal-500 bg-gradient-to-br from-teal-600 to-emerald-800 text-white shadow-md shadow-teal-600/25",
+    dotCls: "bg-teal-400",
+  },
+  {
     id: "combo",
-    label: "ชุดคอมโบ/โปร",
+    label: "ชุดโปร/คอมโบ",
     cue: "ส้มทอง · กระตุ้นตัดสินใจ",
     icon: "/brand/pos/pos-cat-combo.webp",
-    activeCls: "border-amber-500 bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/25",
+    activeCls: "border-amber-400 bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/25",
     dotCls: "bg-amber-500",
   },
 ];
@@ -155,6 +163,17 @@ const SECTION_META: Record<
     priceCls: "text-sky-700 dark:text-sky-300",
     plusCls: "bg-sky-600 group-hover:bg-sky-700",
     ringCls: "!border-sky-600 ring-2 ring-sky-500/30",
+  },
+  addon: {
+    title: "หมวดมิกเซอร์ & อุปกรณ์เสริม",
+    icon: "/brand/pos/pos-cat-addon.webp",
+    badge: "น้ำแข็ง · น้ำตาลสด · กระดาษโรล",
+    badgeCls: "bg-teal-500/15 text-teal-700 dark:text-teal-300",
+    topBarCls: "from-teal-400 to-emerald-500",
+    thumbCls: "bg-gradient-to-b from-teal-500/12 to-[var(--fy-muted)]",
+    priceCls: "text-teal-700 dark:text-teal-300",
+    plusCls: "bg-teal-600 group-hover:bg-teal-700",
+    ringCls: "!border-teal-500 ring-2 ring-teal-500/30",
   },
   combo: {
     title: "หมวดชุดคอมโบ & โปรเคาน์เตอร์",
@@ -336,59 +355,45 @@ export function JaguarPosCounter({
     const red = shop.menu.find((m) => m.id === "red");
     const silver = shop.menu.find((m) => m.id === "silver");
     const kai = shop.menu.find((m) => m.id === "kai");
+    const mochi = shop.menu.find((m) => m.id === "mochi");
 
     const combos: Omit<PosProduct, "shortCode">[] = [
       {
         id: COMBO.id,
         name: COMBO.name,
-        sub: "น้ำสมุนไพร + ดอก",
+        sub: "น้ำสมุนไพร 1L + ดอกคัดเกรด",
         price: COMBO.price,
         cat: "combo",
         image: "/brand/pos/pos-cat-combo.webp",
         inStock: true,
       },
-      ...(red
-        ? [
-            {
-              id: "pos-trio-red",
-              name: "เซต 3 ขวด แดง",
-              sub: "3 × 1L",
-              price: red.price * 3,
-              cat: "combo" as const,
-              image: cutImageFor(red.image),
-              inStock: red.inStock,
-              expand: [{ id: red.id, name: red.name, qty: 3, price: red.price }],
-            },
-          ]
-        : []),
-      ...(silver
-        ? [
-            {
-              id: "pos-trio-silver",
-              name: "เซต 3 ขวด เงิน",
-              sub: "3 × 1L",
-              price: silver.price * 3,
-              cat: "combo" as const,
-              image: cutImageFor(silver.image),
-              inStock: silver.inStock,
-              expand: [{ id: silver.id, name: silver.name, qty: 3, price: silver.price }],
-            },
-          ]
-        : []),
-      ...(kai
-        ? [
-            {
-              id: "pos-trio-kai",
-              name: "เซต 3 ขวด ไก่",
-              sub: "3 × 1L",
-              price: kai.price * 3,
-              cat: "combo" as const,
-              image: cutImageFor(kai.image),
-              inStock: kai.inStock,
-              expand: [{ id: kai.id, name: kai.name, qty: 3, price: kai.price }],
-            },
-          ]
-        : []),
+      {
+        id: COMBO_TRIO.id,
+        name: COMBO_TRIO.name,
+        sub: "น้ำสมุนไพร 3 × 1L (คละสูตรได้)",
+        price: COMBO_TRIO.price,
+        cat: "combo",
+        image: red ? cutImageFor(red.image) : "/brand/pos/pos-cat-bottle.webp",
+        inStock: Boolean((red?.inStock ?? true) || (silver?.inStock ?? true) || (kai?.inStock ?? true)),
+        ...(red && silver && kai
+          ? {
+              expand: [
+                { id: red.id, name: red.name, qty: 1, price: red.price },
+                { id: silver.id, name: silver.name, qty: 1, price: silver.price },
+                { id: kai.id, name: kai.name, qty: 1, price: kai.price },
+              ],
+            }
+          : {}),
+      },
+      {
+        id: COMBO_DUO.id,
+        name: COMBO_DUO.name,
+        sub: "น้ำ 1L + โมชิ/ไมอามี่ + มิกเซอร์",
+        price: COMBO_DUO.price,
+        cat: "combo",
+        image: mochi ? cutImageFor(mochi.image) : "/brand/pos/pos-cat-combo.webp",
+        inStock: true,
+      },
     ];
 
     return [...liveItems, ...combos].map((item, idx) => ({
@@ -411,7 +416,8 @@ export function JaguarPosCounter({
   }, [catalog, cat, search]);
 
   const grouped = useMemo(() => {
-    const order: Exclude<PosCat, "all">[] = cat === "all" ? ["bottle", "flower", "smoke", "combo"] : [cat];
+    const order: Exclude<PosCat, "all">[] =
+      cat === "all" ? ["bottle", "flower", "smoke", "addon", "combo"] : [cat];
     return order
       .map((section) => ({
         key: section,
@@ -679,7 +685,7 @@ export function JaguarPosCounter({
 
           {/* Category Pills with 3D Brand PNG Icons */}
           <div
-            className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
+            className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 lg:grid-cols-6 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
             role="tablist"
             aria-label="หมวดสินค้าเคาน์เตอร์"
           >

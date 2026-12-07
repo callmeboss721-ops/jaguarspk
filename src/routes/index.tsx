@@ -82,6 +82,7 @@ const FILTERS: { id: Filter; label: string; sub: string; icon: string }[] = [
   { id: "bottle", label: "น้ำสมุนไพร", sub: "แช่เย็นจัด 1L", icon: "/brand/pos/pos-cat-bottle.webp" },
   { id: "flower", label: "ดอกกัญชา", sub: "คัดเกรดพรีเมียม", icon: "/brand/pos/pos-cat-flower.webp" },
   { id: "smoke", label: "บุหรี่", sub: "ซองพร้อมส่ง", icon: "/brand/pos/pos-cat-smoke.webp" },
+  { id: "addon", label: "มิกเซอร์ & เสริม", sub: "น้ำแข็ง · น้ำตาลสด · โรล", icon: "/brand/pos/pos-cat-addon.webp" },
 ];
 
 const BangkokClock = memo(function BangkokClock() {
@@ -131,6 +132,7 @@ function Home() {
   const [lastCart, setLastCart] = useState<CartLine[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const segRef = useRef<HTMLDivElement>(null);
+  const filterMountedRef = useRef(false);
   const gridRef = useRef<HTMLDivElement>(null);
   const spotRafRef = useRef<number | null>(null);
   const spotCoordsRef = useRef<{ x: number; y: number }>({ x: -999, y: -999 });
@@ -159,11 +161,17 @@ function Home() {
     }
   }, []);
 
-  // Keep the chosen filter pill in view on the swipeable mobile rail
+  // Keep the chosen filter pill centered horizontally ONLY on user tab change (never scroll window vertically!)
   useEffect(() => {
-    segRef.current
-      ?.querySelector<HTMLElement>(`#filter-${filter}`)
-      ?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+    if (!filterMountedRef.current) {
+      filterMountedRef.current = true;
+      return;
+    }
+    const rail = segRef.current;
+    const btn = rail?.querySelector<HTMLElement>(`#filter-${filter}`);
+    if (!rail || !btn) return;
+    const targetLeft = btn.offsetLeft - rail.clientWidth / 2 + btn.clientWidth / 2;
+    rail.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
   }, [filter]);
 
   if (backofficeRedirect) {
@@ -173,21 +181,26 @@ function Home() {
       </div>
     );
   }
-  const hotItems = menu
+  const superboof1Item = menu.find((m) => m.id === "superboof1");
+  const hasSuperboof3 = menu.some((m) => m.id === "superboof");
+  // Deduplicate superboof1 into the unified superboof card (1G / 3G selector)
+  const dedupedMenu = hasSuperboof3 ? menu.filter((m) => m.id !== "superboof1") : menu;
+  const hotItems = dedupedMenu
     .filter((m) => Boolean(m.hotRank && m.hotRank <= 4 && m.inStock))
     .sort((a, b) => (a.hotRank ?? 99) - (b.hotRank ?? 99));
   const visible =
     filter === "hot"
       ? hotItems
-      : menu.filter((item) => filter === "all" || item.cat === filter);
+      : dedupedMenu.filter((item) => filter === "all" || item.cat === filter);
   const showComboCard = filter === "all";
   const displayCount = visible.length + (showComboCard ? 1 : 0);
   const counts: Record<Filter, number> = {
-    all: menu.length + 1,
+    all: dedupedMenu.length + 1,
     hot: hotItems.length,
-    bottle: menu.filter((m) => m.cat === "bottle").length,
-    flower: menu.filter((m) => m.cat === "flower").length,
-    smoke: menu.filter((m) => m.cat === "smoke").length,
+    bottle: dedupedMenu.filter((m) => m.cat === "bottle").length,
+    flower: dedupedMenu.filter((m) => m.cat === "flower").length,
+    smoke: dedupedMenu.filter((m) => m.cat === "smoke").length,
+    addon: dedupedMenu.filter((m) => m.cat === "addon").length,
   };
   const comboQty = cart.qty(COMBO.id);
 
@@ -531,11 +544,16 @@ function Home() {
             onPointerCancel={handleGridPointerLeave}
           >
             {visible.map((item, i) => (
-              <ProductCard key={`${filter}-${item.id}`} item={item} index={i} />
+              <ProductCard
+                key={`${filter}-${item.id}`}
+                item={item}
+                altVariant={item.id === "superboof" ? superboof1Item : undefined}
+                index={i}
+              />
             ))}
             {showComboCard && <ComboMenuCard index={visible.length} existingCount={visible.length} />}
           </div>
-          {filter !== "bottle" && (
+          {filter !== "bottle" && filter !== "addon" && (
             <p className="mt-4 text-xs text-muted">
               สินค้ากัญชาจำหน่ายเฉพาะผู้มีอายุ 20 ปีขึ้นไป · ห้ามสูบในที่สาธารณะ
             </p>
@@ -765,17 +783,27 @@ const QtyStepper = memo(function QtyStepper({ id, qty, label }: { id: string; qt
   );
 });
 
-const ProductCard = memo(function ProductCard({ item, index }: { item: LiveMenuItem; index: number }) {
+const ProductCard = memo(function ProductCard({
+  item,
+  altVariant,
+  index,
+}: {
+  item: LiveMenuItem;
+  altVariant?: LiveMenuItem;
+  index: number;
+}) {
   const cart = useShopCart();
+  const [useAlt, setUseAlt] = useState(false);
+  const activeItem = useAlt && altVariant ? altVariant : item;
   const [burstKey, setBurstKey] = useState(0);
   const [pulsing, setPulsing] = useState(false);
   const pulseTimerRef = useRef<number | undefined>(undefined);
-  const qty = cart.qty(item.id);
+  const qty = cart.qty(activeItem.id);
   const hot = item.id === "red" || item.id === "superboof";
-  const isTopHot = Boolean(item.hotRank && item.hotRank <= 3 && item.inStock);
-  const isSuperboof3g = item.id === "superboof";
+  const isTopHot = Boolean(item.hotRank && item.hotRank <= 3 && activeItem.inStock);
+  const isSuperboof3g = activeItem.id === "superboof";
 
-  const tagLabel = !item.inStock
+  const tagLabel = !activeItem.inStock
     ? "หมดชั่วคราว"
     : isTopHot
       ? item.hotRank === 1
@@ -785,7 +813,7 @@ const ProductCard = memo(function ProductCard({ item, index }: { item: LiveMenuI
           : "TOP ขายดี"
       : isSuperboof3g
         ? "แพ็กคุ้ม 3G"
-        : item.tag;
+        : activeItem.tag;
 
   useEffect(() => {
     return () => {
@@ -794,19 +822,28 @@ const ProductCard = memo(function ProductCard({ item, index }: { item: LiveMenuI
   }, []);
 
   const handleAdd = () => {
-    if (!item.inStock) return;
+    if (!activeItem.inStock) return;
     setBurstKey((k) => k + 1);
     setPulsing(true);
     if (pulseTimerRef.current !== undefined) window.clearTimeout(pulseTimerRef.current);
     pulseTimerRef.current = window.setTimeout(() => setPulsing(false), 220);
-    cart.add(item.id);
+    cart.add(activeItem.id);
   };
+
+  const kindLabel =
+    activeItem.cat === "bottle"
+      ? "น้ำสมุนไพร · 1L"
+      : activeItem.cat === "smoke"
+        ? "บุหรี่ซอง"
+        : activeItem.cat === "addon"
+          ? "มิกเซอร์ & เสริม"
+          : "ดอกกัญชา";
 
   return (
     <article
-      data-cat={item.cat}
+      data-cat={activeItem.cat}
       data-reveal=""
-      className={`p-card transition-all duration-150 ${isTopHot ? "is-hot-card" : ""} ${!item.inStock ? "opacity-65" : ""} ${
+      className={`p-card transition-all duration-150 ${isTopHot ? "is-hot-card" : ""} ${!activeItem.inStock ? "opacity-65" : ""} ${
         pulsing ? "scale-[0.97] !border-amber-400 ring-4 ring-emerald-400/50" : ""
       }`}
       style={{ "--reveal-delay": `${(index % 4) * 65}ms` } as CSSProperties}
@@ -815,7 +852,7 @@ const ProductCard = memo(function ProductCard({ item, index }: { item: LiveMenuI
       <div className="p-media">
         <div className="p-media-badges">
           <span
-            className={`p-tag ${hot || isTopHot ? "is-hot" : ""} ${!item.inStock ? "is-out" : ""}`}
+            className={`p-tag ${hot || isTopHot ? "is-hot" : ""} ${!activeItem.inStock ? "is-out" : ""}`}
             aria-label={isTopHot ? "สินค้าขายดี" : undefined}
           >
             {tagLabel}
@@ -828,8 +865,8 @@ const ProductCard = memo(function ProductCard({ item, index }: { item: LiveMenuI
           )}
         </div>
         <img
-          src={item.image}
-          alt={item.name}
+          src={activeItem.image}
+          alt={activeItem.name}
           className="p-img"
           loading="lazy"
           decoding="async"
@@ -839,21 +876,46 @@ const ProductCard = memo(function ProductCard({ item, index }: { item: LiveMenuI
       </div>
       <div className="p-body">
         <div className="flex items-center justify-between gap-2">
-          <p className="p-kind">
-            {item.cat === "bottle" ? "น้ำสมุนไพร · 1L" : item.cat === "smoke" ? "บุหรี่ซอง" : "ดอกกัญชา"}
-          </p>
-          {item.stockQty !== undefined && item.inStock && (
-            <span className={`p-stock ${item.stockQty <= (item.stockLow ?? 5) ? "is-low" : ""}`}>
+          <p className="p-kind">{kindLabel}</p>
+          {activeItem.stockQty !== undefined && activeItem.inStock && (
+            <span className={`p-stock ${activeItem.stockQty <= (activeItem.stockLow ?? 5) ? "is-low" : ""}`}>
               <i aria-hidden />
-              {item.stockQty <= (item.stockLow ?? 5) ? `เหลือ ${item.stockQty} ชิ้น` : "พร้อมส่ง"}
+              {activeItem.stockQty <= (activeItem.stockLow ?? 5) ? `เหลือ ${activeItem.stockQty} ชิ้น` : "พร้อมส่ง"}
             </span>
           )}
         </div>
-        <h3 className="p-name">{item.name}</h3>
-        <p className="p-note">{item.note}</p>
+        <h3 className="p-name">{altVariant ? "ซุปเปอร์บูฟ (Superboof)" : activeItem.name}</h3>
+        {altVariant ? (
+          <div className="mt-1 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-black/40 p-0.5">
+            <button
+              type="button"
+              onClick={() => setUseAlt(false)}
+              className={`min-h-[30px] rounded-lg px-2 text-[11px] font-extrabold transition ${
+                !useAlt
+                  ? "bg-gradient-to-r from-amber-400 to-yellow-300 text-zinc-950 shadow-xs"
+                  : "text-white/70 hover:text-white"
+              }`}
+            >
+              โปร 3G · ฿{item.price}
+            </button>
+            <button
+              type="button"
+              onClick={() => setUseAlt(true)}
+              className={`min-h-[30px] rounded-lg px-2 text-[11px] font-extrabold transition ${
+                useAlt
+                  ? "bg-gradient-to-r from-emerald-500 to-teal-400 text-zinc-950 shadow-xs"
+                  : "text-white/70 hover:text-white"
+              }`}
+            >
+              1G · ฿{altVariant.price}
+            </button>
+          </div>
+        ) : (
+          <p className="p-note">{activeItem.note}</p>
+        )}
         <div className="p-foot relative">
           <span className="inline-flex items-center rounded-lg border border-amber-400/60 bg-gradient-to-r from-amber-500/15 via-yellow-400/12 to-emerald-500/15 px-2.5 py-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
-            <BrandPrice amount={item.price} size="md" />
+            <BrandPrice amount={activeItem.price} size="md" />
           </span>
           <div className="relative">
             {burstKey > 0 && (
@@ -867,19 +929,19 @@ const ProductCard = memo(function ProductCard({ item, index }: { item: LiveMenuI
                 <span className="sp-plus">+1</span>
               </span>
             )}
-            {!item.inStock ? (
+            {!activeItem.inStock ? (
               <span className="inline-flex min-h-11 items-center rounded-full bg-bg/70 px-3 text-xs font-semibold text-muted ring-1 ring-line">
                 หมด
               </span>
             ) : qty > 0 ? (
-              <QtyStepper id={item.id} qty={qty} label={item.name} />
+              <QtyStepper id={activeItem.id} qty={qty} label={activeItem.name} />
             ) : (
               <button
                 type="button"
                 className="add-btn"
-                aria-label={`เพิ่ม ${item.name} ลงตะกร้า`}
+                aria-label={`เพิ่ม ${activeItem.name} ลงตะกร้า`}
                 onClick={handleAdd}
-                id={`add-${item.id}`}
+                id={`add-${activeItem.id}`}
               >
                 <span className="sr-only">เพิ่ม</span>
               </button>

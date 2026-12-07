@@ -7,7 +7,9 @@ import { playSfx, unlockSfx } from "@/lib/sfx";
 
 type Toast = { msg: string; error?: boolean } | null;
 
-const MENU_IMAGE_OPTIONS = MENU.map((m) => ({ label: m.name, value: m.image }));
+const MENU_IMAGE_OPTIONS = Array.from(
+  new Map(MENU.map((m) => [m.image, { label: m.name, value: m.image }])).values(),
+);
 
 const MENU_CAT_ZONES: {
   id: MenuCat;
@@ -28,6 +30,11 @@ const MENU_CAT_ZONES: {
     id: "smoke",
     title: "หมวดบุหรี่ซอง (20+)",
     icon: "/brand/pos/pos-cat-smoke.webp",
+  },
+  {
+    id: "addon",
+    title: "หมวดมิกเซอร์ & อุปกรณ์เสริม",
+    icon: "/brand/pos/pos-cat-addon.webp",
   },
 ];
 
@@ -271,6 +278,7 @@ export function StaffMenuPanel({
                 <option value="bottle">น้ำสมุนไพร 1 ลิตร</option>
                 <option value="flower">ดอกกัญชา</option>
                 <option value="smoke">บุหรี่ซอง</option>
+                <option value="addon">มิกเซอร์ & อุปกรณ์เสริม</option>
               </select>
             </label>
           </div>
@@ -349,10 +357,12 @@ export function StaffMenuPanel({
         if (items.length === 0) return null;
         const catPill =
           zone.id === "flower"
-            ? "bg-fuchsia-500/12 text-fuchsia-700 dark:text-fuchsia-300"
+            ? "bg-purple-500/15 text-purple-300"
             : zone.id === "smoke"
-              ? "bg-sky-500/12 text-sky-700 dark:text-sky-300"
-              : "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300";
+              ? "bg-sky-500/15 text-sky-300"
+              : zone.id === "addon"
+                ? "bg-amber-500/15 text-amber-300"
+                : "bg-emerald-500/15 text-emerald-300";
 
         return (
           <section key={zone.id} className="fy-card overflow-hidden" aria-label={zone.title}>

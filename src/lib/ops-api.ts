@@ -850,7 +850,9 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
       const image = String(input?.image ?? "").trim().slice(0, 140);
       const note = String(input?.note ?? "").trim().slice(0, 120);
       if (!id || !name) throw new Error("กรุณากรอกรหัสและชื่อสินค้า");
-      if (cat !== "bottle" && cat !== "flower" && cat !== "smoke") throw new Error("หมวดหมู่ไม่ถูกต้อง");
+      if (cat !== "bottle" && cat !== "flower" && cat !== "smoke" && cat !== "addon") {
+        throw new Error("หมวดหมู่ไม่ถูกต้อง");
+      }
       if (!(price >= 1 && price <= 9999)) throw new Error("ราคาต้องอยู่ระหว่าง 1–9,999 บาท");
       if (!image.startsWith("/brand/")) throw new Error("รูปสินค้าไม่ถูกต้อง");
       return {
@@ -870,6 +872,12 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
     const { assertOwner } = await import("@/lib/staff.server");
     assertOwner(data.token);
     const sql = await getSql();
+    if (data.cat === "addon") {
+      await sql`alter table menu_items_custom drop constraint if exists menu_items_custom_cat_check`.catch(() => {});
+      await sql`alter table menu_items_custom add constraint menu_items_custom_cat_check check (cat in ('bottle', 'flower', 'smoke', 'addon'))`.catch(
+        () => {},
+      );
+    }
     const rows = await sql<{
       id: string;
       name: string;

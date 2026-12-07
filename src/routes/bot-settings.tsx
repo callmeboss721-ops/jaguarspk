@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   Bot,
   Brain,
@@ -15,13 +15,11 @@ import {
   Webhook,
   Zap,
 } from "lucide-react";
-import { AdminShell } from "@/components/admin/admin-shell";
 import {
   AdminCard,
   EmptyState,
   InlineError,
   KeyValue,
-  PageHeader,
   Pill,
   Spinner,
   StatCard,
@@ -30,7 +28,7 @@ import {
   formatNumber,
   relativeTime,
 } from "@/components/admin/admin-ui";
-import { readStaffSession } from "@/components/staff-gate";
+import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 import {
   staffBotSaveAiConfig,
   staffBotSimulate,
@@ -47,8 +45,16 @@ import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export const Route = createFileRoute("/bot-settings")({
   head: () => ({ meta: [{ title: "ตั้งค่าบอท Telegram & Facebook · JAGUAR SPK" }, { name: "robots", content: "noindex" }] }),
-  component: BotSettingsPage,
+  component: BotSettingsRedirect,
 });
+
+function BotSettingsRedirect() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    void navigate({ to: "/staff", search: { view: "bot" }, replace: true });
+  }, [navigate]);
+  return null;
+}
 
 const COMMANDS = [
   { cmd: "น้ำ1 · แดง2 โอน · น้ำท่อมแดง2", desc: "ลงขาย + ตัดสต๊อก + ปิดบิลพร้อมการ์ดเสร็จสิ้น v2.0" },
@@ -70,10 +76,7 @@ const SIM_SAMPLES = [
   "ค่าน้ำแข็ง 100 พักทุน",
 ];
 
-function BotSettingsPage() {
-  const session = readStaffSession();
-  const token = session?.token ?? "";
-  const isOwner = session?.role === "owner" || session?.token?.startsWith("owner.");
+export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwner: boolean }) {
 
   const [status, setStatus] = useState<BotStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -238,11 +241,11 @@ function BotSettingsPage() {
     });
 
   return (
-    <AdminShell>
-      <PageHeader
-        kicker="ระบบอัตโนมัติ"
-        title="ตั้งค่าบอท Telegram"
-        description="จัดการการเชื่อมต่อ Webhook แชทพนักงาน และทริกเกอร์อัตโนมัติของร้าน"
+    <div className="grid grid-cols-1 min-w-0 gap-4" id="staff-bot-panel">
+      <MedallionSectionHeader
+        icon="/brand/v4/png/128/line-chat.png"
+        title="บอทแชทอัจฉริยะ · Telegram & Messenger"
+        subtitle="JAGUAR SPK · AI VISION OCR & GROUP RELAY"
         actions={
           <button
             type="button"
@@ -252,14 +255,14 @@ function BotSettingsPage() {
               void load();
             }}
             disabled={loading}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 text-xs font-bold text-ink transition hover:bg-white/10 disabled:opacity-50"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-500/20 px-3 text-xs font-extrabold text-amber-200 transition hover:bg-amber-500/30 disabled:opacity-50"
           >
             <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> รีเฟรช
           </button>
         }
       />
 
-      {error && <div className="mb-4"><InlineError message={error} /></div>}
+      {error && <InlineError message={error} />}
       {notice && (
         <div
           className={`mb-4 flex items-start gap-2 rounded-xl border px-3 py-2.5 text-sm ${
@@ -734,6 +737,6 @@ function BotSettingsPage() {
           </AdminCard>
         </div>
       )}
-    </AdminShell>
+    </div>
   );
 }

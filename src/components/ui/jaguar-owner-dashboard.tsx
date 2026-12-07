@@ -1,6 +1,6 @@
 /**
  * JAGUAR SPK — Owner & Staff Command Dashboard
- * Consolidated 7-workspace command center wired directly to Postgres & server functions.
+ * Direct 1-tap 11-workspace command center wired directly to Postgres & server functions.
  */
 import "@/styles/backoffice-fy.css";
 import {
@@ -20,9 +20,7 @@ import {
   Bot,
   CheckCircle2,
   ClipboardList,
-  Link2,
   Loader2,
-  MessageSquare,
   Moon,
   Palette,
   Pencil,
@@ -30,23 +28,18 @@ import {
   Save,
   ScrollText,
   Search,
-  Send,
-  Settings2,
   ShieldAlert,
   Stamp,
   Store,
   Sun,
-  Trash2,
   TriangleAlert,
   UserRound,
   Volume2,
   VolumeX,
   Wallet,
   Warehouse,
-  Webhook,
   X,
   XCircle,
-  Zap,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -59,24 +52,16 @@ import {
   type StaffDashboardData,
 } from "@/lib/ops-api";
 import {
-  staffBotStatus,
   staffSystemLogs,
-  staffTelegramDeleteWebhook,
-  staffTelegramSetWebhook,
-  staffTelegramTest,
-  staffTelegramToggleChat,
-  type BotStatus,
   type LogEntry,
   type LogLevel,
   type LogType,
 } from "@/lib/admin-api";
 import {
   resolveStaffView,
-  type LedgerSubTab,
   type LegacyOwnerView,
   type OwnerView,
   type SettingsSubTab,
-  type StockSubTab,
 } from "@/lib/staff-views";
 import { playSfx, unlockSfx, useSfxMuted } from "@/lib/sfx";
 import { formatDateTime, formatNumber, relativeTime } from "@/components/admin/admin-ui";
@@ -103,6 +88,9 @@ const StaffVaultPanel = lazy(() =>
 );
 const JaguarShiftClose = lazy(() =>
   import("@/components/ui/jaguar-shift-close").then((m) => ({ default: m.JaguarShiftClose })),
+);
+const BotSettingsWorkspace = lazy(() =>
+  import("@/routes/bot-settings").then((m) => ({ default: m.BotSettingsWorkspace })),
 );
 
 export type { OwnerView, LegacyOwnerView };
@@ -157,19 +145,6 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
   cancelled: "ยกเลิก",
 };
 
-const BOT_COMMANDS = [
-  { cmd: "/stock", desc: "การ์ดสต๊อกคงเหลือทั้งหมด" },
-  { cmd: "/low", desc: "รายการสินค้าใกล้หมด" },
-  { cmd: "/today", desc: "สรุปยอดขายและแต้มของวัน (การ์ด 3D)" },
-  { cmd: "/vault", desc: "การ์ดเซฟเก็บกำไร & ยอดกำไรรอตัดโอน" },
-  { cmd: "/sweep 1500", desc: "ตัดยอดโอนเก็บกำไรเข้าเซฟ/ธนาคาร" },
-  { cmd: "/orders", desc: "ออเดอร์ที่ยังค้างจัดส่ง" },
-  { cmd: "/live", desc: "ปักหมุดการ์ดสรุปยอดสด" },
-  { cmd: "/exp 350 ค่าขวด", desc: "บันทึกรายจ่ายด่วน" },
-  { cmd: "/inc 500 โอนหน้าร้าน", desc: "บันทึกรายรับด่วน" },
-  { cmd: "/done SPK-XXXX", desc: "ปิดออเดอร์ว่าส่งแล้ว" },
-];
-
 const LOG_TYPE_META: Record<LogType, { label: string; icon: LucideIcon; cls: string }> = {
   order: { label: "ออเดอร์", icon: ClipboardList, cls: "bg-amber-500/15 text-amber-600 dark:text-amber-300" },
   stock: { label: "สต๊อก", icon: Warehouse, cls: "bg-sky-500/15 text-sky-600 dark:text-sky-300" },
@@ -223,14 +198,14 @@ function SubTabBar<T extends string>({
             }}
             className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-extrabold transition active:scale-[0.98] sm:text-sm ${
               active
-                ? "border-emerald-600 bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm"
+                ? "border-amber-400/75 bg-gradient-to-r from-[#072617] via-[#0b3822] to-[#1a1507] text-amber-100 shadow-sm"
                 : "border-transparent bg-[var(--fy-muted)] text-[var(--fy-fg)] hover:border-[var(--fy-border)]"
             }`}
           >
             <span
               className={`inline-flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full border p-0.5 ${
                 active
-                  ? "border-amber-300 bg-black/25"
+                  ? "border-amber-300 bg-black/35"
                   : "border-amber-400/45 bg-gradient-to-br from-[#071f13] to-[#1a1507]"
               }`}
             >
@@ -248,482 +223,6 @@ function SubTabBar<T extends string>({
           </button>
         );
       })}
-    </div>
-  );
-}
-
-function SettingsBotSubTab({
-  token,
-  isOwner,
-  setToast,
-  onError,
-}: {
-  token: string;
-  isOwner: boolean;
-  setToast: (t: StaffToast) => void;
-  onError: (e: unknown) => void;
-}) {
-  const [status, setStatus] = useState<BotStatus | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [webhookUrl, setWebhookUrl] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    if (!token) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const s = await staffBotStatus({ data: { token, probe: true } });
-      setStatus(s);
-      setWebhookUrl((prev) => prev || s.webhook?.url || "");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "โหลดสถานะบอทไม่สำเร็จ");
-      playSfx("error");
-    } finally {
-      setLoading(false);
-    }
-  }, [token]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const runAction = async (key: string, fn: () => Promise<string>, sfxKind: "save" | "remove" = "save") => {
-    unlockSfx();
-    setBusy(key);
-    try {
-      const msg = await fn();
-      playSfx(sfxKind);
-      setToast({ msg });
-    } catch (e) {
-      onError(e);
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  return (
-    <div className="grid grid-cols-1 min-w-0 gap-4" id="settings-bot-panel">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="font-display text-sm font-extrabold text-[var(--fy-fg)] sm:text-base">
-            ตั้งค่าบอท Telegram &amp; การแจ้งเตือนอัตโนมัติ
-          </h2>
-          <p className="text-xs text-[var(--fy-fg-m)]">
-            จัดการการเชื่อมต่อ Webhook แชทพนักงาน และทดสอบการแจ้งเตือนจริงของร้าน
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            unlockSfx();
-            playSfx("tap");
-            void load();
-          }}
-          disabled={loading}
-          className="fy-ghost-btn !min-h-[44px] !px-3.5 !text-xs"
-        >
-          <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> รีเฟรชสถานะ
-        </button>
-      </div>
-
-      {error && (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2.5 text-xs font-semibold text-rose-700 dark:text-rose-200"
-        >
-          <ShieldAlert size={15} className="mt-0.5 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {loading && !status ? (
-        <div className="fy-card flex items-center justify-center gap-2 py-10 text-xs text-[var(--fy-fg-m)]">
-          <Loader2 size={16} className="animate-spin text-emerald-600" />
-          กำลังตรวจสอบการเชื่อมต่อบอท...
-        </div>
-      ) : !status ? null : (
-        <>
-          {/* 4 KPI cards */}
-          <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
-            <div className="fy-card p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">สถานะบอท</span>
-                <Bot size={15} className={status.configured ? "text-emerald-500" : "text-rose-500"} />
-              </div>
-              <p className="mt-1 truncate font-display text-base font-black text-[var(--fy-fg)]">
-                {status.configured ? "เชื่อมต่อแล้ว" : "ยังไม่ตั้งค่า"}
-              </p>
-              <p className="mt-0.5 truncate text-[11px] text-[var(--fy-fg-m)]">
-                {status.bot?.username ? `@${status.bot.username}` : status.configured ? "ตรวจไม่พบชื่อบอท" : "ต้องตั้งค่าโทเคนบอท"}
-              </p>
-            </div>
-
-            <div className="fy-card p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">แชทที่ผูกไว้</span>
-                <Link2 size={15} className="text-sky-500" />
-              </div>
-              <p className="mt-1 truncate font-mono text-base font-black text-[var(--fy-fg)]">
-                {formatNumber(status.chats.total)}
-              </p>
-              <p className="mt-0.5 truncate text-[11px] text-[var(--fy-fg-m)]">
-                เปิดแจ้งเตือน {formatNumber(status.chats.notifyOn)} แชท
-              </p>
-            </div>
-
-            <div className="fy-card p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">การเชื่อมต่อ Webhook</span>
-                <Webhook size={15} className={status.webhook?.url ? "text-emerald-500" : "text-amber-500"} />
-              </div>
-              <p className="mt-1 truncate font-display text-base font-black text-[var(--fy-fg)]">
-                {status.webhook?.url ? "ตั้งค่าแล้ว" : "ยังไม่ตั้ง"}
-              </p>
-              <p className="mt-0.5 truncate text-[11px] text-[var(--fy-fg-m)]">
-                {status.webhookSecretSet ? "มีรหัสลับเชื่อมต่อ" : "ยังไม่ตั้งรหัสลับ"}
-              </p>
-            </div>
-
-            <div className="fy-card p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">รออัปเดต</span>
-                <MessageSquare size={15} className="text-violet-500" />
-              </div>
-              <p className="mt-1 truncate font-mono text-base font-black text-[var(--fy-fg)]">
-                {formatNumber(status.webhook?.pending ?? 0)}
-              </p>
-              <p className="mt-0.5 truncate text-[11px] text-[var(--fy-fg-m)]">
-                {status.draftsAwaiting > 0 ? `รายการรอตรวจ ${status.draftsAwaiting}` : "คิวว่าง"}
-              </p>
-            </div>
-          </div>
-
-          {!status.configured && (
-            <div className="fy-card border-rose-500/35 p-3.5">
-              <div className="flex items-start gap-2.5">
-                <ShieldAlert size={16} className="mt-0.5 shrink-0 text-rose-500" />
-                <div className="min-w-0">
-                  <p className="font-display text-xs font-extrabold text-[var(--fy-fg)] sm:text-sm">
-                    ยังไม่ได้ตั้งค่าโทเคนบอท Telegram
-                  </p>
-                  <p className="mt-0.5 text-xs text-[var(--fy-fg-m)]">
-                    เพิ่มโทเคนจาก BotFather ในตัวแปรระบบของโปรเจกต์เพื่อเปิดใช้งานบอท (หน้าเว็บร้านและหลังบ้านทำงานได้ตามปกติ)
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Webhook + Test Send */}
-          <div className="grid grid-cols-1 min-w-0 gap-4 lg:grid-cols-2">
-            <section className="fy-card p-4">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-300">
-                    <Webhook size={15} />
-                  </span>
-                  <div>
-                    <h3 className="font-display text-sm font-extrabold text-[var(--fy-fg)]">การเชื่อมต่อ Webhook</h3>
-                    <p className="text-[11px] text-[var(--fy-fg-m)]">รับคำสั่งจากแชท Telegram เข้าเซิร์ฟเวอร์ร้าน</p>
-                  </div>
-                </div>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                    status.webhook?.url
-                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                      : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                  }`}
-                >
-                  {status.webhook?.url ? "ออนไลน์" : "ยังไม่ตั้ง"}
-                </span>
-              </div>
-
-              <dl className="grid gap-1.5 text-xs">
-                <div className="flex items-center justify-between gap-2 border-b border-[var(--fy-border)] py-1.5">
-                  <dt className="text-[var(--fy-fg-m)]">ลิงก์ปัจจุบัน</dt>
-                  <dd className="max-w-[65%] truncate font-mono font-semibold text-[var(--fy-fg)]">
-                    {status.webhook?.url || "—"}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-2 border-b border-[var(--fy-border)] py-1.5">
-                  <dt className="text-[var(--fy-fg-m)]">รหัสลับเชื่อมต่อ</dt>
-                  <dd className="font-semibold text-[var(--fy-fg)]">
-                    {status.webhookSecretSet ? "ตั้งค่าแล้ว" : "ยังไม่ตั้งค่า"}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-2 py-1.5">
-                  <dt className="text-[var(--fy-fg-m)]">ข้อผิดพลาดล่าสุด</dt>
-                  <dd className="max-w-[65%] truncate text-right font-semibold text-[var(--fy-fg)]">
-                    {status.webhook?.lastError
-                      ? `${status.webhook.lastError} (${formatDateTime(status.webhook.lastErrorAt)})`
-                      : "ไม่มี"}
-                  </dd>
-                </div>
-              </dl>
-
-              {isOwner ? (
-                <div className="mt-3 grid gap-2 border-t border-[var(--fy-border)] pt-3">
-                  <label className="grid gap-1 text-xs font-semibold text-[var(--fy-fg-m)]">
-                    ลิงก์ Webhook (HTTPS)
-                    <input
-                      type="url"
-                      value={webhookUrl}
-                      onChange={(e) => setWebhookUrl(e.target.value)}
-                      placeholder="https://jaguarspk-ops.vercel.app/api/telegram"
-                      className="min-h-[44px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:outline-none focus:ring-2 focus:ring-emerald-500 md:text-sm"
-                    />
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void runAction("webhook", async () => {
-                          await staffTelegramSetWebhook({ data: { token, url: webhookUrl.trim() } });
-                          await load();
-                          return "ตั้งค่า Webhook เรียบร้อย";
-                        })
-                      }
-                      disabled={busy !== null || !webhookUrl.trim()}
-                      className="fy-pill-btn !min-h-[44px] !px-4 !text-xs disabled:opacity-50"
-                    >
-                      {busy === "webhook" ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
-                      บันทึก Webhook
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void runAction(
-                          "delete",
-                          async () => {
-                            await staffTelegramDeleteWebhook({ data: { token } });
-                            setWebhookUrl("");
-                            await load();
-                            return "ลบ Webhook แล้ว";
-                          },
-                          "remove",
-                        )
-                      }
-                      disabled={busy !== null}
-                      className="fy-ghost-btn !min-h-[44px] !px-4 !text-xs text-rose-600 dark:text-rose-300 disabled:opacity-50"
-                    >
-                      {busy === "delete" ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-                      ลบ Webhook
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <p className="mt-3 border-t border-[var(--fy-border)] pt-2.5 text-xs text-[var(--fy-fg-m)]">
-                  เฉพาะเจ้าของร้านเท่านั้นที่แก้ไข Webhook ได้
-                </p>
-              )}
-            </section>
-
-            <section className="fy-card flex flex-col justify-between p-4">
-              <div>
-                <div className="mb-3 flex items-center gap-2">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
-                    <Send size={15} />
-                  </span>
-                  <div>
-                    <h3 className="font-display text-sm font-extrabold text-[var(--fy-fg)]">ทดสอบการส่งข้อความ</h3>
-                    <p className="text-[11px] text-[var(--fy-fg-m)]">ส่งข้อความทดสอบไปยังแชทที่เปิดแจ้งเตือนทั้งหมด</p>
-                  </div>
-                </div>
-
-                <dl className="grid gap-1.5 text-xs">
-                  <div className="flex items-center justify-between gap-2 border-b border-[var(--fy-border)] py-1.5">
-                    <dt className="text-[var(--fy-fg-m)]">ชื่อบอท</dt>
-                    <dd className="font-semibold text-[var(--fy-fg)]">{status.bot?.name ?? "—"}</dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 border-b border-[var(--fy-border)] py-1.5">
-                    <dt className="text-[var(--fy-fg-m)]">ชื่อบัญชีบอท</dt>
-                    <dd className="font-mono font-semibold text-[var(--fy-fg)]">
-                      {status.bot?.username ? `@${status.bot.username}` : "—"}
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 border-b border-[var(--fy-border)] py-1.5">
-                    <dt className="text-[var(--fy-fg-m)]">การ์ดสรุปสดที่ใช้งาน</dt>
-                    <dd className="font-semibold text-[var(--fy-fg)]">{formatNumber(status.liveBoards.count)} การ์ด</dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 py-1.5">
-                    <dt className="text-[var(--fy-fg-m)]">อัปเดตสดล่าสุด</dt>
-                    <dd className="font-semibold text-[var(--fy-fg)]">
-                      {status.liveBoards.lastUpdatedAt ? relativeTime(status.liveBoards.lastUpdatedAt) : "—"}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-
-              <button
-                type="button"
-                onClick={() =>
-                  void runAction("test", async () => {
-                    const r = await staffTelegramTest({ data: { token } });
-                    return `ส่งข้อความทดสอบแล้ว ${r.sent}/${r.total} แชท`;
-                  })
-                }
-                disabled={busy !== null || !status.configured || status.chats.notifyOn === 0}
-                className="fy-pill-btn mt-4 !min-h-[44px] w-full !text-xs disabled:opacity-50"
-              >
-                {busy === "test" ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-                ส่งข้อความทดสอบ
-              </button>
-            </section>
-          </div>
-
-          {/* Chats + Automations */}
-          <div className="grid grid-cols-1 min-w-0 gap-4 lg:grid-cols-2">
-            <section className="fy-card p-4">
-              <div className="mb-3 flex items-center gap-2">
-                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-violet-500/15 text-violet-600 dark:text-violet-300">
-                  <Link2 size={15} />
-                </span>
-                <div>
-                  <h3 className="font-display text-sm font-extrabold text-[var(--fy-fg)]">แชทที่ผูกกับบอท</h3>
-                  <p className="text-[11px] text-[var(--fy-fg-m)]">พนักงานผูกแชทด้วยคำสั่ง /login &lt;PIN&gt;</p>
-                </div>
-              </div>
-              {status.chats.recent.length === 0 ? (
-                <p className="rounded-xl bg-[var(--fy-muted)] px-3 py-6 text-center text-xs text-[var(--fy-fg-m)]">
-                  ยังไม่มีแชทที่ผูก พิมพ์ /login &lt;PIN&gt; ในแชทบอทเพื่อเชื่อมต่อ
-                </p>
-              ) : (
-                <ul className="grid gap-2">
-                  {status.chats.recent.map((c) => (
-                    <li
-                      key={c.chatId}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 py-2"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-bold text-[var(--fy-fg)]">{c.name || `แชท ${c.chatId}`}</p>
-                        <p className="truncate font-mono text-[10px] text-[var(--fy-fg-m)]">
-                          {c.chatId} · ผูกเมื่อ {formatDateTime(c.createdAt)}
-                        </p>
-                      </div>
-                      {isOwner ? (
-                        <button
-                          type="button"
-                          disabled={busy !== null}
-                          onClick={() =>
-                            void runAction(`chat-${c.chatId}`, async () => {
-                              const nextNotify = !c.notify;
-                              await staffTelegramToggleChat({ data: { token, chatId: c.chatId, notify: nextNotify } });
-                              setStatus((prev) =>
-                                prev
-                                  ? {
-                                      ...prev,
-                                      chats: {
-                                        ...prev.chats,
-                                        notifyOn: prev.chats.notifyOn + (nextNotify ? 1 : -1),
-                                        recent: prev.chats.recent.map((x) =>
-                                          x.chatId === c.chatId ? { ...x, notify: nextNotify } : x,
-                                        ),
-                                      },
-                                    }
-                                  : prev,
-                              );
-                              return nextNotify ? "เปิดแจ้งเตือนแชทนี้แล้ว" : "ปิดแจ้งเตือนแชทนี้แล้ว";
-                            })
-                          }
-                          aria-pressed={c.notify}
-                          className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition disabled:opacity-50 ${
-                            c.notify
-                              ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                              : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)]"
-                          }`}
-                        >
-                          {busy === `chat-${c.chatId}` ? (
-                            <Loader2 size={13} className="animate-spin" />
-                          ) : (
-                            <span
-                              className={`size-2 rounded-full ${c.notify ? "bg-emerald-500" : "bg-slate-400"}`}
-                              aria-hidden="true"
-                            />
-                          )}
-                          {c.notify ? "แจ้งเตือน" : "ปิดอยู่"}
-                        </button>
-                      ) : (
-                        <span className="rounded-full bg-[var(--fy-card)] px-2.5 py-1 text-[11px] font-bold text-[var(--fy-fg-m)]">
-                          {c.notify ? "แจ้งเตือน" : "ปิดอยู่"}
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            <section className="fy-card p-4">
-              <div className="mb-3 flex items-center gap-2">
-                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300">
-                  <Zap size={15} />
-                </span>
-                <div>
-                  <h3 className="font-display text-sm font-extrabold text-[var(--fy-fg)]">ทริกเกอร์อัตโนมัติ</h3>
-                  <p className="text-[11px] text-[var(--fy-fg-m)]">สถานะจากการเชื่อมต่อและกิจกรรมจริงของระบบ</p>
-                </div>
-              </div>
-              <ul className="grid gap-2">
-                {status.automations.map((a) => (
-                  <li
-                    key={a.id}
-                    className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 py-2"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="flex items-center gap-1.5 text-xs font-bold text-[var(--fy-fg)]">
-                        <span
-                          className={`size-2 shrink-0 rounded-full ${a.enabled ? "bg-emerald-500" : "bg-amber-400"}`}
-                          aria-hidden="true"
-                        />
-                        {a.label}
-                      </p>
-                      <span
-                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          a.enabled
-                            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                            : "bg-[var(--fy-card)] text-[var(--fy-fg-m)]"
-                        }`}
-                      >
-                        {a.enabled ? "ทำงาน" : "รอตั้งค่า"}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">{a.description}</p>
-                    <p className="mt-0.5 text-[10px] text-[var(--fy-fg-m)]">ล่าสุด: {relativeTime(a.lastAt)}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </div>
-
-          {/* Commands */}
-          <section className="fy-card p-4">
-            <div className="mb-2.5 flex items-center gap-2">
-              <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-[var(--fy-muted)] text-[var(--fy-fg-m)]">
-                <Settings2 size={15} />
-              </span>
-              <div>
-                <h3 className="font-display text-sm font-extrabold text-[var(--fy-fg)]">คำสั่งบอทที่ใช้บ่อย</h3>
-                <p className="text-[11px] text-[var(--fy-fg-m)]">พิมพ์ในแชท Telegram ที่ผูกไว้</p>
-              </div>
-            </div>
-            <ul className="grid grid-cols-1 min-w-0 gap-1.5 sm:grid-cols-2">
-              {BOT_COMMANDS.map((c) => (
-                <li
-                  key={c.cmd}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 py-2"
-                >
-                  <code className="shrink-0 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                    {c.cmd}
-                  </code>
-                  <span className="min-w-0 truncate text-[11px] text-[var(--fy-fg-m)]">{c.desc}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </>
-      )}
     </div>
   );
 }
@@ -1029,45 +528,16 @@ export function JaguarOwnerDashboard({
   const resolved = resolveStaffView(activeView);
   const canonicalView: OwnerView = resolved.view;
 
-  const [stockTab, setStockTab] = useState<StockSubTab>(
-    resolved.view === "stock" && resolved.subTab === "menu" ? "menu" : "stock",
+  const [settingsTab, setSettingsTab] = useState<SettingsSubTab>(
+    resolved.view === "settings" && resolved.subTab === "logs" ? "logs" : "general",
   );
-  const [ledgerTab, setLedgerTab] = useState<LedgerSubTab>(
-    resolved.view === "ledger" && (resolved.subTab === "vault" || resolved.subTab === "shift")
-      ? resolved.subTab
-      : "ledger",
-  );
-  const [settingsTab, setSettingsTab] = useState<SettingsSubTab>("general");
-  const skipNextViewSyncRef = useRef(false);
 
   useEffect(() => {
-    if (skipNextViewSyncRef.current) {
-      skipNextViewSyncRef.current = false;
-      return;
-    }
     const r = resolveStaffView(activeView);
-    if (r.view === "stock") {
-      setStockTab(r.subTab === "menu" ? "menu" : "stock");
-    } else if (r.view === "ledger") {
-      setLedgerTab(r.subTab === "vault" || r.subTab === "shift" ? r.subTab : "ledger");
+    if (r.view === "settings" && r.subTab === "logs") {
+      setSettingsTab("logs");
     }
   }, [activeView]);
-
-  const handleSelectStockTab = (next: StockSubTab) => {
-    setStockTab(next);
-    if (activeView === "menu" && next !== "menu") {
-      skipNextViewSyncRef.current = true;
-      onViewChange("stock");
-    }
-  };
-
-  const handleSelectLedgerTab = (next: LedgerSubTab) => {
-    setLedgerTab(next);
-    if ((activeView === "vault" || activeView === "shift") && activeView !== next) {
-      skipNextViewSyncRef.current = true;
-      onViewChange("ledger");
-    }
-  };
 
   const [sfxMuted, toggleSfxMuted] = useSfxMuted();
   useEffect(() => {
@@ -1084,16 +554,11 @@ export function JaguarOwnerDashboard({
 
   const [theme, setTheme] = useState<Theme>(() => {
     try {
-      const saved = localStorage.getItem("jg-pos-theme");
+      const saved = localStorage.getItem("jg-pos-theme-v2");
       if (saved === "dark" || saved === "light") return saved;
-      const bkkHour = Number(
-        new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: "Asia/Bangkok" }).format(
-          new Date(),
-        ),
-      );
-      return bkkHour >= 22 || bkkHour < 6 ? "dark" : "light";
+      return "dark";
     } catch {
-      return "light";
+      return "dark";
     }
   });
   const [orderFilter, setOrderFilter] = useState<"all" | "cash" | "qr" | "bottle" | "flower" | "smoke">("all");
@@ -1278,7 +743,7 @@ export function JaguarOwnerDashboard({
           setTheme((t) => {
             const next = t === "dark" ? "light" : "dark";
             try {
-              localStorage.setItem("jg-pos-theme", next);
+              localStorage.setItem("jg-pos-theme-v2", next);
             } catch {
               // Ignore storage quota errors
             }
@@ -2012,104 +1477,99 @@ export function JaguarOwnerDashboard({
               />
             )}
 
-            {/* 5. Consolidated Stock & Menu Workspace */}
+            {/* 5. Direct Shift Close Workspace */}
+            {canonicalView === "shift" && (
+              <JaguarShiftClose
+                token={token}
+                staffName={staffName}
+                onError={onError}
+                setToast={setToast}
+              />
+            )}
+
+            {/* 6. Direct Menu & Pricing Workspace */}
+            {canonicalView === "menu" && (
+              <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-menu-panel">
+                <MedallionSectionHeader
+                  icon="/brand/staff/nav-png/menu.png"
+                  title="จัดการเมนู & ราคา"
+                  subtitle="JAGUAR SPK · เพิ่มสินค้า แก้ราคา และเปิด/ปิดของหน้าร้าน"
+                  badge={isOwner ? "เจ้าของแก้ไขได้" : "ดูอย่างเดียว"}
+                />
+                <StaffMenuPanel token={token} canEdit={isOwner} onError={onError} setToast={setToast} />
+              </div>
+            )}
+
+            {/* 7. Direct Stock & Boiler Workspace */}
             {canonicalView === "stock" && (
               <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-stock-panel">
                 <MedallionSectionHeader
-                  icon={stockTab === "menu" ? "/brand/staff/nav-png/menu.png" : "/brand/staff/nav-png/stock.png"}
-                  title={stockTab === "menu" ? "จัดการเมนู & ราคา" : "คลังสินค้า & สต๊อก"}
-                  subtitle="JAGUAR SPK · สินค้า คลัง และราคาหน้าร้าน"
-                  badge={stockTab === "menu" ? (isOwner ? "แก้ไขได้ (เจ้าของ)" : "ดูอย่างเดียว") : "สต๊อกสด"}
+                  icon="/brand/staff/nav-png/stock.png"
+                  title="คลังสต็อก & หม้อต้ม"
+                  subtitle="JAGUAR SPK · สต็อกสดและบันทึกรอบต้มน้ำสมุนไพร"
+                  badge="สต็อกสด"
                 />
-                <SubTabBar<StockSubTab>
-                  ariaLabel="หมวดสินค้าและคลัง"
-                  value={stockTab}
-                  onChange={handleSelectStockTab}
-                  options={[
-                    { id: "stock", label: "คลังสต๊อก & นับของ", img: "/brand/staff/nav-png/stock.png" },
-                    { id: "menu", label: "เมนู & ราคา", img: "/brand/staff/nav-png/menu.png" },
-                  ]}
+                <StaffStockPanel
+                  token={token}
+                  staffName={staffName}
+                  search={search}
+                  canEdit={isOwner}
+                  onError={onError}
+                  setToast={setToast}
                 />
-                {stockTab === "stock" ? (
-                  <StaffStockPanel
-                    token={token}
-                    staffName={staffName}
-                    search={search}
-                    canEdit={isOwner}
-                    onError={onError}
-                    setToast={setToast}
-                  />
-                ) : (
-                  <StaffMenuPanel token={token} canEdit={isOwner} onError={onError} setToast={setToast} />
-                )}
               </div>
             )}
 
-            {/* 6. Consolidated Finance & Shift Workspace */}
+            {/* 8. Direct Income/Expense Ledger Workspace */}
             {canonicalView === "ledger" && (
               <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-ledger-panel">
-                <SubTabBar<LedgerSubTab>
-                  ariaLabel="หมวดการเงินและปิดกะ"
-                  value={ledgerTab}
-                  onChange={handleSelectLedgerTab}
-                  options={[
-                    { id: "ledger", label: "บัญชีรับ-จ่าย", img: "/brand/staff/nav-png/ledger.png" },
-                    { id: "vault", label: "ตู้เซฟโอนเก็บกำไร", img: "/brand/staff/nav-png/vault.png" },
-                    { id: "shift", label: "สรุปปิดกะ VIP", img: "/brand/staff/nav-png/shift.png" },
-                  ]}
+                <MedallionSectionHeader
+                  icon="/brand/staff/nav-png/ledger.png"
+                  title="บัญชีรายรับ-รายจ่าย"
+                  subtitle="JAGUAR SPK · บัญชี 3 กระเป๋าเงินและรายจ่ายร้านอัปเดตสด"
+                  badge="อัปเดตสด"
                 />
-                {ledgerTab === "ledger" && (
-                  <div className="grid min-w-0 grid-cols-1 gap-3.5">
-                    <MedallionSectionHeader
-                      icon="/brand/staff/nav-png/ledger.png"
-                      title="บัญชีรายรับ-รายจ่าย"
-                      subtitle="JAGUAR SPK · บัญชีร้านอัปเดตสด"
-                      badge="อัปเดตสด"
-                    />
-                    <StaffLedgerPanel
-                      token={token}
-                      staffName={staffName}
-                      canEdit={isOwner}
-                      onError={onError}
-                      setToast={setToast}
-                    />
-                  </div>
-                )}
-                {ledgerTab === "vault" && (
-                  <div className="grid min-w-0 grid-cols-1 gap-3.5">
-                    <MedallionSectionHeader
-                      icon="/brand/staff/nav-png/vault.png"
-                      title="ตู้เซฟ & โอนเก็บกำไร"
-                      subtitle="JAGUAR SPK · เงินเก็บกำไรเจ้าของร้าน"
-                      badge="เฉพาะเจ้าของ"
-                    />
-                    <StaffVaultPanel
-                      token={token}
-                      staffName={staffName}
-                      canEdit={isOwner}
-                      onError={onError}
-                      setToast={setToast}
-                    />
-                  </div>
-                )}
-                {ledgerTab === "shift" && (
-                  <JaguarShiftClose
-                    token={token}
-                    staffName={staffName}
-                    onError={onError}
-                    setToast={setToast}
-                  />
-                )}
+                <StaffLedgerPanel
+                  token={token}
+                  staffName={staffName}
+                  canEdit={isOwner}
+                  onError={onError}
+                  setToast={setToast}
+                />
               </div>
             )}
 
-            {/* 7. Consolidated Settings & System Workspace */}
+            {/* 9. Direct Profit Vault Workspace */}
+            {canonicalView === "vault" && (
+              <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-vault-panel">
+                <MedallionSectionHeader
+                  icon="/brand/staff/nav-png/vault.png"
+                  title="ตู้เซฟ & โอนเก็บกำไร"
+                  subtitle="JAGUAR SPK · เงินเก็บกำไรเจ้าของร้าน"
+                  badge="เฉพาะเจ้าของ"
+                />
+                <StaffVaultPanel
+                  token={token}
+                  staffName={staffName}
+                  canEdit={isOwner}
+                  onError={onError}
+                  setToast={setToast}
+                />
+              </div>
+            )}
+
+            {/* 10. Direct Full Bot Workspace (Telegram + Messenger + Group Relay + AI Vision OCR) */}
+            {canonicalView === "bot" && (
+              <BotSettingsWorkspace token={token} isOwner={isOwner} />
+            )}
+
+            {/* 11. Settings & System Logs Workspace */}
             {canonicalView === "settings" && (
               <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-settings-panel">
                 <MedallionSectionHeader
                   icon="/brand/staff/nav-png/settings.png"
                   title="ตั้งค่าระบบ & โทนสี"
-                  subtitle="JAGUAR SPK · หน้าจอ โทนสี บอท และบันทึกระบบ"
+                  subtitle="JAGUAR SPK · โทนสี เสียงแจ้งเตือน พนักงานกะนี้ และบันทึกระบบ"
                   badge="บันทึกอัตโนมัติ"
                 />
                 <SubTabBar<SettingsSubTab>
@@ -2118,7 +1578,6 @@ export function JaguarOwnerDashboard({
                   onChange={setSettingsTab}
                   options={[
                     { id: "general", label: "ทั่วไป / โทนสี", img: "/brand/staff/nav-png/settings.png" },
-                    { id: "bot", label: "บอท Telegram", img: "/brand/v4/png/128/spark-bonus.png" },
                     { id: "logs", label: "บันทึกระบบ", img: "/brand/v4/png/128/shield-pin.png" },
                   ]}
                 />
@@ -2184,30 +1643,9 @@ export function JaguarOwnerDashboard({
                           onClick={() => {
                             unlockSfx();
                             playSfx("tap");
-                            setTheme("light");
-                            try {
-                              localStorage.setItem("jg-pos-theme", "light");
-                            } catch {
-                              // Ignore storage quota errors
-                            }
-                          }}
-                          className={
-                            theme === "light"
-                              ? "fy-pill-btn !min-h-[44px] w-full"
-                              : "fy-ghost-btn !min-h-[44px] w-full"
-                          }
-                          id="settings-theme-light"
-                        >
-                          <Sun size={14} /> โหมดสว่าง (ตื่นตัวกลางวัน)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            unlockSfx();
-                            playSfx("tap");
                             setTheme("dark");
                             try {
-                              localStorage.setItem("jg-pos-theme", "dark");
+                              localStorage.setItem("jg-pos-theme-v2", "dark");
                             } catch {
                               // Ignore storage quota errors
                             }
@@ -2219,7 +1657,28 @@ export function JaguarOwnerDashboard({
                           }
                           id="settings-theme-dark"
                         >
-                          <Moon size={14} /> โหมดมืด (ถนอมสายตากะดึก)
+                          <Moon size={14} /> โหมดมืด JAGUAR (ค่าเริ่มต้น)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            unlockSfx();
+                            playSfx("tap");
+                            setTheme("light");
+                            try {
+                              localStorage.setItem("jg-pos-theme-v2", "light");
+                            } catch {
+                              // Ignore storage quota errors
+                            }
+                          }}
+                          className={
+                            theme === "light"
+                              ? "fy-pill-btn !min-h-[44px] w-full"
+                              : "fy-ghost-btn !min-h-[44px] w-full"
+                          }
+                          id="settings-theme-light"
+                        >
+                          <Sun size={14} /> โหมดสว่าง (ทางเลือกกลางวัน)
                         </button>
                       </div>
                     </section>
@@ -2329,17 +1788,13 @@ export function JaguarOwnerDashboard({
                           <li className="flex items-center gap-2.5 rounded-xl bg-amber-500/10 px-3 py-2 text-amber-800 dark:text-amber-300">
                             <span className="size-2.5 shrink-0 rounded-full bg-amber-500" />
                             <span>
-                              <b>ส้มทองอำพัน:</b> ออเดอร์ด่วน · โปรคอมโบ · ตู้เซฟกำไร
+                              <b>ส้มทองอำพัน:</b> มิกเซอร์ &amp; เสริม · โปรคอมโบ · ตู้เซฟกำไร
                             </span>
                           </li>
                         </ul>
                       </section>
                     </div>
                   </div>
-                )}
-
-                {settingsTab === "bot" && (
-                  <SettingsBotSubTab token={token} isOwner={isOwner} setToast={setToast} onError={onError} />
                 )}
 
                 {settingsTab === "logs" && <SettingsLogsSubTab token={token} />}

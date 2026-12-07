@@ -879,7 +879,7 @@ export function StaffMemberConsole({
               </div>
             </div>
           ) : (
-            <ul className="grid grid-cols-1 min-w-0 gap-2.5" id="staff-member-list">
+            <ul className="grid grid-cols-1 min-w-0 gap-1.5" id="staff-member-list">
               {items.map((row) => {
                 const isSelected = Boolean(
                   selected &&
@@ -898,72 +898,66 @@ export function StaffMemberConsole({
                   <li
                     key={row.userId}
                     data-member-row={row.userId}
-                    className={`min-w-0 rounded-xl border p-3 transition ${
+                    className={`flex min-w-0 flex-col gap-2 rounded-xl border px-2.5 py-2 transition lg:flex-row lg:items-center lg:justify-between ${
                       isSelected
-                        ? "border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500/40"
+                        ? "border-amber-400/70 bg-emerald-500/12 ring-1 ring-amber-400/35"
                         : "border-[var(--fy-border)] bg-[var(--fy-muted)]/60 hover:border-emerald-500/40"
                     }`}
                   >
-                    {/* Top row: identity + phone + VIP tag + note */}
-                    <div className="flex min-w-0 items-start justify-between gap-2">
-                      <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                        <span className="grid grid-cols-1 size-10 shrink-0 place-items-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 font-display text-sm font-black text-emerald-700 dark:text-emerald-300">
-                          {row.displayName.trim().charAt(0).toUpperCase() || "ส"}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                            <p
-                              data-member-name
-                              className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] font-display text-sm font-extrabold text-[var(--fy-fg)]"
-                            >
-                              {row.displayName}
-                            </p>
-                            {row.vipTag && (
-                              <span className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
-                                <img
-                                  src="/brand/v4/png/128/crown-vip.png"
-                                  alt=""
-                                  aria-hidden="true"
-                                  width={14}
-                                  height={14}
-                                  decoding="async"
-                                  className="size-3.5 shrink-0 object-contain"
-                                />
-                                <span className="min-w-0 break-words [overflow-wrap:anywhere]">{row.vipTag}</span>
-                              </span>
-                            )}
-                            {isSelected && (
-                              <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                                กำลังตอกบัตร
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-0.5 truncate font-mono text-xs text-[var(--fy-fg-m)]">
-                            {row.phone ? formatThaiPhone(row.phone) : row.memberCode}
-                            {row.totalStamps > 0 ? ` · สะสม ${row.totalStamps.toLocaleString("th-TH")} แต้ม` : ""}
+                    {/* Left: identity + phone + VIP tag + note */}
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                      <span className="grid grid-cols-1 size-9 shrink-0 place-items-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 font-display text-xs font-black text-emerald-700 dark:text-emerald-300">
+                        {row.displayName.trim().charAt(0).toUpperCase() || "ส"}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                          <p
+                            data-member-name
+                            className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] font-display text-sm font-extrabold leading-tight text-[var(--fy-fg)]"
+                          >
+                            {row.displayName}
                           </p>
-                          {row.note && (
-                            <p className="mt-1 line-clamp-1 break-words [overflow-wrap:anywhere] text-xs text-[var(--fy-fg-m)]">
-                              หมายเหตุ: <span className="text-[var(--fy-fg)]">{row.note}</span>
-                            </p>
+                          {row.vipTag && (
+                            <span className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                              <img
+                                src="/brand/v4/png/128/crown-vip.png"
+                                alt=""
+                                aria-hidden="true"
+                                width={12}
+                                height={12}
+                                decoding="async"
+                                className="size-3 shrink-0 object-contain"
+                              />
+                              <span className="min-w-0 break-words [overflow-wrap:anywhere]">{row.vipTag}</span>
+                            </span>
+                          )}
+                          {isSelected && (
+                            <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                              กำลังตอกบัตร
+                            </span>
                           )}
                         </div>
+                        <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--fy-fg-m)]">
+                          {row.phone ? formatThaiPhone(row.phone) : row.memberCode}
+                          {row.totalStamps > 0 ? ` · สะสม ${row.totalStamps.toLocaleString("th-TH")} แต้ม` : ""}
+                          {row.note ? ` · ${row.note}` : ""}
+                        </p>
                       </div>
                     </div>
 
-                    {/* Bottom controls: dual quick stamp + select/edit */}
-                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--fy-border)] pt-2.5">
+                    {/* Right: dual quick stamp + select/edit */}
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 lg:shrink-0 lg:justify-end">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {/* Kratom quick badge + 1-tap punch/redeem */}
-                        <div className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/30 bg-[var(--fy-card)] p-1 pl-2">
+                        <div className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/30 bg-[var(--fy-card)] p-0.5 pl-2">
                           <img
                             src="/brand/pos/pos-cat-bottle.webp"
                             alt=""
                             aria-hidden="true"
-                            width={18}
-                            height={18}
+                            width={16}
+                            height={16}
                             decoding="async"
-                            className="size-[18px] shrink-0 object-contain"
+                            className="size-4 shrink-0 object-contain"
                           />
                           <span className="font-mono text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
                             {row.kratomPoints}/{STAMP_GOAL}
@@ -986,7 +980,7 @@ export function StaffMemberConsole({
                                 ? `แลกฟรีบัตรน้ำกระท่อมให้ ${row.displayName}`
                                 : `ปั๊ม +1 บัตรน้ำกระท่อมให้ ${row.displayName}`
                             }
-                            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-extrabold transition active:scale-95 disabled:opacity-50 ${
+                            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg px-2 text-xs font-extrabold transition active:scale-95 disabled:opacity-50 ${
                               kratomFull
                                 ? "bg-amber-500 text-black hover:bg-amber-400"
                                 : "bg-emerald-600 text-white hover:bg-emerald-700"
@@ -1000,10 +994,10 @@ export function StaffMemberConsole({
                                   src="/brand/v4/png/128/reward-gift.png"
                                   alt=""
                                   aria-hidden="true"
-                                  width={15}
-                                  height={15}
+                                  width={14}
+                                  height={14}
                                   decoding="async"
-                                  className="size-[15px] shrink-0 object-contain"
+                                  className="size-3.5 shrink-0 object-contain"
                                 />
                                 <span>แลกฟรี!</span>
                               </>
@@ -1014,15 +1008,15 @@ export function StaffMemberConsole({
                         </div>
 
                         {/* Cannabis quick badge + 1-tap punch/redeem */}
-                        <div className="inline-flex items-center gap-1 rounded-xl border border-purple-500/30 bg-[var(--fy-card)] p-1 pl-2">
+                        <div className="inline-flex items-center gap-1 rounded-xl border border-purple-500/30 bg-[var(--fy-card)] p-0.5 pl-2">
                           <img
                             src="/brand/pos/pos-cat-flower.webp"
                             alt=""
                             aria-hidden="true"
-                            width={18}
-                            height={18}
+                            width={16}
+                            height={16}
                             decoding="async"
-                            className="size-[18px] shrink-0 object-contain"
+                            className="size-4 shrink-0 object-contain"
                           />
                           <span className="font-mono text-xs font-extrabold text-purple-700 dark:text-purple-300">
                             {row.cannabisPoints}/{STAMP_GOAL}
@@ -1045,7 +1039,7 @@ export function StaffMemberConsole({
                                 ? `แลกฟรีบัตรกัญชาให้ ${row.displayName}`
                                 : `ปั๊ม +1 บัตรกัญชาให้ ${row.displayName}`
                             }
-                            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-extrabold transition active:scale-95 disabled:opacity-50 ${
+                            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg px-2 text-xs font-extrabold transition active:scale-95 disabled:opacity-50 ${
                               cannabisFull
                                 ? "bg-amber-500 text-black hover:bg-amber-400"
                                 : "bg-purple-600 text-white hover:bg-purple-700"
@@ -1059,10 +1053,10 @@ export function StaffMemberConsole({
                                   src="/brand/v4/png/128/reward-gift.png"
                                   alt=""
                                   aria-hidden="true"
-                                  width={15}
-                                  height={15}
+                                  width={14}
+                                  height={14}
                                   decoding="async"
-                                  className="size-[15px] shrink-0 object-contain"
+                                  className="size-3.5 shrink-0 object-contain"
                                 />
                                 <span>แลกฟรี!</span>
                               </>
@@ -1081,25 +1075,25 @@ export function StaffMemberConsole({
                             playSfx("tap");
                             void loadMember(row.lookupKey, { scroll: true });
                           }}
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/12 px-3 text-xs font-bold text-emerald-800 transition hover:bg-emerald-500/20 active:scale-[0.98] dark:text-emerald-200"
+                          className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-emerald-500/40 bg-emerald-500/12 px-2.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-500/20 active:scale-[0.98] dark:text-emerald-200"
                         >
                           <img
                             src="/brand/v4/png/128/stamp-coin.png"
                             alt=""
                             aria-hidden="true"
-                            width={16}
-                            height={16}
+                            width={15}
+                            height={15}
                             decoding="async"
-                            className="size-4 shrink-0 object-contain"
+                            className="size-[15px] shrink-0 object-contain"
                           />
                           <span>ตอกบัตร</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => openEditFromRow(row)}
-                          className="fy-ghost-btn !min-h-[44px] px-3 !text-xs font-bold"
+                          className="fy-ghost-btn !min-h-[44px] px-2.5 !text-xs font-bold"
                         >
-                          <Pencil size={14} />
+                          <Pencil size={13} />
                           <span>แก้ไข</span>
                         </button>
                       </div>

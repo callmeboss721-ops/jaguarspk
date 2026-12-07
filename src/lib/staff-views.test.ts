@@ -8,20 +8,21 @@ import {
 } from "./staff-views.ts";
 
 describe("staff-views contract", () => {
-  it("exposes exactly 7 canonical OwnerView workspaces and 3 legacy aliases", () => {
-    assert.deepEqual(OWNER_VIEWS, ["pos", "orders", "stamp", "dash", "stock", "ledger", "settings"]);
-    assert.deepEqual(LEGACY_OWNER_VIEWS, [
+  it("exposes all 11 direct 1-tap OwnerView workspaces and logs alias", () => {
+    assert.deepEqual(OWNER_VIEWS, [
       "pos",
       "orders",
       "stamp",
+      "shift",
       "dash",
+      "menu",
       "stock",
       "ledger",
-      "settings",
-      "menu",
       "vault",
-      "shift",
+      "bot",
+      "settings",
     ]);
+    assert.deepEqual(LEGACY_OWNER_VIEWS, [...OWNER_VIEWS, "logs"]);
   });
 
   it("validates OwnerView and LegacyOwnerView with isLegacyOrOwnerView", () => {
@@ -37,21 +38,13 @@ describe("staff-views contract", () => {
     assert.equal(isLegacyOrOwnerView(123), false);
   });
 
-  it("resolves legacy views to their consolidated parent workspace and sub-tab", () => {
-    assert.deepEqual(resolveStaffView("menu"), { view: "stock", subTab: "menu" });
-    assert.deepEqual(resolveStaffView("vault"), { view: "ledger", subTab: "vault" });
-    assert.deepEqual(resolveStaffView("shift"), { view: "ledger", subTab: "shift" });
-    // Trimming & case normalization
-    assert.deepEqual(resolveStaffView("  MENU  "), { view: "stock", subTab: "menu" });
-    assert.deepEqual(resolveStaffView("Vault"), { view: "ledger", subTab: "vault" });
-    assert.deepEqual(resolveStaffView("SHIFT"), { view: "ledger", subTab: "shift" });
-  });
-
-  it("resolves all 7 canonical OwnerViews directly without subTab", () => {
+  it("resolves all 11 direct OwnerViews directly without subTab and maps logs to settings", () => {
     for (const v of OWNER_VIEWS) {
       assert.deepEqual(resolveStaffView(v), { view: v });
       assert.deepEqual(resolveStaffView(` ${v.toUpperCase()} `), { view: v });
     }
+    assert.deepEqual(resolveStaffView("logs"), { view: "settings", subTab: "logs" });
+    assert.deepEqual(resolveStaffView(" LOGS "), { view: "settings", subTab: "logs" });
   });
 
   it("falls back safely to dash for empty, nullish, or unknown inputs", () => {
