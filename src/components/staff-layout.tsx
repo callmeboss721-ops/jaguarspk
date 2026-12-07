@@ -324,10 +324,10 @@ export function StaffLayout({
                 unlockSfx();
                 playSfx("tap");
               }}
-              className={`inline-flex size-9 items-center justify-center rounded-full border transition no-underline ${
+              className={`inline-flex size-9 items-center justify-center rounded-full border transition active:scale-95 no-underline ${
                 isLight
-                  ? "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                  : "border-white/10 bg-white/5 text-white/75 hover:bg-white/10 hover:text-white"
+                  ? "border-slate-200 bg-slate-50 text-slate-600 hover:border-emerald-500/35 hover:bg-emerald-50/80 hover:text-emerald-800"
+                  : "border-white/10 bg-white/5 text-white/75 hover:border-emerald-400/35 hover:bg-emerald-500/14 hover:text-white"
               }`}
               aria-label="กลับหน้าร้าน"
               id="staff-back"
@@ -384,21 +384,21 @@ export function StaffLayout({
                     id={`staff-tab-${item.id}`}
                     aria-current={on ? "page" : undefined}
                     onClick={() => handleSelectView(item.id)}
-                    className={`relative inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-4 text-xs font-semibold whitespace-nowrap transition ${
+                    className={`relative inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-4 text-xs font-semibold whitespace-nowrap transition active:scale-[0.98] ${
                       on
                         ? isLight
                           ? "text-white"
                           : "text-[#04130d]"
                         : isLight
-                          ? "text-slate-600 hover:text-slate-900"
-                          : "text-[#8fa399] hover:text-white"
+                          ? "text-slate-600 hover:bg-emerald-500/10 hover:text-slate-900"
+                          : "text-[#8fa399] hover:bg-emerald-500/12 hover:text-white"
                     }`}
                   >
                     {on && (
                       <motion.span
                         layoutId="staff-corbel-dock-pill"
                         transition={{ duration: 0.26, ease: EXPO }}
-                        className={`absolute inset-0 rounded-full ${
+                        className={`absolute inset-0 rounded-full shadow-[inset_0_1px_0_rgb(255_255_255/0.28)] ${
                           isLight ? "bg-emerald-600" : "bg-emerald-400"
                         }`}
                       />
@@ -426,14 +426,14 @@ export function StaffLayout({
                 <button
                   type="button"
                   onClick={toggleDrawer}
-                  className={`relative inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold whitespace-nowrap ${
+                  className={`relative inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold whitespace-nowrap transition active:scale-[0.98] ${
                     isLight ? "text-white" : "text-[#04130d]"
                   }`}
                 >
                   <motion.span
                     layoutId="staff-corbel-dock-pill"
                     transition={{ duration: 0.26, ease: EXPO }}
-                    className={`absolute inset-0 rounded-full ${
+                    className={`absolute inset-0 rounded-full shadow-[inset_0_1px_0_rgb(255_255_255/0.28)] ${
                       isLight ? "bg-emerald-600" : "bg-emerald-400"
                     }`}
                   />
@@ -458,10 +458,10 @@ export function StaffLayout({
                   onChange={(e) => onSearchChange(e.target.value)}
                   placeholder="ค้นหา..."
                   aria-label="ค้นหาสินค้า หรือรหัสออเดอร์"
-                  className={`h-9 w-full rounded-full border pl-8 pr-3 text-xs focus:outline-none ${
+                  className={`h-9 w-full rounded-full border pl-8 pr-3 text-xs transition focus:outline-none ${
                     isLight
-                      ? "border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400"
-                      : "border-white/10 bg-white/5 text-white placeholder:text-white/40"
+                      ? "border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:border-emerald-500/50 focus:bg-white"
+                      : "border-white/10 bg-white/5 text-white placeholder:text-white/40 focus:border-emerald-400/50 focus:bg-[#101714]"
                   }`}
                 />
               </div>
@@ -471,10 +471,10 @@ export function StaffLayout({
               <button
                 type="button"
                 onClick={() => handleSelectView("pos")}
-                className={`inline-flex min-h-[38px] items-center gap-1 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold transition active:scale-95 ${
+                className={`inline-flex min-h-[38px] items-center gap-1 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold shadow-[inset_0_1px_0_rgb(255_255_255/0.26)] transition active:scale-95 ${
                   isLight
-                    ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                    : "bg-emerald-400 text-[#04130d] hover:bg-emerald-300"
+                    ? "bg-emerald-600 text-white shadow-emerald-600/25 hover:bg-emerald-500"
+                    : "bg-emerald-400 text-[#04130d] shadow-emerald-400/20 hover:bg-emerald-300"
                 }`}
                 id="header-quick-new-order"
               >
@@ -491,11 +491,11 @@ export function StaffLayout({
               className={`inline-flex size-10 items-center justify-center rounded-full border transition active:scale-95 ${
                 drawerOpen || activeDrawerItem
                   ? isLight
-                    ? "border-emerald-500/40 bg-emerald-50 text-emerald-700"
-                    : "border-emerald-400/40 bg-emerald-500/15 text-emerald-300"
+                    ? "border-emerald-500/45 bg-emerald-50 text-emerald-700 shadow-xs"
+                    : "border-emerald-400/45 bg-emerald-500/18 text-emerald-300 shadow-[0_0_16px_rgb(16_185_129/0.24)]"
                   : isLight
-                    ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                    : "border-white/10 bg-[#101714] text-[#eef3f0] hover:border-emerald-400/40"
+                    ? "border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-500/35 hover:bg-emerald-50/70 hover:text-emerald-800"
+                    : "border-white/12 bg-[#101714] text-[#eef3f0] hover:border-emerald-400/45 hover:bg-emerald-500/14 hover:text-emerald-200"
               }`}
             >
               <AlignRightIcon key={iconReplayKey} size={20} />
@@ -516,10 +516,10 @@ export function StaffLayout({
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="ค้นหาสินค้า หรือรหัสออเดอร์..."
                 aria-label="ค้นหาสินค้า หรือรหัสออเดอร์"
-                className={`min-h-[40px] w-full rounded-full border pl-9 pr-4 text-sm focus:outline-none ${
+                className={`min-h-[40px] w-full rounded-full border pl-9 pr-4 text-sm transition focus:outline-none ${
                   isLight
-                    ? "border-slate-200 bg-white text-slate-900 placeholder:text-slate-400"
-                    : "border-white/10 bg-[#101714] text-white placeholder:text-white/40"
+                    ? "border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:border-emerald-500/50"
+                    : "border-white/10 bg-[#101714] text-white placeholder:text-white/40 focus:border-emerald-400/50"
                 }`}
                 id="owner-search"
               />
@@ -541,7 +541,7 @@ export function StaffLayout({
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
                 onClick={() => setDrawerOpen(false)}
-                className="fixed inset-0 z-[120] flex justify-end bg-black/60 backdrop-blur-xs"
+                className="jg-overlay-scrim fixed inset-0 z-[120] flex justify-end backdrop-blur-xs"
               >
                 <motion.aside
                   id="staff-right-drawer"
@@ -555,8 +555,8 @@ export function StaffLayout({
                   onClick={(e) => e.stopPropagation()}
                   className={`flex h-full w-full max-w-[340px] flex-col justify-between overflow-y-auto border-l p-5 shadow-2xl ${
                     isLight
-                      ? "border-slate-200 bg-white text-slate-900"
-                      : "border-white/10 bg-[#0d1411] text-[#eef3f0]"
+                      ? "border-slate-200 bg-white bg-[radial-gradient(120%_40%_at_100%_0%,rgb(5_150_105/0.09),transparent_60%)] text-slate-900"
+                      : "border-emerald-400/18 bg-[#0d1411] bg-[radial-gradient(120%_40%_at_100%_0%,rgb(16_185_129/0.15),transparent_60%)] text-[#eef3f0]"
                   }`}
                 >
                   <div className="grid gap-4">
@@ -576,10 +576,10 @@ export function StaffLayout({
                         type="button"
                         aria-label="ปิดเมนูจัดการ"
                         onClick={() => setDrawerOpen(false)}
-                        className={`grid size-9 place-items-center rounded-full border ${
+                        className={`grid size-9 place-items-center rounded-full border transition active:scale-95 ${
                           isLight
-                            ? "border-slate-200 bg-slate-50 text-slate-600"
-                            : "border-white/10 bg-white/5 text-white/80"
+                            ? "border-slate-200 bg-slate-50 text-slate-600 hover:border-emerald-500/35 hover:bg-emerald-50 hover:text-emerald-800"
+                            : "border-white/10 bg-white/5 text-white/80 hover:border-emerald-400/35 hover:bg-emerald-500/15 hover:text-white"
                         }`}
                       >
                         <X size={16} />
@@ -600,20 +600,22 @@ export function StaffLayout({
                             type="button"
                             id={`staff-more-${item.id}`}
                             onClick={() => handleSelectView(item.id)}
-                            className={`flex min-h-[48px] items-center gap-3 rounded-2xl px-3 py-2 text-left transition ${
+                            className={`flex min-h-[48px] items-center gap-3 rounded-2xl border px-3 py-2 text-left transition active:scale-[0.985] ${
                               on
                                 ? isLight
-                                  ? "bg-emerald-50 text-emerald-800"
-                                  : "bg-emerald-500/15 text-emerald-300"
+                                  ? "border-emerald-500/30 bg-emerald-50 text-emerald-800 shadow-2xs"
+                                  : "border-emerald-400/30 bg-emerald-500/16 text-emerald-300"
                                 : isLight
-                                  ? "hover:bg-slate-50"
-                                  : "hover:bg-white/5"
+                                  ? "border-transparent hover:border-emerald-500/20 hover:bg-emerald-50/60"
+                                  : "border-transparent hover:border-emerald-400/20 hover:bg-emerald-500/10"
                             }`}
                           >
                             <span
-                              className={`grid size-8 shrink-0 place-items-center rounded-xl ${
+                              className={`grid size-8 shrink-0 place-items-center rounded-xl transition ${
                                 on
-                                  ? "bg-emerald-500/20 text-emerald-400"
+                                  ? isLight
+                                    ? "bg-emerald-600 text-white"
+                                    : "bg-emerald-500/25 text-emerald-300"
                                   : isLight
                                     ? "bg-slate-100 text-slate-600"
                                     : "bg-white/6 text-[#8fa399]"
@@ -651,10 +653,10 @@ export function StaffLayout({
                           playSfx("tap");
                           onRefresh();
                         }}
-                        className={`flex min-h-[42px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition ${
+                        className={`flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition active:scale-95 ${
                           isLight
-                            ? "border-slate-200 bg-slate-50 hover:bg-slate-100"
-                            : "border-white/10 bg-[#141d19] hover:bg-white/8"
+                            ? "border-slate-200 bg-slate-50 hover:border-emerald-500/35 hover:bg-emerald-50/70 hover:text-emerald-800"
+                            : "border-white/10 bg-[#141d19] hover:border-emerald-400/35 hover:bg-emerald-500/12 hover:text-emerald-200"
                         }`}
                       >
                         <RefreshCw size={14} className={loading ? "animate-spin text-emerald-500" : ""} />
@@ -669,10 +671,10 @@ export function StaffLayout({
                           playSfx("tap");
                           onToggleTheme();
                         }}
-                        className={`flex min-h-[42px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition ${
+                        className={`flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition active:scale-95 ${
                           isLight
-                            ? "border-slate-200 bg-slate-50 hover:bg-slate-100"
-                            : "border-white/10 bg-[#141d19] hover:bg-white/8"
+                            ? "border-slate-200 bg-slate-50 hover:border-emerald-500/35 hover:bg-emerald-50/70 hover:text-emerald-800"
+                            : "border-white/10 bg-[#141d19] hover:border-emerald-400/35 hover:bg-emerald-500/12 hover:text-emerald-200"
                         }`}
                       >
                         {isLight ? <Moon size={14} /> : <Sun size={14} />}
@@ -683,13 +685,13 @@ export function StaffLayout({
                         type="button"
                         id="owner-sound-toggle"
                         onClick={onToggleSound}
-                        className={`flex min-h-[42px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition ${
+                        className={`flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition active:scale-95 ${
                           isLight
-                            ? "border-slate-200 bg-slate-50 hover:bg-slate-100"
-                            : "border-white/10 bg-[#141d19] hover:bg-white/8"
+                            ? "border-slate-200 bg-slate-50 hover:border-emerald-500/35 hover:bg-emerald-50/70 hover:text-emerald-800"
+                            : "border-white/10 bg-[#141d19] hover:border-emerald-400/35 hover:bg-emerald-500/12 hover:text-emerald-200"
                         }`}
                       >
-                        {soundOn ? <Volume2 size={14} /> : <VolumeX size={14} className="opacity-50" />}
+                        {soundOn ? <Volume2 size={14} className="text-emerald-500" /> : <VolumeX size={14} className="opacity-50" />}
                         <span>{soundOn ? "เสียงเปิด" : "เสียงปิด"}</span>
                       </button>
                     </div>
@@ -703,7 +705,11 @@ export function StaffLayout({
                         setDrawerOpen(false);
                         onLogout();
                       }}
-                      className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-rose-500/25 bg-rose-500/10 text-xs font-semibold text-rose-400 transition hover:bg-rose-500/20"
+                      className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border text-xs font-semibold transition active:scale-[0.985] ${
+                        isLight
+                          ? "border-rose-300 bg-rose-50 text-rose-700 hover:border-rose-400 hover:bg-rose-100"
+                          : "border-rose-500/28 bg-rose-500/10 text-rose-300 hover:border-rose-400/45 hover:bg-rose-500/20"
+                      }`}
                     >
                       <LogOut size={14} />
                       <span>ออกจากระบบหลังบ้าน</span>
@@ -720,7 +726,7 @@ export function StaffLayout({
       <nav
         aria-label="แถบนำทางหลักมือถือ"
         id="mobile-bottom-nav"
-        className={`fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t px-2 pt-1.5 pb-[calc(0.35rem+env(safe-area-inset-bottom))] backdrop-blur-md md:hidden ${
+        className={`fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 gap-1 border-t px-2 pt-1.5 pb-[calc(0.35rem+env(safe-area-inset-bottom))] backdrop-blur-md md:hidden ${
           isLight
             ? "border-slate-200/90 bg-white/95 text-slate-500"
             : "border-white/10 bg-[#090e0c]/95 text-[#8fa399]"
@@ -737,7 +743,13 @@ export function StaffLayout({
               aria-current={on ? "page" : undefined}
               onClick={() => handleSelectView(item.id)}
               className={`relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl py-1 text-[11px] font-semibold transition active:scale-95 ${
-                on ? (isLight ? "text-emerald-700" : "text-emerald-300") : ""
+                on
+                  ? isLight
+                    ? "bg-emerald-50 text-emerald-700 shadow-[inset_0_0_0_1px_rgb(5_150_105/0.2)]"
+                    : "bg-emerald-500/14 text-emerald-300 shadow-[inset_0_0_0_1px_rgb(52_211_153/0.24)]"
+                  : isLight
+                    ? "hover:bg-slate-100/80 hover:text-slate-800"
+                    : "hover:bg-white/6 hover:text-white"
               }`}
             >
               <Icon size={18} strokeWidth={on ? 2.4 : 1.9} />
@@ -759,12 +771,14 @@ export function StaffLayout({
           className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl py-1 text-[11px] font-semibold transition active:scale-95 ${
             Boolean(activeDrawerItem) || drawerOpen
               ? isLight
-                ? "text-emerald-700"
-                : "text-emerald-300"
-              : ""
+                ? "bg-emerald-50 text-emerald-700 shadow-[inset_0_0_0_1px_rgb(5_150_105/0.2)]"
+                : "bg-emerald-500/14 text-emerald-300 shadow-[inset_0_0_0_1px_rgb(52_211_153/0.24)]"
+              : isLight
+                ? "hover:bg-slate-100/80 hover:text-slate-800"
+                : "hover:bg-white/6 hover:text-white"
           }`}
         >
-          <AlignRightIcon size={19} />
+          <AlignRightIcon key={`mob-${iconReplayKey}`} size={19} />
           <span className="truncate">เมนูขวา</span>
         </button>
       </nav>

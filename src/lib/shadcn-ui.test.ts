@@ -154,7 +154,7 @@ describe("shadcn/ui Tailwind v4 kit & Corbel Sage token bridge", () => {
     }
   });
 
-  it("imports tw-animate-css and bridges Light/Dark Corbel semantic tokens", () => {
+  it("imports tw-animate-css and bridges Light/Dark Corbel semantic tokens & color overlays", () => {
     const stylesCss = fs.readFileSync(
       path.join(REPO_ROOT, "src/styles.css"),
       "utf8"
@@ -162,6 +162,10 @@ describe("shadcn/ui Tailwind v4 kit & Corbel Sage token bridge", () => {
     assert.ok(stylesCss.includes('@import "tw-animate-css";'));
     assert.ok(stylesCss.includes("--color-muted: #98a39d;"));
     assert.ok(stylesCss.includes("--color-muted-foreground:"));
+    assert.ok(stylesCss.includes("--jg-overlay-scrim:"));
+    assert.ok(stylesCss.includes(".jg-overlay-scrim"));
+    assert.ok(stylesCss.includes(".jg-align-bar"));
+    assert.ok(stylesCss.includes(".jg-drawer-btn"));
 
     const backofficeCss = fs.readFileSync(
       path.join(REPO_ROOT, "src/styles/backoffice-fy.css"),
@@ -170,5 +174,20 @@ describe("shadcn/ui Tailwind v4 kit & Corbel Sage token bridge", () => {
     assert.ok(backofficeCss.includes("body:has(.fy-root:not(.fy-dark))"));
     assert.ok(backofficeCss.includes("--color-popover: #ffffff;"));
     assert.ok(backofficeCss.includes("--color-popover: #101714;"));
+    assert.ok(backofficeCss.includes("--jg-overlay-scrim:"));
+
+    const alignIconSrc = fs.readFileSync(
+      path.join(UI_DIR, "align-right-icon.tsx"),
+      "utf8"
+    );
+    assert.ok(alignIconSrc.includes("jg-align-bar"));
+    assert.ok(
+      !alignIconSrc.includes("<animate"),
+      "AlignRightIcon must use SSR-safe CSS animation instead of SMIL <animate>"
+    );
+
+    const buttonSrc = fs.readFileSync(path.join(UI_DIR, "button.tsx"), "utf8");
+    assert.ok(buttonSrc.includes("gold:"));
+    assert.ok(buttonSrc.includes("soft:"));
   });
 });

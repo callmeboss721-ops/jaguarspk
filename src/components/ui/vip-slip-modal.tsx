@@ -277,7 +277,7 @@ export function VipSlipModal({ data, token, onClose, setToast }: VipSlipModalPro
     <div
       ref={dialogRef}
       tabIndex={-1}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-xs sm:p-5 outline-none"
+      className="jg-overlay-scrim fixed inset-0 z-50 flex items-center justify-center p-3 backdrop-blur-xs sm:p-5 outline-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby="vip-slip-modal-title"
@@ -317,7 +317,7 @@ export function VipSlipModal({ data, token, onClose, setToast }: VipSlipModalPro
             }}
             aria-label="ปิดหน้าต่างการ์ดสลิป"
             id="vip-slip-close"
-            className="grid size-11 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/5 text-amber-100 transition hover:bg-white/15 active:scale-95"
+            className="grid size-11 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/6 text-amber-100 transition hover:border-emerald-400/45 hover:bg-emerald-500/18 hover:text-white active:scale-95"
           >
             <X size={18} />
           </button>

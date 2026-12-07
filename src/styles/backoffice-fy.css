@@ -44,6 +44,10 @@ body:has(.fy-root:not(.fy-dark)) {
   --color-border: rgba(17, 25, 21, 0.08);
   --color-input: rgba(17, 25, 21, 0.14);
   --color-ring: #059669;
+  --jg-overlay-scrim:
+    radial-gradient(95% 65% at 88% 10%, rgb(5 150 105 / 0.15), transparent 60%),
+    radial-gradient(85% 60% at 12% 92%, rgb(217 119 6 / 0.08), transparent 58%),
+    rgb(15 25 20 / 0.46);
 }
 
 .fy-root.fy-dark {
@@ -74,6 +78,10 @@ body:has(.fy-root:not(.fy-dark)) {
   --color-border: rgba(255, 255, 255, 0.08);
   --color-input: rgba(255, 255, 255, 0.12);
   --color-ring: #10b981;
+  --jg-overlay-scrim:
+    radial-gradient(95% 65% at 88% 10%, rgb(16 185 129 / 0.17), transparent 60%),
+    radial-gradient(85% 60% at 12% 92%, rgb(216 183 94 / 0.1), transparent 58%),
+    rgb(3 9 7 / 0.78);
   background: var(--fy-bg);
 }
 
@@ -117,21 +125,35 @@ body:has(.fy-root:not(.fy-dark)) {
   font-size: 0.78rem;
   font-weight: 600;
   color: #ffffff;
-  background: #059669;
-  transition: transform 150ms ease, background 150ms ease, opacity 150ms ease;
+  background: linear-gradient(180deg, #0ea875 0%, #059669 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.24),
+    0 6px 14px -6px rgb(5 150 105 / 0.48);
+  transition:
+    transform 150ms ease,
+    background 160ms ease,
+    box-shadow 180ms ease,
+    filter 160ms ease;
 }
 
 .fy-root.fy-dark .fy-pill-btn {
-  background: #10b981;
+  background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
   color: #04130d;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 8px 18px -6px rgb(16 185 129 / 0.42);
 }
 
 .fy-pill-btn:hover {
-  opacity: 0.92;
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.36),
+    0 10px 20px -6px rgb(16 185 129 / 0.56);
 }
 
 .fy-pill-btn:active {
-  transform: scale(0.98);
+  transform: translateY(0.5px) scale(0.98);
+  filter: brightness(0.95);
 }
 
 .fy-ghost-btn {
@@ -147,11 +169,23 @@ body:has(.fy-root:not(.fy-dark)) {
   color: var(--fy-fg);
   background: var(--fy-card);
   border: 1px solid var(--fy-border);
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 140ms ease,
+    box-shadow 160ms ease;
 }
 
 .fy-ghost-btn:hover {
-  background: var(--fy-muted);
+  background: color-mix(in oklab, var(--color-primary) 11%, var(--fy-card));
+  border-color: color-mix(in oklab, var(--color-primary) 34%, var(--fy-border));
+  box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--color-primary) 30%, transparent);
+}
+
+.fy-ghost-btn:active {
+  transform: scale(0.98);
+  background: color-mix(in oklab, var(--color-primary) 18%, var(--fy-card));
 }
 
 .fy-nav-btn {
@@ -166,12 +200,19 @@ body:has(.fy-root:not(.fy-dark)) {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--fy-fg-m);
-  transition: color 150ms ease, background 150ms ease;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    transform 140ms ease;
 }
 
 .fy-nav-btn:hover {
   color: var(--fy-fg);
-  background: var(--fy-muted);
+  background: color-mix(in oklab, var(--color-primary) 10%, var(--fy-muted));
+}
+
+.fy-nav-btn:active {
+  transform: scale(0.985);
 }
 
 .fy-root .led-chip {
@@ -184,19 +225,40 @@ body:has(.fy-root:not(.fy-dark)) {
   background: var(--fy-card);
   border: 1px solid var(--fy-border);
   box-shadow: none;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 140ms ease,
+    box-shadow 150ms ease;
+}
+
+.fy-root .led-chip:hover:not(.is-on) {
+  color: var(--fy-fg);
+  background: color-mix(in oklab, var(--color-primary) 10%, var(--fy-card));
+  border-color: color-mix(in oklab, var(--color-primary) 32%, var(--fy-border));
+}
+
+.fy-root .led-chip:active {
+  transform: scale(0.97);
 }
 
 .fy-root .led-chip.is-on {
-  background: #10b981;
+  background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
   border-color: #10b981;
   color: #04130d;
-  box-shadow: none;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 6px 14px -6px rgb(16 185 129 / 0.45);
 }
 
 .fy-root:not(.fy-dark) .led-chip.is-on {
-  background: #059669;
+  background: linear-gradient(180deg, #0ea875 0%, #059669 100%);
   border-color: #059669;
   color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.24),
+    0 6px 14px -6px rgb(5 150 105 / 0.42);
 }
 
 .fy-root .led-live {

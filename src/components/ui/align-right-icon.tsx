@@ -2,6 +2,7 @@ import type { SVGProps } from "react";
 
 export function AlignRightIcon({
   size = 24,
+  className,
   ...props
 }: SVGProps<SVGSVGElement> & { size?: number }) {
   return (
@@ -11,6 +12,7 @@ export function AlignRightIcon({
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 24 24"
       aria-hidden="true"
+      className={className}
       {...props}
     >
       <g
@@ -18,43 +20,12 @@ export function AlignRightIcon({
         stroke="currentColor"
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth="2"
+        strokeWidth="2.15"
       >
-        <path strokeDasharray="16" strokeDashoffset="16" d="M20 5h-13">
-          <animate
-            fill="freeze"
-            attributeName="stroke-dashoffset"
-            dur="0.3s"
-            values="16;0"
-          />
-        </path>
-        <path strokeDasharray="12" strokeDashoffset="12" d="M20 10h-10">
-          <animate
-            fill="freeze"
-            attributeName="stroke-dashoffset"
-            begin="0.3s"
-            dur="0.2s"
-            to="0"
-          />
-        </path>
-        <path strokeDasharray="18" strokeDashoffset="18" d="M20 15h-16">
-          <animate
-            fill="freeze"
-            attributeName="stroke-dashoffset"
-            begin="0.5s"
-            dur="0.3s"
-            to="0"
-          />
-        </path>
-        <path strokeDasharray="16" strokeDashoffset="16" d="M20 20h-13">
-          <animate
-            fill="freeze"
-            attributeName="stroke-dashoffset"
-            begin="0.8s"
-            dur="0.3s"
-            to="0"
-          />
-        </path>
+        <path className="jg-align-bar jg-align-bar-1" d="M20 5h-13" />
+        <path className="jg-align-bar jg-align-bar-2" d="M20 10h-10" />
+        <path className="jg-align-bar jg-align-bar-3" d="M20 15h-16" />
+        <path className="jg-align-bar jg-align-bar-4" d="M20 20h-13" />
       </g>
     </svg>
   );

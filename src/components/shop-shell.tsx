@@ -160,9 +160,9 @@ export function ShopShell({ children }: { children: ReactNode }) {
                 aria-label="เปิดเมนูนำทางและตั้งค่า"
                 aria-expanded={drawerOpen}
                 onClick={toggleDrawer}
-                className="inline-flex size-11 items-center justify-center rounded-full border border-white/15 bg-black/55 text-[#eef3f0] shadow-sm backdrop-blur-md transition hover:border-emerald-400/50 hover:text-emerald-300 active:scale-95"
+                className="jg-drawer-btn"
               >
-                <AlignRightIcon key={iconReplayKey} size={21} />
+                <AlignRightIcon key={iconReplayKey} size={21} className="relative z-10" />
               </button>
             </div>
           </div>
@@ -257,7 +257,9 @@ export function ShopShell({ children }: { children: ReactNode }) {
               className={`nav-link ${drawerOpen ? "is-on" : ""}`}
               id="dock-more-drawer"
             >
-              <AlignRightIcon size={22} className="mx-auto text-emerald-300" />
+              <span className="mx-auto grid size-8 place-items-center rounded-xl border border-emerald-400/25 bg-emerald-500/12 text-emerald-300 shadow-[inset_0_1px_0_rgb(255_255_255/0.16)]">
+                <AlignRightIcon key={`dock-${iconReplayKey}`} size={19} />
+              </span>
               <span>เพิ่มเติม</span>
             </button>
           </nav>
@@ -276,7 +278,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
                 onClick={() => setDrawerOpen(false)}
-                className="fixed inset-0 z-[120] flex justify-end bg-black/70 backdrop-blur-xs"
+                className="jg-overlay-scrim fixed inset-0 z-[120] flex justify-end backdrop-blur-xs"
               >
                 <motion.aside
                   id="storefront-right-drawer"
@@ -288,7 +290,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
                   exit={{ x: "100%" }}
                   transition={{ duration: 0.28, ease: EXPO }}
                   onClick={(e) => e.stopPropagation()}
-                  className="flex h-full w-full max-w-[320px] flex-col justify-between overflow-y-auto border-l border-white/10 bg-[#090e0c] p-5 text-[#eef3f0] shadow-2xl"
+                  className="flex h-full w-full max-w-[320px] flex-col justify-between overflow-y-auto border-l border-emerald-400/20 bg-[#090e0c] bg-[radial-gradient(120%_45%_at_100%_0%,rgb(16_185_129/0.16),transparent_62%)] p-5 text-[#eef3f0] shadow-2xl"
                 >
                   <div className="grid gap-4">
                     {/* Drawer Header */}
@@ -299,7 +301,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
                           alt=""
                           width={32}
                           height={32}
-                          className="size-8 rounded-xl object-cover"
+                          className="size-8 rounded-xl object-cover ring-1 ring-amber-300/30"
                         />
                         <div>
                           <p className="font-display text-sm font-bold">JAGUAR SPK</p>
@@ -310,7 +312,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
                         type="button"
                         aria-label="ปิดเมนู"
                         onClick={() => setDrawerOpen(false)}
-                        className="grid size-9 place-items-center rounded-full border border-white/10 bg-white/5 text-white/80 hover:bg-white/10"
+                        className="grid size-9 place-items-center rounded-full border border-white/12 bg-white/6 text-white/80 transition hover:border-emerald-400/40 hover:bg-emerald-500/16 hover:text-white active:scale-95"
                       >
                         <X size={16} />
                       </button>
@@ -318,7 +320,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
 
                     {/* Member Account Card */}
                     {!isPending && (
-                      <div className="rounded-2xl border border-white/10 bg-[#101714] p-3.5">
+                      <div className="rounded-2xl border border-emerald-400/20 bg-[linear-gradient(145deg,rgb(16_185_129/0.12),rgb(16_23_20/0.95))] p-3.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]">
                         {user ? (
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
@@ -341,7 +343,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
                                     window.location.assign("/");
                                   }
                                 }}
-                                className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-rose-300 hover:bg-rose-500/15"
+                                className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-rose-400/25 bg-rose-500/10 text-rose-300 transition hover:border-rose-400/45 hover:bg-rose-500/22 active:scale-95"
                                 aria-label="ออกจากระบบ"
                               >
                                 <LogOut size={14} />
@@ -353,7 +355,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
                             to="/login"
                             id="header-login"
                             onClick={() => setDrawerOpen(false)}
-                            className="flex items-center justify-between gap-2 text-xs font-semibold text-emerald-300 no-underline"
+                            className="flex items-center justify-between gap-2 rounded-xl px-1 py-0.5 text-xs font-semibold text-emerald-300 no-underline transition hover:text-emerald-200"
                           >
                             <span className="inline-flex items-center gap-2">
                               <LogIn size={15} />
@@ -365,37 +367,55 @@ export function ShopShell({ children }: { children: ReactNode }) {
                       </div>
                     )}
 
-                    {/* Clean Navigation Links */}
-                    <nav aria-label="เมนูลัดหน้าร้าน" className="grid gap-1">
+                    {/* Clean Navigation Links with Tactile Color Overlays */}
+                    <nav aria-label="เมนูลัดหน้าร้าน" className="grid gap-1.5">
                       <Link
                         to="/"
                         hash=""
                         onClick={() => setDrawerOpen(false)}
-                        className="flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-xs font-semibold text-[#eef3f0] no-underline transition hover:bg-white/6"
+                        className={`flex min-h-[44px] items-center gap-3 rounded-xl border px-3 text-xs font-semibold no-underline transition active:scale-[0.985] ${
+                          onHome && !menuOn
+                            ? "border-emerald-400/35 bg-emerald-500/16 text-emerald-200"
+                            : "border-transparent text-[#eef3f0] hover:border-emerald-400/20 hover:bg-emerald-500/10"
+                        }`}
                       >
-                        <Home size={16} className="text-emerald-400" />
+                        <span className="grid size-7 place-items-center rounded-lg bg-emerald-500/15 text-emerald-300">
+                          <Home size={15} />
+                        </span>
                         <span>หน้าแรก</span>
                       </Link>
                       <Link
                         to="/"
                         hash="menu"
                         onClick={() => setDrawerOpen(false)}
-                        className="flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-xs font-semibold text-[#eef3f0] no-underline transition hover:bg-white/6"
+                        className={`flex min-h-[44px] items-center gap-3 rounded-xl border px-3 text-xs font-semibold no-underline transition active:scale-[0.985] ${
+                          menuOn
+                            ? "border-emerald-400/35 bg-emerald-500/16 text-emerald-200"
+                            : "border-transparent text-[#eef3f0] hover:border-emerald-400/20 hover:bg-emerald-500/10"
+                        }`}
                       >
-                        <UtensilsCrossed size={16} className="text-emerald-400" />
+                        <span className="grid size-7 place-items-center rounded-lg bg-emerald-500/15 text-emerald-300">
+                          <UtensilsCrossed size={15} />
+                        </span>
                         <span>เลือกเมนูคืนนี้</span>
                       </Link>
                       <Link
                         to="/card"
                         id="account-card"
                         onClick={() => setDrawerOpen(false)}
-                        className="flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3 text-xs font-semibold text-[#eef3f0] no-underline transition hover:bg-white/6"
+                        className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl border px-3 text-xs font-semibold no-underline transition active:scale-[0.985] ${
+                          path === "/card"
+                            ? "border-amber-300/35 bg-amber-400/14 text-amber-100"
+                            : "border-transparent text-[#eef3f0] hover:border-amber-300/25 hover:bg-amber-400/10"
+                        }`}
                       >
                         <span className="inline-flex items-center gap-3">
-                          <Ticket size={16} className="text-amber-300" />
+                          <span className="grid size-7 place-items-center rounded-lg bg-amber-400/15 text-amber-300">
+                            <Ticket size={15} />
+                          </span>
                           <span>บัตรแต้มน้ำสมุนไพร</span>
                         </span>
-                        <span className="rounded-full bg-white/8 px-2 py-0.5 font-mono text-[10px]">
+                        <span className="rounded-full border border-amber-300/25 bg-amber-400/12 px-2 py-0.5 font-mono text-[10px] text-amber-200">
                           {kratomPts}/{STAMP_GOAL}
                         </span>
                       </Link>
@@ -403,13 +423,19 @@ export function ShopShell({ children }: { children: ReactNode }) {
                         to="/cannabis-card"
                         id="dock-cannabis-card"
                         onClick={() => setDrawerOpen(false)}
-                        className="flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3 text-xs font-semibold text-[#eef3f0] no-underline transition hover:bg-white/6"
+                        className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl border px-3 text-xs font-semibold no-underline transition active:scale-[0.985] ${
+                          path === "/cannabis-card"
+                            ? "border-emerald-400/35 bg-emerald-500/16 text-emerald-200"
+                            : "border-transparent text-[#eef3f0] hover:border-emerald-400/20 hover:bg-emerald-500/10"
+                        }`}
                       >
                         <span className="inline-flex items-center gap-3">
-                          <Leaf size={16} className="text-emerald-400" />
+                          <span className="grid size-7 place-items-center rounded-lg bg-emerald-500/15 text-emerald-300">
+                            <Leaf size={15} />
+                          </span>
                           <span>บัตรแต้มดอกกัญชา</span>
                         </span>
-                        <span className="rounded-full bg-white/8 px-2 py-0.5 font-mono text-[10px]">
+                        <span className="rounded-full border border-emerald-400/25 bg-emerald-500/14 px-2 py-0.5 font-mono text-[10px] text-emerald-200">
                           {cannabisPts}/{STAMP_GOAL}
                         </span>
                       </Link>
@@ -417,9 +443,15 @@ export function ShopShell({ children }: { children: ReactNode }) {
                         to="/track"
                         id="account-track"
                         onClick={() => setDrawerOpen(false)}
-                        className="flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-xs font-semibold text-[#eef3f0] no-underline transition hover:bg-white/6"
+                        className={`flex min-h-[44px] items-center gap-3 rounded-xl border px-3 text-xs font-semibold no-underline transition active:scale-[0.985] ${
+                          path === "/track"
+                            ? "border-sky-400/35 bg-sky-500/15 text-sky-100"
+                            : "border-transparent text-[#eef3f0] hover:border-sky-400/20 hover:bg-sky-500/10"
+                        }`}
                       >
-                        <Package size={16} className="text-sky-300" />
+                        <span className="grid size-7 place-items-center rounded-lg bg-sky-500/15 text-sky-300">
+                          <Package size={15} />
+                        </span>
                         <span>ติดตามสถานะออเดอร์</span>
                       </Link>
                       <a
@@ -428,13 +460,15 @@ export function ShopShell({ children }: { children: ReactNode }) {
                         rel="noopener noreferrer"
                         id="header-line"
                         onClick={() => setDrawerOpen(false)}
-                        className="flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3 text-xs font-semibold text-[#eef3f0] no-underline transition hover:bg-white/6"
+                        className="flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-transparent px-3 text-xs font-semibold text-[#eef3f0] no-underline transition hover:border-emerald-400/25 hover:bg-emerald-500/12 active:scale-[0.985]"
                       >
                         <span className="inline-flex items-center gap-3">
-                          <MessageCircle size={16} className="text-emerald-400" />
+                          <span className="grid size-7 place-items-center rounded-lg bg-emerald-500/15 text-emerald-300">
+                            <MessageCircle size={15} />
+                          </span>
                           <span>ทักแชท LINE</span>
                         </span>
-                        <span className="font-mono text-[11px] text-[#8fa399]">{LINE_ID}</span>
+                        <span className="font-mono text-[11px] text-emerald-300/90">{LINE_ID}</span>
                       </a>
                     </nav>
                   </div>
@@ -445,7 +479,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
                       type="button"
                       id="header-sfx-toggle"
                       onClick={toggleSfx}
-                      className="flex min-h-[42px] w-full items-center justify-between rounded-xl border border-white/10 bg-[#101714] px-3.5 text-xs font-semibold transition hover:bg-white/8"
+                      className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-white/12 bg-[#101714] px-3.5 text-xs font-semibold transition hover:border-emerald-400/35 hover:bg-emerald-500/12 active:scale-[0.985]"
                     >
                       <span className="inline-flex items-center gap-2.5">
                         {sfxMuted ? (
@@ -455,7 +489,13 @@ export function ShopShell({ children }: { children: ReactNode }) {
                         )}
                         <span>เสียงเอฟเฟกต์</span>
                       </span>
-                      <span className="text-[11px] text-[#8fa399]">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          sfxMuted
+                            ? "bg-white/8 text-[#8fa399]"
+                            : "bg-emerald-500/18 text-emerald-300"
+                        }`}
+                      >
                         {sfxMuted ? "ปิดอยู่" : "เปิดอยู่"}
                       </span>
                     </button>
@@ -468,7 +508,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
                           setDrawerOpen(false);
                           setForceInstallOpen(true);
                         }}
-                        className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-amber-400/35 bg-amber-400/12 px-3.5 text-xs font-bold text-amber-200 transition hover:bg-amber-400/20"
+                        className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-amber-300/40 bg-[linear-gradient(180deg,rgb(251_191_36/0.22),rgb(217_119_6/0.14))] px-3.5 text-xs font-bold text-amber-200 shadow-[inset_0_1px_0_rgb(255_255_255/0.16)] transition hover:border-amber-300/65 hover:bg-amber-400/26 active:scale-[0.985]"
                       >
                         <Download size={14} />
                         <span>ติดตั้งแอปลงหน้าจอมือถือ</span>
