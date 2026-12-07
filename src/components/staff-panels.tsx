@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { Loader2, Pencil, Plus, RotateCcw, Save } from "lucide-react";
+import { Loader2, Lock, Pencil, Plus, RotateCcw, Save } from "lucide-react";
 import { MENU, type MenuCat } from "@/lib/catalog";
 import { useShop, type LiveMenuItem } from "@/lib/loyalty";
 import { staffResetMenuItem, staffSaveMenuItem } from "@/lib/ops-api";
@@ -14,28 +14,11 @@ const MENU_IMAGE_OPTIONS = Array.from(
 const MENU_CAT_ZONES: {
   id: MenuCat;
   title: string;
-  icon: string;
 }[] = [
-  {
-    id: "bottle",
-    title: "หมวดน้ำสมุนไพร 1 ลิตร",
-    icon: "/brand/pos/pos-cat-bottle.webp",
-  },
-  {
-    id: "flower",
-    title: "หมวดดอกกัญชาคัดเกรด",
-    icon: "/brand/pos/pos-cat-flower.webp",
-  },
-  {
-    id: "smoke",
-    title: "หมวดบุหรี่ซอง (20+)",
-    icon: "/brand/pos/pos-cat-smoke.webp",
-  },
-  {
-    id: "addon",
-    title: "หมวดมิกเซอร์ & อุปกรณ์เสริม",
-    icon: "/brand/pos/pos-cat-addon.webp",
-  },
+  { id: "bottle", title: "หมวดน้ำสมุนไพร 1 ลิตร" },
+  { id: "flower", title: "หมวดดอกกัญชาคัดเกรด" },
+  { id: "smoke", title: "หมวดบุหรี่ซอง (20+)" },
+  { id: "addon", title: "หมวดมิกเซอร์ & อุปกรณ์เสริม" },
 ];
 
 export function StaffMenuPanel({
@@ -185,11 +168,11 @@ export function StaffMenuPanel({
   };
 
   return (
-    <div className="grid grid-cols-1 min-w-0 gap-4" id="staff-menu-panel">
+    <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-menu-panel">
       {/* Header Bar */}
       <div className="fy-card flex flex-wrap items-center justify-between gap-2.5 p-4">
         <div>
-          <p className="font-display text-sm font-extrabold">
+          <p className="text-sm font-bold text-[var(--fy-fg)]">
             สินค้าทั้งหมด ({shop.menu.length} รายการ)
           </p>
           <p className="text-xs text-[var(--fy-fg-m)]">
@@ -200,42 +183,34 @@ export function StaffMenuPanel({
         {canEdit ? (
           <button
             type="button"
-            className="fy-pill-btn !min-h-[44px] !px-4 !text-xs"
+            className="fy-pill-btn !min-h-[38px] !px-4 !text-xs"
             onClick={openNew}
             id="staff-menu-add"
           >
-            <Plus size={15} /> เพิ่มสินค้าใหม่
+            <Plus size={14} /> เพิ่มสินค้าใหม่
           </button>
         ) : (
           <span
-            className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--fy-muted)] px-3 py-1.5 text-xs font-medium text-[var(--fy-fg-m)]"
             id="staff-menu-readonly-badge"
           >
-            <img
-              src="/brand/v4/png/128/shield-pin.png"
-              alt=""
-              aria-hidden="true"
-              width={14}
-              height={14}
-              decoding="async"
-              className="size-3.5 shrink-0 object-contain"
-            />
-            โหมดพนักงาน: ดูราคา/สถานะได้ (แก้ราคาเฉพาะเจ้าของร้าน)
+            <Lock size={12} />
+            โหมดพนักงาน: ดูราคาและสถานะสินค้า
           </span>
         )}
       </div>
 
       {/* Owner Edit / Create Form */}
       {canEdit && (editing || creating) && (
-        <form onSubmit={save} className="fy-card grid grid-cols-1 min-w-0 gap-3 border-emerald-500/45 p-4" id="staff-menu-form">
-          <p className="font-display text-base font-bold text-emerald-700 dark:text-emerald-300">
+        <form onSubmit={save} className="fy-card grid min-w-0 grid-cols-1 gap-3 border-emerald-500/40 p-4" id="staff-menu-form">
+          <p className="text-sm font-bold text-[var(--fy-fg)]">
             {creating ? "เพิ่มสินค้าใหม่" : `แก้ไขรายการ: ${editing?.name}`}
           </p>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
               ชื่อสินค้า
               <input
-                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] sm:text-sm"
+                className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -245,7 +220,7 @@ export function StaffMenuPanel({
             <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
               ราคา (บาท)
               <input
-                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-base font-bold text-[var(--fy-fg)] sm:text-sm"
+                className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-sm font-bold text-[var(--fy-fg)]"
                 type="number"
                 min={1}
                 max={9999}
@@ -260,7 +235,7 @@ export function StaffMenuPanel({
             <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
               ป้ายกำกับ
               <input
-                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] sm:text-sm"
+                className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
                 value={tag}
                 onChange={(e) => setTag(e.target.value)}
                 required
@@ -270,7 +245,7 @@ export function StaffMenuPanel({
             <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
               หมวดหมู่
               <select
-                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] sm:text-sm"
+                className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
                 value={cat}
                 onChange={(e) => setCat(e.target.value as MenuCat)}
                 id="menu-edit-cat"
@@ -285,7 +260,7 @@ export function StaffMenuPanel({
           <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
             รูปสินค้า
             <select
-              className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] sm:text-sm"
+              className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
               value={image}
               onChange={(e) => setImage(e.target.value)}
               id="menu-edit-image"
@@ -300,13 +275,13 @@ export function StaffMenuPanel({
           <label className="grid gap-1 text-xs text-[var(--fy-fg-m)]">
             คำอธิบายสั้น
             <input
-              className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] sm:text-sm"
+              className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)]"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               id="menu-edit-note"
             />
           </label>
-          <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm font-semibold">
+          <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 text-xs font-semibold">
             <input
               type="checkbox"
               checked={inStock}
@@ -315,18 +290,18 @@ export function StaffMenuPanel({
                 playSfx("tap");
                 setInStock(e.target.checked);
               }}
-              className="size-4 accent-emerald-600"
+              className="size-4 accent-emerald-500"
               id="menu-edit-stock"
             />
             มีของพร้อมส่ง (เอาติ๊กออกเพื่อขึ้น “หมดชั่วคราว”)
           </label>
           <div className="flex flex-wrap gap-2 pt-1">
-            <button type="submit" className="fy-pill-btn !min-h-[44px] !px-5 !text-sm" disabled={busy} id="menu-edit-save">
-              {busy ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} บันทึก
+            <button type="submit" className="fy-pill-btn !min-h-[38px] !px-5 !text-xs" disabled={busy} id="menu-edit-save">
+              {busy ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} บันทึก
             </button>
             <button
               type="button"
-              className="fy-ghost-btn !min-h-[44px] !px-4 !text-sm"
+              className="fy-ghost-btn !min-h-[38px] !px-4 !text-xs"
               onClick={() => {
                 unlockSfx();
                 playSfx("tap");
@@ -339,50 +314,35 @@ export function StaffMenuPanel({
             {editing && (
               <button
                 type="button"
-                className="fy-ghost-btn ml-auto !min-h-[44px] !px-3.5 !text-xs text-rose-600"
+                className="fy-ghost-btn ml-auto !min-h-[38px] !px-3.5 !text-xs text-rose-500"
                 disabled={busy}
                 onClick={() => void resetItem(editing.id, editing.name)}
                 id="menu-edit-reset"
               >
-                <RotateCcw size={14} /> {editing.isCustom ? "ลบรายการ" : "คืนค่าเดิม"}
+                <RotateCcw size={13} /> {editing.isCustom ? "ลบรายการ" : "คืนค่าเดิม"}
               </button>
             )}
           </div>
         </form>
       )}
 
-      {/* Inventory Table Grouped by Category */}
+      {/* Clean Corbel Inventory Tables Grouped by Category */}
       {MENU_CAT_ZONES.map((zone) => {
         const items = shop.menu.filter((m) => m.cat === zone.id);
         if (items.length === 0) return null;
-        const catPill =
-          zone.id === "flower"
-            ? "bg-purple-500/15 text-purple-300"
-            : zone.id === "smoke"
-              ? "bg-sky-500/15 text-sky-300"
-              : zone.id === "addon"
-                ? "bg-amber-500/15 text-amber-300"
-                : "bg-emerald-500/15 text-emerald-300";
 
         return (
           <section key={zone.id} className="fy-card overflow-hidden" aria-label={zone.title}>
-            <div className="flex items-center justify-between gap-2 border-b border-[var(--fy-border)] bg-[var(--fy-muted)] px-3.5 py-2.5 sm:px-4">
-              <span className={`inline-flex min-w-0 items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-xs font-extrabold ${catPill}`}>
-                <img
-                  src={zone.icon}
-                  alt=""
-                  aria-hidden="true"
-                  width={20}
-                  height={20}
-                  decoding="async"
-                  className="size-5 shrink-0 object-contain"
-                />
-                <span className="truncate">{zone.title}</span>
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--fy-border)] px-4 py-3">
+              <h2 className="truncate text-xs font-bold text-[var(--fy-fg)] sm:text-sm">
+                {zone.title}
+              </h2>
+              <span className="shrink-0 font-mono text-xs text-[var(--fy-fg-m)]">
+                {items.length} รายการ
               </span>
-              <span className="shrink-0 font-mono text-xs font-bold text-[var(--fy-fg-m)]">{items.length} รายการ</span>
             </div>
 
-            <div className="grid grid-cols-[44px_54px_1fr_auto] items-center gap-2 border-b border-[var(--fy-border)] px-3 py-2 text-[11px] font-bold text-[var(--fy-fg-m)] sm:grid-cols-[56px_68px_1fr_90px_96px] sm:px-4">
+            <div className="grid grid-cols-[44px_54px_1fr_auto] items-center gap-2 border-b border-[var(--fy-border)] bg-[var(--fy-muted)]/45 px-3 py-2 text-[11px] font-semibold text-[var(--fy-fg-m)] sm:grid-cols-[56px_68px_1fr_90px_96px] sm:px-4">
               <span>รหัส</span>
               <span>สถานะ</span>
               <span>สินค้า</span>
@@ -395,10 +355,10 @@ export function StaffMenuPanel({
                 <div
                   key={item.id}
                   id={`staff-menu-row-${item.id}`}
-                  className="grid grid-cols-[44px_54px_1fr_auto] items-center gap-2 px-3 py-2 transition hover:bg-[var(--fy-muted)]/60 sm:grid-cols-[56px_68px_1fr_90px_96px] sm:px-4"
+                  className="grid grid-cols-[44px_54px_1fr_auto] items-center gap-2 px-3 py-2.5 transition hover:bg-[var(--fy-muted)]/50 sm:grid-cols-[56px_68px_1fr_90px_96px] sm:px-4"
                 >
-                  <span className="font-mono text-xs font-semibold text-[var(--fy-fg-m)]">
-                    #{String(idx + 1).padStart(3, "0")}
+                  <span className="font-mono text-xs text-[var(--fy-fg-m)]">
+                    #{String(idx + 1).padStart(2, "0")}
                   </span>
 
                   <div className="flex items-center">
@@ -409,18 +369,18 @@ export function StaffMenuPanel({
                       disabled={!canEdit || busy}
                       onClick={() => void toggleItemStock(item)}
                       aria-label={`สลับสถานะ ${item.name}`}
-                      className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl transition ${
+                      className={`inline-flex min-h-[40px] min-w-[44px] items-center justify-center rounded-xl transition ${
                         !canEdit ? "cursor-not-allowed opacity-65" : ""
                       }`}
                     >
                       <span
-                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition ${
-                          item.inStock ? "bg-emerald-600" : "bg-slate-300 dark:bg-slate-700"
+                        className={`relative inline-flex h-5.5 w-10 items-center rounded-full transition ${
+                          item.inStock ? "bg-emerald-500" : "bg-slate-400/40"
                         }`}
                       >
                         <span
-                          className={`inline-block size-4.5 transform rounded-full bg-white shadow transition ${
-                            item.inStock ? "translate-x-5.5" : "translate-x-0.5"
+                          className={`inline-block size-4 transform rounded-full bg-white shadow transition ${
+                            item.inStock ? "translate-x-5" : "translate-x-1"
                           }`}
                         />
                       </span>
@@ -432,14 +392,16 @@ export function StaffMenuPanel({
                       src={item.image}
                       alt=""
                       aria-hidden="true"
-                      width={40}
-                      height={40}
+                      width={36}
+                      height={36}
                       loading="lazy"
                       decoding="async"
-                      className="size-10 shrink-0 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-0.5 object-contain"
+                      className="size-9 shrink-0 rounded-xl bg-[var(--fy-muted)] p-1 object-contain"
                     />
                     <div className="min-w-0">
-                      <p className="truncate font-display text-sm font-extrabold">{item.name}</p>
+                      <p className="truncate text-xs font-semibold text-[var(--fy-fg)] sm:text-sm">
+                        {item.name}
+                      </p>
                       <p className="truncate text-[11px] text-[var(--fy-fg-m)]">
                         <span className="font-mono font-bold text-emerald-600 sm:hidden dark:text-emerald-400">
                           ฿{item.price} ·{" "}
@@ -449,7 +411,7 @@ export function StaffMenuPanel({
                     </div>
                   </div>
 
-                  <span className="hidden text-right font-mono text-sm font-black text-emerald-700 sm:block dark:text-emerald-300">
+                  <span className="hidden text-right font-mono text-sm font-bold text-[var(--fy-fg)] sm:block">
                     ฿{item.price}
                   </span>
 
@@ -459,12 +421,12 @@ export function StaffMenuPanel({
                         type="button"
                         onClick={() => openEdit(item)}
                         id={`staff-menu-edit-${item.id}`}
-                        className="fy-ghost-btn !min-h-[44px] !min-w-[44px] !px-3 !text-xs"
+                        className="fy-ghost-btn !min-h-[34px] !px-3 !text-xs"
                       >
                         <Pencil size={12} /> แก้ไข
                       </button>
                     ) : (
-                      <span className="text-[11px] font-semibold text-[var(--fy-fg-m)]">ดูอย่างเดียว</span>
+                      <span className="text-[11px] text-[var(--fy-fg-m)]">ดูอย่างเดียว</span>
                     )}
                   </div>
                 </div>

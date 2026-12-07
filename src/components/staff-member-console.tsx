@@ -5,13 +5,17 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Crown,
+  Gift,
   Loader2,
   Lock,
   Minus,
   Pencil,
   Plus,
+  QrCode,
   RefreshCw,
   Search,
+  Stamp,
   UserPlus,
   UserRound,
   X,
@@ -587,15 +591,14 @@ export function StaffMemberConsole({
   const pageWindow = useMemo(() => buildPageWindow(curPage, totalPages), [curPage, totalPages]);
 
   return (
-    <div className="grid grid-cols-1 min-w-0 gap-4" id="staff-member-console">
+    <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-member-console">
       <MedallionSectionHeader
         className="min-w-0"
-        icon="/brand/staff/nav-png/stamp.png"
-        title="ทำเนียบสมาชิก & ตอกบัตร 10 แถม 1"
-        subtitle="แสดง 10 รายการต่อหน้า · ค้นหาไว · ปั๊มแต้ม 1 แตะ · แก้ไขข้อมูลสมาชิก"
-        badge={directory ? `${counts.all.toLocaleString("th-TH")} สมาชิก` : "กำลังโหลด"}
+        title="สมาชิก & ตอกบัตรสะสมแต้ม"
+        subtitle="แสดง 10 รายการต่อหน้า · ปั๊มแต้ม 1 แตะ · แก้ไขข้อมูลลูกค้า"
+        badge={directory ? `${counts.all.toLocaleString("th-TH")} คน` : "กำลังโหลด"}
         actions={
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               id="staff-open-register"
@@ -604,55 +607,47 @@ export function StaffMemberConsole({
                 playSfx("tap");
                 setRegisterOpen(true);
               }}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-400/20 px-3 text-xs font-extrabold text-amber-100 transition hover:bg-amber-400/30 active:scale-[0.98]"
+              className="fy-pill-btn !min-h-[38px] !px-3.5 !text-xs"
             >
-              <img
-                src="/brand/v4/png/128/member-card.png"
-                alt=""
-                aria-hidden="true"
-                width={20}
-                height={20}
-                decoding="async"
-                className="size-5 shrink-0 object-contain"
-              />
-              <span>+ สมัครสมาชิกใหม่</span>
+              <UserPlus size={14} />
+              <span>สมัครสมาชิกใหม่</span>
             </button>
             <button
               type="button"
               onClick={handleRefresh}
               disabled={listLoading}
               aria-label="รีเฟรชรายชื่อสมาชิก"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-white/20 disabled:opacity-50"
+              className="fy-ghost-btn !min-h-[38px] !px-3 !text-xs disabled:opacity-50"
             >
-              <RefreshCw size={15} className={listLoading ? "animate-spin" : ""} />
+              <RefreshCw size={14} className={listLoading ? "animate-spin" : ""} />
               <span className="hidden sm:inline">รีเฟรช</span>
             </button>
           </div>
         }
       />
 
-      {/* Search, Staff Name, QR Scanner & Filters Card */}
-      <div className="fy-card grid grid-cols-1 min-w-0 gap-3 p-3.5 sm:p-4">
-        <div className="grid grid-cols-1 min-w-0 gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <label className="grid grid-cols-1 min-w-0 gap-1 text-xs font-bold text-[var(--fy-fg-m)]">
-            <span>ชื่อพนักงานผู้ทำรายการ (บันทึกในประวัติปั๊ม)</span>
+      {/* Calm Corbel Search, Staff Name, QR Scanner & Segmented Filter Toolbar */}
+      <div className="fy-card grid min-w-0 grid-cols-1 gap-3 p-4">
+        <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <label className="grid min-w-0 grid-cols-1 gap-1 text-xs font-medium text-[var(--fy-fg-m)]">
+            <span>พนักงานผู้ทำรายการ</span>
             <div className="relative">
               <UserRound
-                size={16}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]"
+                size={15}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]"
               />
               <input
                 id="staff-name"
                 value={staffName}
                 maxLength={40}
-                placeholder="เช่น น้องมายด์ / กะดึก"
+                placeholder="เช่น บอส / กะดึก"
                 onChange={(e) => onStaffNameChange(e.target.value)}
-                className="min-h-[44px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none sm:text-sm"
+                className="min-h-[40px] w-full rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3.5 text-sm text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none"
               />
             </div>
           </label>
 
-          <div className="flex items-end gap-2">
+          <div className="flex items-end">
             <button
               type="button"
               id="staff-scan"
@@ -661,17 +656,9 @@ export function StaffMemberConsole({
                 playSfx("tap");
                 setScanning((s) => !s);
               }}
-              className="fy-pill-btn w-full !min-h-[44px] px-4 !text-sm sm:w-auto"
+              className="fy-ghost-btn w-full !min-h-[40px] px-4 !text-xs sm:w-auto"
             >
-              <img
-                src="/brand/v4/png/128/qr-scan.png"
-                alt=""
-                aria-hidden="true"
-                width={20}
-                height={20}
-                decoding="async"
-                className="size-5 shrink-0 object-contain"
-              />
+              <QrCode size={15} />
               <span>{scanning ? "ปิดกล้อง QR" : "สแกน QR ลูกค้า"}</span>
             </button>
           </div>
@@ -699,26 +686,26 @@ export function StaffMemberConsole({
         <form className="flex min-w-0 flex-col gap-2 sm:flex-row" onSubmit={(e) => void handleSearchSubmit(e)}>
           <div className="relative min-w-0 flex-1">
             <Search
-              size={16}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]"
+              size={15}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--fy-fg-m)]"
             />
             <input
               id="staff-code"
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="ค้นหาชื่อเล่น เบอร์โทร รหัส 6 หลัก หรือหมายเหตุ..."
+              placeholder="ค้นหาชื่อเล่น เบอร์โทร หรือหมายเหตุ..."
               autoComplete="off"
-              className="min-h-[44px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-11 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none sm:text-sm"
+              className="min-h-[40px] w-full rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-10 text-sm text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-emerald-500 focus:outline-none"
             />
             {searchInput && (
               <button
                 type="button"
                 aria-label="ล้างคำค้นหา"
                 onClick={handleClearSearch}
-                className="absolute right-0.5 top-1/2 flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center rounded-lg text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+                className="absolute right-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
               >
-                <X size={16} />
+                <X size={14} />
               </button>
             )}
           </div>
@@ -727,7 +714,7 @@ export function StaffMemberConsole({
               aria-label="เรียงลำดับรายชื่อสมาชิก"
               value={sort}
               onChange={(e) => handleSortChange(e.target.value as MemberSearchSort)}
-              className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base font-semibold text-[var(--fy-fg)] focus:border-emerald-500 focus:outline-none sm:w-auto sm:flex-none sm:text-sm"
+              className="min-h-[40px] min-w-0 flex-1 rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3.5 text-xs font-semibold text-[var(--fy-fg)] focus:border-emerald-500 focus:outline-none sm:w-auto sm:flex-none"
             >
               {SORT_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id} className="bg-[var(--fy-card)] text-[var(--fy-fg)]">
@@ -739,16 +726,16 @@ export function StaffMemberConsole({
               type="submit"
               id="staff-lookup"
               disabled={listLoading && !directory}
-              className="fy-ghost-btn shrink-0 !min-h-[44px] px-4 !text-sm font-bold"
+              className="fy-ghost-btn shrink-0 !min-h-[40px] px-4 !text-xs"
             >
-              {listLoading ? <Loader2 size={16} className="animate-spin" /> : "ค้นหา"}
+              {listLoading ? <Loader2 size={14} className="animate-spin" /> : "ค้นหา"}
             </button>
           </div>
         </form>
 
-        {/* Quick VIP Filter Pills */}
+        {/* Clean Corbel Segmented VIP Filter Pills */}
         <div
-          className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex items-center gap-1 overflow-x-auto rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] p-1 sm:w-fit [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           role="group"
           aria-label="ตัวกรองกลุ่มสมาชิก"
         >
@@ -768,30 +755,17 @@ export function StaffMemberConsole({
                 type="button"
                 aria-pressed={active}
                 onClick={() => handleFilterChange(opt.id)}
-                className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition active:scale-[0.98] ${
+                className={`inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition ${
                   active
-                    ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
-                    : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg)] hover:border-emerald-500/50"
+                    ? "bg-emerald-500 text-zinc-950"
+                    : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                 }`}
               >
-                {opt.icon && (
-                  <img
-                    src={opt.icon}
-                    alt=""
-                    aria-hidden="true"
-                    width={18}
-                    height={18}
-                    decoding="async"
-                    className="size-[18px] shrink-0 object-contain"
-                  />
-                )}
                 <span>{opt.label}</span>
                 {typeof badgeCount === "number" && (
                   <span
-                    className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] font-black ${
-                      active
-                        ? "bg-black/25 text-white"
-                        : "bg-[var(--fy-card)] text-[var(--fy-fg-m)] border border-[var(--fy-border)]"
+                    className={`font-mono text-[10px] ${
+                      active ? "font-bold opacity-85" : "opacity-65"
                     }`}
                   >
                     {badgeCount.toLocaleString("th-TH")}
@@ -803,13 +777,13 @@ export function StaffMemberConsole({
         </div>
       </div>
 
-      {/* Main Responsive Split: 10-Per-Page Directory (Left) + Selected Stamp Card Panel (Right / Sticky Desktop) */}
-      <div className="grid grid-cols-1 min-w-0 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(340px,1fr)] lg:items-start">
+      {/* Main Responsive Split: 10-Per-Page Directory (Left) + Selected Stamp Card Panel (Right) */}
+      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(340px,1fr)] lg:items-start">
         {/* 10/Page Member Directory */}
-        <section className="fy-card grid grid-cols-1 min-w-0 gap-3 p-3.5 sm:p-4" id="staff-member-directory">
+        <section className="fy-card grid min-w-0 grid-cols-1 gap-3 p-4" id="staff-member-directory">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-display text-sm font-extrabold text-[var(--fy-fg)] sm:text-base">
+              <h2 className="text-sm font-bold text-[var(--fy-fg)]">
                 รายชื่อสมาชิก ({MEMBER_PAGE_SIZE} รายการต่อหน้า)
               </h2>
               <p className="text-xs text-[var(--fy-fg-m)]">
@@ -823,29 +797,21 @@ export function StaffMemberConsole({
               </p>
             </div>
             {listLoading && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                <Loader2 size={14} className="animate-spin" /> กำลังอัปเดต...
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                <Loader2 size={13} className="animate-spin" /> กำลังอัปเดต
               </span>
             )}
           </div>
 
           {listLoading && !directory ? (
-            <div className="flex items-center justify-center gap-2 py-12 text-sm text-[var(--fy-fg-m)]">
-              <Loader2 size={18} className="animate-spin" /> กำลังโหลดรายชื่อสมาชิก...
+            <div className="flex items-center justify-center gap-2 py-12 text-xs text-[var(--fy-fg-m)]">
+              <Loader2 size={16} className="animate-spin" /> กำลังโหลดรายชื่อสมาชิก...
             </div>
           ) : items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-[var(--fy-border)] bg-[var(--fy-muted)] px-4 py-10 text-center">
-              <img
-                src="/brand/v4/png/128/member-card.png"
-                alt=""
-                aria-hidden="true"
-                width={44}
-                height={44}
-                decoding="async"
-                className="size-11 object-contain opacity-85"
-              />
-              <div className="grid grid-cols-1 min-w-0 gap-1">
-                <p className="font-display text-sm font-bold text-[var(--fy-fg)]">ไม่พบสมาชิกที่ตรงกับตัวกรอง</p>
+            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[var(--fy-border)] py-10 text-center">
+              <UserRound size={24} className="text-[var(--fy-fg-m)] opacity-60" />
+              <div className="grid min-w-0 grid-cols-1 gap-1">
+                <p className="text-sm font-semibold text-[var(--fy-fg)]">ไม่พบสมาชิกที่ตรงกับตัวกรอง</p>
                 <p className="text-xs text-[var(--fy-fg-m)]">
                   ลองเปลี่ยนคำค้นหา ล้างตัวกรอง หรือสมัครสมาชิกใหม่ให้ลูกค้าหน้าเคาน์เตอร์
                 </p>
@@ -861,9 +827,9 @@ export function StaffMemberConsole({
                       setFilter("all");
                       setPage(1);
                     }}
-                    className="fy-ghost-btn !min-h-[44px] px-4 !text-xs font-bold"
+                    className="fy-ghost-btn !min-h-[38px] px-4 !text-xs"
                   >
-                    ล้างตัวกรองทั้งหมด
+                    ล้างตัวกรอง
                   </button>
                 )}
                 <button
@@ -872,14 +838,14 @@ export function StaffMemberConsole({
                     playSfx("tap");
                     setRegisterOpen(true);
                   }}
-                  className="fy-pill-btn !min-h-[44px] px-4 !text-xs font-bold"
+                  className="fy-pill-btn !min-h-[38px] px-4 !text-xs"
                 >
-                  <UserPlus size={15} /> + สมัครสมาชิกใหม่
+                  <UserPlus size={14} /> สมัครสมาชิกใหม่
                 </button>
               </div>
             </div>
           ) : (
-            <ul className="grid grid-cols-1 min-w-0 gap-1.5" id="staff-member-list">
+            <ul className="divide-y divide-[var(--fy-border)] overflow-hidden rounded-2xl border border-[var(--fy-border)]" id="staff-member-list">
               {items.map((row) => {
                 const isSelected = Boolean(
                   selected &&
@@ -898,68 +864,49 @@ export function StaffMemberConsole({
                   <li
                     key={row.userId}
                     data-member-row={row.userId}
-                    className={`flex min-w-0 flex-col gap-2 rounded-xl border px-2.5 py-2 transition lg:flex-row lg:items-center lg:justify-between ${
+                    className={`flex min-w-0 flex-col gap-2.5 px-3.5 py-3 transition lg:flex-row lg:items-center lg:justify-between ${
                       isSelected
-                        ? "border-amber-400/70 bg-emerald-500/12 ring-1 ring-amber-400/35"
-                        : "border-[var(--fy-border)] bg-[var(--fy-muted)]/60 hover:border-emerald-500/40"
+                        ? "bg-emerald-500/10"
+                        : "bg-[var(--fy-card)] hover:bg-[var(--fy-muted)]/60"
                     }`}
                   >
-                    {/* Left: identity + phone + VIP tag + note */}
-                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                      <span className="grid grid-cols-1 size-9 shrink-0 place-items-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 font-display text-xs font-black text-emerald-700 dark:text-emerald-300">
+                    {/* Left: Avatar Initial + Name + Phone + VIP Tag */}
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--fy-muted)] text-xs font-bold text-[var(--fy-fg)]">
                         {row.displayName.trim().charAt(0).toUpperCase() || "ส"}
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                           <p
                             data-member-name
-                            className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] font-display text-sm font-extrabold leading-tight text-[var(--fy-fg)]"
+                            className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-sm font-semibold leading-tight text-[var(--fy-fg)]"
                           >
                             {row.displayName}
                           </p>
                           {row.vipTag && (
-                            <span className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
-                              <img
-                                src="/brand/v4/png/128/crown-vip.png"
-                                alt=""
-                                aria-hidden="true"
-                                width={12}
-                                height={12}
-                                decoding="async"
-                                className="size-3 shrink-0 object-contain"
-                              />
+                            <span className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-300">
+                              <Crown size={10} className="shrink-0" />
                               <span className="min-w-0 break-words [overflow-wrap:anywhere]">{row.vipTag}</span>
-                            </span>
-                          )}
-                          {isSelected && (
-                            <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                              กำลังตอกบัตร
                             </span>
                           )}
                         </div>
                         <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--fy-fg-m)]">
                           {row.phone ? formatThaiPhone(row.phone) : row.memberCode}
-                          {row.totalStamps > 0 ? ` · สะสม ${row.totalStamps.toLocaleString("th-TH")} แต้ม` : ""}
+                          {row.totalStamps > 0
+                            ? ` · สะสม ${row.totalStamps.toLocaleString("th-TH")} แต้ม`
+                            : ""}
                           {row.note ? ` · ${row.note}` : ""}
                         </p>
                       </div>
                     </div>
 
-                    {/* Right: dual quick stamp + select/edit */}
+                    {/* Right: Clean Dual Quick-Stamp Pills + Open Card + Edit */}
                     <div className="flex flex-wrap items-center justify-between gap-1.5 lg:shrink-0 lg:justify-end">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {/* Kratom quick badge + 1-tap punch/redeem */}
-                        <div className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/30 bg-[var(--fy-card)] p-0.5 pl-2">
-                          <img
-                            src="/brand/pos/pos-cat-bottle.webp"
-                            alt=""
-                            aria-hidden="true"
-                            width={16}
-                            height={16}
-                            decoding="async"
-                            className="size-4 shrink-0 object-contain"
-                          />
-                          <span className="font-mono text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+                        {/* Kratom quick stamp */}
+                        <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] py-0.5 pl-2.5 pr-0.5">
+                          <span className="text-[11px] font-medium text-[var(--fy-fg-m)]">น้ำ</span>
+                          <span className="font-mono text-xs font-bold text-[var(--fy-fg)]">
                             {row.kratomPoints}/{STAMP_GOAL}
                           </span>
                           <button
@@ -980,45 +927,26 @@ export function StaffMemberConsole({
                                 ? `แลกฟรีบัตรน้ำกระท่อมให้ ${row.displayName}`
                                 : `ปั๊ม +1 บัตรน้ำกระท่อมให้ ${row.displayName}`
                             }
-                            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg px-2 text-xs font-extrabold transition active:scale-95 disabled:opacity-50 ${
+                            className={`inline-flex min-h-[30px] min-w-[36px] items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-bold transition active:scale-95 disabled:opacity-50 ${
                               kratomFull
-                                ? "bg-amber-500 text-black hover:bg-amber-400"
-                                : "bg-emerald-600 text-white hover:bg-emerald-700"
+                                ? "bg-amber-400 text-zinc-950"
+                                : "bg-emerald-500 text-zinc-950"
                             }`}
                           >
                             {busyAction === kratomBusyKey ? (
-                              <Loader2 size={14} className="animate-spin" />
+                              <Loader2 size={12} className="animate-spin" />
                             ) : kratomFull ? (
-                              <>
-                                <img
-                                  src="/brand/v4/png/128/reward-gift.png"
-                                  alt=""
-                                  aria-hidden="true"
-                                  width={14}
-                                  height={14}
-                                  decoding="async"
-                                  className="size-3.5 shrink-0 object-contain"
-                                />
-                                <span>แลกฟรี!</span>
-                              </>
+                              "แลกฟรี"
                             ) : (
-                              <span>+1</span>
+                              "+1"
                             )}
                           </button>
                         </div>
 
-                        {/* Cannabis quick badge + 1-tap punch/redeem */}
-                        <div className="inline-flex items-center gap-1 rounded-xl border border-purple-500/30 bg-[var(--fy-card)] p-0.5 pl-2">
-                          <img
-                            src="/brand/pos/pos-cat-flower.webp"
-                            alt=""
-                            aria-hidden="true"
-                            width={16}
-                            height={16}
-                            decoding="async"
-                            className="size-4 shrink-0 object-contain"
-                          />
-                          <span className="font-mono text-xs font-extrabold text-purple-700 dark:text-purple-300">
+                        {/* Cannabis quick stamp */}
+                        <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] py-0.5 pl-2.5 pr-0.5">
+                          <span className="text-[11px] font-medium text-[var(--fy-fg-m)]">ดอก</span>
+                          <span className="font-mono text-xs font-bold text-[var(--fy-fg)]">
                             {row.cannabisPoints}/{STAMP_GOAL}
                           </span>
                           <button
@@ -1039,29 +967,18 @@ export function StaffMemberConsole({
                                 ? `แลกฟรีบัตรกัญชาให้ ${row.displayName}`
                                 : `ปั๊ม +1 บัตรกัญชาให้ ${row.displayName}`
                             }
-                            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg px-2 text-xs font-extrabold transition active:scale-95 disabled:opacity-50 ${
+                            className={`inline-flex min-h-[30px] min-w-[36px] items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-bold transition active:scale-95 disabled:opacity-50 ${
                               cannabisFull
-                                ? "bg-amber-500 text-black hover:bg-amber-400"
-                                : "bg-purple-600 text-white hover:bg-purple-700"
+                                ? "bg-amber-400 text-zinc-950"
+                                : "bg-[var(--fy-card)] text-[var(--fy-fg)] hover:bg-emerald-500 hover:text-zinc-950"
                             }`}
                           >
                             {busyAction === cannabisBusyKey ? (
-                              <Loader2 size={14} className="animate-spin" />
+                              <Loader2 size={12} className="animate-spin" />
                             ) : cannabisFull ? (
-                              <>
-                                <img
-                                  src="/brand/v4/png/128/reward-gift.png"
-                                  alt=""
-                                  aria-hidden="true"
-                                  width={14}
-                                  height={14}
-                                  decoding="async"
-                                  className="size-3.5 shrink-0 object-contain"
-                                />
-                                <span>แลกฟรี!</span>
-                              </>
+                              "แลกฟรี"
                             ) : (
-                              <span>+1</span>
+                              "+1"
                             )}
                           </button>
                         </div>
@@ -1075,26 +992,18 @@ export function StaffMemberConsole({
                             playSfx("tap");
                             void loadMember(row.lookupKey, { scroll: true });
                           }}
-                          className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-emerald-500/40 bg-emerald-500/12 px-2.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-500/20 active:scale-[0.98] dark:text-emerald-200"
+                          className="fy-ghost-btn !min-h-[34px] !px-3 !text-xs"
                         >
-                          <img
-                            src="/brand/v4/png/128/stamp-coin.png"
-                            alt=""
-                            aria-hidden="true"
-                            width={15}
-                            height={15}
-                            decoding="async"
-                            className="size-[15px] shrink-0 object-contain"
-                          />
-                          <span>ตอกบัตร</span>
+                          <Stamp size={13} />
+                          <span>บัตร</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => openEditFromRow(row)}
-                          className="fy-ghost-btn !min-h-[44px] px-2.5 !text-xs font-bold"
+                          className="grid size-8 place-items-center rounded-full border border-[var(--fy-border)] text-[var(--fy-fg-m)] transition hover:bg-[var(--fy-muted)] hover:text-[var(--fy-fg)]"
+                          aria-label={`แก้ไข ${row.displayName}`}
                         >
                           <Pencil size={13} />
-                          <span>แก้ไข</span>
                         </button>
                       </div>
                     </div>
@@ -1104,27 +1013,27 @@ export function StaffMemberConsole({
             </ul>
           )}
 
-          {/* Crisp Thai Pagination Bar */}
+          {/* Clean Corbel Pagination Bar */}
           <nav
             id="staff-member-pagination"
             aria-label="แบ่งหน้าสมาชิก"
-            className="flex flex-col gap-2.5 border-t border-[var(--fy-border)] pt-3 sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:items-center sm:justify-between"
           >
-            <p className="text-xs font-semibold text-[var(--fy-fg-m)]">
+            <p className="text-xs text-[var(--fy-fg-m)]">
               {listLoading && !directory
-                ? "กำลังโหลดข้อมูลแบ่งหน้า..."
+                ? "กำลังโหลดข้อมูล..."
                 : total > 0
-                  ? `หน้า ${curPage} / ${totalPages} · แสดง ${startIdx}–${endIdx} จาก ${total.toLocaleString("th-TH")} คน`
-                  : `หน้า 1 / 1 · แสดง 0 จาก 0 คน`}
+                  ? `หน้า ${curPage} / ${totalPages} · ${total.toLocaleString("th-TH")} คน`
+                  : `0 คน`}
             </p>
             <div className="flex flex-wrap items-center gap-1">
               <button
                 type="button"
                 disabled={curPage <= 1 || listLoading}
                 onClick={() => handlePageChange(curPage - 1)}
-                className="fy-ghost-btn !min-h-[44px] px-3 !text-xs font-bold disabled:opacity-40"
+                className="fy-ghost-btn !min-h-[36px] px-3 !text-xs disabled:opacity-40"
               >
-                <ChevronLeft size={15} />
+                <ChevronLeft size={14} />
                 <span>ก่อนหน้า</span>
               </button>
 
@@ -1136,10 +1045,10 @@ export function StaffMemberConsole({
                     disabled={listLoading}
                     aria-current={entry === curPage ? "page" : undefined}
                     onClick={() => handlePageChange(entry)}
-                    className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border font-mono text-xs font-extrabold transition ${
+                    className={`inline-flex size-9 items-center justify-center rounded-full font-mono text-xs font-semibold transition ${
                       entry === curPage
-                        ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
-                        : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] hover:bg-[var(--fy-muted)]"
+                        ? "bg-emerald-500 text-zinc-950"
+                        : "border border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] hover:bg-[var(--fy-muted)]"
                     }`}
                   >
                     {entry}
@@ -1148,7 +1057,7 @@ export function StaffMemberConsole({
                   <span
                     key={entry}
                     aria-hidden="true"
-                    className="inline-flex min-h-[44px] min-w-[24px] items-center justify-center text-xs font-bold text-[var(--fy-fg-m)]"
+                    className="inline-flex size-8 items-center justify-center text-xs text-[var(--fy-fg-m)]"
                   >
                     …
                   </span>
@@ -1159,51 +1068,45 @@ export function StaffMemberConsole({
                 type="button"
                 disabled={curPage >= totalPages || listLoading}
                 onClick={() => handlePageChange(curPage + 1)}
-                className="fy-ghost-btn !min-h-[44px] px-3 !text-xs font-bold disabled:opacity-40"
+                className="fy-ghost-btn !min-h-[36px] px-3 !text-xs disabled:opacity-40"
               >
                 <span>ถัดไป</span>
-                <ChevronRight size={15} />
+                <ChevronRight size={14} />
               </button>
             </div>
           </nav>
         </section>
 
-        {/* Right Sticky Column: Selected Member Full Dual Stamp Card Panel */}
-        <div ref={detailSectionRef} className="grid grid-cols-1 min-w-0 gap-3 lg:sticky lg:top-4">
+        {/* Right Sticky Column: Selected Member Dual Stamp Card Panel */}
+        <div ref={detailSectionRef} className="grid min-w-0 grid-cols-1 gap-3 lg:sticky lg:top-20">
           {detailLoading && !selected ? (
-            <div className="fy-card flex items-center justify-center gap-2 py-14 text-sm text-[var(--fy-fg-m)]">
-              <Loader2 size={18} className="animate-spin" /> กำลังเปิดบัตรสมาชิก...
+            <div className="fy-card flex items-center justify-center gap-2 py-14 text-xs text-[var(--fy-fg-m)]">
+              <Loader2 size={16} className="animate-spin" /> กำลังเปิดบัตรสมาชิก...
             </div>
           ) : selected ? (
-            <div className="grid grid-cols-1 min-w-0 gap-3" id="staff-member">
+            <div className="grid min-w-0 grid-cols-1 gap-3" id="staff-member">
               {/* Selected Member Header */}
-              <div className="fy-card grid grid-cols-1 min-w-0 gap-2 border-emerald-500/40 bg-emerald-500/10 p-3.5 sm:p-4">
+              <div className="fy-card grid min-w-0 grid-cols-1 gap-2 p-4">
                 <div className="flex min-w-0 items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">กำลังตอกบัตรสมาชิก</p>
+                    <p className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                      บัตรสะสมแต้มลูกค้า
+                    </p>
                     <p
-                      className="min-w-0 break-words [overflow-wrap:anywhere] font-display text-lg font-extrabold text-[var(--fy-fg)]"
+                      className="min-w-0 break-words [overflow-wrap:anywhere] text-base font-bold text-[var(--fy-fg)]"
                       id="staff-member-code"
                     >
                       {selected.memberCode}
                     </p>
                     <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
                       {selected.phone && (
-                        <span className="font-mono text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                        <span className="font-mono text-xs text-[var(--fy-fg-m)]">
                           {formatThaiPhone(selected.phone)}
                         </span>
                       )}
                       {selected.vipTag && (
-                        <span className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
-                          <img
-                            src="/brand/v4/png/128/crown-vip.png"
-                            alt=""
-                            aria-hidden="true"
-                            width={14}
-                            height={14}
-                            decoding="async"
-                            className="size-3.5 shrink-0 object-contain"
-                          />
+                        <span className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-300">
+                          <Crown size={11} className="shrink-0" />
                           <span className="min-w-0 break-words [overflow-wrap:anywhere]">{selected.vipTag}</span>
                         </span>
                       )}
@@ -1214,9 +1117,9 @@ export function StaffMemberConsole({
                       <button
                         type="button"
                         onClick={() => openEditFromSelected(selected)}
-                        className="fy-ghost-btn !min-h-[44px] px-3 !text-xs font-bold"
+                        className="fy-ghost-btn !min-h-[36px] px-3 !text-xs"
                       >
-                        <Pencil size={14} />
+                        <Pencil size={13} />
                         <span>แก้ไข</span>
                       </button>
                     )}
@@ -1227,20 +1130,20 @@ export function StaffMemberConsole({
                         playSfx("tap");
                         setSelected(null);
                       }}
-                      className="fy-ghost-btn !min-h-[44px] !min-w-[44px] !px-0"
+                      className="grid size-9 place-items-center rounded-full border border-[var(--fy-border)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                     >
-                      <X size={16} />
+                      <X size={15} />
                     </button>
                   </div>
                 </div>
                 {selected.note && (
-                  <p className="min-w-0 break-words [overflow-wrap:anywhere] rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 py-1.5 text-xs text-[var(--fy-fg-m)]">
+                  <p className="min-w-0 break-words [overflow-wrap:anywhere] rounded-xl bg-[var(--fy-muted)] px-3 py-1.5 text-xs text-[var(--fy-fg-m)]">
                     หมายเหตุ: <span className="text-[var(--fy-fg)]">{selected.note}</span>
                   </p>
                 )}
               </div>
 
-              {/* Dual Full Stamp Cards (Kratom & Cannabis) */}
+              {/* Dual Clean Corbel Stamp Cards */}
               {KINDS.map((kind) => (
                 <StampKindCard
                   key={`${selected.userId ?? selected.qrKey}-${kind}`}
@@ -1261,28 +1164,28 @@ export function StaffMemberConsole({
               ))}
 
               {/* Recent Stamp History */}
-              <div className="fy-card min-w-0 p-3.5 sm:p-4">
+              <div className="fy-card min-w-0 p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold text-[var(--fy-fg-m)]">ประวัติปั๊มแต้มล่าสุดของลูกค้า</p>
-                  {detailLoading && <Loader2 size={14} className="animate-spin text-emerald-600" />}
+                  <p className="text-xs font-semibold text-[var(--fy-fg-m)]">ประวัติแต้มล่าสุด</p>
+                  {detailLoading && <Loader2 size={14} className="animate-spin text-emerald-500" />}
                 </div>
                 {selected.history.length === 0 ? (
                   <p className="mt-2 text-xs text-[var(--fy-fg-m)]" id="staff-history">
                     ยังไม่มีประวัติปั๊มแต้ม
                   </p>
                 ) : (
-                  <ul className="mt-2 divide-y divide-[var(--fy-border)] text-sm" id="staff-history">
+                  <ul className="mt-2 divide-y divide-[var(--fy-border)] text-xs" id="staff-history">
                     {selected.history.map((h) => (
                       <li key={h.id} className="flex min-w-0 items-center justify-between gap-2 py-2">
-                        <span className="min-w-0 break-words [overflow-wrap:anywhere] text-xs text-[var(--fy-fg)] sm:text-sm">
-                          <b className="font-bold">{ACTION_LABEL[h.action]}</b>{" "}
+                        <span className="min-w-0 break-words [overflow-wrap:anywhere] text-[var(--fy-fg)]">
+                          <b className="font-semibold">{ACTION_LABEL[h.action]}</b>{" "}
                           <span
                             className={`font-mono font-bold ${
                               h.delta > 0
-                                ? "text-emerald-700 dark:text-emerald-300"
+                                ? "text-emerald-600 dark:text-emerald-400"
                                 : h.action === "redeem"
-                                  ? "text-amber-700 dark:text-amber-300"
-                                  : "text-rose-700 dark:text-rose-300"
+                                  ? "text-amber-500"
+                                  : "text-rose-500"
                             }`}
                           >
                             {h.delta > 0 ? `+${h.delta}` : h.delta}
@@ -1292,7 +1195,7 @@ export function StaffMemberConsole({
                             <span className="text-[var(--fy-fg-m)]"> · {h.staffLabel}</span>
                           ) : null}
                         </span>
-                        <span className="shrink-0 font-mono text-xs text-[var(--fy-fg-m)]">
+                        <span className="shrink-0 font-mono text-[11px] text-[var(--fy-fg-m)]">
                           {formatBangkokTime(h.createdAt)}
                         </span>
                       </li>
@@ -1302,28 +1205,17 @@ export function StaffMemberConsole({
               </div>
             </div>
           ) : (
-            <div className="fy-card flex flex-col items-center justify-center gap-3 px-5 py-10 text-center">
-              <img
-                src="/brand/v4/png/128/stamp-coin.png"
-                alt=""
-                aria-hidden="true"
-                width={52}
-                height={52}
-                decoding="async"
-                className="size-13 object-contain"
-              />
-              <div className="grid grid-cols-1 min-w-0 gap-1">
-                <p className="font-display text-base font-extrabold text-[var(--fy-fg)]">เลือกสมาชิกเพื่อตอกบัตรแบบละเอียด</p>
-                <p className="max-w-xs text-xs text-[var(--fy-fg-m)]">
-                  กดปุ่ม “ตอกบัตร” จากรายชื่อด้านซ้าย ปั๊มด่วน +1 ได้ทันที หรือสแกน QR ลูกค้าเพื่อเปิดบัตรสะสมแต้มคู่
-                </p>
-              </div>
+            <div className="fy-card flex flex-col items-center justify-center gap-2.5 px-5 py-12 text-center">
+              <Stamp size={24} className="text-[var(--fy-fg-m)] opacity-55" />
+              <p className="text-sm font-semibold text-[var(--fy-fg)]">เลือกสมาชิกเพื่อเปิดบัตรสะสมแต้ม</p>
+              <p className="max-w-xs text-xs text-[var(--fy-fg-m)]">
+                กดปุ่ม +1 ในรายชื่อเพื่อปั๊มด่วน หรือกด “บัตร” เพื่อดูรายละเอียดและประวัติย้อนหลัง
+              </p>
             </div>
           )}
         </div>
       </div>
 
-      {/* Inline Member Edit Modal (inherits .fy-root / .fy-dark tokens) */}
       {editTarget && (
         <EditMemberModal
           token={token}
@@ -1350,7 +1242,6 @@ export function StaffMemberConsole({
         />
       )}
 
-      {/* Inline Walk-In Member Registration Modal (inherits .fy-root / .fy-dark tokens) */}
       {registerOpen && (
         <RegisterMemberModal
           token={token}
@@ -1401,57 +1292,43 @@ function StampKindCard({
   const safeCount = Math.min(count, Math.max(1, room));
 
   return (
-    <section className={`pass ${meta.passClass} min-w-0 !min-h-0 gap-3`} id={`panel-${kind}`}>
-      <div className="relative flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <img
-            src={meta.icon}
-            alt=""
-            aria-hidden="true"
-            width={28}
-            height={28}
-            decoding="async"
-            className="size-7 shrink-0 object-contain"
-          />
-          <p className="truncate font-display text-base font-bold sm:text-lg">{meta.label}</p>
-        </div>
-        <p className="shrink-0 font-display text-xl font-extrabold tabular-nums" id={`points-${kind}`}>
+    <section className="fy-card grid min-w-0 gap-3.5 p-4" id={`panel-${kind}`}>
+      <div className="flex items-center justify-between gap-2">
+        <p className="truncate text-sm font-bold text-[var(--fy-fg)]">{meta.label}</p>
+        <p className="shrink-0 font-mono text-base font-bold text-emerald-600 dark:text-emerald-400" id={`points-${kind}`}>
           {points}/{STAMP_GOAL}
         </p>
       </div>
 
-      <div className="pips relative">
+      {/* Minimalist Corbel 10-Segment Stamp Progress Grid */}
+      <div className="grid grid-cols-10 gap-1" aria-hidden="true">
         {Array.from({ length: STAMP_GOAL }, (_, i) => (
-          <i key={i} className={i < points ? "on" : ""} />
+          <span
+            key={i}
+            className={`h-2 rounded-full transition-colors ${
+              i < points ? "bg-emerald-500" : "bg-[var(--fy-muted)]"
+            }`}
+          />
         ))}
       </div>
 
       {full ? (
         <button
           type="button"
-          className="btn btn-primary relative min-h-[44px] w-full gap-2"
+          className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full bg-amber-400 px-4 text-xs font-bold text-zinc-950 transition hover:bg-amber-300 active:scale-[0.99] disabled:opacity-50"
           disabled={busyAction !== null}
           onClick={() => void onApply("redeem")}
           id={`redeem-${kind}`}
         >
           {busyAction === `card-${kind}-redeem` ? (
-            <Loader2 size={18} className="animate-spin" />
+            <Loader2 size={15} className="animate-spin" />
           ) : (
-            <img
-              src="/brand/v4/png/128/reward-gift.png"
-              alt=""
-              aria-hidden="true"
-              width={20}
-              height={20}
-              decoding="async"
-              className="size-5 shrink-0 object-contain"
-            />
+            <Gift size={15} />
           )}
-          <span>แลกฟรี 10/10 · รับของฟรี 1 ชิ้น</span>
+          <span>แลกของฟรี 10/10 · รับฟรี 1 ชิ้น</span>
         </button>
       ) : (
-        <div className="relative grid grid-cols-1 min-w-0 gap-2">
-          {/* Quick 1-tap +1 / +2 / +3 buttons */}
+        <div className="grid min-w-0 grid-cols-1 gap-2">
           <div className="grid min-w-0 grid-cols-3 gap-1.5">
             {[1, 2, 3].map((quick) => (
               <button
@@ -1459,13 +1336,13 @@ function StampKindCard({
                 type="button"
                 disabled={busyAction !== null || quick > room}
                 onClick={() => void onApply("stamp", quick)}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-emerald-300/35 bg-emerald-500/25 px-2 text-sm font-extrabold text-white transition hover:bg-emerald-500/40 active:scale-95 disabled:opacity-35"
+                className="fy-ghost-btn !min-h-[38px] !px-2 !text-xs disabled:opacity-35"
               >
                 {busyAction === `card-${kind}-stamp` ? (
-                  <Loader2 size={15} className="animate-spin" />
+                  <Loader2 size={14} className="animate-spin" />
                 ) : (
                   <>
-                    <Plus size={14} />
+                    <Plus size={13} />
                     <span>ปั๊ม +{quick}</span>
                   </>
                 )}
@@ -1473,13 +1350,11 @@ function StampKindCard({
             ))}
           </div>
 
-          {/* 1..5 selector + custom punch button (preserves legacy IDs) */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1">
             {[1, 2, 3, 4, 5].map((n) => (
               <button
                 key={n}
                 type="button"
-                className="chip !min-h-[44px] !min-w-[44px]"
                 aria-pressed={count === n}
                 disabled={n > room}
                 onClick={() => {
@@ -1487,29 +1362,26 @@ function StampKindCard({
                   setCount(n);
                 }}
                 id={`count-${kind}-${n}`}
+                className={`grid size-9 place-items-center rounded-full font-mono text-xs font-semibold transition disabled:opacity-35 ${
+                  count === n
+                    ? "bg-emerald-500 text-zinc-950"
+                    : "border border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg)]"
+                }`}
               >
                 {n}
               </button>
             ))}
             <button
               type="button"
-              className="btn btn-primary ml-auto min-h-[44px] gap-1.5 px-4"
+              className="fy-pill-btn ml-auto !min-h-[38px] px-4 !text-xs disabled:opacity-40"
               disabled={busyAction !== null || safeCount > room}
               onClick={() => void onApply("stamp", safeCount)}
               id={`stamp-${kind}`}
             >
               {busyAction === `card-${kind}-stamp` ? (
-                <Loader2 size={18} className="animate-spin" />
+                <Loader2 size={14} className="animate-spin" />
               ) : (
-                <img
-                  src="/brand/v4/png/128/stamp-coin.png"
-                  alt=""
-                  aria-hidden="true"
-                  width={18}
-                  height={18}
-                  decoding="async"
-                  className="size-[18px] shrink-0 object-contain"
-                />
+                <Stamp size={14} />
               )}
               <span>ปั๊ม +{safeCount}</span>
             </button>
@@ -1520,17 +1392,17 @@ function StampKindCard({
       {points > 0 && (
         <button
           type="button"
-          className="relative inline-flex min-h-[44px] items-center gap-1.5 self-start rounded-lg px-2 text-sm font-semibold text-ink/85 hover:underline disabled:opacity-45"
+          className="inline-flex items-center gap-1 self-start text-xs font-medium text-[var(--fy-fg-m)] hover:text-rose-500 disabled:opacity-45"
           disabled={busyAction !== null}
           onClick={() => void onApply("adjust")}
           id={`adjust-${kind}`}
         >
           {busyAction === `card-${kind}-adjust` ? (
-            <Loader2 size={15} className="animate-spin" />
+            <Loader2 size={13} className="animate-spin" />
           ) : (
-            <Minus size={15} />
+            <Minus size={13} />
           )}
-          <span>แก้ไข −1 (ปั๊มผิด)</span>
+          <span>หักออก −1 แต้ม (กรณีปั๊มผิด)</span>
         </button>
       )}
     </section>
