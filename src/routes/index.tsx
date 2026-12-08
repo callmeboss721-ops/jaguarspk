@@ -396,6 +396,15 @@ function Home() {
                   id={`filter-${f.id}`}
                   className="inline-flex items-center gap-1.5"
                 >
+                  <img
+                    src={f.icon}
+                    alt=""
+                    width={20}
+                    height={20}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-5 shrink-0 object-contain"
+                  />
                   <span>{f.label}</span>
                   <span className="seg-count">{counts[f.id]}</span>
                 </button>
