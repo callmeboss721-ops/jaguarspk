@@ -521,11 +521,7 @@ export function StaffLayout({
               <button
                 type="button"
                 onClick={() => handleSelectView("pos")}
-                className={`inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.24)] transition active:scale-95 ${
-                  isLight
-                    ? "bg-[#2A67E8] shadow-[#2A67E8]/25 hover:bg-[#1E56D5]"
-                    : "bg-[#2D5BFF] shadow-[#2D5BFF]/30 hover:bg-[#4770FF]"
-                }`}
+                className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[#76f5ad]/65 bg-gradient-to-b from-[#49e88f] via-[#10b981] to-[#05875a] px-4 text-xs font-bold text-[#03140b] shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_8px_20px_-6px_rgb(16_185_129/0.6)] transition hover:brightness-105 active:scale-95"
                 id="header-quick-new-order"
               >
                 <img

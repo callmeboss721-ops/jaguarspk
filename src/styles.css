@@ -5117,3 +5117,78 @@ p, .lede, .p-note {
   animation: jgStampPop 0.28s ease-out;
 }
 
+/* ─────────────────────────────────────────────────────────────
+   Backoffice 3D Glossy Capsule Buttons (All .fy-root Screens)
+   ───────────────────────────────────────────────────────────── */
+.fy-root .fy-primary-btn,
+.fy-root .fy-btn-primary {
+  border-radius: 9999px;
+  border: 1px solid rgb(118 245 173 / 0.62);
+  background: linear-gradient(180deg, #49e88f 0%, #10b981 52%, #05875a 100%);
+  color: #03140b;
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -2px 0 rgb(0 0 0 / 0.25),
+    0 8px 20px -6px rgb(16 185 129 / 0.6);
+  transition: transform 140ms ease, filter 140ms ease, box-shadow 140ms ease;
+}
+.fy-root .fy-primary-btn:hover:not(:disabled),
+.fy-root .fy-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+.fy-root .fy-primary-btn:active:not(:disabled),
+.fy-root .fy-btn-primary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.fy-root.fy-dark .fy-ghost-btn,
+.fy-root.fy-dark .fy-btn-ghost {
+  border-radius: 9999px;
+  border: 1px solid rgb(63 214 138 / 0.28);
+  background: linear-gradient(180deg, #13251d 0%, #09140f 100%);
+  color: #e4fff0;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 6px 14px -8px rgb(0 0 0 / 0.65);
+  transition: transform 140ms ease, border-color 140ms ease, filter 140ms ease;
+}
+.fy-root.fy-dark .fy-ghost-btn:hover:not(:disabled),
+.fy-root.fy-dark .fy-btn-ghost:hover:not(:disabled) {
+  border-color: rgb(118 245 173 / 0.52);
+  filter: brightness(1.08);
+}
+
+.fy-root:not(.fy-dark) .fy-ghost-btn,
+.fy-root:not(.fy-dark) .fy-btn-ghost {
+  border-radius: 9999px;
+  border: 1px solid rgb(16 185 129 / 0.26);
+  background: linear-gradient(180deg, #ffffff 0%, #eef5f1 100%);
+  color: #0b2419;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 6px 14px -8px rgb(6 40 24 / 0.18);
+}
+
+.fy-root .fy-danger-btn {
+  border-radius: 9999px;
+  border: 1px solid rgb(251 113 133 / 0.5);
+  background: linear-gradient(180deg, #5e1620 0%, #3a0c13 55%, #23060b 100%);
+  color: #ffe4e7;
+  box-shadow:
+    inset 0 1px 0 rgb(255 200 205 / 0.25),
+    0 8px 18px -6px rgb(244 63 94 / 0.48);
+}
+
+.fy-root .fy-gold-btn {
+  border-radius: 9999px;
+  border: 1px solid rgb(216 183 94 / 0.72);
+  background: linear-gradient(180deg, #2b2416 0%, #17130c 55%, #0d0b07 100%);
+  color: #f7e5b0;
+  box-shadow:
+    inset 0 1px 0 rgb(255 236 179 / 0.35),
+    0 8px 18px -6px rgb(216 183 94 / 0.4);
+}
+
+
