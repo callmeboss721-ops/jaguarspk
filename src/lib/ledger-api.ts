@@ -46,6 +46,19 @@ export type LedgerSummary = {
 
 const rangeDays = (r: Range) => (r === "today" ? 1 : r === "7d" ? 7 : 30);
 
+const bkkIsoDateFmt = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Bangkok",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function bangkokWindowStartIso(days: number): string {
+  const bkkToday = bkkIsoDateFmt.format(new Date());
+  const todayStartMs = Date.parse(`${bkkToday}T00:00:00+07:00`);
+  return new Date(todayStartMs - (days - 1) * 86_400_000).toISOString();
+}
+
 export const staffLedgerSummary = createServerFn({ method: "POST" })
   .validator((i: { token: string; range: Range }) => ({
     token: String(i?.token ?? ""),
@@ -54,58 +67,59 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<LedgerSummary> => {
     const { assertStaff } = await import("@/lib/staff.server");
     assertStaff(data.token);
-    const { getPocketBalances } = await import("@/lib/batch.server");
+    const { ensureBatchAndWithdrawalTables, getPocketBalances } = await import("@/lib/batch.server");
     const sql = await getSql();
-    const pockets = await getPocketBalances(sql);
-    const days = rangeDays(data.range);
-    // Bangkok-day window start
-    const start = (await sql<{ s: string }>`
-      select (((now() at time zone 'Asia/Bangkok')::date - (${days - 1})::int)::timestamp at time zone 'Asia/Bangkok')::text as s`)[0].s;
+    await ensureBatchAndWithdrawalTables(sql);
+    const start = bangkokWindowStartIso(rangeDays(data.range));
 
-    const [ord] = await sql<{ n: number; total: number; cash: number; qr: number }>`
-      select count(*)::int as n, coalesce(sum(total),0)::float8 as total,
-        coalesce(sum(total) filter (where area ilike '%เงินสด%'),0)::float8 as cash,
-        coalesce(sum(total) filter (where area ilike '%QR%'),0)::float8 as qr
-      from orders where status <> 'cancelled' and created_at >= ${start}::timestamptz`;
-    const [li] = await sql<{ total: number; cash: number; qr: number }>`
-      select coalesce(sum(amount),0)::float8 as total,
-        coalesce(sum(amount) filter (where method='cash'),0)::float8 as cash,
-        coalesce(sum(amount) filter (where method<>'cash'),0)::float8 as qr
-      from ledger_entries where kind='income' and counts and created_at >= ${start}::timestamptz`;
-    const [ex] = await sql<{ total: number }>`
-      select coalesce(sum(amount),0)::float8 as total from ledger_entries where kind='expense' and created_at >= ${start}::timestamptz`;
-    const cats = await sql<{ cat: string; amount: number }>`
-      select category as cat, sum(amount)::float8 as amount from ledger_entries
-      where kind='expense' and created_at >= ${start}::timestamptz group by category order by 2 desc`;
-
-    const series = await sql<{ d: string; income: number; expense: number }>`
-      with d as (select generate_series((now() at time zone 'Asia/Bangkok')::date - 6, (now() at time zone 'Asia/Bangkok')::date, interval '1 day')::date as d)
-      select d.d::text as d,
-        (coalesce((select sum(total) from orders o where o.status <> 'cancelled' and (o.created_at at time zone 'Asia/Bangkok')::date = d.d),0)
-         + coalesce((select sum(amount) from ledger_entries l where l.kind='income' and l.counts and (l.created_at at time zone 'Asia/Bangkok')::date = d.d),0))::float8 as income,
-        coalesce((select sum(amount) from ledger_entries l where l.kind='expense' and (l.created_at at time zone 'Asia/Bangkok')::date = d.d),0)::float8 as expense
-      from d order by d.d`;
-
-    const orders = await sql<{
-      id: number;
-      order_code: string;
-      items_json: string;
-      total: number;
-      area: string | null;
-      note: string | null;
-      staff_label: string | null;
-      status: string;
-      at: string;
-    }>`
-      select id, order_code, items_json, total::float8 as total, area, note, staff_label, status, created_at::text as at
-      from orders where status <> 'cancelled' and created_at >= ${start}::timestamptz order by created_at desc limit 40`;
-    const entries = await sql<{
-      id: number; kind: "income" | "expense"; amount: number; category: string; method: string; note: string | null;
-      source: "manual" | "slip" | "telegram"; slip_bank: string | null; order_code: string | null; counts: boolean; at: string;
-      pocket: string | null; pocket_amount: number | null; pocket2: string | null; pocket2_amount: number | null; advance_cleared: boolean | null;
-    }>`select id::int as id, kind, amount::float8 as amount, category, method, note, source, slip_bank, order_code, counts, created_at::text as at,
-        pocket, pocket_amount::float8 as pocket_amount, pocket2, coalesce(pocket2_amount,0)::float8 as pocket2_amount, advance_cleared
-       from ledger_entries where created_at >= ${start}::timestamptz order by created_at desc limit 40`;
+    const [pockets, [ord], [li], [ex], cats, series, orders, entries, [sl]] = await Promise.all([
+      getPocketBalances(sql),
+      sql<{ n: number; total: number; cash: number; qr: number }>`
+        select count(*)::int as n, coalesce(sum(total),0)::float8 as total,
+          coalesce(sum(total) filter (where area ilike '%เงินสด%'),0)::float8 as cash,
+          coalesce(sum(total) filter (where area ilike '%QR%'),0)::float8 as qr
+        from orders where status <> 'cancelled' and created_at >= ${start}::timestamptz`,
+      sql<{ total: number; cash: number; qr: number }>`
+        select coalesce(sum(amount),0)::float8 as total,
+          coalesce(sum(amount) filter (where method='cash'),0)::float8 as cash,
+          coalesce(sum(amount) filter (where method<>'cash'),0)::float8 as qr
+        from ledger_entries where kind='income' and counts and created_at >= ${start}::timestamptz`,
+      sql<{ total: number }>`
+        select coalesce(sum(amount),0)::float8 as total from ledger_entries where kind='expense' and created_at >= ${start}::timestamptz`,
+      sql<{ cat: string; amount: number }>`
+        select category as cat, sum(amount)::float8 as amount from ledger_entries
+        where kind='expense' and created_at >= ${start}::timestamptz group by category order by 2 desc`,
+      sql<{ d: string; income: number; expense: number }>`
+        with d as (select generate_series((now() at time zone 'Asia/Bangkok')::date - 6, (now() at time zone 'Asia/Bangkok')::date, interval '1 day')::date as d)
+        select d.d::text as d,
+          (coalesce((select sum(total) from orders o where o.status <> 'cancelled' and (o.created_at at time zone 'Asia/Bangkok')::date = d.d),0)
+           + coalesce((select sum(amount) from ledger_entries l where l.kind='income' and l.counts and (l.created_at at time zone 'Asia/Bangkok')::date = d.d),0))::float8 as income,
+          coalesce((select sum(amount) from ledger_entries l where l.kind='expense' and (l.created_at at time zone 'Asia/Bangkok')::date = d.d),0)::float8 as expense
+        from d order by d.d`,
+      sql<{
+        id: number;
+        order_code: string;
+        items_json: string;
+        total: number;
+        area: string | null;
+        note: string | null;
+        staff_label: string | null;
+        status: string;
+        at: string;
+      }>`
+        select id, order_code, items_json, total::float8 as total, area, note, staff_label, status, created_at::text as at
+        from orders where status <> 'cancelled' and created_at >= ${start}::timestamptz order by created_at desc limit 40`,
+      sql<{
+        id: number; kind: "income" | "expense"; amount: number; category: string; method: string; note: string | null;
+        source: "manual" | "slip" | "telegram"; slip_bank: string | null; order_code: string | null; counts: boolean; at: string;
+        pocket: string | null; pocket_amount: number | null; pocket2: string | null; pocket2_amount: number | null; advance_cleared: boolean | null;
+      }>`select id::int as id, kind, amount::float8 as amount, category, method, note, source, slip_bank, order_code, counts, created_at::text as at,
+          pocket, pocket_amount::float8 as pocket_amount, pocket2, coalesce(pocket2_amount,0)::float8 as pocket2_amount, advance_cleared
+         from ledger_entries where created_at >= ${start}::timestamptz order by created_at desc limit 40`,
+      sql<{ n: number }>`
+        select count(*)::int as n from ledger_entries where source='slip'
+        and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`,
+    ]);
 
     const feed: FeedItem[] = [
       ...orders.map<FeedItem>((o) => {
@@ -178,10 +192,6 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
         };
       }),
     ].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 50);
-
-    const [sl] = await sql<{ n: number }>`
-      select count(*)::int as n from ledger_entries where source='slip'
-      and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`;
 
     const income = ord.total + li.total;
     return {
@@ -279,7 +289,6 @@ export const staffConfirmSlipMatch = createServerFn({ method: "POST" })
     assertOwner(data.token);
     if (!(data.amount > 0)) throw new Error("จำนวนเงินไม่ถูกต้อง");
     const { parseSlipProductCode, commitSlipSale, buildSaleReceiptData } = await import("@/lib/chat-pos.server");
-    const { notifyLowStock, notifyStaffCard, refreshLiveBoards, esc } = await import("@/lib/telegram.server");
     const sql = await getSql();
 
     const items = data.productCode ? (await parseSlipProductCode(sql, data.productCode)) ?? [] : [];
@@ -309,22 +318,31 @@ export const staffConfirmSlipMatch = createServerFn({ method: "POST" })
       staffName: data.staff,
     });
 
-    const cards = await import("@/lib/bot-cards.server");
-    const cap =
-      `✅ <b>ออเดอร์ ${esc(receipt.orderCode)} · เสร็จสิ้น</b>\n` +
-      `💰 รายรับ <b>+฿${Math.round(receipt.incomeAmount).toLocaleString("en-US")}</b>\n` +
-      `🛍 สินค้า: ${esc(receipt.productSummary)}\n` +
-      `👤 ทำรายการโดย: ${esc(receipt.staffName)} · วันที่ ${esc(receipt.dateText)}\n` +
-      `📦 คงเหลือ: ${esc(receipt.remainingText)} · ขายแล้ววันนี้: ${esc(receipt.soldTodayText)}`;
+    const { invalidatePublicCaches, runInBackground } = await import("@/lib/bg-task.server");
+    invalidatePublicCaches();
+    if (process.env.TELEGRAM_BOT_TOKEN?.trim() || process.env.FB_PAGE_ACCESS_TOKEN?.trim()) {
+      runInBackground("slip-sale-notify", async () => {
+        const { notifyLowStock, notifyStaffCard, refreshLiveBoards, esc } = await import("@/lib/telegram.server");
+        const cards = await import("@/lib/bot-cards.server");
+        const cap =
+          `✅ <b>ออเดอร์ ${esc(receipt.orderCode)} · เสร็จสิ้น</b>\n` +
+          `💰 รายรับ <b>+฿${Math.round(receipt.incomeAmount).toLocaleString("en-US")}</b>\n` +
+          `🛍 สินค้า: ${esc(receipt.productSummary)}\n` +
+          `👤 ทำรายการโดย: ${esc(receipt.staffName)} · วันที่ ${esc(receipt.dateText)}\n` +
+          `📦 คงเหลือ: ${esc(receipt.remainingText)} · ขายแล้ววันนี้: ${esc(receipt.soldTodayText)}`;
 
-    void notifyStaffCard(
-      () => cards.saleReceiptCard(receipt),
-      cap,
-      undefined,
-      () => cards.saleReceiptGif(receipt),
-    );
-    if (res.lowStock.length > 0) void notifyLowStock(res.lowStock);
-    await refreshLiveBoards();
+        await Promise.all([
+          notifyStaffCard(
+            () => cards.saleReceiptCard(receipt),
+            cap,
+            undefined,
+            () => cards.saleReceiptGif(receipt),
+          ),
+          res.lowStock.length > 0 ? notifyLowStock(res.lowStock) : Promise.resolve(),
+        ]);
+        await refreshLiveBoards();
+      });
+    }
 
     return { orderCode: res.orderCode, receipt };
   });
@@ -398,7 +416,13 @@ export const staffAddEntry = createServerFn({ method: "POST" })
                 ${isSlip ? "slip" : "manual"}, ${data.slipRef}, ${data.slipBank}, ${data.slipAt}, ${data.orderCode}, ${counts}, ${data.staff},
                 ${pocketRes.pocket}, ${pocketRes.pocketAmount}, ${pocketRes.pocket2}, ${pocketRes.pocket2Amount})
         returning id::int as id`;
-      await (await import("@/lib/telegram.server")).refreshLiveBoards();
+      if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
+        const { runInBackground } = await import("@/lib/bg-task.server");
+        runInBackground("ledger-add-live-board", async () => {
+          const { refreshLiveBoards } = await import("@/lib/telegram.server");
+          await refreshLiveBoards();
+        });
+      }
       return { id: r[0].id };
     } catch (e) {
       if (data.slipRef && /ledger_slip_ref_uidx|unique|duplicate/i.test(String(e instanceof Error ? e.message : e))) {
@@ -443,7 +467,13 @@ export const staffUpdateEntry = createServerFn({ method: "POST" })
         method = ${data.method},
         note = ${data.note}
       where id = ${data.id}`;
-    await (await import("@/lib/telegram.server")).refreshLiveBoards();
+    if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
+      const { runInBackground } = await import("@/lib/bg-task.server");
+      runInBackground("ledger-update-live-board", async () => {
+        const { refreshLiveBoards } = await import("@/lib/telegram.server");
+        await refreshLiveBoards();
+      });
+    }
     return { ok: true };
   });
 
@@ -457,6 +487,12 @@ export const staffDeleteEntry = createServerFn({ method: "POST" })
     assertOwner(data.token);
     const sql = await getSql();
     await sql`delete from ledger_entries where id = ${data.id}`;
-    await (await import("@/lib/telegram.server")).refreshLiveBoards();
+    if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
+      const { runInBackground } = await import("@/lib/bg-task.server");
+      runInBackground("ledger-delete-live-board", async () => {
+        const { refreshLiveBoards } = await import("@/lib/telegram.server");
+        await refreshLiveBoards();
+      });
+    }
     return { ok: true };
   });

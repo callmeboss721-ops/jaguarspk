@@ -24,7 +24,11 @@ export type ExpensePocketInput = {
   autoSplit?: boolean;
 };
 
+const ensuredBatchSql = new WeakSet<object>();
+
 export async function ensureBatchAndWithdrawalTables(sql: Sql) {
+  const key = sql as unknown as object;
+  if (ensuredBatchSql.has(key)) return;
   await sql`
     create table if not exists boil_batches (
       id               bigserial primary key,
@@ -84,78 +88,101 @@ export async function ensureBatchAndWithdrawalTables(sql: Sql) {
       staff_label text,
       created_at  timestamptz not null default now()
     )`;
+  ensuredBatchSql.add(key);
 }
 
-/** Live balances across the 3 expense pockets: สดหน้าเคาน์เตอร์, เงินพักทุน, สำรองจ่าย. */
+/** Live balances across the 3 expense pockets: สดหน้าเคาน์เตอร์, เงินพักทุน, สำรองจ่าย — single SQL roundtrip. */
 export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
   await ensureBatchAndWithdrawalTables(sql);
 
-  const [cashOrd] = await sql<{ v: number }>`
-    select coalesce(sum(total), 0)::float8 as v from orders
-    where status <> 'cancelled'
-      and area ilike '%เงินสด%'
-      and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`;
+  const [row] = await sql<{
+    cash_ord: number;
+    cash_led: number;
+    adj_counter: number;
+    spent_counter: number;
+    adj_work: number;
+    sweep_work: number;
+    spent_work: number;
+    adv_pending: number;
+    adv_today: number;
+    adv_cleared: number;
+  }>`
+    with bkk as (
+      select (now() at time zone 'Asia/Bangkok')::date as today
+    ),
+    exp as (
+      select
+        coalesce(sum(
+          case when (l.created_at at time zone 'Asia/Bangkok')::date = (select today from bkk) then
+            (case when coalesce(l.pocket, 'counter_cash') = 'counter_cash' then coalesce(l.pocket_amount, l.amount) else 0 end) +
+            (case when l.pocket2 = 'counter_cash' then coalesce(l.pocket2_amount, 0) else 0 end)
+          else 0 end
+        ), 0)::float8 as spent_counter,
+        coalesce(sum(
+          (case when l.pocket = 'working_capital' then coalesce(l.pocket_amount, l.amount) else 0 end) +
+          (case when l.pocket2 = 'working_capital' then coalesce(l.pocket2_amount, 0) else 0 end)
+        ), 0)::float8 as spent_work,
+        coalesce(sum(
+          case when not coalesce(l.advance_cleared, false) then
+            (case when l.pocket = 'advance' then coalesce(l.pocket_amount, l.amount) else 0 end) +
+            (case when l.pocket2 = 'advance' then coalesce(l.pocket2_amount, 0) else 0 end)
+          else 0 end
+        ), 0)::float8 as adv_pending,
+        coalesce(sum(
+          case when (l.created_at at time zone 'Asia/Bangkok')::date = (select today from bkk) then
+            (case when l.pocket = 'advance' then coalesce(l.pocket_amount, l.amount) else 0 end) +
+            (case when l.pocket2 = 'advance' then coalesce(l.pocket2_amount, 0) else 0 end)
+          else 0 end
+        ), 0)::float8 as adv_today,
+        coalesce(sum(
+          case when coalesce(l.advance_cleared, false) then
+            (case when l.pocket = 'advance' then coalesce(l.pocket_amount, l.amount) else 0 end) +
+            (case when l.pocket2 = 'advance' then coalesce(l.pocket2_amount, 0) else 0 end)
+          else 0 end
+        ), 0)::float8 as adv_cleared
+      from ledger_entries l
+      where l.kind = 'expense'
+    )
+    select
+      coalesce((
+        select sum(total) from orders
+        where status <> 'cancelled'
+          and area ilike '%เงินสด%'
+          and (created_at at time zone 'Asia/Bangkok')::date = (select today from bkk)
+      ), 0)::float8 as cash_ord,
+      coalesce((
+        select sum(amount) from ledger_entries
+        where kind = 'income' and counts and method = 'cash'
+          and (created_at at time zone 'Asia/Bangkok')::date = (select today from bkk)
+      ), 0)::float8 as cash_led,
+      coalesce((
+        select sum(delta) from pocket_adjustments
+        where pocket = 'counter_cash'
+          and (created_at at time zone 'Asia/Bangkok')::date = (select today from bkk)
+      ), 0)::float8 as adj_counter,
+      coalesce((
+        select sum(delta) from pocket_adjustments
+        where pocket = 'working_capital'
+      ), 0)::float8 as adj_work,
+      coalesce((
+        select sum(amount) from profit_sweeps
+        where destination = 'บัญชีสำรองทุนหมุนเวียน'
+      ), 0)::float8 as sweep_work,
+      exp.spent_counter,
+      exp.spent_work,
+      exp.adv_pending,
+      exp.adv_today,
+      exp.adv_cleared
+    from exp`;
 
-  const [cashLed] = await sql<{ v: number }>`
-    select coalesce(sum(amount), 0)::float8 as v from ledger_entries
-    where kind = 'income' and counts and method = 'cash'
-      and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`;
-
-  const [adjCounter] = await sql<{ v: number }>`
-    select coalesce(sum(delta), 0)::float8 as v from pocket_adjustments
-    where pocket = 'counter_cash'
-      and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`;
-
-  const [spentCounter] = await sql<{ v: number }>`
-    select coalesce(sum(
-      (case when coalesce(pocket, 'counter_cash') = 'counter_cash' then coalesce(pocket_amount, amount) else 0 end) +
-      (case when pocket2 = 'counter_cash' then coalesce(pocket2_amount, 0) else 0 end)
-    ), 0)::float8 as v
-    from ledger_entries
-    where kind = 'expense'
-      and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`;
-
-  const todayCashIn = Math.round((cashOrd?.v ?? 0) + (cashLed?.v ?? 0));
-  const openingFloat = Math.round(adjCounter?.v ?? 0);
-  const todayCounterSpent = Math.round(spentCounter?.v ?? 0);
+  const todayCashIn = Math.round((row?.cash_ord ?? 0) + (row?.cash_led ?? 0));
+  const openingFloat = Math.round(row?.adj_counter ?? 0);
+  const todayCounterSpent = Math.round(row?.spent_counter ?? 0);
   const counterAvail = Math.max(0, todayCashIn + openingFloat - todayCounterSpent);
 
-  const [adjWork] = await sql<{ v: number }>`
-    select coalesce(sum(delta), 0)::float8 as v from pocket_adjustments where pocket = 'working_capital'`;
-  const [sweepWork] = await sql<{ v: number }>`
-    select coalesce(sum(amount), 0)::float8 as v from profit_sweeps where destination = 'บัญชีสำรองทุนหมุนเวียน'`;
-  const [spentWork] = await sql<{ v: number }>`
-    select coalesce(sum(
-      (case when pocket = 'working_capital' then coalesce(pocket_amount, amount) else 0 end) +
-      (case when pocket2 = 'working_capital' then coalesce(pocket2_amount, 0) else 0 end)
-    ), 0)::float8 as v
-    from ledger_entries where kind = 'expense'`;
-
-  const totalFunded = Math.round((adjWork?.v ?? 0) + (sweepWork?.v ?? 0));
-  const totalWorkSpent = Math.round(spentWork?.v ?? 0);
+  const totalFunded = Math.round((row?.adj_work ?? 0) + (row?.sweep_work ?? 0));
+  const totalWorkSpent = Math.round(row?.spent_work ?? 0);
   const workAvail = Math.max(0, totalFunded - totalWorkSpent);
-
-  const [advRow] = await sql<{ pending: number; today_adv: number; cleared: number }>`
-    select
-      coalesce(sum(
-        case when not coalesce(advance_cleared, false) then
-          (case when pocket = 'advance' then coalesce(pocket_amount, amount) else 0 end) +
-          (case when pocket2 = 'advance' then coalesce(pocket2_amount, 0) else 0 end)
-        else 0 end
-      ), 0)::float8 as pending,
-      coalesce(sum(
-        case when (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date then
-          (case when pocket = 'advance' then coalesce(pocket_amount, amount) else 0 end) +
-          (case when pocket2 = 'advance' then coalesce(pocket2_amount, 0) else 0 end)
-        else 0 end
-      ), 0)::float8 as today_adv,
-      coalesce(sum(
-        case when coalesce(advance_cleared, false) then
-          (case when pocket = 'advance' then coalesce(pocket_amount, amount) else 0 end) +
-          (case when pocket2 = 'advance' then coalesce(pocket2_amount, 0) else 0 end)
-        else 0 end
-      ), 0)::float8 as cleared
-    from ledger_entries where kind = 'expense'`;
 
   return {
     counterCash: {
@@ -170,9 +197,9 @@ export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
       totalSpent: totalWorkSpent,
     },
     advance: {
-      pendingReimburse: Math.round(advRow?.pending ?? 0),
-      todayAdvance: Math.round(advRow?.today_adv ?? 0),
-      clearedTotal: Math.round(advRow?.cleared ?? 0),
+      pendingReimburse: Math.round(row?.adv_pending ?? 0),
+      todayAdvance: Math.round(row?.adv_today ?? 0),
+      clearedTotal: Math.round(row?.adv_cleared ?? 0),
     },
   };
 }
@@ -567,67 +594,67 @@ export async function recordMixerPresetExpense(
 
 export async function listBatchAndWithdrawalOverview(sql: Sql): Promise<BatchOverviewData> {
   await ensureBatchAndWithdrawalTables(sql);
-  const batchRows = await sql<{
-    id: number;
-    batch_code: string;
-    flavor: FlavorKey;
-    palm_sugar_qty: number;
-    dingfong_qty: number;
-    syrup_flavor: FlavorKey;
-    syrup_qty: number;
-    syrup_unit_cost: number;
-    ice_sack_qty: number;
-    leaf_other_cost: number;
-    total_cost: number;
-    bottles_yield: number;
-    cost_per_bottle: number;
-    boil_minutes: number;
-    added_to_stock: boolean;
-    logged_expense: boolean;
-    note: string | null;
-    staff_label: string | null;
-    created_at: string;
-  }>`
-    select id::int as id, batch_code, flavor, palm_sugar_qty::float8 as palm_sugar_qty,
-      dingfong_qty::float8 as dingfong_qty, syrup_flavor, syrup_qty::float8 as syrup_qty,
-      syrup_unit_cost::float8 as syrup_unit_cost, ice_sack_qty::float8 as ice_sack_qty,
-      leaf_other_cost::float8 as leaf_other_cost, total_cost::float8 as total_cost,
-      bottles_yield::int as bottles_yield, cost_per_bottle::float8 as cost_per_bottle,
-      boil_minutes::int as boil_minutes, added_to_stock, logged_expense, note, staff_label, created_at::text as created_at
-    from boil_batches
-    order by created_at desc
-    limit 25`;
-
-  const wRows = await sql<{
-    id: number;
-    employee_name: string;
-    amount: number;
-    note: string | null;
-    ledger_id: number | null;
-    staff_label: string | null;
-    created_at: string;
-  }>`
-    select id::int as id, employee_name, amount::float8 as amount, note, ledger_id::int as ledger_id, staff_label, created_at::text as created_at
-    from staff_withdrawals
-    order by created_at desc
-    limit 40`;
-
-  const empRows = await sql<{
-    employee_name: string;
-    today_total: number;
-    month_total: number;
-    cnt: number;
-  }>`
-    select
-      employee_name,
-      coalesce(sum(amount) filter (where (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date), 0)::float8 as today_total,
-      coalesce(sum(amount) filter (where date_trunc('month', created_at at time zone 'Asia/Bangkok') = date_trunc('month', now() at time zone 'Asia/Bangkok')), 0)::float8 as month_total,
-      count(*)::int as cnt
-    from staff_withdrawals
-    where created_at > now() - interval '60 days'
-    group by employee_name
-    order by month_total desc
-    limit 12`;
+  const [batchRows, wRows, empRows] = await Promise.all([
+    sql<{
+      id: number;
+      batch_code: string;
+      flavor: FlavorKey;
+      palm_sugar_qty: number;
+      dingfong_qty: number;
+      syrup_flavor: FlavorKey;
+      syrup_qty: number;
+      syrup_unit_cost: number;
+      ice_sack_qty: number;
+      leaf_other_cost: number;
+      total_cost: number;
+      bottles_yield: number;
+      cost_per_bottle: number;
+      boil_minutes: number;
+      added_to_stock: boolean;
+      logged_expense: boolean;
+      note: string | null;
+      staff_label: string | null;
+      created_at: string;
+    }>`
+      select id::int as id, batch_code, flavor, palm_sugar_qty::float8 as palm_sugar_qty,
+        dingfong_qty::float8 as dingfong_qty, syrup_flavor, syrup_qty::float8 as syrup_qty,
+        syrup_unit_cost::float8 as syrup_unit_cost, ice_sack_qty::float8 as ice_sack_qty,
+        leaf_other_cost::float8 as leaf_other_cost, total_cost::float8 as total_cost,
+        bottles_yield::int as bottles_yield, cost_per_bottle::float8 as cost_per_bottle,
+        boil_minutes::int as boil_minutes, added_to_stock, logged_expense, note, staff_label, created_at::text as created_at
+      from boil_batches
+      order by created_at desc
+      limit 25`,
+    sql<{
+      id: number;
+      employee_name: string;
+      amount: number;
+      note: string | null;
+      ledger_id: number | null;
+      staff_label: string | null;
+      created_at: string;
+    }>`
+      select id::int as id, employee_name, amount::float8 as amount, note, ledger_id::int as ledger_id, staff_label, created_at::text as created_at
+      from staff_withdrawals
+      order by created_at desc
+      limit 40`,
+    sql<{
+      employee_name: string;
+      today_total: number;
+      month_total: number;
+      cnt: number;
+    }>`
+      select
+        employee_name,
+        coalesce(sum(amount) filter (where (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date), 0)::float8 as today_total,
+        coalesce(sum(amount) filter (where date_trunc('month', created_at at time zone 'Asia/Bangkok') = date_trunc('month', now() at time zone 'Asia/Bangkok')), 0)::float8 as month_total,
+        count(*)::int as cnt
+      from staff_withdrawals
+      where created_at > now() - interval '60 days'
+      group by employee_name
+      order by month_total desc
+      limit 12`,
+  ]);
 
   return {
     batches: batchRows.map((r) => ({

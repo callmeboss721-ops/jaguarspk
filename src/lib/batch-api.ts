@@ -128,7 +128,17 @@ export const staffRecordBoilBatch = createServerFn({ method: "POST" })
       pocket2: data.pocket2,
       pocket2Amount: data.pocket2Amount,
     });
-    await (await import("@/lib/telegram.server")).refreshLiveBoards();
+    if (data.addToStock) {
+      const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+      invalidatePublicCaches();
+    }
+    if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
+      const { runInBackground } = await import("@/lib/bg-task.server");
+      runInBackground("boil-batch-live-board", async () => {
+        const { refreshLiveBoards } = await import("@/lib/telegram.server");
+        await refreshLiveBoards();
+      });
+    }
     return batch;
   });
 
@@ -185,7 +195,13 @@ export const staffRecordWithdrawal = createServerFn({ method: "POST" })
       pocket2Amount: data.pocket2Amount,
       autoSplit: false,
     });
-    await (await import("@/lib/telegram.server")).refreshLiveBoards();
+    if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
+      const { runInBackground } = await import("@/lib/bg-task.server");
+      runInBackground("withdrawal-live-board", async () => {
+        const { refreshLiveBoards } = await import("@/lib/telegram.server");
+        await refreshLiveBoards();
+      });
+    }
     return res;
   });
 
@@ -201,7 +217,13 @@ export const staffDeleteWithdrawal = createServerFn({ method: "POST" })
     if (row?.ledger_id) {
       await sql`delete from ledger_entries where id = ${row.ledger_id}`;
     }
-    await (await import("@/lib/telegram.server")).refreshLiveBoards();
+    if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
+      const { runInBackground } = await import("@/lib/bg-task.server");
+      runInBackground("delete-withdrawal-live-board", async () => {
+        const { refreshLiveBoards } = await import("@/lib/telegram.server");
+        await refreshLiveBoards();
+      });
+    }
     return { ok: true };
   });
 
@@ -248,6 +270,12 @@ export const staffQuickMixerExpense = createServerFn({ method: "POST" })
       pocket2Amount: data.pocket2Amount,
       autoSplit: false,
     });
-    await (await import("@/lib/telegram.server")).refreshLiveBoards();
+    if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
+      const { runInBackground } = await import("@/lib/bg-task.server");
+      runInBackground("quick-mixer-live-board", async () => {
+        const { refreshLiveBoards } = await import("@/lib/telegram.server");
+        await refreshLiveBoards();
+      });
+    }
     return res;
   });

@@ -31,6 +31,78 @@ function msgOf(e: unknown) {
 
 let restrictedFallbackSession: StaffSession | null = null;
 
+export type StaffPinStatus = {
+  configured: boolean;
+  previewPin: string | null;
+  session: StaffSession | null;
+};
+
+let cachedPinMode: { configured: boolean; previewPin: string | null; at: number } | null = null;
+let inflightPinStatus: Promise<StaffPinStatus> | null = null;
+const PIN_CACHE_TTL_MS = 15_000;
+
+export function readCachedPinMode(): { configured: boolean; previewPin: string | null } | null {
+  if (cachedPinMode && Date.now() - cachedPinMode.at < PIN_CACHE_TTL_MS) {
+    return { configured: cachedPinMode.configured, previewPin: cachedPinMode.previewPin };
+  }
+  return null;
+}
+
+export function primeCachedPinMode(mode: { configured: boolean; previewPin: string | null }) {
+  cachedPinMode = { ...mode, at: Date.now() };
+}
+
+export function fetchStaffPinStatus(
+  fallbackGetMode?: () => Promise<{ previewPin: string | null; configured: boolean }>,
+  force = false,
+): Promise<StaffPinStatus> {
+  if (!force && inflightPinStatus) return inflightPinStatus;
+
+  const p = (async (): Promise<StaffPinStatus> => {
+    try {
+      const res = await fetch("/api/staff-pin", { credentials: "include" });
+      const data = (await res.json()) as {
+        configured?: boolean;
+        previewPin?: string | null;
+        authenticated?: boolean;
+        token?: string | null;
+        expiresAt?: number | null;
+        role?: "staff" | "owner" | null;
+      };
+      const mode = { configured: Boolean(data.configured), previewPin: data.previewPin ?? null };
+      primeCachedPinMode(mode);
+      if (data.authenticated && data.token && data.expiresAt) {
+        const role: "staff" | "owner" =
+          data.role === "owner" || data.role === "staff"
+            ? data.role
+            : data.token.startsWith("owner.")
+              ? "owner"
+              : "staff";
+        const session: StaffSession = { token: data.token, expiresAt: data.expiresAt, role };
+        writeStaffSession(session);
+        return { ...mode, session };
+      }
+      return { ...mode, session: null };
+    } catch {
+      if (fallbackGetMode) {
+        try {
+          const m = await fallbackGetMode();
+          primeCachedPinMode(m);
+          return { ...m, session: readStaffSession() };
+        } catch {
+          /* fall through */
+        }
+      }
+      return { configured: false, previewPin: null, session: readStaffSession() };
+    }
+  })().finally(() => {
+    if (inflightPinStatus === p) inflightPinStatus = null;
+  });
+
+  inflightPinStatus = p;
+  return p;
+}
+
 function writeStaffSession(s: StaffSession) {
   const persisted =
     typeof sessionStorage !== "undefined" &&
@@ -53,6 +125,7 @@ export function readStaffSession(): StaffSession | null {
 
 export async function logoutStaffSession() {
   restrictedFallbackSession = null;
+  inflightPinStatus = null;
   try {
     sessionStorage.removeItem(STAFF_TOKEN_KEY);
   } catch {
@@ -213,41 +286,21 @@ export function StaffGate({
 
     let active = true;
     const syncCookieAndStorage = async () => {
+      const cachedMode = readCachedPinMode();
+      if (cachedMode && active) setMode(cachedMode);
       const local = readStaffSession();
       if (local) {
         if (active) setState("open");
       } else if (active) {
         setState("loading");
       }
-      // Verify server-side HttpOnly cookie via /api/staff-pin
-      try {
-        const res = await fetch("/api/staff-pin", { credentials: "include" });
-        const data = (await res.json()) as {
-          configured: boolean;
-          previewPin: string | null;
-          authenticated?: boolean;
-          token?: string | null;
-          expiresAt?: number | null;
-          role?: "staff" | "owner" | null;
-        };
-        if (!active) return;
-        setMode({ configured: Boolean(data.configured), previewPin: data.previewPin ?? null });
-        if (data.authenticated && data.token && data.expiresAt) {
-          writeStaffSession({ token: data.token, expiresAt: data.expiresAt, role: data.role ?? undefined });
-          setState("open");
-        } else if (!local) {
-          setState("locked");
-        }
-      } catch {
-        getModeRef
-          .current()
-          .then((m) => {
-            if (active) setMode(m);
-          })
-          .catch(() => {
-            if (active) setMode({ configured: false, previewPin: null });
-          });
-        if (active && !local) setState("locked");
+      const status = await fetchStaffPinStatus(() => getModeRef.current());
+      if (!active) return;
+      setMode({ configured: status.configured, previewPin: status.previewPin });
+      if (status.session) {
+        setState("open");
+      } else if (!local) {
+        setState("locked");
       }
     };
 

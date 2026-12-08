@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Loader2, ShieldCheck } from "lucide-react";
 import { getStaffMode } from "@/lib/loyalty-api";
@@ -8,16 +8,14 @@ import { isLegacyOrOwnerView, type LegacyOwnerView } from "@/lib/staff-views";
 import {
   PinScreen,
   STAFF_TOKEN_KEY,
+  fetchStaffPinStatus,
   logoutStaffSession,
+  primeCachedPinMode,
+  readCachedPinMode,
   readStaffSession,
   type StaffSession,
 } from "@/components/staff-gate";
-
-const JaguarOwnerDashboard = lazy(() =>
-  import("@/components/ui/jaguar-owner-dashboard").then((m) => ({
-    default: m.JaguarOwnerDashboard,
-  })),
-);
+import { JaguarOwnerDashboard } from "@/components/ui/jaguar-owner-dashboard";
 
 const StaffMemberConsole = lazy(() =>
   import("@/components/staff-member-console").then((m) => ({
@@ -117,51 +115,44 @@ function StaffPage() {
 
   useEffect(() => {
     let active = true;
+    const cachedMode = readCachedPinMode();
     const local = readStaffSession();
-    if (local) setSession(local);
-    fetch("/api/staff-pin", { credentials: "include" })
-      .then((r) => r.json())
-      .then(
-        (d: {
-          configured?: boolean;
-          previewPin?: string | null;
-          authenticated?: boolean;
-          token?: string | null;
-          expiresAt?: number | null;
-          role?: "staff" | "owner" | null;
-        }) => {
-          if (!active) return;
-          setMode({ configured: Boolean(d.configured), previewPin: d.previewPin ?? null });
-          if (d.authenticated && d.token && d.expiresAt) {
-            const role: "staff" | "owner" =
-              d.role === "owner" || d.role === "staff"
-                ? d.role
-                : d.token.startsWith("owner.")
-                  ? "owner"
-                  : "staff";
-            const s: StaffSession = { token: d.token, expiresAt: d.expiresAt, role };
-            safeSaveSession(s);
-            setSession(s);
-          }
-          setReady(true);
-        },
-      )
+    if (cachedMode) setMode(cachedMode);
+    if (local) {
+      setSession(local);
+      setMode((prev) => prev ?? cachedMode ?? { configured: true, previewPin: null });
+      setReady(true);
+    } else if (cachedMode) {
+      setReady(true);
+    }
+    fetchStaffPinStatus(getStaffMode)
+      .then((status) => {
+        if (!active) return;
+        setMode({ configured: status.configured, previewPin: status.previewPin });
+        if (status.session) {
+          safeSaveSession(status.session);
+          setSession(status.session);
+        }
+        setReady(true);
+      })
       .catch(() => {
-        getStaffMode()
-          .then((m) => {
-            if (active) setMode(m);
-          })
-          .catch(() => {
-            if (active) setMode({ configured: false, previewPin: null });
-          })
-          .finally(() => {
-            if (active) setReady(true);
-          });
+        if (active) setReady(true);
       });
     return () => {
       active = false;
     };
   }, []);
+
+  // Preload core daily backoffice chunks on idle once unlocked so tab switching is 0ms instant
+  useEffect(() => {
+    if (!session) return;
+    const timer = window.setTimeout(() => {
+      void import("@/components/ui/jaguar-owner-executive").catch(() => {});
+      void import("@/components/ui/jaguar-pos-counter").catch(() => {});
+      void import("@/components/staff-member-console").catch(() => {});
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [session]);
 
   useEffect(() => {
     if (!toast) return;
@@ -358,10 +349,12 @@ function Console({
 
   const handleViewChange = useCallback(
     (nextView: LegacyOwnerView) => {
-      setTab(nextView);
-      if (nextView !== "stamp") {
-        setPickedMember(null);
-      }
+      startTransition(() => {
+        setTab(nextView);
+        if (nextView !== "stamp") {
+          setPickedMember(null);
+        }
+      });
       if (page !== undefined) {
         void navigate({
           search: (prev) => {
@@ -397,19 +390,17 @@ function Console({
   );
 
   return (
-    <Suspense fallback={<BackofficeLoadingFallback label="กำลังโหลดระบบหลังบ้าน..." />}>
-      <JaguarOwnerDashboard
-        token={session.token}
-        staffName={staffName}
-        onStaffNameChange={handleStaffNameChange}
-        onLogout={onLogout}
-        onError={fail}
-        setToast={setToast}
-        onPickMember={handlePickMember}
-        stampConsole={stampConsole}
-        activeView={tab}
-        onViewChange={handleViewChange}
-      />
-    </Suspense>
+    <JaguarOwnerDashboard
+      token={session.token}
+      staffName={staffName}
+      onStaffNameChange={handleStaffNameChange}
+      onLogout={onLogout}
+      onError={fail}
+      setToast={setToast}
+      onPickMember={handlePickMember}
+      stampConsole={stampConsole}
+      activeView={tab}
+      onViewChange={handleViewChange}
+    />
   );
 }

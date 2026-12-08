@@ -50,6 +50,8 @@ export function BatchBoilCard({
   staffName,
   canEdit = true,
   balances,
+  preloadedBatches,
+  skipInitialFetch = false,
   onSaved,
   onError,
   setToast,
@@ -58,6 +60,8 @@ export function BatchBoilCard({
   staffName: string;
   canEdit?: boolean;
   balances?: PocketBalances;
+  preloadedBatches?: BoilBatchItem[];
+  skipInitialFetch?: boolean;
   onSaved?: () => void;
   onError: (e: unknown) => void;
   setToast: (t: Toast) => void;
@@ -78,8 +82,14 @@ export function BatchBoilCard({
   const [customP1, setCustomP1] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [batches, setBatches] = useState<BoilBatchItem[]>([]);
+  const [batches, setBatches] = useState<BoilBatchItem[]>(() => preloadedBatches ?? []);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (preloadedBatches !== undefined) {
+      setBatches(preloadedBatches);
+    }
+  }, [preloadedBatches]);
 
   // Built-in live stopwatch for tracking boil minutes while cooking
   const [timerRunning, setTimerRunning] = useState(false);
@@ -106,8 +116,9 @@ export function BatchBoilCard({
   }, [token]);
 
   useEffect(() => {
+    if (skipInitialFetch) return;
     void load();
-  }, [load]);
+  }, [load, skipInitialFetch]);
 
   const calc = useMemo(() => {
     const palmCost = palmQty * 25;

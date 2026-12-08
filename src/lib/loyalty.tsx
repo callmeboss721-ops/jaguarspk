@@ -10,8 +10,8 @@ import {
 } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { COMBO, COMBO_DUO, COMBO_TRIO, FREE_SHIP, MENU, type MenuItem, type Priced } from "@/lib/catalog";
-import { getHotSellers, getMenuOverrides, type HotSeller, type MenuOverride } from "@/lib/ops-api";
-import { getPublicStock, type PublicStock } from "@/lib/stock-api";
+import { getStorefrontBootstrap, type HotSeller, type MenuOverride } from "@/lib/ops-api";
+import type { PublicStock } from "@/lib/stock-api";
 import { playSfx } from "@/lib/sfx";
 
 /**
@@ -122,14 +122,12 @@ export function ShopProvider({ children }: { children: ReactNode }) {
 
   const refreshMenu = useCallback(() => {
     menuFetchedRef.current = true;
-    getMenuOverrides()
-      .then(setOverrides)
-      .catch(() => {});
-    getPublicStock()
-      .then(setStock)
-      .catch(() => {});
-    getHotSellers()
-      .then(setHot)
+    getStorefrontBootstrap()
+      .then((res) => {
+        setOverrides(res.overrides);
+        setStock(res.stock);
+        setHot(res.hot);
+      })
       .catch(() => {});
   }, []);
 

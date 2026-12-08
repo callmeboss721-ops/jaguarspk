@@ -321,17 +321,19 @@ export function StaffLayout({
   return (
     <div
       data-brand-backdrop={brandBg}
-      className={`min-h-[88vh] min-w-0 overflow-x-clip bg-cover bg-fixed bg-center ${
+      className={`relative isolate min-h-[88vh] min-w-0 overflow-x-clip ${
         isLight ? "bg-[#F5F7FB] text-[#0A1A36]" : "bg-[#090D0B] text-[#F8FAFC]"
       }`}
-      style={
-        isLight
-          ? undefined
-          : {
-              backgroundImage: `linear-gradient(180deg, rgba(13,17,23,0.82), rgba(9,13,11,0.90)), url("${activeBackdrop.src}")`,
-            }
-      }
     >
+      {!isLight && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0 bg-cover bg-center"
+          style={{
+            backgroundImage: `linear-gradient(180deg, rgba(13,17,23,0.82), rgba(9,13,11,0.90)), url("${activeBackdrop.src}")`,
+          }}
+        />
+      )}
       {/* Dual-Mode Fintech & Crypto Sticky Top Bar */}
       <header
         className={`sticky top-0 z-30 border-b px-3 py-2 backdrop-blur-md sm:px-5 ${
@@ -548,7 +550,7 @@ export function StaffLayout({
       </header>
 
       {/* Main Content Container */}
-      <div className="mx-auto max-w-[1440px] px-3 pt-4 sm:px-5 sm:pt-5">
+      <div className="relative z-10 mx-auto max-w-[1440px] px-3 pt-4 sm:px-5 sm:pt-5">
         {showSearch && (
           <div className="mb-3 xl:hidden">
             <div className="relative w-full">

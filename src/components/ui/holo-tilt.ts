@@ -80,15 +80,24 @@ export function useHoloTilt<T extends HTMLElement>(maxTiltDeg = 8): {
   }, []);
 
   const onPointerEnter: PointerEventHandler<T> = useCallback(
-    (e) => scheduleUpdate(e.clientX, e.clientY),
+    (e) => {
+      if (e.pointerType && e.pointerType !== "mouse") return;
+      scheduleUpdate(e.clientX, e.clientY);
+    },
     [scheduleUpdate],
   );
   const onPointerMove: PointerEventHandler<T> = useCallback(
-    (e) => scheduleUpdate(e.clientX, e.clientY),
+    (e) => {
+      if (e.pointerType && e.pointerType !== "mouse") return;
+      scheduleUpdate(e.clientX, e.clientY);
+    },
     [scheduleUpdate],
   );
   const onPointerDown: PointerEventHandler<T> = useCallback(
-    (e) => scheduleUpdate(e.clientX, e.clientY),
+    (e) => {
+      if (e.pointerType && e.pointerType !== "mouse") return;
+      scheduleUpdate(e.clientX, e.clientY);
+    },
     [scheduleUpdate],
   );
 

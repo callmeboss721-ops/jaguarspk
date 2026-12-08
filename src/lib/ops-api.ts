@@ -159,7 +159,7 @@ function toOrderView(r: OrderRow): OrderView {
 
 // Order input validation is implemented in pure `./ops-validators.ts` (`validateOrderInput`).
 
-/** Stock deduction + Telegram alerts after an order lands. Never fails the order. */
+/** Stock deduction + background Telegram/Messenger alerts after an order lands. Never fails the order. */
 async function afterOrderCreated(
   sql: Sql,
   items: OrderLine[],
@@ -170,11 +170,21 @@ async function afterOrderCreated(
 ) {
   try {
     const { deductForOrder } = await import("@/lib/stock.server");
-    const { notifyNewOrder, notifyLowStock } = await import("@/lib/telegram.server");
+    const { invalidatePublicCaches, runInBackground } = await import("@/lib/bg-task.server");
     const low = await deductForOrder(sql, items, code);
-    if (notify) await notifyNewOrder({ code, total, items, area });
-    await notifyLowStock(low);
-    await (await import("@/lib/telegram.server")).refreshLiveBoards();
+    invalidatePublicCaches();
+
+    const hasBot = Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim() || process.env.FB_PAGE_ACCESS_TOKEN?.trim());
+    if (hasBot) {
+      runInBackground("after-order-created-notify", async () => {
+        const { notifyNewOrder, notifyLowStock, refreshLiveBoards } = await import("@/lib/telegram.server");
+        await Promise.all([
+          notify ? notifyNewOrder({ code, total, items, area }) : Promise.resolve(),
+          low.length > 0 ? notifyLowStock(low) : Promise.resolve(),
+        ]);
+        await refreshLiveBoards();
+      });
+    }
   } catch (e) {
     console.error("afterOrderCreated", e);
   }
@@ -201,10 +211,14 @@ async function syncOrderStockOnStatusChange(
     const parsed: unknown = typeof rawItemsJson === "string" ? JSON.parse(rawItemsJson) : rawItemsJson;
     if (!Array.isArray(parsed)) return;
     const { deductForOrder } = await import("@/lib/stock.server");
+    const { invalidatePublicCaches, runInBackground } = await import("@/lib/bg-task.server");
     const low = await deductForOrder(sql, parsed as OrderLine[], orderCode, staffLabel, shouldRestore);
-    if (shouldRededuct && low.length > 0) {
-      const { notifyLowStock } = await import("@/lib/telegram.server");
-      await notifyLowStock(low);
+    invalidatePublicCaches();
+    if (shouldRededuct && low.length > 0 && process.env.TELEGRAM_BOT_TOKEN?.trim()) {
+      runInBackground("status-rededuct-low-stock", async () => {
+        const { notifyLowStock } = await import("@/lib/telegram.server");
+        await notifyLowStock(low);
+      });
     }
   } catch (e) {
     console.error(shouldRestore ? "restore stock" : "rededuct stock", e);
@@ -422,7 +436,14 @@ export const staffUpdateOrderStatus = createServerFn({ method: "POST" })
       data.orderCode,
       data.staffLabel,
     );
-    await (await import("@/lib/telegram.server")).refreshLiveBoards();
+    const { invalidatePublicCaches, runInBackground } = await import("@/lib/bg-task.server");
+    invalidatePublicCaches();
+    if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
+      runInBackground("order-status-live-board", async () => {
+        const { refreshLiveBoards } = await import("@/lib/telegram.server");
+        await refreshLiveBoards();
+      });
+    }
     return toOrderView(rows[0]);
   });
 
@@ -588,7 +609,14 @@ export const staffUpdateOrder = createServerFn({ method: "POST" })
       data.orderCode,
       data.staffLabel,
     );
-    await (await import("@/lib/telegram.server")).refreshLiveBoards();
+    const { invalidatePublicCaches, runInBackground } = await import("@/lib/bg-task.server");
+    invalidatePublicCaches();
+    if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
+      runInBackground("order-edit-live-board", async () => {
+        const { refreshLiveBoards } = await import("@/lib/telegram.server");
+        await refreshLiveBoards();
+      });
+    }
     return toOrderView(rows[0]);
   });
 
@@ -599,101 +627,108 @@ export const staffDashboard = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<StaffDashboardData> => {
     const { assertStaff } = await import("@/lib/staff.server");
     assertStaff(data.token);
-    const sql = await getSql();
+    const [sql, { countUnifiedMembersInDb, ensureMemberCrmCols }] = await Promise.all([
+      getSql(),
+      import("./member-ops.server.ts"),
+    ]);
+    await ensureMemberCrmCols(sql);
 
-    // "Today" = last 24h in Asia/Bangkok midnight boundary
-    const [stampSummary] = await sql<{ stamps: string; redeems: string }>`
-      select
-        coalesce(sum(case when action = 'stamp' then delta else 0 end), 0)::text as stamps,
-        coalesce(sum(case when action = 'redeem' then 1 else 0 end), 0)::text as redeems
-      from stamp_events
-      where created_at >= date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok'`;
-
-    const { countUnifiedMembersInDb } = await import("./member-ops.server.ts");
-    const totalMembersCount = await countUnifiedMembersInDb(sql);
-
-    const [orderSummary] = await sql<{ active: string; delivered: string; revenue: string }>`
-      select
-        coalesce(sum(case when status in ('received', 'delivering') then 1 else 0 end), 0)::text as active,
-        coalesce(sum(case when status = 'delivered' and created_at >= date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok' then 1 else 0 end), 0)::text as delivered,
-        coalesce(sum(case when status != 'cancelled' and created_at >= date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok' then total else 0 end), 0)::text as revenue
-      from orders`;
-
-    const topRows = await sql<{
-      member_label: string;
-      lookup_key: string;
-      total_stamps: string;
-      kratom_pts: string;
-      cannabis_pts: string;
-      last_at: string | null;
-    }>`
-      select
-        coalesce(
-          nullif(trim(u.name), ''),
-          case when u.email like '%@member.jaguarspk.app' then split_part(u.email, '@', 1) else null end,
-          m.member_code
-        ) as member_label,
-        coalesce(
-          case when u.email like '%@member.jaguarspk.app' then split_part(u.email, '@', 1) else null end,
-          nullif(trim(u.name), ''),
-          m.member_code
-        ) as lookup_key,
-        coalesce((select sum(e.delta) from stamp_events e where e.user_id = m.user_id and e.action = 'stamp'), 0)::text as total_stamps,
-        coalesce((select b.points from stamp_balances b where b.user_id = m.user_id and b.kind = 'kratom'), 0)::text as kratom_pts,
-        coalesce((select b.points from stamp_balances b where b.user_id = m.user_id and b.kind = 'cannabis'), 0)::text as cannabis_pts,
-        (select max(e.created_at)::text from stamp_events e where e.user_id = m.user_id) as last_at
-      from members m
-      left join "user" u on u.id = m.user_id
-      order by coalesce((select sum(e.delta) from stamp_events e where e.user_id = m.user_id and e.action = 'stamp'), 0) desc, m.created_at desc
-      limit 10`;
-
-    const recentRows = await sql<{
-      id: number;
-      member_label: string;
-      kind: string;
-      action: string;
-      delta: number;
-      points_after: number;
-      staff_label: string | null;
-      created_at: string;
-    }>`
-      select
-        e.id,
-        coalesce(
-          nullif(trim(u.name), ''),
-          case when u.email like '%@member.jaguarspk.app' then split_part(u.email, '@', 1) else null end,
-          m.member_code
-        ) as member_label,
-        e.kind,
-        e.action,
-        e.delta,
-        e.points_after,
-        e.staff_label,
-        e.created_at::text as created_at
-      from stamp_events e
-      join members m on m.user_id = e.user_id
-      left join "user" u on u.id = e.user_id
-      order by e.created_at desc, e.id desc
-      limit 12`;
-
-    const weekOrderRows = await sql<{ d: string; cnt: string; rev: string }>`
-      select
-        to_char(created_at at time zone 'Asia/Bangkok', 'YYYY-MM-DD') as d,
-        count(*)::text as cnt,
-        coalesce(sum(total), 0)::text as rev
-      from orders
-      where status != 'cancelled'
-        and created_at >= (date_trunc('day', now() at time zone 'Asia/Bangkok') - interval '6 days') at time zone 'Asia/Bangkok'
-      group by 1`;
-
-    const weekStampRows = await sql<{ d: string; cnt: string }>`
-      select
-        to_char(created_at at time zone 'Asia/Bangkok', 'YYYY-MM-DD') as d,
-        coalesce(sum(delta), 0)::text as cnt
-      from stamp_events
-      where action = 'stamp'
-        and created_at >= (date_trunc('day', now() at time zone 'Asia/Bangkok') - interval '6 days') at time zone 'Asia/Bangkok'
-      group by 1`;
+    // Run all 7 independent dashboard queries in parallel (1 network roundtrip instead of 7!)
+    const [
+      [stampSummary],
+      totalMembersCount,
+      [orderSummary],
+      topRows,
+      recentRows,
+      weekOrderRows,
+      weekStampRows,
+    ] = await Promise.all([
+      sql<{ stamps: string; redeems: string }>`
+        select
+          coalesce(sum(case when action = 'stamp' then delta else 0 end), 0)::text as stamps,
+          coalesce(sum(case when action = 'redeem' then 1 else 0 end), 0)::text as redeems
+        from stamp_events
+        where created_at >= date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok'`,
+      countUnifiedMembersInDb(sql),
+      sql<{ active: string; delivered: string; revenue: string }>`
+        select
+          coalesce(sum(case when status in ('received', 'delivering') then 1 else 0 end), 0)::text as active,
+          coalesce(sum(case when status = 'delivered' and created_at >= date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok' then 1 else 0 end), 0)::text as delivered,
+          coalesce(sum(case when status != 'cancelled' and created_at >= date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok' then total else 0 end), 0)::text as revenue
+        from orders`,
+      sql<{
+        member_label: string;
+        lookup_key: string;
+        total_stamps: string;
+        kratom_pts: string;
+        cannabis_pts: string;
+        last_at: string | null;
+      }>`
+        select
+          coalesce(
+            nullif(trim(u.name), ''),
+            case when u.email like '%@member.jaguarspk.app' then split_part(u.email, '@', 1) else null end,
+            m.member_code
+          ) as member_label,
+          coalesce(
+            case when u.email like '%@member.jaguarspk.app' then split_part(u.email, '@', 1) else null end,
+            nullif(trim(u.name), ''),
+            m.member_code
+          ) as lookup_key,
+          coalesce((select sum(e.delta) from stamp_events e where e.user_id = m.user_id and e.action = 'stamp'), 0)::text as total_stamps,
+          coalesce((select b.points from stamp_balances b where b.user_id = m.user_id and b.kind = 'kratom'), 0)::text as kratom_pts,
+          coalesce((select b.points from stamp_balances b where b.user_id = m.user_id and b.kind = 'cannabis'), 0)::text as cannabis_pts,
+          (select max(e.created_at)::text from stamp_events e where e.user_id = m.user_id) as last_at
+        from members m
+        left join "user" u on u.id = m.user_id
+        order by coalesce((select sum(e.delta) from stamp_events e where e.user_id = m.user_id and e.action = 'stamp'), 0) desc, m.created_at desc
+        limit 10`,
+      sql<{
+        id: number;
+        member_label: string;
+        kind: string;
+        action: string;
+        delta: number;
+        points_after: number;
+        staff_label: string | null;
+        created_at: string;
+      }>`
+        select
+          e.id,
+          coalesce(
+            nullif(trim(u.name), ''),
+            case when u.email like '%@member.jaguarspk.app' then split_part(u.email, '@', 1) else null end,
+            m.member_code
+          ) as member_label,
+          e.kind,
+          e.action,
+          e.delta,
+          e.points_after,
+          e.staff_label,
+          e.created_at::text as created_at
+        from stamp_events e
+        join members m on m.user_id = e.user_id
+        left join "user" u on u.id = e.user_id
+        order by e.created_at desc, e.id desc
+        limit 12`,
+      sql<{ d: string; cnt: string; rev: string }>`
+        select
+          to_char(created_at at time zone 'Asia/Bangkok', 'YYYY-MM-DD') as d,
+          count(*)::text as cnt,
+          coalesce(sum(total), 0)::text as rev
+        from orders
+        where status != 'cancelled'
+          and created_at >= (date_trunc('day', now() at time zone 'Asia/Bangkok') - interval '6 days') at time zone 'Asia/Bangkok'
+        group by 1`,
+      sql<{ d: string; cnt: string }>`
+        select
+          to_char(created_at at time zone 'Asia/Bangkok', 'YYYY-MM-DD') as d,
+          coalesce(sum(delta), 0)::text as cnt
+        from stamp_events
+        where action = 'stamp'
+          and created_at >= (date_trunc('day', now() at time zone 'Asia/Bangkok') - interval '6 days') at time zone 'Asia/Bangkok'
+        group by 1`,
+    ]);
 
     const orderByDay = new Map(weekOrderRows.map((r) => [r.d, { cnt: Number(r.cnt), rev: Number(r.rev) }]));
     const stampByDay = new Map(weekStampRows.map((r) => [r.d, Number(r.cnt)]));
@@ -819,6 +854,107 @@ export const staffPeakHourHeatmap = createServerFn({ method: "POST" })
 
 // ── Live Menu / Price Overrides ──────────────────────────────────────────
 
+export type StorefrontBootstrap = {
+  overrides: MenuOverride[];
+  stock: Record<string, { qty: number; low: number }>;
+  hot: HotSeller[];
+};
+
+const DEFAULT_HOT_IDS = ["red", "superboof", "kai"];
+export type HotSeller = { id: string; sold: number; rank: number };
+
+let cachedBootstrap: { epoch: number; expiresAt: number; data: StorefrontBootstrap } | null = null;
+const BOOTSTRAP_CACHE_TTL_MS = 5_000;
+const ensuredMenuCatSql = new WeakSet<object>();
+
+function rankHotSellersFromOrderRows(rows: { items_json: string }[]): HotSeller[] {
+  const counts = new Map<string, number>();
+  for (const r of rows) {
+    try {
+      const list = JSON.parse(r.items_json);
+      if (!Array.isArray(list)) continue;
+      for (const line of list) {
+        const id = typeof line?.id === "string" ? line.id : "";
+        const qty = typeof line?.qty === "number" && line.qty > 0 ? line.qty : 1;
+        if (!id || id === "combo-night") continue;
+        counts.set(id, (counts.get(id) ?? 0) + qty);
+      }
+    } catch {
+      /* ignore malformed row */
+    }
+  }
+  const ranked = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
+    .map(([id, sold], i) => ({ id, sold, rank: i + 1 }));
+  for (const fallbackId of DEFAULT_HOT_IDS) {
+    if (ranked.length >= 3) break;
+    if (!ranked.some((r) => r.id === fallbackId)) {
+      ranked.push({ id: fallbackId, sold: 0, rank: ranked.length + 1 });
+    }
+  }
+  return ranked;
+}
+
+/** Combined single-request storefront & POS catalog bootstrap (overrides + stock + hot sellers) with 5s memory cache. */
+export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
+  async (): Promise<StorefrontBootstrap> => {
+    const { getPublicCacheEpoch } = await import("@/lib/bg-task.server");
+    const epoch = getPublicCacheEpoch();
+    if (cachedBootstrap && cachedBootstrap.epoch === epoch && cachedBootstrap.expiresAt > Date.now()) {
+      return cachedBootstrap.data;
+    }
+
+    const sql = await getSql();
+    const [overrideRows, stockRows, hotRows] = await Promise.all([
+      sql<{
+        id: string;
+        name: string;
+        tag: string;
+        price: number;
+        cat: MenuCat;
+        image: string;
+        note: string;
+        in_stock: boolean;
+        updated_at: string;
+      }>`
+        select id, name, tag, price, cat, image, note, in_stock, updated_at::text as updated_at
+        from menu_items_custom
+        order by updated_at asc`,
+      sql<{ item_id: string; qty: number; low_threshold: number }>`
+        select item_id, qty, low_threshold from stock_levels`,
+      sql<{ items_json: string }>`
+        select items_json from orders
+        where status <> 'cancelled'
+        order by created_at desc
+        limit 250`.catch(() => [] as { items_json: string }[]),
+    ]);
+
+    const data: StorefrontBootstrap = {
+      overrides: overrideRows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        tag: r.tag,
+        price: r.price,
+        cat: r.cat,
+        image: r.image,
+        note: r.note,
+        inStock: r.in_stock,
+        updatedAt: r.updated_at,
+      })),
+      stock: Object.fromEntries(stockRows.map((r) => [r.item_id, { qty: r.qty, low: r.low_threshold }])),
+      hot: rankHotSellersFromOrderRows(hotRows),
+    };
+
+    cachedBootstrap = {
+      epoch,
+      expiresAt: Date.now() + BOOTSTRAP_CACHE_TTL_MS,
+      data,
+    };
+    return data;
+  },
+);
+
 export const getMenuOverrides = createServerFn({ method: "GET" }).handler(async (): Promise<MenuOverride[]> => {
   const sql = await getSql();
   const rows = await sql<{
@@ -848,47 +984,19 @@ export const getMenuOverrides = createServerFn({ method: "GET" }).handler(async 
   }));
 });
 
-export type HotSeller = { id: string; sold: number; rank: number };
-const DEFAULT_HOT_IDS = ["red", "superboof", "kai"];
-
 /** Real top-selling items ranked by total quantity ordered (non-cancelled), with fallback defaults. */
 export const getHotSellers = createServerFn({ method: "GET" }).handler(async (): Promise<HotSeller[]> => {
-  const counts = new Map<string, number>();
   try {
     const sql = await getSql();
     const rows = await sql<{ items_json: string }>`
       select items_json from orders
       where status <> 'cancelled'
       order by created_at desc
-      limit 500`;
-    for (const r of rows) {
-      try {
-        const list = JSON.parse(r.items_json);
-        if (!Array.isArray(list)) continue;
-        for (const line of list) {
-          const id = typeof line?.id === "string" ? line.id : "";
-          const qty = typeof line?.qty === "number" && line.qty > 0 ? line.qty : 1;
-          if (!id || id === "combo-night") continue;
-          counts.set(id, (counts.get(id) ?? 0) + qty);
-        }
-      } catch {
-        /* ignore malformed row */
-      }
-    }
+      limit 250`;
+    return rankHotSellersFromOrderRows(rows);
   } catch {
-    /* fallback to defaults */
+    return rankHotSellersFromOrderRows([]);
   }
-  const ranked = [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 4)
-    .map(([id, sold], i) => ({ id, sold, rank: i + 1 }));
-  for (const fallbackId of DEFAULT_HOT_IDS) {
-    if (ranked.length >= 3) break;
-    if (!ranked.some((r) => r.id === fallbackId)) {
-      ranked.push({ id: fallbackId, sold: 0, rank: ranked.length + 1 });
-    }
-  }
-  return ranked;
 });
 
 export const staffSaveMenuItem = createServerFn({ method: "POST" })
@@ -938,11 +1046,13 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
     const { assertOwner } = await import("@/lib/staff.server");
     assertOwner(data.token);
     const sql = await getSql();
-    if (data.cat === "addon") {
+    const key = sql as unknown as object;
+    if (data.cat === "addon" && !ensuredMenuCatSql.has(key)) {
       await sql`alter table menu_items_custom drop constraint if exists menu_items_custom_cat_check`.catch(() => {});
       await sql`alter table menu_items_custom add constraint menu_items_custom_cat_check check (cat in ('bottle', 'flower', 'smoke', 'addon'))`.catch(
         () => {},
       );
+      ensuredMenuCatSql.add(key);
     }
     const rows = await sql<{
       id: string;
@@ -967,6 +1077,8 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
         in_stock = excluded.in_stock,
         updated_at = now()
       returning id, name, tag, price, cat, image, note, in_stock, updated_at::text as updated_at`;
+    const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+    invalidatePublicCaches();
     const r = rows[0];
     return {
       id: r.id,
@@ -991,6 +1103,8 @@ export const staffResetMenuItem = createServerFn({ method: "POST" })
     assertOwner(data.token);
     const sql = await getSql();
     await sql`delete from menu_items_custom where id = ${data.id}`;
+    const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+    invalidatePublicCaches();
     return { ok: true };
   });
 
@@ -1060,17 +1174,38 @@ function toShiftCloseRecord(r: ShiftCloseRow): ShiftCloseRecord {
   };
 }
 
-async function computeShiftWindow(sql: Sql): Promise<Omit<ShiftSummary, "recentCloses">> {
-  const lastClose = await sql<{ created_at: string }>`
-    select created_at::text as created_at from shift_closes order by created_at desc, id desc limit 1`;
-  const [midnightRow] = await sql<{ ts: string }>`
-    select (date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok')::text as ts`;
-  const sinceAt = lastClose[0]?.created_at ?? midnightRow.ts;
+const bkkShiftDateFmt = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Bangkok",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 
-  const orderRows = await sql<{ items_json: string; total: number; status: OrderStatus; area: string | null }>`
-    select items_json, total, status, area
-    from orders
-    where created_at > ${sinceAt}::timestamptz`;
+function bangkokMidnightIso(): string {
+  const bkkToday = bkkShiftDateFmt.format(new Date());
+  return new Date(Date.parse(`${bkkToday}T00:00:00+07:00`)).toISOString();
+}
+
+async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<Omit<ShiftSummary, "recentCloses">> {
+  let sinceAt = preloadedSinceAt;
+  if (!sinceAt) {
+    const lastClose = await sql<{ created_at: string }>`
+      select created_at::text as created_at from shift_closes order by created_at desc, id desc limit 1`;
+    sinceAt = lastClose[0]?.created_at ?? bangkokMidnightIso();
+  }
+
+  const [orderRows, [stampRow]] = await Promise.all([
+    sql<{ items_json: string; total: number; status: OrderStatus; area: string | null }>`
+      select items_json, total, status, area
+      from orders
+      where created_at > ${sinceAt}::timestamptz`,
+    sql<{ stamps: string; redeems: string }>`
+      select
+        coalesce(sum(case when action = 'stamp' then delta else 0 end), 0)::text as stamps,
+        coalesce(sum(case when action = 'redeem' then 1 else 0 end), 0)::text as redeems
+      from stamp_events
+      where created_at > ${sinceAt}::timestamptz`,
+  ]);
 
   let cashExpected = 0;
   let qrTotal = 0;
@@ -1105,13 +1240,6 @@ async function computeShiftWindow(sql: Sql): Promise<Omit<ShiftSummary, "recentC
     }
   }
 
-  const [stampRow] = await sql<{ stamps: string; redeems: string }>`
-    select
-      coalesce(sum(case when action = 'stamp' then delta else 0 end), 0)::text as stamps,
-      coalesce(sum(case when action = 'redeem' then 1 else 0 end), 0)::text as redeems
-    from stamp_events
-    where created_at > ${sinceAt}::timestamptz`;
-
   const topItems = Array.from(itemAgg.values())
     .sort((a, b) => b.qty - a.qty || b.revenue - a.revenue)
     .slice(0, 6);
@@ -1136,13 +1264,14 @@ export const staffShiftSummary = createServerFn({ method: "POST" })
     const { assertStaff } = await import("@/lib/staff.server");
     assertStaff(data.token);
     const sql = await getSql();
-    const cur = await computeShiftWindow(sql);
     const closes = await sql<ShiftCloseRow>`
       select id, staff_label, cash_expected, cash_counted, cash_diff, qr_total, delivery_total,
              grand_total, order_count, stamp_count, redeem_count, note, created_at::text as created_at
       from shift_closes
       order by created_at desc, id desc
       limit 10`;
+    const sinceAt = closes[0]?.created_at ?? bangkokMidnightIso();
+    const cur = await computeShiftWindow(sql, sinceAt);
     return {
       ...cur,
       recentCloses: closes.map(toShiftCloseRecord),

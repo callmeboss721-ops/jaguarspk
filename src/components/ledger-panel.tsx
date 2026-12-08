@@ -1249,6 +1249,8 @@ export function StaffLedgerPanel({
         staffName={staffName}
         canEdit={canEdit}
         balances={pockets}
+        preloadedBatches={batchOv?.batches}
+        skipInitialFetch
         onSaved={() => void load(true)}
         onError={onError}
         setToast={setToast}

@@ -205,23 +205,31 @@ function Home() {
   };
   const comboQty = cart.qty(COMBO.id);
 
+  const activeSpotCardRef = useRef<HTMLElement | null>(null);
+
   const handleGridPointerMove: PointerEventHandler<HTMLDivElement> = (e) => {
+    if (e.pointerType && e.pointerType !== "mouse") return;
     if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
+    const hoveredCard = (e.target as HTMLElement | null)?.closest<HTMLElement>(".p-card") ?? null;
+    if (activeSpotCardRef.current && activeSpotCardRef.current !== hoveredCard) {
+      activeSpotCardRef.current.style.setProperty("--spot-o", "0");
+    }
+    activeSpotCardRef.current = hoveredCard;
+    if (!hoveredCard) return;
+
     spotCoordsRef.current = { x: e.clientX, y: e.clientY };
     if (spotRafRef.current !== null) return;
     spotRafRef.current = window.requestAnimationFrame(() => {
       spotRafRef.current = null;
-      const grid = gridRef.current;
-      if (!grid) return;
+      const card = activeSpotCardRef.current;
+      if (!card) return;
       const { x, y } = spotCoordsRef.current;
-      for (const card of grid.querySelectorAll<HTMLElement>(".p-card")) {
-        const rect = card.getBoundingClientRect();
-        card.style.setProperty("--spot-x", `${(x - rect.left).toFixed(1)}px`);
-        card.style.setProperty("--spot-y", `${(y - rect.top).toFixed(1)}px`);
-        card.style.setProperty("--spot-o", "1");
-      }
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty("--spot-x", `${(x - rect.left).toFixed(1)}px`);
+      card.style.setProperty("--spot-y", `${(y - rect.top).toFixed(1)}px`);
+      card.style.setProperty("--spot-o", "1");
     });
   };
 
@@ -230,10 +238,9 @@ function Home() {
       window.cancelAnimationFrame(spotRafRef.current);
       spotRafRef.current = null;
     }
-    const grid = gridRef.current;
-    if (!grid) return;
-    for (const card of grid.querySelectorAll<HTMLElement>(".p-card")) {
-      card.style.setProperty("--spot-o", "0");
+    if (activeSpotCardRef.current) {
+      activeSpotCardRef.current.style.setProperty("--spot-o", "0");
+      activeSpotCardRef.current = null;
     }
   };
 

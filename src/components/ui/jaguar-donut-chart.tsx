@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { Cell, Pie, PieChart, ResponsiveContainer, Sector } from "recharts";
 
 export interface DonutSlice {
   id: string;
@@ -8,12 +7,63 @@ export interface DonutSlice {
   color: string;
 }
 
+function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
+  const rad = ((angleDeg - 90) * Math.PI) / 180;
+  return {
+    x: cx + r * Math.cos(rad),
+    y: cy + r * Math.sin(rad),
+  };
+}
+
+function describeDonutSector(
+  cx: number,
+  cy: number,
+  innerR: number,
+  outerR: number,
+  startDeg: number,
+  endDeg: number,
+): string {
+  const sweep = Math.min(359.99, Math.max(0.01, endDeg - startDeg));
+  if (sweep >= 359.95) {
+    // Full-circle ring via two 180° arcs
+    const oTop = polarToCartesian(cx, cy, outerR, 0);
+    const oBot = polarToCartesian(cx, cy, outerR, 180);
+    const iTop = polarToCartesian(cx, cy, innerR, 0);
+    const iBot = polarToCartesian(cx, cy, innerR, 180);
+    return [
+      `M ${oTop.x.toFixed(2)} ${oTop.y.toFixed(2)}`,
+      `A ${outerR} ${outerR} 0 1 1 ${oBot.x.toFixed(2)} ${oBot.y.toFixed(2)}`,
+      `A ${outerR} ${outerR} 0 1 1 ${oTop.x.toFixed(2)} ${oTop.y.toFixed(2)}`,
+      `Z`,
+      `M ${iTop.x.toFixed(2)} ${iTop.y.toFixed(2)}`,
+      `A ${innerR} ${innerR} 0 1 0 ${iBot.x.toFixed(2)} ${iBot.y.toFixed(2)}`,
+      `A ${innerR} ${innerR} 0 1 0 ${iTop.x.toFixed(2)} ${iTop.y.toFixed(2)}`,
+      `Z`,
+    ].join(" ");
+  }
+
+  const actualEnd = startDeg + sweep;
+  const largeArc = sweep > 180 ? 1 : 0;
+  const outerStart = polarToCartesian(cx, cy, outerR, startDeg);
+  const outerEnd = polarToCartesian(cx, cy, outerR, actualEnd);
+  const innerEnd = polarToCartesian(cx, cy, innerR, actualEnd);
+  const innerStart = polarToCartesian(cx, cy, innerR, startDeg);
+
+  return [
+    `M ${outerStart.x.toFixed(2)} ${outerStart.y.toFixed(2)}`,
+    `A ${outerR} ${outerR} 0 ${largeArc} 1 ${outerEnd.x.toFixed(2)} ${outerEnd.y.toFixed(2)}`,
+    `L ${innerEnd.x.toFixed(2)} ${innerEnd.y.toFixed(2)}`,
+    `A ${innerR} ${innerR} 0 ${largeArc} 0 ${innerStart.x.toFixed(2)} ${innerStart.y.toFixed(2)}`,
+    `Z`,
+  ].join(" ");
+}
+
 /**
- * NameThatUI Donut Chart (2D Recharts `<Pie innerRadius paddingAngle>`):
- *  - Starts at 12 o'clock (`startAngle={90}`, `endAngle={-270}`)
+ * Ultra-lightweight Zero-Dependency Pure-SVG Donut Chart (replaces 352 KB Recharts + D3 chunk!):
+ *  - Starts at 12 o'clock (0° clockwise)
  *  - Maximum 6 slices (collapses smaller tail slices into "อื่นๆ" automatically)
- *  - Thin even gap between slices (`paddingAngle={3}`)
- *  - Center label anchored directly inside the chart container (never off-center)
+ *  - Thin even gap between slices (3°)
+ *  - Center label anchored directly inside the chart container
  *  - Hovering/tapping a slice OR its legend row pops that slice out and shows its value & share in the hole
  */
 export function JaguarDonutChart({
@@ -44,6 +94,25 @@ export function JaguarDonutChart({
 
   const total = useMemo(() => normalized.reduce((s, x) => s + x.value, 0), [normalized]);
 
+  const arcs = useMemo(() => {
+    if (total <= 0 || normalized.length === 0) return [];
+    const gapDeg = normalized.length > 1 ? 3 : 0;
+    let cursor = 0;
+    return normalized.map((slice, idx) => {
+      const span = (slice.value / total) * 360;
+      const halfGap = Math.min(gapDeg / 2, Math.max(0, (span - 0.8) / 2));
+      const startDeg = cursor + halfGap;
+      const endDeg = cursor + span - halfGap;
+      cursor += span;
+      return {
+        slice,
+        idx,
+        startDeg,
+        endDeg,
+      };
+    });
+  }, [normalized, total]);
+
   if (total <= 0 || normalized.length === 0) {
     return (
       <div
@@ -62,54 +131,31 @@ export function JaguarDonutChart({
     <div id={id} className="grid items-center gap-3 sm:grid-cols-[176px_1fr]">
       {/* Donut Ring + Exact Center Label */}
       <div className="relative mx-auto size-44 shrink-0">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={normalized}
-              dataKey="value"
-              nameKey="label"
-              cx="50%"
-              cy="50%"
-              startAngle={90}
-              endAngle={-270}
-              innerRadius={54}
-              outerRadius={76}
-              paddingAngle={normalized.length > 1 ? 3 : 0}
-              stroke="none"
-              isAnimationActive={false}
-              activeIndex={activeIndex ?? undefined}
-              activeShape={(props: unknown) => {
-                const p = props as {
-                  cx: number;
-                  cy: number;
-                  innerRadius: number;
-                  outerRadius: number;
-                  startAngle: number;
-                  endAngle: number;
-                  fill: string;
-                };
-                return (
-                  <Sector
-                    cx={p.cx}
-                    cy={p.cy}
-                    innerRadius={p.innerRadius - 2}
-                    outerRadius={p.outerRadius + 5}
-                    startAngle={p.startAngle}
-                    endAngle={p.endAngle}
-                    fill={p.fill}
-                  />
-                );
-              }}
-              onMouseEnter={(_, idx) => setActiveIndex(idx)}
-              onMouseLeave={() => setActiveIndex(null)}
-              onClick={(_, idx) => setActiveIndex((cur) => (cur === idx ? null : idx))}
-            >
-              {normalized.map((entry) => (
-                <Cell key={entry.id} fill={entry.color} className="cursor-pointer outline-none" />
-              ))}
-            </Pie>
-          </PieChart>
-        </ResponsiveContainer>
+        <svg viewBox="0 0 176 176" className="size-full overflow-visible" role="img" aria-label={centerTitle}>
+          {arcs.map(({ slice, idx, startDeg, endDeg }) => {
+            const isActive = activeIndex === idx;
+            const d = describeDonutSector(
+              88,
+              88,
+              isActive ? 52 : 54,
+              isActive ? 81 : 76,
+              startDeg,
+              endDeg,
+            );
+            return (
+              <path
+                key={slice.id}
+                d={d}
+                fill={slice.color}
+                fillRule="evenodd"
+                className="cursor-pointer transition-[d,opacity] duration-150 outline-none"
+                onMouseEnter={() => setActiveIndex(idx)}
+                onMouseLeave={() => setActiveIndex(null)}
+                onClick={() => setActiveIndex((cur) => (cur === idx ? null : idx))}
+              />
+            );
+          })}
+        </svg>
 
         {/* Center Hole Label */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
@@ -121,7 +167,9 @@ export function JaguarDonutChart({
             {Math.round(active ? active.value : total).toLocaleString("th-TH")}
           </span>
           {active && (
-            <span className="font-mono text-[10px] font-extrabold text-emerald-600 dark:text-amber-300">{activePct}%</span>
+            <span className="font-mono text-[10px] font-extrabold text-emerald-600 dark:text-amber-300">
+              {activePct}%
+            </span>
           )}
         </div>
       </div>

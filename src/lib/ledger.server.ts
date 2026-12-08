@@ -90,7 +90,11 @@ export async function ledgerSnapshot(sql: Sql): Promise<SummaryData> {
   };
 }
 
+const ensuredProfitSweepsSql = new WeakSet<object>();
+
 export async function ensureProfitSweepsTable(sql: Sql) {
+  const key = sql as unknown as object;
+  if (ensuredProfitSweepsSql.has(key)) return;
   await sql`
     create table if not exists profit_sweeps (
       id          bigserial primary key,
@@ -101,6 +105,7 @@ export async function ensureProfitSweepsTable(sql: Sql) {
       staff_label text,
       created_at  timestamptz not null default now()
     )`;
+  ensuredProfitSweepsSql.add(key);
 }
 
 /** Snapshot of cumulative Profit Vault (net profit, total swept into safe/bank, unswept available, 7-day sweep vs profit). */

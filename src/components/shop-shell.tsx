@@ -38,6 +38,17 @@ const EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 export function ShopShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
+  if (isBackofficePath(path)) {
+    return (
+      <div className="min-h-dvh" data-backoffice="true">
+        <main>{children}</main>
+      </div>
+    );
+  }
+  return <CustomerShopShell path={path}>{children}</CustomerShopShell>;
+}
+
+function CustomerShopShell({ path, children }: { path: string; children: ReactNode }) {
   const routerHash = useRouterState({ select: (s) => s.location.hash });
   const [hash, setHash] = useState("");
   useEffect(() => setHash(routerHash), [routerHash]);
@@ -45,6 +56,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
   const shop = useShop();
   const { user, isPending } = useCurrentUserState();
   const [scrolled, setScrolled] = useState(false);
+  const scrolledRef = useRef(false);
   const [bump, setBump] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [iconReplayKey, setIconReplayKey] = useState(0);
@@ -54,7 +66,13 @@ export function ShopShell({ children }: { children: ReactNode }) {
   useEffect(() => setCanSignOut(!hasGateSessionMarker()), [user]);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => {
+      const next = window.scrollY > 24;
+      if (scrolledRef.current !== next) {
+        scrolledRef.current = next;
+        setScrolled(next);
+      }
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -99,7 +117,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
   const hasFree = topStamps >= STAMP_GOAL;
   const onHome = path === "/";
   const menuOn = (onHome && hash === "menu") || path === "/links";
-  const isStaffPath = isBackofficePath(path);
+  const isStaffPath = false;
 
   const toggleDrawer = () => {
     unlockSfx();
@@ -109,10 +127,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div
-      className={isStaffPath ? "min-h-dvh" : "safe-dock min-h-dvh"}
-      data-backoffice={isStaffPath ? "true" : undefined}
-    >
+    <div className="safe-dock min-h-dvh">
       {!isStaffPath && (
         <header className={`topbar ${scrolled || !onHome ? "is-scrolled" : ""}`}>
           <div className="wrap flex h-16 items-center justify-between gap-3">

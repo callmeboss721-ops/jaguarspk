@@ -86,7 +86,14 @@ export const staffMoveStock = createServerFn({ method: "POST" })
       cost: data.cost,
       low: data.low,
     });
-    await (await import("@/lib/telegram.server")).refreshLiveBoards();
+    const { invalidatePublicCaches, runInBackground } = await import("@/lib/bg-task.server");
+    invalidatePublicCaches();
+    if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
+      runInBackground("stock-move-live-board", async () => {
+        const { refreshLiveBoards } = await import("@/lib/telegram.server");
+        await refreshLiveBoards();
+      });
+    }
     return r;
   });
 
@@ -136,7 +143,14 @@ export const staffBatchAuditStock = createServerFn({ method: "POST" })
       updated++;
     }
     if (updated > 0) {
-      await (await import("@/lib/telegram.server")).refreshLiveBoards();
+      const { invalidatePublicCaches, runInBackground } = await import("@/lib/bg-task.server");
+      invalidatePublicCaches();
+      if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
+        runInBackground("stock-batch-live-board", async () => {
+          const { refreshLiveBoards } = await import("@/lib/telegram.server");
+          await refreshLiveBoards();
+        });
+      }
     }
     return { updated };
   });

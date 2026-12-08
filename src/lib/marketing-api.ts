@@ -219,8 +219,17 @@ const CURATED_HOT_BASELINE: Record<string, number> = {
   krongthip: 88,
 };
 
+let cachedMarketingFeed: { epoch: number; expiresAt: number; data: StorefrontMarketingFeed } | null = null;
+const MARKETING_CACHE_TTL_MS = 5_000;
+
 export const getStorefrontMarketingFeed = createServerFn({ method: "GET" }).handler(
   async (): Promise<StorefrontMarketingFeed> => {
+    const { getPublicCacheEpoch } = await import("@/lib/bg-task.server");
+    const epoch = getPublicCacheEpoch();
+    if (cachedMarketingFeed && cachedMarketingFeed.epoch === epoch && cachedMarketingFeed.expiresAt > Date.now()) {
+      return cachedMarketingFeed.data;
+    }
+
     const sql = await getSql();
     await ensureMarketingTables(sql);
 
@@ -318,7 +327,7 @@ export const getStorefrontMarketingFeed = createServerFn({ method: "GET" }).hand
       .sort((a, b) => b.sold7d - a.sold7d || b.hotPct - a.hotPct)
       .slice(0, 6);
 
-    return {
+    const feedResult: StorefrontMarketingFeed = {
       hotItems: scored,
       promos: promoRows.map((p) => ({
         code: p.code,
@@ -332,6 +341,12 @@ export const getStorefrontMarketingFeed = createServerFn({ method: "GET" }).hand
       tonightOrdersCount,
       activeRidersReady: true,
     };
+    cachedMarketingFeed = {
+      epoch,
+      expiresAt: Date.now() + MARKETING_CACHE_TTL_MS,
+      data: feedResult,
+    };
+    return feedResult;
   },
 );
 
