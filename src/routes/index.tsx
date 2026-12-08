@@ -25,30 +25,19 @@ const SHOP_LOCATION = {
 const STORE_JSON_LD = JSON.stringify({
   "@context": "https://schema.org",
   "@type": ["LocalBusiness", "Store"],
-  name: "JAGUAR SPK",
-  alternateName: SHOP_LOCATION.title,
+  "@id": "https://jaguarspk.vercel.app/#store",
+  name: "JAGUAR SPK น้ำกระท่อม สมุทรปราการ",
+  alternateName: ["JAGUAR SPK", "JSPK", "จาร์ กัวร์ เอสพีเค"],
+  slogan: "BREAK ALL LIMIT · อร่อยถึงที่ พรีเมี่ยมทุกหยด",
   description:
-    "JAGUAR SPK มิดไนท์เดลิเวอรี่ น้ำกระท่อมแช่เย็น 1 ลิตรและดอกกัญชาคัดเกรด เปิด 24 ชม. ส่งฟรีบางเมือง–ปากน้ำเมื่อครบ 150฿",
+    "ร้านน้ำกระท่อมแช่เย็น 1 ลิตร สูตรแดง สูตรเงิน สูตรไก่ เปิดบริการตลอด 24 ชม. ซอยบุญศิริ 6 สมุทรปราการ ส่งไวถึงหน้าบ้าน ครบ 150 บาท หรือ 3 ขวดขึ้นไปส่งฟรี (สำหรับผู้มีอายุ 20 ปีบริบูรณ์ขึ้นไปเท่านั้น)",
   url: "https://jaguarspk.vercel.app/",
   image: "https://jaguarspk.vercel.app/og.jpg",
   logo: "https://jaguarspk.vercel.app/icons/icon-512.png",
+  telephone: "+66996125914",
   priceRange: "฿",
   currenciesAccepted: "THB",
-  areaServed: "สมุทรปราการ",
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: SHOP_LOCATION.address1,
-    addressLocality: "อำเภอเมืองสมุทรปราการ",
-    addressRegion: "สมุทรปราการ",
-    addressCountry: "TH",
-  },
-  geo: {
-    "@type": "GeoCoordinates",
-    latitude: SHOP_LOCATION.lat,
-    longitude: SHOP_LOCATION.lng,
-  },
-  hasMap: MAPS_URL,
-  sameAs: [LINE_URL, MAPS_URL],
+  paymentAccepted: "Cash, PromptPay, Bank Transfer",
   openingHours: "Mo-Su 00:00-23:59",
   openingHoursSpecification: [
     {
@@ -66,16 +55,38 @@ const STORE_JSON_LD = JSON.stringify({
       closes: "23:59",
     },
   ],
+  areaServed: [
+    { "@type": "City", "name": "สมุทรปราการ" },
+    { "@type": "AdministrativeArea", "name": "อำเภอเมืองสมุทรปราการ" },
+    { "@type": "Place", "name": "ปากน้ำ" },
+    { "@type": "Place", "name": "บางเมือง" },
+    { "@type": "Place", "name": "ซอยบุญศิริ 6" },
+  ],
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "97/56 ซอยบุญศิริ 6 ต.บางเมือง",
+    addressLocality: "อำเภอเมืองสมุทรปราการ",
+    addressRegion: "สมุทรปราการ",
+    postalCode: "10270",
+    addressCountry: "TH",
+  },
+  geo: {
+    "@type": "GeoCoordinates",
+    latitude: 13.6100137,
+    longitude: 100.6007439,
+  },
+  hasMap: "https://www.google.com/maps/place/?q=place_id:ChIJDxvJJHuh4jARidTbyNYu1S0",
+  sameAs: ["https://line.me/R/ti/p/@880beqva"],
 }).replace(/</g, "\\u003c");
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "JAGUAR SPK · ส่งเครื่องดื่มสมุนไพรและกัญชาตอนเที่ยงคืน สมุทรปราการ" },
+      { title: "JAGUAR SPK · ร้านน้ำกระท่อม สมุทรปราการ ปากน้ำ-บางเมือง ส่งดึก 24 ชม." },
       {
         name: "description",
         content:
-          "JAGUAR SPK มิดไนท์เดลิเวอรี่ น้ำกระท่อม 1 ลิตรและดอกกัญชาคัดเกรด เปิด 24 ชม. ส่งฟรีบางเมือง–ปากน้ำเมื่อครบ 150฿ สำหรับผู้มีอายุ 20 ปีขึ้นไป",
+          "ร้านน้ำกระท่อมแช่เย็น 1 ลิตร สูตรแดง สูตรเงิน สูตรไก่ เปิด 24 ชม. ซอยบุญศิริ 6 สมุทรปราการ ส่งไวถึงหน้าบ้าน ครบ 150 บาท หรือ 3 ขวดขึ้นไปส่งฟรี (20+ เท่านั้น)",
       },
     ],
     links: [{ rel: "canonical", href: "https://jaguarspk.vercel.app/" }],
