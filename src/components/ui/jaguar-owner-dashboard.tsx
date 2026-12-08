@@ -74,6 +74,14 @@ import {
   brandCardStyle,
   useBrandBackdrop,
 } from "@/components/ui/brand-locked-assets";
+import { MENU } from "@/lib/catalog";
+
+function getProductMiniImage(id: string, name: string): string | null {
+  const byId = MENU.find((m) => m.id === id);
+  if (byId?.image) return byId.image;
+  const byName = MENU.find((m) => m.name === name || name.includes(m.name));
+  return byName?.image ?? null;
+}
 
 const JaguarPosCounter = lazy(() =>
   import("@/components/ui/jaguar-pos-counter").then((m) => ({ default: m.JaguarPosCounter })),
@@ -1031,8 +1039,18 @@ export function JaguarOwnerDashboard({
                                       <span className="font-mono text-sm font-bold tabular-nums text-[var(--fy-fg)]">
                                         {o.orderCode}
                                       </span>
-                                      <span className="rounded-full bg-[var(--fy-muted)] px-2 py-0.5 text-[10px] font-semibold text-[var(--fy-fg-m)]">
-                                        {payLabel}
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--fy-muted)] px-2 py-0.5 text-[10px] font-semibold text-[var(--fy-fg-m)]">
+                                        {payLabel === "เงินสด" && (
+                                          <img
+                                            src="/brand/3d/icons/12-thai-banknotes-pack.png"
+                                            alt=""
+                                            width={14}
+                                            height={14}
+                                            decoding="async"
+                                            className="size-3.5 shrink-0 select-none object-contain"
+                                          />
+                                        )}
+                                        <span>{payLabel}</span>
                                       </span>
                                       {paymentKind && (
                                         <BrandStatusBadge kind={paymentKind} size="xs" />
@@ -1104,16 +1122,32 @@ export function JaguarOwnerDashboard({
 
                                 {/* Clean Line Items */}
                                 <ul className="mt-3 space-y-1.5 border-t border-[var(--fy-border)] pt-3 text-xs">
-                                  {o.items.map((it, idx) => (
-                                    <li key={`${it.id}-${idx}`} className="flex items-center justify-between gap-2">
-                                      <span className="min-w-0 truncate font-medium text-[var(--fy-fg)]">
-                                        {it.name} <span className="tabular-nums text-[var(--fy-fg-m)]">×{it.qty}</span>
-                                      </span>
-                                      <span className="shrink-0 font-mono tabular-nums text-[var(--fy-fg-m)]">
-                                        ฿{(it.price * it.qty).toLocaleString("th-TH")}
-                                      </span>
-                                    </li>
-                                  ))}
+                                  {o.items.map((it, idx) => {
+                                    const miniImg = getProductMiniImage(it.id, it.name);
+                                    return (
+                                      <li key={`${it.id}-${idx}`} className="flex items-center justify-between gap-2">
+                                        <span className="flex min-w-0 items-center gap-2 font-medium text-[var(--fy-fg)]">
+                                          {miniImg && (
+                                            <img
+                                              src={miniImg}
+                                              alt=""
+                                              width={20}
+                                              height={20}
+                                              loading="lazy"
+                                              decoding="async"
+                                              className="size-5 shrink-0 rounded-md border border-white/10 bg-black/25 object-cover"
+                                            />
+                                          )}
+                                          <span className="truncate">
+                                            {it.name} <span className="tabular-nums text-[var(--fy-fg-m)]">×{it.qty}</span>
+                                          </span>
+                                        </span>
+                                        <span className="shrink-0 font-mono tabular-nums text-[var(--fy-fg-m)]">
+                                          ฿{(it.price * it.qty).toLocaleString("th-TH")}
+                                        </span>
+                                      </li>
+                                    );
+                                  })}
                                 </ul>
 
                                 {o.note && (
