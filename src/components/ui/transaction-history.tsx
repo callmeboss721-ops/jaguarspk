@@ -586,8 +586,24 @@ export function TransactionHistoryList({
                       <div className="flex items-start justify-between gap-2.5">
                         {/* Left: 40x40 Tinted Channel Avatar + SemiBold Title + Meta */}
                         <div className="flex min-w-0 flex-1 items-start gap-3">
-                          <div className={`mt-0.5 grid size-10 shrink-0 place-items-center rounded-2xl border ${ch.badgeCls}`}>
-                            <ChannelIcon size={17} />
+                          <div className={`mt-0.5 grid size-10 shrink-0 place-items-center overflow-hidden rounded-2xl border p-1 ${ch.badgeCls}`}>
+                            <img
+                              src={
+                                ch.kind === "expense"
+                                  ? "/brand/3d/icons/11-expense-outflow.png"
+                                  : ch.kind === "cash"
+                                    ? "/brand/3d/icons/12-thai-banknotes-pack.png"
+                                    : ch.kind === "qr"
+                                      ? "/brand/3d/icons/10-qr-transfer-plaque.png"
+                                      : "/brand/3d/icons/03-delivery-rider.png"
+                              }
+                              alt=""
+                              width={28}
+                              height={28}
+                              loading="lazy"
+                              decoding="async"
+                              className="size-7 shrink-0 select-none object-contain"
+                            />
                           </div>
 
                           <div className="min-w-0 flex-1">
