@@ -363,7 +363,23 @@ export const validatePromoCode = createServerFn({ method: "POST" })
 // ── 2. Google Maps Platform Routes API v2 ETA (Two-Wheeler / Drive) ────────
 
 const routeEtaCache = new Map<string, { value: DeliveryEtaResult; expiresAt: number }>();
+const MAX_ETA_CACHE_ENTRIES = 400;
 let latchedRoutesKeyErrorUntil = 0;
+
+function setRouteEtaCache(key: string, value: DeliveryEtaResult, ttlMs: number): void {
+  const now = Date.now();
+  if (routeEtaCache.size >= MAX_ETA_CACHE_ENTRIES) {
+    for (const [k, v] of routeEtaCache) {
+      if (v.expiresAt <= now) routeEtaCache.delete(k);
+    }
+    while (routeEtaCache.size >= MAX_ETA_CACHE_ENTRIES) {
+      const oldest = routeEtaCache.keys().next().value;
+      if (oldest === undefined) break;
+      routeEtaCache.delete(oldest);
+    }
+  }
+  routeEtaCache.set(key, { value, expiresAt: now + ttlMs });
+}
 
 function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
@@ -463,7 +479,7 @@ export const computeDeliveryRouteEta = createServerFn({ method: "POST" })
               source: "google_routes_api",
               mapsApiConfigured: true,
             };
-            routeEtaCache.set(cacheKey, { value: result, expiresAt: Date.now() + 15 * 60_000 });
+            setRouteEtaCache(cacheKey, result, 15 * 60_000);
             return result;
           }
         }
@@ -490,16 +506,27 @@ export const computeDeliveryRouteEta = createServerFn({ method: "POST" })
       source: "road_estimate",
       mapsApiConfigured,
     };
-    routeEtaCache.set(cacheKey, { value: fallback, expiresAt: Date.now() + 10 * 60_000 });
+    setRouteEtaCache(cacheKey, fallback, 10 * 60_000);
     return fallback;
   });
 
 // ── 3. Gemini 4 Hydrogen Storefront Night Concierge (User-Initiated & Capped)
 
 const conciergeRateBuckets = new Map<string, { count: number; resetAt: number }>();
+const MAX_RATE_BUCKET_ENTRIES = 500;
 
 function checkConciergeRateLimit(ip: string): boolean {
   const now = Date.now();
+  if (conciergeRateBuckets.size >= MAX_RATE_BUCKET_ENTRIES) {
+    for (const [k, v] of conciergeRateBuckets) {
+      if (v.resetAt <= now) conciergeRateBuckets.delete(k);
+    }
+    while (conciergeRateBuckets.size >= MAX_RATE_BUCKET_ENTRIES) {
+      const oldest = conciergeRateBuckets.keys().next().value;
+      if (oldest === undefined) break;
+      conciergeRateBuckets.delete(oldest);
+    }
+  }
   const cur = conciergeRateBuckets.get(ip);
   if (!cur || cur.resetAt <= now) {
     conciergeRateBuckets.set(ip, { count: 1, resetAt: now + 10 * 60_000 });

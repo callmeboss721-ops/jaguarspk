@@ -148,6 +148,7 @@ export async function loginStaff(pinInput: string): Promise<{ token: string; exp
 
   if (!role) {
     await sql`insert into staff_pin_failures (ip) values (${ip})`;
+    void sql`delete from staff_pin_failures where created_at < now() - interval '1 day'`.catch(() => {});
     // Generic error message (never reveals remaining attempts or whether owner vs staff failed)
     throw new StaffError("รหัส PIN ไม่ถูกต้อง", "bad_pin");
   }

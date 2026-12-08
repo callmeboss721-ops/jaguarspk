@@ -614,7 +614,8 @@ export function JaguarOwnerDashboard({
         setOrders(o);
       } catch (e) {
         if (seq !== reqSeqRef.current) return;
-        if (!silent) onError(e);
+        const msg = e instanceof Error ? e.message : "";
+        if (!silent || msg.includes("PIN ใหม่")) onError(e);
       } finally {
         if (seq === reqSeqRef.current) inFlightRef.current = false;
         if (!silent) setLoading(false);

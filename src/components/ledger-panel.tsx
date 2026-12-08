@@ -405,7 +405,10 @@ export function StaffLedgerPanel({
     setLinkOrder("");
     setLinkProduct("");
     setCompletedReceipt(null);
-    setPreview(URL.createObjectURL(file));
+    setPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(file);
+    });
     setOcrBusy(true);
     setOcrPct(0);
     try {
