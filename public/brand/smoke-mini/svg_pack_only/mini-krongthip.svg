@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="12 10 40 44" width="48" height="48"><defs><linearGradient id="packWhite" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#DCE4DF"/></linearGradient></defs>
+      <g transform="rotate(4 32 32)">
+        <rect x="19.5" y="13.5" width="25" height="37" rx="3.2" fill="#DC2626" stroke="#F87171" stroke-width="0.8"/>
+        <rect x="21" y="15" width="22" height="34" rx="2.2" fill="none" stroke="#B91C1C" stroke-width="1"/>
+        <!-- White Top Tax Seal -->
+        <rect x="28" y="13.5" width="8" height="5.5" rx="0.8" fill="#F8FAFC"/>
+        <!-- Golden Lotus Drop Emblem -->
+        <path d="M32 22 C35.5 26.5 37 29.2 37 32 A5 5 0 1 1 27 32 C27 29.2 28.5 26.5 32 22 Z" fill="#FFC400" stroke="#FEF08A" stroke-width="0.9"/>
+        <circle cx="32" cy="32.5" r="2" fill="#B45309"/>
+        <!-- Bold White Title Bars -->
+        <rect x="24" y="40" width="16" height="2.6" rx="1" fill="#FFFFFF"/>
+        <rect x="26.5" y="44" width="11" height="2.2" rx="1" fill="#FDE68A"/>
+      </g>
+    </svg>

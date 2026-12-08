@@ -149,156 +149,39 @@ export function ThaiMoneyIcon({
 }) {
   const m = DENOM_MAP[denom];
   if (m.kind === "coin") {
-    const dim = size === "xs" ? 20 : size === "sm" ? 24 : size === "lg" ? 40 : 30;
+    const dim = size === "xs" ? 22 : size === "sm" ? 26 : size === "lg" ? 42 : 32;
+    const src =
+      denom === 1
+        ? "/brand/thai-cash/svg/coin-1.svg"
+        : `/brand/thai-cash/${size === "xs" || size === "sm" ? "png_mini_64" : "png_pos_128"}/coin-${denom}.png`;
     return (
-      <svg
+      <img
+        src={src}
+        alt={`เหรียญ ${denom} บาท`}
         width={dim}
         height={dim}
-        viewBox="0 0 36 36"
-        className={`shrink-0 select-none drop-shadow-[0_2px_4px_rgb(0_0_0/0.45)] ${className}`}
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id={`coin-rim-${denom}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor={m.bgFrom} />
-            <stop offset="100%" stopColor={m.bgTo} />
-          </linearGradient>
-          <radialGradient id={`coin-core-${denom}`} cx="45%" cy="40%" r="55%">
-            <stop offset="0%" stopColor={denom === 10 ? "#fde68a" : "#f8fafc"} />
-            <stop offset="100%" stopColor={denom === 10 ? "#d97706" : "#94a3b8"} />
-          </radialGradient>
-        </defs>
-        {/* Outer rim (decagon hint for ฿5, bi-metallic silver ring for ฿10) */}
-        <circle
-          cx="18"
-          cy="18"
-          r="16.5"
-          fill={`url(#coin-rim-${denom})`}
-          stroke={denom === 5 ? "#dc2626" : "#e2e8f0"}
-          strokeWidth={denom === 5 ? "1.6" : "1.2"}
-        />
-        <circle
-          cx="18"
-          cy="18"
-          r={denom === 10 ? "10.8" : "13"}
-          fill={`url(#coin-core-${denom})`}
-          stroke={denom === 10 ? "#b45309" : "#64748b"}
-          strokeWidth="1"
-        />
-        <text
-          x="18"
-          y="22.5"
-          textAnchor="middle"
-          fontFamily="JetBrains Mono, ui-monospace, monospace"
-          fontWeight="900"
-          fontSize={denom === 10 ? "12" : "13"}
-          fill={denom === 10 ? "#451a03" : "#0f172a"}
-        >
-          {denom}
-        </text>
-      </svg>
+        loading="lazy"
+        decoding="async"
+        style={{ width: dim, height: dim }}
+        className={`shrink-0 select-none object-contain drop-shadow-[0_2px_4px_rgb(0_0_0/0.45)] ${className}`}
+      />
     );
   }
 
-  // 3D Realistic Thai Banknote (20 / 50 / 100 / 500 / 1000) with stacked depth, holographic foil & Thai numeral
-  const THAI_NUM: Record<number, string> = {
-    1000: "๑๐๐๐",
-    500: "๕๐๐",
-    100: "๑๐๐",
-    50: "๕๐",
-    20: "๒๐",
-  };
-  const w = size === "xs" ? 40 : size === "sm" ? 48 : size === "lg" ? 76 : 60;
-  const h = Math.round(w * 0.56);
+  const w = size === "xs" ? 42 : size === "sm" ? 50 : size === "lg" ? 78 : 62;
+  const h = Math.round(w * 0.58);
+  const src = `/brand/thai-cash/${size === "xs" || size === "sm" ? "png_mini_64" : "png_pos_128"}/bank-${denom}.png`;
   return (
-    <svg
+    <img
+      src={src}
+      alt={`ธนบัตร ${denom} บาท`}
       width={w}
       height={h}
-      viewBox="0 0 74 42"
-      className={`shrink-0 select-none drop-shadow-[0_4px_6px_rgb(0_0_0/0.45)] ${className}`}
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id={`note-bg-${denom}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={m.bgFrom} />
-          <stop offset="55%" stopColor={m.bgTo} />
-          <stop offset="100%" stopColor={m.bgFrom} />
-        </linearGradient>
-        <linearGradient id={`note-holo-${denom}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fef08a" stopOpacity="0.95" />
-          <stop offset="35%" stopColor="#ffffff" stopOpacity="0.7" />
-          <stop offset="70%" stopColor={m.accent} stopOpacity="0.65" />
-          <stop offset="100%" stopColor="#fde047" stopOpacity="0.95" />
-        </linearGradient>
-        <linearGradient id={`note-gloss-${denom}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.34" />
-          <stop offset="45%" stopColor="#ffffff" stopOpacity="0.06" />
-          <stop offset="100%" stopColor="#000000" stopOpacity="0.18" />
-        </linearGradient>
-      </defs>
-      {/* 3D Stacked banknote paper depth underneath */}
-      <rect x="3" y="5" width="68" height="35" rx="5" fill={m.bgTo} fillOpacity="0.7" />
-      <rect x="2" y="3.5" width="68" height="35" rx="5" fill={m.border} fillOpacity="0.45" />
-      {/* Main top banknote body */}
-      <rect x="1" y="1" width="68" height="35" rx="5" fill={`url(#note-bg-${denom})`} stroke={m.border} strokeWidth="1.4" />
-      {/* Ornate inner guilloche border */}
-      <rect
-        x="4"
-        y="4"
-        width="62"
-        height="29"
-        rx="3"
-        fill="none"
-        stroke={m.accent}
-        strokeOpacity="0.45"
-        strokeDasharray="2.5 1.5"
-        strokeWidth="0.9"
-      />
-      {/* Metallic holographic security strip */}
-      <rect x="17" y="1.6" width="3.8" height="33.8" fill={`url(#note-holo-${denom})`} />
-      {/* Royal Thai rosette medallion */}
-      <circle cx="10.5" cy="12" r="4.5" fill={m.accent} fillOpacity="0.28" stroke={m.accent} strokeWidth="0.9" />
-      <circle cx="10.5" cy="12" r="2" fill="#fef08a" fillOpacity="0.85" />
-      {/* Thai numeral watermark */}
-      <text
-        x="10.5"
-        y="29"
-        textAnchor="middle"
-        fontFamily="Kanit, Prompt, sans-serif"
-        fontWeight="800"
-        fontSize="6.5"
-        fill={m.accent}
-      >
-        {THAI_NUM[denom] ?? denom}
-      </text>
-      {/* Bold 3D Denomination numeral */}
-      <text
-        x="45"
-        y="25.5"
-        textAnchor="middle"
-        fontFamily="JetBrains Mono, ui-monospace, monospace"
-        fontWeight="900"
-        fontSize={denom === 1000 ? "14.5" : "16.5"}
-        fill="#000000"
-        fillOpacity="0.35"
-        transform="translate(0.8, 1.1)"
-      >
-        {denom}
-      </text>
-      <text
-        x="45"
-        y="25.5"
-        textAnchor="middle"
-        fontFamily="JetBrains Mono, ui-monospace, monospace"
-        fontWeight="900"
-        fontSize={denom === 1000 ? "14.5" : "16.5"}
-        fill={m.text}
-      >
-        {denom}
-      </text>
-      {/* Top 3D specular gloss overlay */}
-      <rect x="1" y="1" width="68" height="35" rx="5" fill={`url(#note-gloss-${denom})`} />
-    </svg>
+      loading="lazy"
+      decoding="async"
+      style={{ width: w, height: h }}
+      className={`shrink-0 select-none object-contain drop-shadow-[0_3px_5px_rgb(0_0_0/0.45)] ${className}`}
+    />
   );
 }
 

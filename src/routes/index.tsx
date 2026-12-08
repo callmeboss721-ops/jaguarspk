@@ -91,10 +91,10 @@ const TAPE = ["เปิด 24 ชม.", "ส่งฟรีครบ ฿150", "
 const FILTERS: { id: Filter; label: string; sub: string; icon: string }[] = [
   { id: "all", label: "ทั้งหมด", sub: "เมนูครบทั้งคืน", icon: "/brand/pos/pos-cat-all.webp" },
   { id: "hot", label: "ขายดีอันดับ 1", sub: "ยอดนิยมประจำร้าน", icon: "/brand/pos/pos-total-2026.webp" },
-  { id: "bottle", label: "น้ำสมุนไพร", sub: "แช่เย็นจัด 1L", icon: "/brand/pos/pos-cat-bottle.webp" },
-  { id: "flower", label: "ดอกกัญชา", sub: "คัดเกรดพรีเมียม", icon: "/brand/pos/pos-cat-flower.webp" },
-  { id: "smoke", label: "บุหรี่", sub: "ซองพร้อมส่ง", icon: "/brand/pos/pos-cat-smoke.webp" },
-  { id: "addon", label: "มิกเซอร์ & เสริม", sub: "น้ำแข็ง · น้ำตาลสด · โรล", icon: "/brand/pos/pos-cat-addon.webp" },
+  { id: "bottle", label: "น้ำสมุนไพร", sub: "แช่เย็นจัด 1L", icon: "/brand/menu-icons/png_128/01-kratom-red-1l.png" },
+  { id: "flower", label: "ดอกกัญชา", sub: "คัดเกรดพรีเมียม", icon: "/brand/menu-icons/png_128/10-topshelf-flower-bud.png" },
+  { id: "smoke", label: "บุหรี่", sub: "ซองพร้อมส่ง", icon: "/brand/smoke-mini/svg_medallion/mini-smoke-category.svg" },
+  { id: "addon", label: "มิกเซอร์ & เสริม", sub: "น้ำแข็ง · น้ำตาลสด · โรล", icon: "/brand/menu-icons/png_128/06-addon-ice-cup.png" },
 ];
 
 function Home() {

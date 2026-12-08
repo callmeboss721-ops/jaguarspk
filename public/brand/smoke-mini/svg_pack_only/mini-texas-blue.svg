@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="12 10 40 44" width="48" height="48"><defs><linearGradient id="packWhite" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#DCE4DF"/></linearGradient></defs>
+      <g transform="rotate(4 32 32)">
+        <rect x="19.5" y="13.5" width="25" height="37" rx="3.2" fill="url(#packWhite)" stroke="#94A3B8" stroke-width="0.7"/>
+        <rect x="28" y="13.5" width="8" height="4.8" rx="0.8" fill="#0284C7"/>
+        <rect x="24" y="21" width="16" height="3" rx="1" fill="#0369A1"/>
+        <!-- Ice-Blue V-Chevrons -->
+        <polygon points="19.5,28 32,36 44.5,28 44.5,33 32,41 19.5,33" fill="#0284C7"/>
+        <polygon points="19.5,35.5 32,43.5 44.5,35.5 44.5,39.5 32,47.5 19.5,39.5" fill="#38BDF8"/>
+      </g>
+    </svg>

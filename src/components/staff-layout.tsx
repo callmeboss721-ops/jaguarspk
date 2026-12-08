@@ -372,11 +372,16 @@ export function StaffLayout({
               />
               <span className="font-display text-sm font-bold tracking-tight">JAGUAR</span>
               <img
-                src={isOwner ? "/brand/pos-ui/badge-owner.png" : "/brand/pos-ui/badge-staff.png"}
+                src={
+                  isOwner
+                    ? "/brand/backoffice-icons/png_64/05-role-owner-crown.png"
+                    : "/brand/backoffice-icons/png_64/06-role-staff-shield.png"
+                }
                 alt={isOwner ? "เจ้าของ" : "พนักงาน"}
+                width={26}
                 height={26}
                 decoding="async"
-                className="h-6 w-auto shrink-0 select-none object-contain sm:h-[26px]"
+                className="size-6 shrink-0 select-none object-contain sm:size-[26px]"
               />
               {!isOwner && staffName && (
                 <span
@@ -523,7 +528,15 @@ export function StaffLayout({
                 }`}
                 id="header-quick-new-order"
               >
-                <Plus size={14} /> เปิดบิล
+                <img
+                  src="/brand/backoffice-icons/png_64/02-btn-open-bill-plus.png"
+                  alt=""
+                  width={18}
+                  height={18}
+                  decoding="async"
+                  className="size-[18px] shrink-0 object-contain"
+                />
+                <span>เปิดบิล</span>
               </button>
             )}
 

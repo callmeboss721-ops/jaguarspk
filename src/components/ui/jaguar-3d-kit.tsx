@@ -261,3 +261,53 @@ export function Jaguar3DIcon({
     />
   );
 }
+
+export type BackofficeIconName =
+  | "01-btn-back"
+  | "02-btn-open-bill-plus"
+  | "03-btn-drawer-menu"
+  | "04-btn-close-x"
+  | "05-role-owner-crown"
+  | "06-role-staff-shield"
+  | "07-btn-enable-write"
+  | "08-btn-close-shift"
+  | "09-btn-export-csv"
+  | "10-btn-view-list"
+  | "11-btn-view-table"
+  | "12-btn-edit-pencil"
+  | "13-btn-delete-trash"
+  | "14-btn-refresh-sync"
+  | "15-btn-search"
+  | "16-btn-scan-qr"
+  | "17-btn-stamp-drink-plus1"
+  | "18-btn-stamp-flower-plus1"
+  | "19-btn-member-card-stamp"
+  | "20-btn-toggle-visibility"
+  | "21-btn-theme-mode"
+  | "22-btn-sound-toggle"
+  | "23-btn-telegram-send"
+  | "24-btn-logout";
+
+export function BackofficeIcon({
+  name,
+  size = 20,
+  alt = "",
+  className,
+  ...props
+}: React.ImgHTMLAttributes<HTMLImageElement> & { name: BackofficeIconName; size?: number }) {
+  const folder = size <= 32 ? "png_64" : "png_128";
+  return (
+    <img
+      src={`/brand/backoffice-icons/${folder}/${name}.png`}
+      alt={alt}
+      width={size}
+      height={size}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      style={{ width: size, height: size }}
+      className={cn("inline-block shrink-0 object-contain select-none", className)}
+      {...props}
+    />
+  );
+}
