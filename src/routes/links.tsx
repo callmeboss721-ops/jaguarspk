@@ -31,8 +31,26 @@ function CustomerLinksPage() {
 
   return (
     <div className="wrap mx-auto max-w-md py-6 pb-24">
-      <header className="panel flex items-center justify-between gap-3 p-4">
-        <div className="flex items-center gap-3">
+      <header
+        className="panel relative flex items-center justify-between gap-3 overflow-hidden border-[#D4AF37]/35 p-4"
+        style={{
+          backgroundImage:
+            'linear-gradient(125deg, rgba(4, 11, 8, 0.86) 0%, rgba(5, 14, 10, 0.72) 55%, rgba(4, 10, 8, 0.88) 100%), url("/brand/fx/01_storefront_backgrounds/bg-storefront-mobile-paknam-9x16.webp")',
+          backgroundSize: "cover",
+          backgroundPosition: "center 30%",
+        }}
+      >
+        <img
+          src="/brand/fx/03_brand_fx_webp/fx-08-aurora-silk-ribbon.webp"
+          alt=""
+          aria-hidden="true"
+          width={720}
+          height={425}
+          loading="lazy"
+          decoding="async"
+          className="pointer-events-none -right-8 -top-4 absolute w-56 select-none object-contain opacity-45 mix-blend-screen"
+        />
+        <div className="relative z-10 flex items-center gap-3">
           <JaguarMascot variant="jaguar" pose="pointing" className="h-18 w-16 shrink-0" tapLine="พร้อมลุย!" />
           <div>
             <img
@@ -43,19 +61,42 @@ function CustomerLinksPage() {
               decoding="async"
               className="h-9 w-auto object-contain"
             />
-            <p className="mt-0.5 text-xs text-muted">ลิงก์สำหรับลูกค้า · เปิด 24 ชม.</p>
+            <p className="mt-0.5 text-xs text-emerald-100/85">ลิงก์สำหรับลูกค้า · เปิด 24 ชม.</p>
           </div>
         </div>
         <button
           type="button"
           onClick={() => void copyHubUrl()}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 px-3.5 py-2 text-xs font-bold text-amber-200 active:scale-95"
+          className="relative z-10 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-amber-400/45 bg-black/55 px-3.5 py-2 text-xs font-bold text-amber-200 backdrop-blur-md active:scale-95"
           id="copy-hub-url"
         >
           {copied ? <Check size={13} className="text-em-hi" /> : <Copy size={13} />}
           {copied ? "คัดลอกแล้ว" : "คัดลอกลิงก์"}
         </button>
       </header>
+
+      <div className="mt-2.5 flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-black/45 px-3 py-2" id="hub-spk-badges">
+        <span className="text-[11px] font-semibold text-emerald-200/85">สมุทรปราการ · ส่งไว 30 นาที</span>
+        <div className="flex items-center gap-1.5">
+          {[
+            { src: "/brand/master-2026/04_spk_cultural_badges/webp_256/01-spk-phra-samut-chedi.webp", alt: "ปากน้ำ" },
+            { src: "/brand/master-2026/04_spk_cultural_badges/webp_256/02-spk-erawan-crest.webp", alt: "เอราวัณ" },
+            { src: "/brand/master-2026/04_spk_cultural_badges/webp_256/03-spk-tower-bridge.webp", alt: "หอชมเมือง" },
+            { src: "/brand/master-2026/04_spk_cultural_badges/webp_256/04-spk-bangpu-seagull.webp", alt: "บางปู" },
+          ].map((b) => (
+            <img
+              key={b.alt}
+              src={b.src}
+              alt={b.alt}
+              width={28}
+              height={28}
+              loading="lazy"
+              decoding="async"
+              className="pointer-events-none size-7 select-none object-contain"
+            />
+          ))}
+        </div>
+      </div>
 
       <nav className="mt-4 grid gap-3" aria-label="ลิงก์สำหรับลูกค้า JAGUAR SPK">
         <Link to="/" hash="menu" className="btn btn-primary !min-h-16 !justify-between !px-4 !text-left" id="hub-menu">

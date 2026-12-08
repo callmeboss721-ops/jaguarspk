@@ -110,15 +110,35 @@ export function StampCard({ kind }: { kind: StampKind }) {
 
   if (my.signedOut) {
     return (
-      <section className="panel mx-auto max-w-lg p-6 text-center" id="card-signin">
-        <JaguarMascot variant="admin-vip" className="mx-auto h-40 w-32" autoWink tapLine="สมัครง่าย 10 วิค่ะ!" />
-        <p className="kicker mt-3">คลับสมาชิก VIP · JAGUAR SPK</p>
-        <h1 className="jg-type-display is-emerald-gold mt-1 text-3xl">{copy.title}</h1>
-        <p className="lede mt-2 text-sm">เข้าสู่ระบบเลือกกรอกแค่ 1 อย่าง (PIN 6 หลัก · ชื่อเล่น · หรือเบอร์โทร) แต้มไม่หายแม้เปลี่ยนเครื่อง</p>
-        <div className="mt-5">
+      <section className="panel relative mx-auto max-w-lg overflow-hidden p-6 text-center" id="card-signin">
+        <img
+          src="/brand/fx/03_brand_fx_webp/fx-06-neothai-corner-brackets.webp"
+          alt=""
+          aria-hidden="true"
+          width={720}
+          height={342}
+          loading="lazy"
+          decoding="async"
+          className="pointer-events-none absolute inset-x-3 top-3 w-[calc(100%-1.5rem)] select-none object-contain opacity-75 mix-blend-screen"
+        />
+        <JaguarMascot variant="admin-vip" className="relative z-10 mx-auto h-40 w-32" autoWink tapLine="สมัครง่าย 10 วิค่ะ!" />
+        <img
+          src="/brand/master-2026/02_mascots_and_props/prop-neothai-kranok-divider.webp"
+          alt=""
+          aria-hidden="true"
+          width={720}
+          height={250}
+          loading="lazy"
+          decoding="async"
+          className="pointer-events-none relative z-10 mx-auto mt-2 h-6 w-auto select-none object-contain opacity-90"
+        />
+        <p className="kicker relative z-10 mt-2">คลับสมาชิก VIP · JAGUAR SPK</p>
+        <h1 className="jg-type-display is-emerald-gold relative z-10 mt-1 text-3xl">{copy.title}</h1>
+        <p className="lede relative z-10 mt-2 text-sm">เข้าสู่ระบบเลือกกรอกแค่ 1 อย่าง (PIN 6 หลัก · ชื่อเล่น · หรือเบอร์โทร) แต้มไม่หายแม้เปลี่ยนเครื่อง</p>
+        <div className="relative z-10 mt-5">
           <MemberAuthForm onDone={() => window.location.reload()} />
         </div>
-        <p className="mt-3 text-xs text-muted">ทุก ฿100 = 1 แต้ม · ครบ {STAMP_GOAL} แถมฟรี 1 · พนักงานเป็นผู้ปั๊มแต้ม</p>
+        <p className="relative z-10 mt-3 text-xs text-muted">ทุก ฿100 = 1 แต้ม · ครบ {STAMP_GOAL} แถมฟรี 1 · พนักงานเป็นผู้ปั๊มแต้ม</p>
       </section>
     );
   }
@@ -193,6 +213,16 @@ export function StampCard({ kind }: { kind: StampKind }) {
                 />
                 <div>
                   <div className="flex items-center gap-1.5">
+                    <img
+                      src="/brand/master-2026/02_mascots_and_props/prop-crown-24k-gold.webp"
+                      alt=""
+                      aria-hidden="true"
+                      width={360}
+                      height={244}
+                      loading="lazy"
+                      decoding="async"
+                      className="pointer-events-none h-5 w-auto select-none object-contain drop-shadow-[0_2px_6px_rgba(255,196,0,0.45)]"
+                    />
                     <span className={`vip-tier-pill ${tier.cls}`}>
                       <Crown size={11} /> {tier.name}
                     </span>
@@ -293,7 +323,17 @@ export function StampCard({ kind }: { kind: StampKind }) {
 
           {/* Reward Ticket (Octane 3D Die-Cut Gold/Emerald Voucher) */}
           <div className={`relative overflow-hidden rounded-2xl border p-3 transition ${ready ? "border-amber-400/70 bg-amber-500/10" : "border-white/10 bg-black/25"}`}>
-            <div className="flex items-center gap-3">
+            <img
+              src="/brand/fx/03_brand_fx_webp/fx-07-vip-stamp-starburst.webp"
+              alt=""
+              aria-hidden="true"
+              width={720}
+              height={605}
+              loading="lazy"
+              decoding="async"
+              className={`pointer-events-none absolute -right-8 -top-8 size-36 select-none object-contain mix-blend-screen transition ${ready ? "opacity-70" : "opacity-35"}`}
+            />
+            <div className="relative z-10 flex items-center gap-3">
               <div className={`grid size-11 shrink-0 place-items-center rounded-xl ${ready ? "bg-amber-400 text-black" : "bg-white/5 text-gold"}`}>
                 <Gift size={20} />
               </div>

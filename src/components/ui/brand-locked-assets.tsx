@@ -174,12 +174,12 @@ export const BRAND_CARD_SKINS: Record<
   { src: string; fallbackBg: string; borderCls: string }
 > = {
   "jaguar-green": {
-    src: "/brand/locked/bg-card-jaguar-green.png",
+    src: "/brand/master-2026/03_backgrounds/bg-03-vip-pass-hero-card-16x9.webp",
     fallbackBg: "#0A1910",
     borderCls: "border-[#00A651]/45",
   },
   "crown-gold": {
-    src: "/brand/locked/bg-card-crown-gold.png",
+    src: "/brand/master-2026/03_backgrounds/bg-spk-03-erawan-chedi-vip-card-16x9.webp",
     fallbackBg: "#171308",
     borderCls: "border-[#FFC400]/45",
   },
@@ -211,21 +211,21 @@ export const BRAND_CONSOLE_BACKDROPS: {
     id: "console-dark",
     label: "Console Dark",
     desc: "ตารางกริดเมทริกซ์เข้ม #090D0B อ่านตัวเลขคมชัดตลอดกะดึก",
-    src: "/brand/locked/bg-mobile-console-dark.png",
+    src: "/brand/fx/02_backoffice_backgrounds/bg-backoffice-mobile-console-9x16.webp",
     accentHex: "#00A651",
   },
   {
     id: "jaguar-neon",
     label: "Jaguar Neon",
     desc: "แสงนีออนเขียวมะนาว #A6FF00 พลังงานสูงสำหรับหน้าขาย & ออเดอร์สด",
-    src: "/brand/locked/bg-mobile-jaguar-neon.png",
+    src: "/brand/fx/01_storefront_backgrounds/bg-storefront-mobile-rosette-9x16.webp",
     accentHex: "#A6FF00",
   },
   {
     id: "crown-gold",
     label: "Crown Gold",
     desc: "ประกายทองมงกุฎ #FFC400 หรูหราระดับผู้บริหารและตู้เซฟเจ้าของร้าน",
-    src: "/brand/locked/bg-mobile-crown-gold.png",
+    src: "/brand/master-2026/03_backgrounds/bg-spk-02-neothai-kranok-jaguar-9x16.webp",
     accentHex: "#FFC400",
   },
 ];

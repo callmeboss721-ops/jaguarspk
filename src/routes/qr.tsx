@@ -48,11 +48,31 @@ function QrPoster() {
 
   return (
     <div className="wrap grid max-w-md place-items-center py-8 text-center">
-      <div className="gate-card w-full" style={{ animation: "none" }}>
-        <JaguarMascot variant="admin-vip" className="mx-auto -mt-16 h-32 w-28" autoWink tapLine="สแกนรับแต้มเลยค่ะ" />
-        <p className="kicker mt-2">คลับสมาชิก JAGUAR SPK</p>
-        <h1 className="mt-1 font-display text-3xl font-extrabold italic">สแกนสะสมแต้ม</h1>
-        <p className="lede mt-1 text-sm">ทุก ฿100 = 1 แต้ม · ครบ 10 แถมฟรี 1</p>
+      <div className="gate-card relative w-full overflow-hidden" style={{ animation: "none" }}>
+        <img
+          src="/brand/fx/03_brand_fx_webp/fx-06-neothai-corner-brackets.webp"
+          alt=""
+          aria-hidden="true"
+          width={720}
+          height={342}
+          loading="lazy"
+          decoding="async"
+          className="pointer-events-none absolute inset-x-3 top-3 w-[calc(100%-1.5rem)] select-none object-contain opacity-75 mix-blend-screen print:hidden"
+        />
+        <JaguarMascot variant="admin-vip" className="relative z-10 mx-auto -mt-10 h-32 w-28" autoWink tapLine="สแกนรับแต้มเลยค่ะ" />
+        <img
+          src="/brand/master-2026/02_mascots_and_props/prop-neothai-kranok-divider.webp"
+          alt=""
+          aria-hidden="true"
+          width={720}
+          height={250}
+          loading="lazy"
+          decoding="async"
+          className="pointer-events-none relative z-10 mx-auto mt-2 h-6 w-auto select-none object-contain opacity-90 print:hidden"
+        />
+        <p className="kicker relative z-10 mt-2">คลับสมาชิก JAGUAR SPK</p>
+        <h1 className="relative z-10 mt-1 font-display text-3xl font-extrabold italic">สแกนสะสมแต้ม</h1>
+        <p className="lede relative z-10 mt-1 text-sm">ทุก ฿100 = 1 แต้ม · ครบ 10 แถมฟรี 1</p>
         <div className="mx-auto mt-5 w-full max-w-[18rem] rounded-2xl bg-white p-3 ring-4 ring-[#f2c94c]">
           {src ? (
             <img

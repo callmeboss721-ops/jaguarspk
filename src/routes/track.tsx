@@ -156,14 +156,25 @@ function TrackPage() {
       </Link>
 
       <div className="mt-4 flex items-center gap-3.5">
-        <img
-          src="/brand/gfx/gfx-clean-delivery.webp"
-          alt=""
-          width={80}
-          height={80}
-          decoding="async"
-          className="size-16 shrink-0 object-contain drop-shadow-[0_6px_12px_rgb(0_0_0/0.6)]"
-        />
+        <div className="relative grid size-20 shrink-0 place-items-center">
+          <img
+            src="/brand/fx/03_brand_fx_webp/fx-02-emerald-gold-aura-ring.webp"
+            alt=""
+            aria-hidden="true"
+            width={720}
+            height={657}
+            decoding="async"
+            className="pointer-events-none absolute inset-0 size-full select-none object-contain opacity-80 mix-blend-screen"
+          />
+          <img
+            src="/brand/master-2026/02_mascots_and_props/mascot-delivery-scooter.webp"
+            alt="มาสคอตเสือ JAGUAR SPK ขี่มอเตอร์ไซค์ส่งด่วน"
+            width={731}
+            height={760}
+            decoding="async"
+            className="pointer-events-none relative z-10 size-16 select-none object-contain drop-shadow-[0_6px_12px_rgb(0_0_0/0.65)]"
+          />
+        </div>
         <div>
           <p className="eyebrow">เช็กสถานะจัดส่งเรียลไทม์</p>
           <h1 className="street-title mt-1 text-4xl">

@@ -150,6 +150,51 @@ export function StoreLocator() {
             </button>
           </div>
         </div>
+
+        {/* 4-Zone Samut Prakan 24h Delivery Medallions */}
+        <div className="grid grid-cols-1 gap-2.5 border-t border-white/10 bg-black/30 p-4 pt-3.5 sm:grid-cols-2 lg:grid-cols-4" id="locator-zones">
+          {[
+            {
+              img: "/brand/master-2026/04_spk_cultural_badges/webp_256/01-spk-phra-samut-chedi.webp",
+              zone: "ปากน้ำ · บุญศิริ",
+              eta: "~15-20 นาที · ส่งฟรีครบ ฿150",
+            },
+            {
+              img: "/brand/master-2026/04_spk_cultural_badges/webp_256/02-spk-erawan-crest.webp",
+              zone: "บางเมือง · สำโรง",
+              eta: "~20-30 นาที · ส่งฟรีครบ ฿150",
+            },
+            {
+              img: "/brand/master-2026/04_spk_cultural_badges/webp_256/03-spk-tower-bridge.webp",
+              zone: "ท้ายบ้าน · แพรกษา",
+              eta: "~25-35 นาที · ส่งด่วน 24 ชม.",
+            },
+            {
+              img: "/brand/master-2026/04_spk_cultural_badges/webp_256/04-spk-bangpu-seagull.webp",
+              zone: "บางปู · สุขุมวิท",
+              eta: "~30-40 นาที · ส่งด่วน 24 ชม.",
+            },
+          ].map((z) => (
+            <div
+              key={z.zone}
+              className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-black/45 p-2.5"
+            >
+              <img
+                src={z.img}
+                alt={z.zone}
+                width={48}
+                height={48}
+                loading="lazy"
+                decoding="async"
+                className="pointer-events-none size-11 shrink-0 select-none object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.65)] sm:size-12"
+              />
+              <div className="min-w-0">
+                <p className="truncate font-display text-xs font-bold text-[#F3EFE6] sm:text-sm">{z.zone}</p>
+                <p className="mt-0.5 truncate text-[11px] text-emerald-300/85">{z.eta}</p>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

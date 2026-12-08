@@ -158,6 +158,8 @@ export function Jaguar3DPill({
         alt=""
         aria-hidden="true"
         draggable={false}
+        loading="lazy"
+        decoding="async"
         className="pointer-events-none absolute inset-0 h-full w-full object-fill"
       />
       <span className="relative z-10 inline-flex items-center gap-1 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">

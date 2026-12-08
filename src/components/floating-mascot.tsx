@@ -127,13 +127,13 @@ export function FloatingMascot() {
         id="floating-mascot-btn"
       >
         <img
-          src="/brand/mascot/floating-avatar.webp"
+          src="/brand/master-2026/02_mascots_and_props/prop-floating-mascot-avatar.webp"
           alt="มาสคอตลอย JAGUAR SPK"
           width={64}
           height={64}
           loading="lazy"
           decoding="async"
-          className="jg-float-avatar size-full rounded-full object-cover"
+          className="jg-float-avatar pointer-events-none size-full select-none rounded-full object-cover"
         />
         {open ? (
           <span className="jg-float-close" aria-hidden="true">

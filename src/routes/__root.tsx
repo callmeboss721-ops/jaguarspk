@@ -57,7 +57,6 @@ export const Route = createRootRoute({
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&family=Kanit:wght@600;700;800&display=swap",
       },
-      { rel: "preload", as: "image", href: "/brand/logo-hd-2026/logo-hero.webp" },
       { rel: "icon", href: "/favicon.ico", sizes: "any" },
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "icon", type: "image/png", sizes: "16x16", href: "/favicon-16x16.png" },

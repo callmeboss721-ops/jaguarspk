@@ -104,7 +104,7 @@ const FILTERS: { id: Filter; label: string; sub: string; icon: string }[] = [
   { id: "hot", label: "ขายดีอันดับ 1", sub: "ยอดนิยมประจำร้าน", icon: "/brand/pos/pos-total-2026.webp" },
   { id: "bottle", label: "น้ำสมุนไพร", sub: "แช่เย็นจัด 1L", icon: "/brand/menu-icons/png_128/01-kratom-red-1l.png" },
   { id: "flower", label: "ดอกกัญชา", sub: "คัดเกรดพรีเมียม", icon: "/brand/menu-icons/png_128/10-topshelf-flower-bud.png" },
-  { id: "smoke", label: "บุหรี่", sub: "ซองพร้อมส่ง", icon: "/brand/smoke-mini/svg_medallion/mini-smoke-category.svg" },
+  { id: "smoke", label: "บุหรี่", sub: "ซองพร้อมส่ง", icon: "/brand/pos/pos-cat-smoke.webp" },
   { id: "addon", label: "มิกเซอร์ & เสริม", sub: "น้ำแข็ง · น้ำตาลสด · โรล", icon: "/brand/menu-icons/png_128/06-addon-ice-cup.png" },
 ];
 
@@ -262,7 +262,27 @@ function Home() {
     <>
       {/* ── Hero ── */}
       <section className="hero-street" aria-labelledby="hero-title">
-        <div className="wrap hero-grid">
+        <img
+          src="/brand/fx/03_brand_fx_webp/fx-03-gold-neon-bokeh-dust.webp"
+          alt=""
+          aria-hidden="true"
+          width={720}
+          height={408}
+          loading="lazy"
+          decoding="async"
+          className="pointer-events-none absolute right-2 top-6 z-0 w-56 select-none object-contain opacity-35 mix-blend-screen"
+        />
+        <img
+          src="/brand/fx/03_brand_fx_webp/fx-04-laser-horizon-flare.webp"
+          alt=""
+          aria-hidden="true"
+          width={720}
+          height={405}
+          loading="lazy"
+          decoding="async"
+          className="pointer-events-none absolute inset-x-0 -bottom-3 z-0 mx-auto h-10 w-full max-w-3xl select-none object-contain opacity-65 mix-blend-screen"
+        />
+        <div className="wrap hero-grid relative z-10">
           <div className="hero-art">
             <img
               src="/brand/logo-hd-2026/logo-hero.webp"
@@ -347,7 +367,22 @@ function Home() {
                 เมนูพร้อมส่งคืนนี้
               </BrandDisplay>
             </div>
-            <p className="pb-0.5 font-mono text-xs font-semibold text-muted">{displayCount} รายการ</p>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 backdrop-blur-md">
+                <img
+                  src="/brand/master-2026/02_mascots_and_props/prop-ice-herbal-leaves-splash.webp"
+                  alt=""
+                  aria-hidden="true"
+                  width={640}
+                  height={421}
+                  loading="lazy"
+                  decoding="async"
+                  className="pointer-events-none h-5 w-auto select-none object-contain"
+                />
+                ต้มสด · แช่เย็นเจี๊ยบ
+              </span>
+              <p className="pb-0.5 font-mono text-xs font-semibold text-muted">{displayCount} รายการ</p>
+            </div>
           </div>
 
           {lastCart.length > 0 && cart.count === 0 && (() => {
@@ -412,7 +447,7 @@ function Home() {
                     alt=""
                     width={20}
                     height={20}
-                    loading="lazy"
+                    loading={hydrated ? "eager" : "lazy"}
                     decoding="async"
                     className="size-5 shrink-0 object-contain"
                   />
@@ -451,33 +486,54 @@ function Home() {
         {/* ── Combo ── */}
         <section className="section" aria-labelledby="combo-title">
           <div className="panel combo">
-            <div className="combo-media">
+            <div className="combo-media overflow-hidden">
               <img src="/brand/menu-v2/kratom-red.webp" alt="น้ำกระท่อมสูตรแดง 1 ลิตร" width={768} height={768} loading="lazy" decoding="async" />
               <img src="/brand/menu-v2/cannabis-superboof.webp" alt="ดอกซุปเปอร์บูฟ 3 กรัม" width={768} height={768} loading="lazy" decoding="async" />
+              <img
+                src="/brand/fx/03_brand_fx_webp/fx-05-chilled-frost-mist.webp"
+                alt=""
+                aria-hidden="true"
+                width={720}
+                height={371}
+                loading="lazy"
+                decoding="async"
+                className="pointer-events-none !h-24 !w-full absolute inset-x-0 bottom-0 z-[1] select-none !object-cover opacity-40 mix-blend-screen"
+              />
               <span className="combo-plus" aria-hidden>
                 <Plus size={20} />
               </span>
             </div>
             <div className="relative p-5 md:p-8 md:pl-2">
-              <div className="flex items-center gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-amber-400/80 bg-black/50 p-0.5 shadow-[0_0_16px_rgba(245,158,11,0.3)]">
-                  <img
-                    src="/brand/pos/pos-cat-combo.webp"
-                    alt=""
-                    aria-hidden="true"
-                    width={40}
-                    height={40}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full rounded-full object-cover"
-                  />
+              <div className="flex items-center justify-between gap-2.5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-amber-400/80 bg-black/50 p-0.5 shadow-[0_0_16px_rgba(245,158,11,0.3)]">
+                    <img
+                      src="/brand/pos/pos-cat-combo.webp"
+                      alt=""
+                      aria-hidden="true"
+                      width={40}
+                      height={40}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full rounded-full object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <BrandEyebrow tone="gold">ชุดคอมโบส่งดึก</BrandEyebrow>
+                    <BrandDisplay as="h2" id="combo-title" gradient="gold" className="mt-0.5 text-3xl sm:text-4xl">
+                      ชุดคอมโบ ฿{COMBO.price}
+                    </BrandDisplay>
+                  </div>
                 </div>
-                <div>
-                  <BrandEyebrow tone="gold">ชุดคอมโบส่งดึก</BrandEyebrow>
-                  <BrandDisplay as="h2" id="combo-title" gradient="gold" className="mt-0.5 text-3xl sm:text-4xl">
-                    ชุดคอมโบ ฿{COMBO.price}
-                  </BrandDisplay>
-                </div>
+                <img
+                  src="/brand/master-2026/02_mascots_and_props/mascot-pose-bottle-thumbsup.webp"
+                  alt="มาสคอตเสือ JAGUAR SPK ยกนิ้วถือขวด"
+                  width={760}
+                  height={741}
+                  loading="lazy"
+                  decoding="async"
+                  className="pointer-events-none size-16 shrink-0 select-none object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.65)] sm:size-24"
+                />
               </div>
               <p className="lede mt-2">
                 ครบยอดส่งฟรีในกดเดียว — เลือกสูตรน้ำและดอกที่ชอบได้ทันที
@@ -559,16 +615,23 @@ function Home() {
           <div className="panel rider">
             <div className="rider-art">
               <img
-                src="/brand/street/mascot-rider.webp"
+                src="/brand/fx/03_brand_fx_webp/fx-02-emerald-gold-aura-ring.webp"
+                alt=""
+                aria-hidden="true"
+                width={720}
+                height={657}
+                loading="lazy"
+                decoding="async"
+                className="jg-rider-aura select-none"
+              />
+              <img
+                src="/brand/master-2026/02_mascots_and_props/mascot-delivery-scooter.webp"
                 alt="มาสคอตเสือจากัวร์ขี่มอเตอร์ไซค์ส่งของตอนกลางคืน"
                 loading="lazy"
                 decoding="async"
-                width={800}
-                height={800}
-                style={{
-                  WebkitMaskImage: "radial-gradient(ellipse at center, black 55%, transparent 96%)",
-                  maskImage: "radial-gradient(ellipse at center, black 55%, transparent 96%)",
-                }}
+                width={731}
+                height={760}
+                className="jg-rider-scooter pointer-events-none select-none"
               />
             </div>
             <div className="p-5 md:p-8">
@@ -661,8 +724,42 @@ function ClubSection() {
   const points = my.card?.balances ?? { kratom: 0, cannabis: 0 };
   return (
     <section className="section wall wall-club" aria-labelledby="club-title">
+      <div className="pointer-events-none absolute inset-0 -z-[1] overflow-hidden">
+        <img
+          src="/brand/fx/03_brand_fx_webp/fx-08-aurora-silk-ribbon.webp"
+          alt=""
+          aria-hidden="true"
+          width={720}
+          height={425}
+          loading="lazy"
+          decoding="async"
+          className="absolute -top-6 right-0 w-72 select-none object-contain opacity-35 mix-blend-screen"
+        />
+      </div>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
+          <div className="mb-1.5 flex items-center gap-2">
+            <img
+              src="/brand/master-2026/02_mascots_and_props/prop-neothai-kranok-divider.webp"
+              alt=""
+              aria-hidden="true"
+              width={720}
+              height={250}
+              loading="lazy"
+              decoding="async"
+              className="pointer-events-none h-6 w-auto select-none object-contain opacity-90 sm:h-7"
+            />
+            <img
+              src="/brand/master-2026/02_mascots_and_props/prop-crown-24k-gold.webp"
+              alt=""
+              aria-hidden="true"
+              width={360}
+              height={244}
+              loading="lazy"
+              decoding="async"
+              className="pointer-events-none h-6 w-auto select-none object-contain drop-shadow-[0_2px_6px_rgba(255,196,0,0.4)] sm:h-7"
+            />
+          </div>
           <BrandEyebrow>คลับสมาชิก VIP · JAGUAR SPK</BrandEyebrow>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2.5">
             <BrandDisplay as="h2" id="club-title" className="text-3xl sm:text-4xl">

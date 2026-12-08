@@ -321,10 +321,6 @@ export function StaffGate({
   return (
     <div
       className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#060a08] bg-cover bg-center px-4 pb-10 pt-16 text-[#F8FAFC]"
-      style={{
-        backgroundImage:
-          'linear-gradient(180deg, rgba(6,10,8,0.66), rgba(6,10,8,0.88)), url("/brand/fx/02_backoffice_backgrounds/bg-backoffice-desktop-grid-16x9.webp")',
-      }}
       id="staff-gate"
     >
       <Link
@@ -335,6 +331,15 @@ export function StaffGate({
         <span aria-hidden="true">←</span>
         <span>กลับหน้าร้าน</span>
       </Link>
+      <img
+        src="/brand/master-2026/02_mascots_and_props/prop-crown-24k-gold.webp"
+        alt=""
+        aria-hidden="true"
+        width={360}
+        height={244}
+        decoding="async"
+        className="pointer-events-none -mb-2 h-9 w-auto select-none object-contain drop-shadow-[0_6px_16px_rgba(255,196,0,0.4)]"
+      />
       <img
         src="/icons/icon-192.png"
         alt="JAGUAR SPK"

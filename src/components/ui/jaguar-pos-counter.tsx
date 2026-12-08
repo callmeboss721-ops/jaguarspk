@@ -102,7 +102,7 @@ const CAT_TABS: {
     id: "smoke",
     label: "บุหรี่",
     cue: "ฟ้าคูลมิ้นต์ · แยกชัด",
-    icon: "/brand/smoke-mini/svg_medallion/mini-smoke-category.svg",
+    icon: "/brand/pos/pos-cat-smoke.webp",
     activeCls: "border-sky-500 bg-gradient-to-br from-sky-600 to-cyan-700 text-white shadow-md shadow-sky-600/25",
     dotCls: "bg-sky-500",
   },
@@ -964,18 +964,18 @@ export function JaguarPosCounter({
                       type="button"
                       onClick={() => decItem(item.id)}
                       aria-label={`ลด ${item.name}`}
-                      className="grid size-8 place-items-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] transition active:scale-95"
+                      className="grid size-11 place-items-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] transition active:scale-95"
                     >
-                      <Minus size={13} />
+                      <Minus size={14} />
                     </button>
                     <span className="w-6 text-center font-mono text-xs font-bold tabular-nums">{qty}</span>
                     <button
                       type="button"
                       onClick={() => addItem(item)}
                       aria-label={`เพิ่ม ${item.name}`}
-                      className="grid size-8 place-items-center rounded-xl bg-[var(--fintech-cobalt)] text-white transition active:scale-95"
+                      className="grid size-11 place-items-center rounded-xl bg-[var(--fintech-cobalt)] text-white transition active:scale-95"
                     >
-                      <Plus size={13} />
+                      <Plus size={14} />
                     </button>
                   </div>
                 </li>

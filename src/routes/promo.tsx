@@ -95,10 +95,43 @@ function PromoPage() {
 
         {/* ── Deals ── */}
         <section id="deals" className="section wall wall-menu" aria-labelledby="deals-title">
-          <BrandEyebrow tone="gold">ดีลพิเศษคืนนี้</BrandEyebrow>
-          <BrandDisplay as="h2" id="deals-title" className="mt-2 text-3xl sm:text-4xl">
-            เลือกโปรได้เลย
-          </BrandDisplay>
+          <div className="relative flex items-center justify-between gap-3">
+            <img
+              src="/brand/fx/03_brand_fx_webp/fx-01-jaguar-claw-slash.webp"
+              alt=""
+              aria-hidden="true"
+              width={659}
+              height={646}
+              loading="lazy"
+              decoding="async"
+              className="pointer-events-none absolute right-2 top-0 size-28 select-none object-contain opacity-40 mix-blend-screen"
+            />
+            <div className="min-w-0">
+              <img
+                src="/brand/master-2026/02_mascots_and_props/prop-neothai-kranok-divider.webp"
+                alt=""
+                aria-hidden="true"
+                width={720}
+                height={250}
+                loading="lazy"
+                decoding="async"
+                className="pointer-events-none mb-2 h-7 w-auto select-none object-contain opacity-90"
+              />
+              <BrandEyebrow tone="gold">ดีลพิเศษคืนนี้</BrandEyebrow>
+              <BrandDisplay as="h2" id="deals-title" className="mt-2 text-3xl sm:text-4xl">
+                เลือกโปรได้เลย
+              </BrandDisplay>
+            </div>
+            <img
+              src="/brand/master-2026/02_mascots_and_props/mascot-pose-bottle-thumbsup.webp"
+              alt="มาสคอตเสือ JAGUAR SPK ยกนิ้วถือขวด"
+              width={760}
+              height={741}
+              loading="lazy"
+              decoding="async"
+              className="pointer-events-none relative z-10 h-20 w-20 shrink-0 select-none object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.65)] sm:h-24 sm:w-24"
+            />
+          </div>
 
           <div className="deal-grid mt-5">
             {/* Combo */}
