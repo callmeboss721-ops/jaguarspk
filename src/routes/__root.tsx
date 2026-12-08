@@ -6,14 +6,13 @@ import { ShopProvider } from "@/lib/loyalty";
 import { ShopShell } from "@/components/shop-shell";
 import { StaffGate } from "@/components/staff-gate";
 import { getStaffMode } from "@/lib/loyalty-api";
-import { unlockSfx } from "@/lib/sfx";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "JAGUAR SPK";
 
 function RootDocument() {
   useEffect(() => {
-    unlockSfx();
+    void import("@/lib/sfx").then((m) => m.unlockSfx()).catch(() => {});
   }, []);
 
   return (
@@ -56,8 +55,9 @@ export const Route = createRootRoute({
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Kanit:ital,wght@0,600;0,700;0,800;0,900;1,700;1,800;1,900&family=Prompt:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&family=Kanit:wght@600;700;800&display=swap",
       },
+      { rel: "preload", as: "image", href: "/brand/logo-hd-2026/logo-hero.webp" },
       { rel: "icon", href: "/favicon.ico", sizes: "any" },
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "icon", type: "image/png", sizes: "16x16", href: "/favicon-16x16.png" },

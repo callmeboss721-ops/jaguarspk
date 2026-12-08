@@ -105,43 +105,12 @@ export function InstallAppPrompt({
   const path = useRouterState({ select: (s) => s.location.pathname });
   const isUtilityRoute = isBackofficePath(path) || path.startsWith("/qr");
   const { standalone, deferred, ios, android, inAppName, isLine, online, triggerNativeInstall } = usePwaInstall();
-  const [ageOk, setAgeOk] = useState(false);
-  const [open, setOpen] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Wait until AgeGate has been accepted so the two dialogs never collide
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(AGE_OK_KEY) === "1") {
-        setAgeOk(true);
-        return;
-      }
-    } catch {
-      /* ignore */
-    }
-    const onAgeOk = () => setAgeOk(true);
-    window.addEventListener(AGE_OK_EVENT, onAgeOk);
-    return () => window.removeEventListener(AGE_OK_EVENT, onAgeOk);
-  }, []);
-
-  // Auto-popup in customer browser only after AgeGate is accepted (skip on backoffice & /qr)
-  useEffect(() => {
-    if (standalone || isUtilityRoute || !ageOk) return;
-    try {
-      const last = Number(localStorage.getItem(DISMISS_KEY) ?? "0");
-      if (last && Date.now() - last < DISMISS_TTL_MS) return;
-    } catch {
-      /* ignore */
-    }
-    const t = window.setTimeout(() => setOpen(true), 1200);
-    return () => window.clearTimeout(t);
-  }, [standalone, isUtilityRoute, ageOk]);
-
-  const visible = !standalone && ((open && !isUtilityRoute) || Boolean(forceOpen));
+  const visible = !standalone && !isUtilityRoute && Boolean(forceOpen);
 
   const dismiss = () => {
-    setOpen(false);
     setShowGuide(false);
     onCloseForce?.();
     try {

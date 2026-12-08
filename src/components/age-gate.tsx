@@ -1,16 +1,39 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ShieldCheck } from "lucide-react";
 
 export const AGE_OK_KEY = "jaguar-spk-age-ok-v1";
+export const AGE_OK_EXP_KEY = "jaguar-spk-age-ok-exp-v1";
 export const AGE_OK_EVENT = "jg-age-ok";
+const AGE_OK_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-/** Thai law: cannabis & kratom sales are 20+ only. Remember the answer per device. */
+function readAgeAcceptedSync(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    const rawExp = localStorage.getItem(AGE_OK_EXP_KEY);
+    if (rawExp) {
+      const exp = Number(rawExp);
+      if (Number.isFinite(exp) && exp > Date.now()) return true;
+    }
+    if (localStorage.getItem(AGE_OK_KEY) === "1") {
+      localStorage.setItem(AGE_OK_EXP_KEY, String(Date.now() + AGE_OK_TTL_MS));
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/** Thai law: cannabis & kratom sales are 20+ only. Compact 30-day bottom sheet. */
 export function AgeGate() {
   const [open, setOpen] = useState(false);
   const [denied, setDenied] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
 
-  // Move keyboard focus into the dialog as soon as it appears
+  useLayoutEffect(() => {
+    if (!readAgeAcceptedSync()) setOpen(true);
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     const t = window.setTimeout(() => {
@@ -19,26 +42,12 @@ export function AgeGate() {
     return () => window.clearTimeout(t);
   }, [open, denied]);
 
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(AGE_OK_KEY) !== "1") setOpen(true);
-    } catch {
-      setOpen(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    document.documentElement.style.overflow = open ? "hidden" : "";
-    return () => {
-      document.documentElement.style.overflow = "";
-    };
-  }, [open]);
-
   if (!open) return null;
 
   const accept = () => {
     try {
       localStorage.setItem(AGE_OK_KEY, "1");
+      localStorage.setItem(AGE_OK_EXP_KEY, String(Date.now() + AGE_OK_TTL_MS));
     } catch {
       /* private mode — just close */
     }
@@ -50,7 +59,6 @@ export function AgeGate() {
     }
   };
 
-  // Keep Tab / Shift+Tab cycling inside the dialog (focus trap)
   const trap = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "Tab" || !cardRef.current) return;
     const items = [...cardRef.current.querySelectorAll<HTMLElement>("button")];
@@ -74,40 +82,52 @@ export function AgeGate() {
   };
 
   return (
-    <div className="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" onKeyDown={trap}>
-      <div className="gate-card" ref={cardRef} tabIndex={-1}>
-        <img
-          src="/brand/mascot/pose-chill.webp"
-          alt="มาสคอต JAGUAR SPK"
-          width={514}
-          height={760}
-          loading="lazy"
-          decoding="async"
-          className="mx-auto -mt-16 h-36 w-auto object-contain drop-shadow-[0_10px_14px_rgb(0_0_0/0.7)]"
-        />
-        <p className="kicker mt-4">JAGUAR SPK · เฉพาะผู้มีอายุ 20 ปีขึ้นไป</p>
-        <h2 id="gate-title" className="mt-2 font-display text-2xl font-semibold">
-          คุณอายุ 20 ปีขึ้นไปหรือไม่?
+    <div
+      className="fixed inset-x-0 bottom-0 z-[120] flex justify-center bg-black/55 px-2 pb-[env(safe-area-inset-bottom)] pt-8 sm:items-end sm:px-4 sm:pb-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="gate-title"
+      onKeyDown={trap}
+      suppressHydrationWarning
+    >
+      <div
+        ref={cardRef}
+        tabIndex={-1}
+        className="w-full max-w-md max-h-[38vh] overflow-y-auto rounded-t-3xl border border-[#d8b75e]/35 bg-gradient-to-b from-[#0e1915]/98 to-[#060a08]/98 px-5 py-4 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_-12px_40px_rgba(0,0,0,0.8)] sm:rounded-3xl"
+      >
+        <p className="text-[11px] font-bold uppercase tracking-wider text-[#FFC400]">
+          JAGUAR SPK · เฉพาะผู้มีอายุ 20 ปีขึ้นไป
+        </p>
+        <h2 id="gate-title" className="mt-1 font-display text-lg font-bold text-[#F3EEE3]">
+          ยืนยันอายุ 20 ปีบริบูรณ์ก่อนเข้าดูเมนู
         </h2>
-        <p className="lede mt-2 text-sm">
-          เว็บไซต์นี้มีสินค้ากัญชาและเครื่องดื่มสมุนไพร จำหน่ายเฉพาะผู้มีอายุ 20 ปีบริบูรณ์ขึ้นไป
-          ไม่จำหน่ายแก่สตรีมีครรภ์และสตรีให้นมบุตร
+        <p className="mt-1 text-xs leading-relaxed text-[#98A39D]">
+          จำหน่ายเฉพาะผู้มีอายุ 20+ (ไม่จำหน่ายแก่สตรีมีครรภ์/ให้นมบุตร) · แสดงบัตรประชาชนเมื่อรับสินค้า
         </p>
         {denied ? (
-          <p className="mt-6 rounded-xl bg-bg/60 p-3 text-sm text-gold ring-1 ring-line">
+          <p className="mt-3 rounded-xl bg-black/50 p-2.5 text-xs text-[#FFC400] ring-1 ring-[#1F2824]">
             ขออภัย เราให้บริการเฉพาะผู้มีอายุ 20 ปีขึ้นไปเท่านั้น
           </p>
         ) : (
-          <div className="mt-6 grid gap-2">
-            <button type="button" className="btn btn-primary w-full" onClick={accept} id="age-yes">
-              <ShieldCheck size={18} /> ใช่ ฉันอายุ 20+ แล้ว
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              className="btn btn-primary h-10 flex-1 px-4 text-sm font-bold"
+              onClick={accept}
+              id="age-yes"
+            >
+              <ShieldCheck size={16} /> ยืนยันอายุ 20+ เข้าดูเมนู
             </button>
-            <button type="button" className="btn btn-ghost w-full" onClick={() => setDenied(true)} id="age-no">
+            <button
+              type="button"
+              className="btn btn-ghost h-10 px-4 text-xs"
+              onClick={() => setDenied(true)}
+              id="age-no"
+            >
               ยังไม่ถึง
             </button>
           </div>
         )}
-        <p className="mt-4 text-xs text-muted">ต้องแสดงบัตรประชาชนตอนรับสินค้า</p>
       </div>
     </div>
   );

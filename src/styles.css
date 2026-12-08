@@ -4988,10 +4988,11 @@ p, .lede, .p-note {
     0 10px 24px -8px rgb(16 185 129 / 0.62);
 }
 
+.btn.btn-gold,
 .btn-gold {
   border: 1px solid rgb(216 183 94 / 0.72);
-  background: linear-gradient(180deg, #2b2416 0%, #17130c 55%, #0d0b07 100%);
-  color: #f7e5b0;
+  background: linear-gradient(180deg, #2b2416 0%, #17130c 55%, #0d0b07 100%) !important;
+  color: #f7e5b0 !important;
   box-shadow:
     inset 0 1px 0 rgb(255 236 179 / 0.35),
     inset 0 -1px 0 rgb(216 183 94 / 0.28),

@@ -17,7 +17,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import { LINE_ID, LINE_URL, STAMP_GOAL } from "@/lib/catalog";
+import { FREE_SHIP, LINE_ID, LINE_URL, STAMP_GOAL } from "@/lib/catalog";
 import { useMyCard } from "@/lib/use-my-card";
 import { useShop } from "@/lib/loyalty";
 import { AgeGate } from "@/components/age-gate";
@@ -197,31 +197,45 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
       {/* Clean 4-Slot Bottom Dock (Uncluttered) */}
       {!isStaffPath && (
         <div className="dock">
-          {shop.count > 0 && !shop.cartOpen && (
-            <button
-              type="button"
-              className={`cartbar ${bump ? "cartbar-pop" : ""}`}
-              onClick={() => shop.setCartOpen(true)}
-              id="dock-cartbar"
-            >
-              <img
-                src="/brand/ui/ic-bag.webp"
-                alt=""
-                width={40}
-                height={40}
-                loading="lazy"
-                decoding="async"
-                className="size-10 shrink-0 object-contain drop-shadow-[0_3px_0_rgb(0_0_0/0.5)]"
-              />
-              <span className="leading-tight">
-                <span className="block text-xs opacity-60">{shop.count} ชิ้นในตะกร้า</span>
-                <span className="price block text-lg">฿{shop.total}</span>
-              </span>
-              <span className="cartbar-go">
-                ดูตะกร้า <ArrowRight size={16} />
-              </span>
-            </button>
-          )}
+          {shop.count > 0 && !shop.cartOpen && (() => {
+            const remaining = Math.max(0, FREE_SHIP - shop.total);
+            const pct = Math.min(100, Math.round((shop.total / FREE_SHIP) * 100));
+            return (
+              <button
+                type="button"
+                className={`cartbar ${bump ? "cartbar-pop" : ""} !items-center !border !border-[#5cf29f]/50 !bg-[#08150f]/95 !text-[#f3f7f4] !shadow-[0_14px_34px_rgba(0,0,0,0.85)] backdrop-blur-md`}
+                onClick={() => shop.setCartOpen(true)}
+                id="dock-cartbar"
+              >
+                <img
+                  src="/brand/ui/ic-bag.webp"
+                  alt=""
+                  width={40}
+                  height={40}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-10 shrink-0 object-contain drop-shadow-[0_3px_0_rgb(0_0_0/0.5)]"
+                />
+                <span className="min-w-0 flex-1 leading-tight text-left">
+                  <span className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-white">{shop.count} ชิ้น · ฿{shop.total}</span>
+                    <span className={remaining === 0 ? "font-bold text-[#A6FF00]" : "font-bold text-[#FFC400]"}>
+                      {remaining === 0 ? "✅ ได้สิทธิ์ส่งฟรีแล้ว!" : `อีก ฿${remaining} ส่งฟรี!`}
+                    </span>
+                  </span>
+                  <span className="mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                    <span
+                      className="block h-full rounded-full bg-gradient-to-r from-[#00A651] to-[#A6FF00] transition-all duration-300"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </span>
+                </span>
+                <span className="cartbar-go shrink-0 !rounded-full !bg-gradient-to-b !from-[#49e88f] !to-[#05875a] !px-3.5 !py-1.5 !text-xs !font-bold !text-[#03140b]">
+                  สั่งซื้อเลย <ArrowRight size={14} />
+                </span>
+              </button>
+            );
+          })()}
           <nav
             className="nav nav-crown-dock !grid-cols-4"
             aria-label="เมนูหลัก"

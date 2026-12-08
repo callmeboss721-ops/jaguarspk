@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, type CSSProperties, type PointerEventHandler } from "react";
+import { lazy, memo, Suspense, useEffect, useRef, useState, type CSSProperties, type PointerEventHandler } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Clock3, LogIn, MapPin, MessageCircle, Minus, Package, Plus, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
 import { COMBO, FREE_SHIP, LINE_ID, LINE_URL, MAPS_URL, STAMP_GOAL, type MenuCat } from "@/lib/catalog";
@@ -6,10 +6,21 @@ import { useShopCart, useShopMenu, type CartLine, type LiveMenuItem } from "@/li
 import { useMyCard } from "@/lib/use-my-card";
 import { getBackofficeHref, getConfiguredBackofficeHost, isBackofficeHost } from "@/lib/domain-mode";
 import { JaguarMascot } from "@/components/jaguar-mascot";
-import { SHOP_LOCATION, StoreLocator } from "@/components/store-locator";
-import { TeslaMarketingShowcase } from "@/components/tesla-marketing-showcase";
 import { BrandDisplay, BrandEyebrow, BrandPrice } from "@/components/ui/brand-typography";
-import { useHoloTilt, useScrollReveal } from "@/components/ui/holo-tilt";
+
+const TeslaMarketingShowcase = lazy(() =>
+  import("@/components/tesla-marketing-showcase").then((m) => ({ default: m.TeslaMarketingShowcase })),
+);
+const StoreLocator = lazy(() =>
+  import("@/components/store-locator").then((m) => ({ default: m.StoreLocator })),
+);
+
+const SHOP_LOCATION = {
+  title: "JAGUAR SPK · ซอยบุญศิริ 6 สมุทรปราการ",
+  address1: "ซอยบุญศิริ 6 ต.บางเมือง อ.เมืองสมุทรปราการ",
+  lat: 13.6064,
+  lng: 100.6067,
+};
 
 const STORE_JSON_LD = JSON.stringify({
   "@context": "https://schema.org",
@@ -86,36 +97,6 @@ const FILTERS: { id: Filter; label: string; sub: string; icon: string }[] = [
   { id: "addon", label: "มิกเซอร์ & เสริม", sub: "น้ำแข็ง · น้ำตาลสด · โรล", icon: "/brand/pos/pos-cat-addon.webp" },
 ];
 
-const BangkokClock = memo(function BangkokClock() {
-  const [now, setNow] = useState<string | null>(null);
-  useEffect(() => {
-    const fmt = new Intl.DateTimeFormat("th-TH", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-      timeZone: "Asia/Bangkok",
-    });
-    const tick = () => setNow(fmt.format(new Date()));
-    tick();
-    const id = window.setInterval(() => {
-      if (document.visibilityState === "visible") tick();
-    }, 15_000);
-    const onVis = () => {
-      if (document.visibilityState === "visible") tick();
-    };
-    document.addEventListener("visibilitychange", onVis);
-    return () => {
-      window.clearInterval(id);
-      document.removeEventListener("visibilitychange", onVis);
-    };
-  }, []);
-  return (
-    <p className="eta-clock mt-1" suppressHydrationWarning>
-      {now ?? "--:--"}
-    </p>
-  );
-});
-
 function Home() {
   const navigate = useNavigate();
   const [backofficeRedirect, setBackofficeRedirect] = useState(false);
@@ -130,6 +111,8 @@ function Home() {
   const { menu, findLiveProduct } = useShopMenu();
   const cart = useShopCart();
   const [filter, setFilter] = useState<Filter>("all");
+  const [comboFormula, setComboFormula] = useState<"สูตรแดง" | "สูตรเงิน" | "สูตรไก่">("สูตรแดง");
+  const [comboFlower, setComboFlower] = useState<"Superboof" | "Mochi" | "King Cream" | "Trim">("Superboof");
   const [lastCart, setLastCart] = useState<CartLine[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const segRef = useRef<HTMLDivElement>(null);
@@ -138,7 +121,27 @@ function Home() {
   const spotRafRef = useRef<number | null>(null);
   const spotCoordsRef = useRef<{ x: number; y: number }>({ x: -999, y: -999 });
 
-  useScrollReveal(filter);
+  useEffect(() => {
+    const els = document.querySelectorAll<HTMLElement>("[data-reveal]");
+    if (els.length === 0) return;
+    if (typeof IntersectionObserver === "undefined") {
+      els.forEach((el) => el.classList.add("is-in"));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            e.target.classList.add("is-in");
+            io.unobserve(e.target);
+          }
+        }
+      },
+      { threshold: 0.05 },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [filter]);
 
   useEffect(() => {
     return () => {
@@ -296,47 +299,33 @@ function Home() {
               </button>
             </div>
 
-            <div className="eta rise rise-3 mt-7 max-w-sm">
-              <div>
-                <p className="text-xs text-muted">ตอนนี้ที่สมุทรปราการ</p>
-                <BangkokClock />
-              </div>
-              <span className="eta-sep" aria-hidden />
-              <div className="min-w-0">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5cf29f]/45 bg-gradient-to-b from-[#133b2a] to-[#081d14] px-2.5 py-0.5 text-xs font-semibold text-[#9affca] shadow-[inset_0_1px_0_rgb(134_239_172/0.3)]">
-                  <span className="live-dot" aria-hidden /> เปิดรับออเดอร์
-                </span>
-                <p className="mt-1 text-xs text-muted">ไรเดอร์ถึงหน้าบ้านประมาณ 30 นาที</p>
-              </div>
-            </div>
-            <Link
-              to="/track"
-              className="jg-glass-pill rise rise-3 mt-3.5 inline-flex min-h-10 items-center gap-2 rounded-full border border-white/15 bg-black/60 px-4 py-1.5 text-sm font-semibold text-[#FFF0A8] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md transition hover:border-[#D4AF37]/55 hover:bg-black/75"
-              id="hero-track-link"
+            <div
+              id="hero-status-pill"
+              className="rise rise-3 mt-5 inline-flex flex-wrap items-center gap-2 rounded-full border border-[#5cf29f]/40 bg-gradient-to-b from-[#112d21]/95 to-[#07150f]/95 px-3.5 py-1.5 text-xs font-semibold text-[#d7ffe7] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_8px_20px_rgba(0,0,0,0.45)]"
             >
-              <Package size={15} className="shrink-0 text-gold" />
-              <span>สั่งแล้ว? ติดตามสถานะออเดอร์</span>
-              <ArrowRight size={14} className="shrink-0" />
-            </Link>
+              <span className="inline-block size-2 rounded-full bg-[#A6FF00] shadow-[0_0_8px_#A6FF00]" aria-hidden />
+              <span>เปิด 24 ชม. · ถึงใน ~30 นาที · ครบ ฿{FREE_SHIP} ส่งฟรี</span>
+            </div>
+            <div>
+              <Link
+                to="/track"
+                className="jg-glass-pill rise rise-3 mt-2.5 inline-flex min-h-9 items-center gap-2 rounded-full border border-white/15 bg-black/60 px-3.5 py-1 text-xs font-semibold text-[#FFF0A8] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md transition hover:border-[#D4AF37]/55 hover:bg-black/75"
+                id="hero-track-link"
+              >
+                <Package size={14} className="shrink-0 text-gold" />
+                <span>สั่งแล้ว? ติดตามสถานะออเดอร์</span>
+                <ArrowRight size={13} className="shrink-0" />
+              </Link>
+            </div>
           </div>
         </div>
       </section>
 
-      <div className="tape" aria-hidden>
-        <div className="tape-track">
-          {[0, 1].map((k) => (
-            <div key={k} className="flex">
-              {TAPE.map((t) => (
-                <span key={t}>{t}</span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-
       <div className="wrap">
         {/* ── Slim Promo & AI Concierge Bar ── */}
-        <TeslaMarketingShowcase />
+        <Suspense fallback={null}>
+          <TeslaMarketingShowcase />
+        </Suspense>
 
         {/* ── Menu ── */}
         <section id="menu" className="section wall wall-menu !mt-5" aria-labelledby="menu-title">
@@ -471,17 +460,75 @@ function Home() {
                 </div>
               </div>
               <p className="lede mt-2">
-                ครบยอดส่งฟรีในกดเดียว — เลือกน้ำสมุนไพรและดอกได้ตามใจ ทักแชทบอกสูตรที่ชอบหลังสั่ง
+                ครบยอดส่งฟรีในกดเดียว — เลือกสูตรน้ำและดอกที่ชอบได้ทันที
               </p>
-              <div className="mt-5 flex items-center gap-3">
+              <div className="mt-3 space-y-2" id="combo-options">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-bold text-amber-200/90">สูตรน้ำ:</span>
+                  {(["สูตรแดง", "สูตรเงิน", "สูตรไก่"] as const).map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      onClick={() => setComboFormula(f)}
+                      className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
+                        comboFormula === f
+                          ? "border-[#A6FF00]/70 bg-[#00A651] text-[#03140b] shadow-[0_0_12px_rgba(166,255,0,0.35)]"
+                          : "border-white/15 bg-black/45 text-white/80 hover:border-white/30"
+                      }`}
+                    >
+                      {f.replace("สูตร", "")}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-bold text-amber-200/90">ดอก:</span>
+                  {(["Superboof", "Mochi", "King Cream", "Trim"] as const).map((fl) => (
+                    <button
+                      key={fl}
+                      type="button"
+                      onClick={() => setComboFlower(fl)}
+                      className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
+                        comboFlower === fl
+                          ? "border-[#FFC400]/80 bg-[#FFC400] text-[#111311] shadow-[0_0_12px_rgba(255,196,0,0.35)]"
+                          : "border-white/15 bg-black/45 text-white/80 hover:border-white/30"
+                      }`}
+                    >
+                      {fl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-2.5">
                 {comboQty > 0 ? (
                   <QtyStepper id={COMBO.id} qty={comboQty} label={COMBO.name} />
                 ) : (
-                  <button type="button" className="btn btn-gold" onClick={() => cart.add(COMBO.id)} id="combo-add">
+                  <button
+                    type="button"
+                    className="btn btn-gold"
+                    onClick={() => {
+                      try {
+                        localStorage.setItem("jg-combo-choice", `${comboFormula} + ${comboFlower}`);
+                      } catch {
+                        /* ignore */
+                      }
+                      cart.add(COMBO.id);
+                    }}
+                    id="combo-add"
+                  >
                     <Plus size={18} /> ใส่ตะกร้า
                   </button>
                 )}
-                <span className="text-sm text-muted">ส่งฟรีทันที</span>
+                <a
+                  href={`https://line.me/R/oaMessage/@880beqva/?${encodeURIComponent(
+                    `สั่งชุดคอมโบ ฿${COMBO.price} (${comboFormula} + ดอก ${comboFlower}) ส่งฟรีครับ`,
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-primary h-10 px-4 text-xs"
+                  id="combo-line-direct"
+                >
+                  <MessageCircle size={15} /> สั่งเข้า LINE {LINE_ID}
+                </a>
               </div>
             </div>
           </div>
@@ -533,7 +580,9 @@ function Home() {
         <ClubSection />
 
         {/* ── Store Locator & Map ── */}
-        <StoreLocator />
+        <Suspense fallback={null}>
+          <StoreLocator />
+        </Suspense>
 
         {/* ── Footer ── */}
         <footer className="section pb-6">
@@ -965,17 +1014,13 @@ function PassCard({
   icon: string;
   index?: number;
 }) {
-  const { ref, handlers } = useHoloTilt<HTMLAnchorElement>(9);
-
   return (
     <Link
-      ref={ref}
       to={to}
-      className={`pass ${skin} holo-tilt-card`}
+      className={`pass ${skin} holo-tilt-card transition-transform duration-200 hover:-translate-y-0.5`}
       id={`pass-${to.slice(1)}`}
       data-reveal=""
       style={{ "--reveal-delay": `${index * 90}ms` } as CSSProperties}
-      {...handlers}
     >
       <span className="holo-foil" aria-hidden="true" />
       <span className="holo-glare" aria-hidden="true" />

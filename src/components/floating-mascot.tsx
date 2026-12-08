@@ -13,9 +13,30 @@ export function FloatingMascot() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const shop = useShopCart();
   const [open, setOpen] = useState(false);
+  const [menuInView, setMenuInView] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
 
-  const hidden = isBackofficePath(path) || path.startsWith("/qr");
+  const hidden = isBackofficePath(path) || path.startsWith("/qr") || shop.count > 0 || menuInView;
+
+  useEffect(() => {
+    if (typeof window === "undefined" || isBackofficePath(path) || path.startsWith("/qr")) {
+      setMenuInView(false);
+      return;
+    }
+    const target = document.getElementById("menu");
+    if (!target || typeof IntersectionObserver === "undefined") {
+      setMenuInView(false);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        setMenuInView(Boolean(entries[0]?.isIntersecting));
+      },
+      { threshold: 0.08 },
+    );
+    io.observe(target);
+    return () => io.disconnect();
+  }, [path]);
 
   // Dismiss popover on outside pointer tap or Escape key
   useEffect(() => {
@@ -39,7 +60,7 @@ export function FloatingMascot() {
     setOpen(false);
   }, [path]);
 
-  // Hide on backoffice routes and printable /qr counter poster
+  // Hide on backoffice routes, printable /qr, when cart has items, or when #menu is in view
   if (hidden) return null;
 
   const cartRaised = shop.count > 0;
