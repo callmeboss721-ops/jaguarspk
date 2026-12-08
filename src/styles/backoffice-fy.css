@@ -524,3 +524,71 @@ body:has(.fy-root:not(.fy-dark)) {
     min-height: 2.6rem;
   }
 }
+
+/* ==========================================================================
+ * 3D Tactile Button Pack — Applied across all Backoffice (.fy-root) buttons
+ * ========================================================================== */
+.fy-root button:not(:has(> img:only-child)):not([aria-label="ปิด"]):not([data-plain-btn="true"]),
+.fy-root .fy-pill-btn,
+.fy-root .fy-ghost-btn,
+.fy-root .fy-nav-btn {
+  background-image: url("/brand/3d/btn-emerald-accent.png");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #ecfdf5;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.fy-root button:not(:has(> img:only-child)):not([aria-label="ปิด"]):not([data-plain-btn="true"]):hover:not(:disabled),
+.fy-root .fy-pill-btn:hover:not(:disabled),
+.fy-root .fy-ghost-btn:hover:not(:disabled),
+.fy-root .fy-nav-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.fy-root button:not(:has(> img:only-child)):not([aria-label="ปิด"]):not([data-plain-btn="true"]):active:not(:disabled),
+.fy-root .fy-pill-btn:active:not(:disabled),
+.fy-root .fy-ghost-btn:active:not(:disabled),
+.fy-root .fy-nav-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Primary / Submit / Active / Neon buttons */
+.fy-root button[type="submit"]:not(:has(> img:only-child)),
+.fy-root button[aria-current="page"]:not(:has(> img:only-child)),
+.fy-root button[class*="bg-[#2A67E8]"]:not(:has(> img:only-child)),
+.fy-root button[class*="bg-[#2D5BFF]"]:not(:has(> img:only-child)),
+.fy-root button[class*="bg-[#10B981]"]:not(:has(> img:only-child)),
+.fy-root button[class*="bg-emerald"]:not(:has(> img:only-child)),
+.fy-root .fy-pill-btn {
+  background-image: url("/brand/3d/btn-primary-neon.png");
+  border-color: rgba(166, 255, 0, 0.45);
+  color: #041a0d;
+  font-weight: 700;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* Gold / VIP / Owner buttons */
+.fy-root button[class*="amber"]:not(:has(> img:only-child)),
+.fy-root button[class*="yellow"]:not(:has(> img:only-child)),
+.fy-root button[class*="gold"]:not(:has(> img:only-child)),
+.fy-root button[id*="vip"]:not(:has(> img:only-child)) {
+  background-image: url("/brand/3d/btn-gold-vip.png");
+  border-color: rgba(216, 183, 94, 0.55);
+  color: #f8e7b2;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+
+/* Destructive / Delete / Reject buttons */
+.fy-root button[class*="rose"]:not(:has(> img:only-child)),
+.fy-root button[class*="red"]:not(:has(> img:only-child)),
+.fy-root button[class*="destructive"]:not(:has(> img:only-child)) {
+  background-image: url("/brand/3d/tile-delete-crimson.png");
+  border-color: rgba(244, 63, 94, 0.55);
+  color: #ffe9eb;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
