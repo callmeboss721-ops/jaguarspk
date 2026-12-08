@@ -323,7 +323,7 @@ export function StaffGate({
       className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#060a08] bg-cover bg-center px-4 pb-10 pt-16 text-[#F8FAFC]"
       style={{
         backgroundImage:
-          'linear-gradient(180deg, rgba(6,10,8,0.66), rgba(6,10,8,0.88)), url("/brand/3d/bg-jaguar-3d-glass.jpg")',
+          'linear-gradient(180deg, rgba(6,10,8,0.66), rgba(6,10,8,0.88)), url("/brand/fx/02_backoffice_backgrounds/bg-backoffice-desktop-grid-16x9.webp")',
       }}
       id="staff-gate"
     >

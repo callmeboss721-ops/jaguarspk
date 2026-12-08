@@ -86,10 +86,20 @@
     z-index: -1;
     pointer-events: none;
     background:
-      radial-gradient(ellipse 70% 55% at 50% 35%, rgb(4 12 10 / 0.62), rgb(4 10 9 / 0.86)),
-      linear-gradient(180deg, rgb(4 10 10 / 0.5), rgb(4 10 10 / 0.35) 55%, rgb(4 10 10 / 0.8)),
-      url("/brand/3d/bg-jaguar-3d-glass.jpg") center center / cover no-repeat,
+      radial-gradient(ellipse 70% 55% at 50% 35%, rgb(4 12 10 / 0.56), rgb(4 10 9 / 0.84)),
+      linear-gradient(180deg, rgb(4 10 10 / 0.45), rgb(4 10 10 / 0.3) 55%, rgb(4 10 10 / 0.78)),
+      url("/brand/fx/01_storefront_backgrounds/bg-storefront-mobile-rosette-9x16.webp") center top / cover no-repeat,
       var(--color-bg);
+  }
+
+  @media (min-width: 768px) {
+    body::before {
+      background:
+        radial-gradient(ellipse 70% 55% at 50% 35%, rgb(4 12 10 / 0.56), rgb(4 10 9 / 0.84)),
+        linear-gradient(180deg, rgb(4 10 10 / 0.45), rgb(4 10 10 / 0.3) 55%, rgb(4 10 10 / 0.78)),
+        url("/brand/fx/01_storefront_backgrounds/bg-storefront-desktop-16x9.webp") center top / cover no-repeat,
+        var(--color-bg);
+    }
   }
 
   body:has([data-backoffice="true"], .fy-root, #staff-gate)::before {
@@ -5069,3 +5079,41 @@ p, .lede, .p-note {
   border-color: rgb(118 245 173 / 0.6);
   background: linear-gradient(180deg, #1b4332 0%, #0e261c 100%);
 }
+
+/* Lightweight CSS Holographic VIP Card Shimmer & Micro-FX */
+.jg-fx-holo-card {
+  position: relative;
+  overflow: hidden;
+}
+.jg-fx-holo-card::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    rgba(166, 255, 0, 0.14) 46%,
+    rgba(255, 196, 0, 0.2) 50%,
+    rgba(0, 166, 81, 0.12) 54%,
+    transparent 62%
+  );
+  transform: translateX(-70%) rotate(8deg);
+  animation: jgHoloSweep 5.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+@keyframes jgHoloSweep {
+  0%, 55% { transform: translateX(-75%) rotate(8deg); }
+  100% { transform: translateX(75%) rotate(8deg); }
+}
+.jg-fx-neon-glow {
+  box-shadow: 0 0 18px rgba(166, 255, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+@keyframes jgStampPop {
+  0% { transform: scale(0.82); }
+  55% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+.jg-fx-stamp-pop {
+  animation: jgStampPop 0.28s ease-out;
+}
+

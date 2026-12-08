@@ -1,0 +1,75 @@
+/* JAGUAR SPK — Lightweight GPU Brand Effects & Responsive Backgrounds (0 KB JS) */
+:root {
+  --jg-neon: #A6FF00;
+  --jg-emerald: #00A651;
+  --jg-gold: #FFC400;
+  --jg-dark: #080D0A;
+}
+
+/* 1. Responsive Storefront Background (Mobile 9:16 -> Desktop 16:9) */
+.jg-bg-storefront {
+  background-color: #080D0A;
+  background-image: url('/brand/bg/bg-storefront-mobile-rosette-9x16.webp');
+  background-size: cover;
+  background-position: top center;
+  background-attachment: fixed;
+}
+@media (min-width: 768px) {
+  .jg-bg-storefront {
+    background-image: url('/brand/bg/bg-storefront-desktop-16x9.webp');
+  }
+}
+
+/* 2. Responsive Back-Office POS Console Background */
+.jg-bg-backoffice {
+  background-color: #070B09;
+  background-image: url('/brand/bg/bg-backoffice-mobile-console-9x16.webp');
+  background-size: cover;
+  background-position: center;
+}
+@media (min-width: 768px) {
+  .jg-bg-backoffice {
+    background-image: url('/brand/bg/bg-backoffice-desktop-grid-16x9.webp');
+  }
+}
+
+/* 3. Lightweight CSS Holographic VIP Card Shimmer (แทน holo-tilt.js หนักๆ) */
+.jg-fx-holo-card {
+  position: relative;
+  overflow: hidden;
+}
+.jg-fx-holo-card::after {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    rgba(166, 255, 0, 0.14) 46%,
+    rgba(255, 196, 0, 0.20) 50%,
+    rgba(0, 166, 81, 0.12) 54%,
+    transparent 62%
+  );
+  transform: translateX(-70%) rotate(8deg);
+  animation: jgHoloSweep 5.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+@keyframes jgHoloSweep {
+  0%, 55% { transform: translateX(-75%) rotate(8deg); }
+  100% { transform: translateX(75%) rotate(8deg); }
+}
+
+/* 4. Neon Breathing Glow (ปุ่มเปิดบิล / สถานะเปิดร้าน 24H / ส่งฟรีครบ 150) */
+.jg-fx-neon-glow {
+  box-shadow: 0 0 18px rgba(166, 255, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* 5. Stamp +1 Pop Micro-Animation */
+@keyframes jgStampPop {
+  0% { transform: scale(0.82); }
+  55% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+.jg-fx-stamp-pop {
+  animation: jgStampPop 0.28s ease-out;
+}

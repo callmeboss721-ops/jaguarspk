@@ -1026,7 +1026,7 @@ function PassCard({
   return (
     <Link
       to={to}
-      className={`pass ${skin} holo-tilt-card transition-transform duration-200 hover:-translate-y-0.5`}
+      className={`pass ${skin} holo-tilt-card jg-fx-holo-card transition-transform duration-200 hover:-translate-y-0.5`}
       id={`pass-${to.slice(1)}`}
       data-reveal=""
       style={{ "--reveal-delay": `${index * 90}ms` } as CSSProperties}
