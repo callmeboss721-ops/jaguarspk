@@ -29,6 +29,7 @@ import { playSfx, unlockSfx, useSfxMuted } from "@/lib/sfx";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { signOut } from "@/lib/auth/client";
 import { hasGateSessionMarker } from "@/lib/auth/gate-session-marker";
+import { Jaguar3DPill } from "@/components/ui/jaguar-3d-kit";
 
 const CartSheet = lazy(() =>
   import("@/components/cart-sheet").then((m) => ({ default: m.CartSheet })),
@@ -140,10 +141,9 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 decoding="async"
                 className="h-11 w-auto object-contain drop-shadow-[0_3px_0_rgb(0_0_0/0.6)] sm:h-12"
               />
-              <span className="nav-live-pill hidden sm:inline-flex" aria-label="เปิดบริการ 24 ชั่วโมง">
-                <i aria-hidden="true" />
-                <span>{standalone ? "แอป" : "24 ชม."}</span>
-              </span>
+              <Jaguar3DPill status="neon" size="sm" className="hidden sm:inline-flex" aria-label="เปิดบริการ 24 ชั่วโมง">
+                {standalone ? "แอป" : "24 ชม."}
+              </Jaguar3DPill>
             </Link>
 
             {/* Clean Top-Right Cluster: Cart Bag + Animated AlignRightIcon Drawer Trigger Only */}

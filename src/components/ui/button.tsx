@@ -5,25 +5,25 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-xl text-sm font-semibold transition-all duration-150 outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/45 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/25 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full text-sm font-semibold transition-all duration-150 outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/45 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/25 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 before:pointer-events-none before:absolute before:inset-x-1.5 before:top-0.5 before:h-[42%] before:rounded-full before:bg-gradient-to-b before:from-white/25 before:to-transparent",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_6px_16px_-6px_color-mix(in_srgb,var(--color-primary)_55%,transparent)] hover:bg-[color-mix(in_oklab,var(--color-primary)_88%,#ffffff)] hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_10px_22px_-8px_color-mix(in_srgb,var(--color-primary)_68%,transparent)] active:bg-[color-mix(in_oklab,var(--color-primary)_88%,#000000)]",
+          "border border-[#76f5ad]/60 bg-gradient-to-b from-[#49e88f] via-[#10b981] to-[#05875a] text-[#03140b] shadow-[inset_0_1px_0_rgb(255_255_255/0.55),inset_0_-2px_0_rgb(0_0_0/0.25),0_8px_20px_-6px_rgb(16_185_129/0.6)] hover:brightness-105 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.65),0_10px_24px_-6px_rgb(16_185_129/0.72)]",
         gold:
-          "border border-gold/45 bg-gold text-scan-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_6px_16px_-6px_rgb(216_183_94/0.45)] hover:bg-[color-mix(in_oklab,var(--color-gold)_88%,#ffffff)] hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_10px_22px_-8px_rgb(216_183_94/0.6)] active:bg-[color-mix(in_oklab,var(--color-gold)_88%,#000000)]",
+          "border border-[#d8b75e]/75 bg-gradient-to-b from-[#2b2416] via-[#17130c] to-[#0d0b07] text-[#f7e5b0] shadow-[inset_0_1px_0_rgb(255_236_179/0.35),inset_0_-1px_0_rgb(216_183_94/0.25),0_8px_20px_-6px_rgb(216_183_94/0.4)] hover:border-[#ebd082] hover:brightness-110",
         soft:
-          "border border-primary/25 bg-primary/12 text-primary shadow-xs hover:border-primary/40 hover:bg-primary/20 active:bg-primary/26",
+          "border border-[#2dd488]/40 bg-gradient-to-b from-[#113124] via-[#0a2118] to-[#061610] text-[#7bf2b8] shadow-[inset_0_1px_0_rgb(110_231_183/0.25),0_6px_16px_-6px_rgb(0_166_81/0.35)] hover:border-[#3fd68a]/65 hover:brightness-110",
         destructive:
-          "bg-destructive text-destructive-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_6px_16px_-6px_color-mix(in_srgb,var(--color-destructive)_50%,transparent)] hover:bg-[color-mix(in_oklab,var(--color-destructive)_88%,#ffffff)] focus-visible:ring-destructive/35 active:bg-[color-mix(in_oklab,var(--color-destructive)_88%,#000000)]",
+          "border border-[#fb7185]/45 bg-gradient-to-b from-[#5e1620] via-[#3a0c13] to-[#23060b] text-[#ffe4e7] shadow-[inset_0_1px_0_rgb(255_200_205/0.25),0_8px_18px_-6px_rgb(244_63_94/0.48)] hover:border-[#fda4af]/65 hover:brightness-110 focus-visible:ring-destructive/35",
         outline:
-          "border border-border bg-background text-foreground shadow-xs hover:border-primary/35 hover:bg-primary/10 hover:text-foreground active:bg-primary/16",
+          "border border-border/90 bg-background/85 text-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_4px_12px_-6px_rgb(0_0_0/0.4)] hover:border-primary/45 hover:bg-primary/10 hover:text-foreground",
         secondary:
-          "border border-border/60 bg-secondary text-secondary-foreground shadow-xs hover:border-primary/25 hover:bg-[color-mix(in_oklab,var(--color-secondary)_88%,var(--color-primary))] active:bg-[color-mix(in_oklab,var(--color-secondary)_80%,var(--color-primary))]",
+          "border border-border/75 bg-secondary/90 text-secondary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.1),0_4px_12px_-6px_rgb(0_0_0/0.35)] hover:border-primary/35 hover:brightness-105",
         ghost:
-          "text-foreground hover:bg-primary/12 hover:text-foreground active:bg-primary/18",
-        link: "text-primary underline-offset-4 hover:underline active:scale-100",
+          "before:hidden text-foreground hover:bg-primary/12 hover:text-foreground active:bg-primary/18",
+        link: "before:hidden text-primary underline-offset-4 hover:underline active:scale-100",
       },
       size: {
         default: "h-10 px-4 py-2 has-[>svg]:px-3",

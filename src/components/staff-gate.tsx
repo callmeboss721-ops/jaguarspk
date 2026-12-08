@@ -211,7 +211,7 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
 
   return (
     <div
-      className="mx-auto mt-6 w-full max-w-sm rounded-[24px] border border-[#252C3D] bg-[#161B26] p-6 text-center shadow-[0_20px_50px_rgba(0,0,0,0.45)]"
+      className="mx-auto mt-6 w-full max-w-sm rounded-[26px] border border-[#d8b75e]/28 bg-gradient-to-b from-[#101c17]/95 to-[#070d0b]/96 p-6 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_24px_60px_rgba(0,0,0,0.65)]"
       id="staff-pin"
     >
       <p className="font-display text-lg font-bold tracking-tight text-[#F8FAFC]">ใส่รหัส PIN ร้าน / เจ้าของ</p>
@@ -224,8 +224,8 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
             key={i}
             className={
               i < pin.length
-                ? "on !border-[#2D5BFF] !bg-[#2D5BFF] shadow-[0_0_12px_rgba(45,91,255,0.65)]"
-                : "!border-[#334155]"
+                ? "on !border-[#6ef5a9] !bg-[#10b981] shadow-[0_0_12px_rgba(16,185,129,0.75)]"
+                : "!border-[#2a3b34]"
             }
           />
         ))}
@@ -250,7 +250,7 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
         <button
           type="button"
           aria-label="ยืนยัน"
-          className="pin-ok-btn !border-[#2D5BFF] !bg-[#2D5BFF] !font-bold !text-white shadow-[0_8px_20px_-6px_rgba(45,91,255,0.65)] hover:!bg-[#4770FF]"
+          className="pin-ok-btn !rounded-full !border-[#76f5ad]/65 !bg-gradient-to-b !from-[#49e88f] !via-[#10b981] !to-[#05875a] !font-bold !text-[#03140b] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_8px_20px_-6px_rgba(16,185,129,0.7)] hover:brightness-105"
           disabled={pin.length < 4 || busy}
           onClick={() => void submit()}
           id="pin-ok"
@@ -320,17 +320,17 @@ export function StaffGate({
   if (state === "open" || !isStaffPath) return <>{children}</>;
   return (
     <div
-      className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#090D0B] bg-cover bg-center px-4 pb-10 pt-16 text-[#F8FAFC]"
+      className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#060a08] bg-cover bg-center px-4 pb-10 pt-16 text-[#F8FAFC]"
       style={{
         backgroundImage:
-          'linear-gradient(180deg, rgba(9,13,11,0.72), rgba(9,13,11,0.88)), url("/brand/locked/bg-mobile-jaguar-neon.png")',
+          'linear-gradient(180deg, rgba(6,10,8,0.66), rgba(6,10,8,0.88)), url("/brand/3d/bg-jaguar-3d-glass.jpg")',
       }}
       id="staff-gate"
     >
       <Link
         to="/"
         id="staff-back-home"
-        className="fixed left-4 top-4 z-40 inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#252C3D] bg-[#161B26] px-4 py-1.5 text-xs font-semibold text-[#F8FAFC] no-underline transition hover:border-[#2D5BFF]/45 hover:bg-[#1F2636] sm:left-6 sm:top-6"
+        className="fixed left-4 top-4 z-40 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d8b75e]/45 bg-gradient-to-b from-[#231d12] to-[#100d08] px-4 py-1.5 text-xs font-semibold text-[#f7e5b0] no-underline shadow-[inset_0_1px_0_rgba(255,236,179,0.28),0_6px_16px_rgba(0,0,0,0.45)] transition hover:border-[#ebd082] hover:brightness-110 sm:left-6 sm:top-6"
       >
         <span aria-hidden="true">←</span>
         <span>กลับหน้าร้าน</span>

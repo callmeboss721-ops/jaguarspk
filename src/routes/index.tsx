@@ -303,10 +303,10 @@ function Home() {
               </div>
               <span className="eta-sep" aria-hidden />
               <div className="min-w-0">
-                <p className="flex items-center gap-2 text-sm font-medium text-em-hi">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5cf29f]/45 bg-gradient-to-b from-[#133b2a] to-[#081d14] px-2.5 py-0.5 text-xs font-semibold text-[#9affca] shadow-[inset_0_1px_0_rgb(134_239_172/0.3)]">
                   <span className="live-dot" aria-hidden /> เปิดรับออเดอร์
-                </p>
-                <p className="mt-0.5 text-xs text-muted">ไรเดอร์ถึงหน้าบ้านประมาณ 30 นาที</p>
+                </span>
+                <p className="mt-1 text-xs text-muted">ไรเดอร์ถึงหน้าบ้านประมาณ 30 นาที</p>
               </div>
             </div>
             <Link

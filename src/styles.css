@@ -86,9 +86,9 @@
     z-index: -1;
     pointer-events: none;
     background:
-      radial-gradient(ellipse 65% 50% at 50% 40%, rgb(4 12 12 / 0.72), rgb(4 12 12 / 0.2)),
-      linear-gradient(180deg, rgb(4 10 12 / 0.35), rgb(4 10 12 / 0.05) 65%, rgb(4 10 12 / 0.25)),
-      url("/brand/ui/bg-page-alley.webp") center bottom / cover no-repeat,
+      radial-gradient(ellipse 70% 55% at 50% 35%, rgb(4 12 10 / 0.62), rgb(4 10 9 / 0.86)),
+      linear-gradient(180deg, rgb(4 10 10 / 0.5), rgb(4 10 10 / 0.35) 55%, rgb(4 10 10 / 0.8)),
+      url("/brand/3d/bg-jaguar-3d-glass.jpg") center center / cover no-repeat,
       var(--color-bg);
   }
 
@@ -4959,3 +4959,112 @@ p, .lede, .p-note {
   }
 }
 
+/* ─────────────────────────────────────────────────────────────
+   JAGUAR 3D Glossy Obsidian-Glass Harmony (All Pages)
+   Matches btn-primary-neon / btn-emerald-accent / btn-gold-vip
+   ───────────────────────────────────────────────────────────── */
+.btn,
+.btn-primary,
+.btn-gold,
+.btn-ghost,
+.btn-checkout,
+.add-btn {
+  border-radius: 9999px;
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 8px 20px -8px rgb(0 0 0 / 0.55);
+}
+
+.btn-primary,
+.btn-checkout {
+  border: 1px solid rgb(118 245 173 / 0.58);
+  background: linear-gradient(180deg, #49e88f 0%, #10b981 52%, #05875a 100%);
+  color: #03140b;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -2px 0 rgb(0 0 0 / 0.25),
+    0 10px 24px -8px rgb(16 185 129 / 0.62);
+}
+
+.btn-gold {
+  border: 1px solid rgb(216 183 94 / 0.72);
+  background: linear-gradient(180deg, #2b2416 0%, #17130c 55%, #0d0b07 100%);
+  color: #f7e5b0;
+  box-shadow:
+    inset 0 1px 0 rgb(255 236 179 / 0.35),
+    inset 0 -1px 0 rgb(216 183 94 / 0.28),
+    0 10px 22px -8px rgb(216 183 94 / 0.42);
+}
+
+.btn-ghost {
+  border: 1px solid rgb(63 214 138 / 0.28);
+  background: linear-gradient(180deg, rgb(17 49 36 / 0.85), rgb(7 22 16 / 0.92));
+  color: #dffef0;
+}
+
+.card-glass,
+.shop-header,
+.bottom-nav,
+.cartbar {
+  border-color: rgb(216 183 94 / 0.2);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 14px 34px -14px rgb(0 0 0 / 0.72);
+}
+
+.shop-header,
+.bottom-nav {
+  background: linear-gradient(180deg, rgb(12 22 18 / 0.92), rgb(6 11 9 / 0.96));
+}
+
+.nav-pill,
+.chip {
+  border: 1px solid rgb(63 214 138 / 0.24);
+  background: linear-gradient(180deg, rgb(18 33 27 / 0.88), rgb(9 17 14 / 0.94));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+
+.nav-pill[aria-current="page"],
+.nav-pill.active,
+.chip.active {
+  border-color: rgb(118 245 173 / 0.6);
+  background: linear-gradient(180deg, #3be086 0%, #0ea971 100%);
+  color: #03140b;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    0 8px 18px -6px rgb(16 185 129 / 0.55);
+}
+
+/* Backoffice 3D Glass Harmony (Dark + Light Safe) */
+.fy-dark .fy-card,
+.fy-dark .fy-panel,
+.fy-dark .fy-header,
+.fy-dark .fy-sidebar,
+.fy-dark .fy-bottom-nav {
+  border-color: rgb(216 183 94 / 0.18);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 12px 30px -14px rgb(0 0 0 / 0.7);
+}
+
+.fy-root:not(.fy-dark) .fy-card,
+.fy-root:not(.fy-dark) .fy-panel {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.85),
+    0 10px 26px -14px rgb(6 40 24 / 0.16);
+}
+
+.fy-root .pinpad button {
+  border-color: rgb(63 214 138 / 0.24);
+  background: linear-gradient(180deg, #162620 0%, #0b1511 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 6px 14px -8px rgb(0 0 0 / 0.65);
+}
+
+.fy-root .pinpad button:hover:not(:disabled) {
+  border-color: rgb(118 245 173 / 0.6);
+  background: linear-gradient(180deg, #1b4332 0%, #0e261c 100%);
+}
