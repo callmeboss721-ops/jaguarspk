@@ -25,6 +25,12 @@ import { EXPENSE_CATS, type FeedItem } from "@/lib/ledger-api";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDataTable } from "@/components/ui/jaguar-data-table";
+import { MENU } from "@/lib/catalog";
+
+function getProductMiniImage(text: string): string | null {
+  const byName = MENU.find((m) => text.includes(m.name));
+  return byName?.image ?? null;
+}
 
 export type TxFilter = "all" | "income" | "expense" | "cash" | "qr" | "slip";
 export type TxViewMode = "timeline" | "table";
@@ -586,6 +592,20 @@ export function TransactionHistoryList({
 
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
+                              {(() => {
+                                const miniImg = getProductMiniImage(`${item.label} ${item.sub ?? ""}`);
+                                return miniImg ? (
+                                  <img
+                                    src={miniImg}
+                                    alt=""
+                                    width={18}
+                                    height={18}
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="size-4.5 shrink-0 rounded-md border border-white/10 bg-black/25 object-cover"
+                                  />
+                                ) : null;
+                              })()}
                               <span className={`truncate font-display text-sm font-bold ${ch.textCls}`}>
                                 {item.label}
                               </span>
@@ -605,7 +625,7 @@ export function TransactionHistoryList({
                               <Clock size={10} /> {fmtClock(item.at)} น.
                             </p>
 
-                            {showNotesOnAll && item.amount >= 1 && (
+                            {showNotesOnAll && ch.kind === "cash" && item.amount >= 1 && (
                               <ThaiCashBreakdownStrip amount={item.amount} maxChips={5} size="xs" className="mt-2" />
                             )}
                           </div>
