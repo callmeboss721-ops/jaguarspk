@@ -105,7 +105,7 @@ export const MENU: MenuItem[] = [
     tag: "ซองละ 35",
     price: 35,
     cat: "smoke",
-    image: "/brand/menu/smoke-vess-red.webp",
+    image: "/icons/3d/smk-vess-red.webp",
     note: "บุหรี่ซอง",
   },
   {
@@ -114,7 +114,7 @@ export const MENU: MenuItem[] = [
     tag: "ซองละ 35",
     price: 35,
     cat: "smoke",
-    image: "/brand/menu/smoke-vess-green.webp",
+    image: "/icons/3d/smk-vess-green.webp",
     note: "บุหรี่ซอง",
   },
   {
@@ -123,7 +123,7 @@ export const MENU: MenuItem[] = [
     tag: "ซองละ 35",
     price: 35,
     cat: "smoke",
-    image: "/brand/menu/smoke-krongthip.webp",
+    image: "/icons/3d/smk-krongthip.webp",
     note: "บุหรี่ซอง",
   },
   {
@@ -132,7 +132,7 @@ export const MENU: MenuItem[] = [
     tag: "ซองละ 40",
     price: 40,
     cat: "smoke",
-    image: "/brand/menu/smoke-texas.webp",
+    image: "/icons/3d/smk-texas-blue.webp",
     note: "บุหรี่ซอง",
   },
   {

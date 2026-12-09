@@ -105,7 +105,7 @@ const FILTERS: { id: Filter; label: string; sub: string; icon: string }[] = [
   { id: "hot", label: "ขายดีอันดับ 1", sub: "ยอดนิยมประจำร้าน", icon: "/brand/pos/pos-total-2026.webp" },
   { id: "bottle", label: "น้ำสมุนไพร", sub: "แช่เย็นจัด 1L", icon: "/brand/menu-icons/png_128/01-kratom-red-1l.png" },
   { id: "flower", label: "ดอกกัญชา", sub: "คัดเกรดพรีเมียม", icon: "/brand/menu-icons/png_128/10-topshelf-flower-bud.png" },
-  { id: "smoke", label: "บุหรี่", sub: "ซองพร้อมส่ง", icon: "/brand/pos/pos-cat-smoke.webp" },
+  { id: "smoke", label: "บุหรี่", sub: "ซองพร้อมส่ง", icon: "/icons/3d/smk-vess-red.webp" },
   { id: "addon", label: "มิกเซอร์ & เสริม", sub: "น้ำแข็ง · น้ำตาลสด · โรล", icon: "/brand/menu-icons/png_128/06-addon-ice-cup.png" },
 ];
 

@@ -36,6 +36,13 @@ type ShopState = { cart: CartLine[] };
 
 const EMPTY: ShopState = { cart: [] };
 
+const SMOKE_3D_IMAGES: Record<string, string> = {
+  "vess-red": "/icons/3d/smk-vess-red.webp",
+  "vess-green": "/icons/3d/smk-vess-green.webp",
+  kruengthip: "/icons/3d/smk-krongthip.webp",
+  "texas-blue": "/icons/3d/smk-texas-blue.webp",
+};
+
 function mergeMenu(overrides: MenuOverride[], stock: PublicStock, hot: HotSeller[]): LiveMenuItem[] {
   const byId = new Map(overrides.map((o) => [o.id, o]));
   const hotById = new Map(hot.map((h) => [h.id, h]));
@@ -43,7 +50,11 @@ function mergeMenu(overrides: MenuOverride[], stock: PublicStock, hot: HotSeller
     const ov = byId.get(item.id);
     if (!ov) return { ...item, inStock: true };
     byId.delete(item.id);
-    return { ...ov, isCustom: false };
+    const nextImg =
+      SMOKE_3D_IMAGES[item.id] && (!ov.image || ov.image.startsWith("/brand/menu/smoke-"))
+        ? SMOKE_3D_IMAGES[item.id]
+        : ov.image;
+    return { ...ov, image: nextImg, isCustom: false };
   });
   for (const extra of byId.values()) {
     base.push({ ...extra, isCustom: true });

@@ -705,6 +705,19 @@
   transition: transform 700ms var(--ease-out-quint);
 }
 
+.p-card[data-cat="smoke"] .p-media {
+  background: radial-gradient(circle at 50% 48%, rgba(0, 166, 81, 0.14) 0%, #09130d 62%, #060b08 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.p-card[data-cat="smoke"] .p-img {
+  object-fit: contain;
+  padding: 1.5rem 1.25rem 0.9rem;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.65));
+}
+
 .p-media::after {
   content: "";
   position: absolute;

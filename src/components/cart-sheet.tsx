@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Drawer } from "vaul";
 import {
   ArrowRight,
-  Check,
   Loader2,
   Minus,
   PackageCheck,
   Plus,
   RotateCcw,
-  TicketPercent,
   Trash2,
   Truck,
   X,
@@ -17,25 +15,18 @@ import {
 import { COMBO, FREE_SHIP, LINE_ID, lineMessage, lineOrderUrl } from "@/lib/catalog";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { shipCopy, useShop, type CartLine } from "@/lib/loyalty";
-import {
-  cleanPromoCode,
-  cleanReferralCode,
-  validatePromoCode,
-  type PromoValidationResult,
-} from "@/lib/marketing-api";
+import { cleanReferralCode } from "@/lib/marketing-api";
 import { createGuestOrder, createMemberOrder, type OrderView } from "@/lib/ops-api";
 import { LAST_ORDER_KEY } from "@/routes/track";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { DeliveryPinPicker, type SelectedDeliveryPin } from "@/components/delivery-pin-picker";
 import {
   ACTIVE_PROMO_STORAGE_KEY,
-  PROMO_APPLY_EVENT,
   REFERRAL_STORAGE_KEY,
 } from "@/components/tesla-marketing-showcase";
 import { Steps } from "@/components/ui/step-indicator";
 
 const LAST_CART_KEY = "jg-last-cart";
-const QUICK_PROMO_CHIPS = ["NIGHT20", "FREEICE", "VIP30"] as const;
 
 export function CartSheet() {
   const shop = useShop();
@@ -47,12 +38,6 @@ export function CartSheet() {
 
   // Google Maps Delivery Pin + ETA
   const [deliveryPin, setDeliveryPin] = useState<SelectedDeliveryPin | null>(null);
-
-  // Promo Code & Referral State
-  const [promoInput, setPromoInput] = useState("");
-  const [promoChecking, setPromoChecking] = useState(false);
-  const [appliedPromo, setAppliedPromo] = useState<PromoValidationResult | null>(null);
-  const [promoMsg, setPromoMsg] = useState<string | null>(null);
   const [referralCode, setReferralCode] = useState<string | null>(null);
 
   useEffect(() => {
@@ -61,99 +46,23 @@ export function CartSheet() {
       if (Array.isArray(saved)) setLastCart(saved);
       const savedRef = cleanReferralCode(localStorage.getItem(REFERRAL_STORAGE_KEY));
       if (savedRef) setReferralCode(savedRef);
-      const savedPromo = cleanPromoCode(localStorage.getItem(ACTIVE_PROMO_STORAGE_KEY));
-      if (savedPromo && !promoInput) {
-        setPromoInput(savedPromo);
-      }
+      localStorage.removeItem(ACTIVE_PROMO_STORAGE_KEY);
     } catch {
       /* ignore */
     }
-  }, [shop.cartOpen, promoInput]);
-
-  const checkAndApplyPromo = useCallback(
-    async (rawCode: string, currentSubtotal: number) => {
-      const clean = cleanPromoCode(rawCode);
-      setPromoInput(clean);
-      if (!clean) {
-        setAppliedPromo(null);
-        setPromoMsg(null);
-        return;
-      }
-      setPromoChecking(true);
-      try {
-        const res = await validatePromoCode({ data: { code: clean, subtotal: currentSubtotal } });
-        if (res.valid) {
-          setAppliedPromo(res);
-          setPromoMsg(res.message);
-          try {
-            localStorage.setItem(ACTIVE_PROMO_STORAGE_KEY, res.code);
-          } catch {
-            /* ignore */
-          }
-        } else {
-          setAppliedPromo(null);
-          setPromoMsg(res.message);
-        }
-      } catch {
-        setAppliedPromo(null);
-      } finally {
-        setPromoChecking(false);
-      }
-    },
-    [],
-  );
-
-  // Listen to 1-tap promo applications from Storefront Promo Slider / AI Concierge
-  useEffect(() => {
-    const onPromoEvent = (e: Event) => {
-      const code = cleanPromoCode((e as CustomEvent<string>).detail);
-      if (code) {
-        setPromoInput(code);
-        if (shop.total > 0) {
-          void checkAndApplyPromo(code, shop.total);
-        }
-      }
-    };
-    window.addEventListener(PROMO_APPLY_EVENT, onPromoEvent);
-    return () => window.removeEventListener(PROMO_APPLY_EVENT, onPromoEvent);
-  }, [checkAndApplyPromo, shop.total]);
-
-  // Re-validate active promo code whenever cart subtotal changes while drawer is open
-  useEffect(() => {
-    if (!shop.cartOpen || shop.total <= 0) {
-      if (shop.total <= 0) {
-        setAppliedPromo(null);
-        setPromoMsg(null);
-      }
-      return;
-    }
-    let storedPromo = "";
-    try {
-      storedPromo = localStorage.getItem(ACTIVE_PROMO_STORAGE_KEY) ?? "";
-    } catch {
-      /* ignore */
-    }
-    const candidate = cleanPromoCode(appliedPromo?.code || promoInput || storedPromo);
-    if (candidate) {
-      void checkAndApplyPromo(candidate, shop.total);
-    }
-  }, [shop.cartOpen, shop.total]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shop.cartOpen]);
 
   const lines = shop.cart.flatMap((line) => {
     const product = shop.findLiveProduct(line.id);
     return product ? [{ ...product, qty: line.qty }] : [];
   });
 
-  const discountThb = appliedPromo?.valid ? Math.min(appliedPromo.discountThb, shop.total) : 0;
-  const netTotal = Math.max(0, shop.total - discountThb);
+  const netTotal = shop.total;
   const fill = Math.min(100, Math.round((shop.total / FREE_SHIP) * 100));
   const freeShip = shop.total >= FREE_SHIP;
 
-  // Build full LINE checkout message including promo discount, Google Maps delivery pin & ETA
+  // Build full LINE checkout message including Google Maps delivery pin & ETA
   const extraLineNotes: string[] = [];
-  if (appliedPromo?.valid && discountThb > 0) {
-    extraLineNotes.push(`โค้ดส่วนลด: ${appliedPromo.code} (-฿${discountThb}) · ยอดสุทธิ ฿${netTotal}`);
-  }
   if (deliveryPin) {
     const etaTxt = deliveryPin.eta
       ? ` (${deliveryPin.eta.distanceKm} กม. ~${deliveryPin.eta.etaMinutes} นาที)`
@@ -173,21 +82,10 @@ export function CartSheet() {
   const orderUrl = lineOrderUrl(fullLineMsg);
 
   const reorderLast = () => {
-    for (const line of lastCart) {
-      for (let i = 0; i < Math.min(line.qty, 10); i++) shop.add(line.id);
-    }
-  };
-
-  const clearPromo = () => {
     unlockSfx();
     playSfx("tap");
-    setPromoInput("");
-    setAppliedPromo(null);
-    setPromoMsg(null);
-    try {
-      localStorage.removeItem(ACTIVE_PROMO_STORAGE_KEY);
-    } catch {
-      /* ignore */
+    for (const line of lastCart) {
+      for (let i = 0; i < Math.min(line.qty, 10); i++) shop.add(line.id);
     }
   };
 
@@ -204,7 +102,6 @@ export function CartSheet() {
       const payload = {
         items: lines.map((l) => ({ id: l.id, name: l.name, qty: l.qty, price: l.price })),
         area: areaLabel,
-        promoCode: appliedPromo?.valid ? appliedPromo.code : undefined,
         referralCode: referralCode ?? undefined,
         deliveryPin: deliveryPin
           ? {
@@ -347,92 +244,6 @@ export function CartSheet() {
             {/* Google Maps Delivery Pin-Drop & Live Rider ETA */}
             {lines.length > 0 && <DeliveryPinPicker value={deliveryPin} onChange={setDeliveryPin} />}
 
-            {/* Promo Code Bar (Tesla/Tempura-style 1-Tap Campaign Chips + Code Input) */}
-            {lines.length > 0 && (
-              <div
-                id="cart-promo-box"
-                className="mx-5 mt-2 rounded-2xl border border-amber-400/25 bg-black/35 p-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-200">
-                    <TicketPercent size={14} className="text-amber-300" />
-                    โค้ดส่วนลดโปรโมชัน
-                  </span>
-                  <div className="flex items-center gap-1">
-                    {QUICK_PROMO_CHIPS.map((chip) => {
-                      const active = appliedPromo?.valid && appliedPromo.code === chip;
-                      return (
-                        <button
-                          key={chip}
-                          type="button"
-                          onClick={() => {
-                            unlockSfx();
-                            playSfx("tap");
-                            void checkAndApplyPromo(chip, shop.total);
-                          }}
-                          className={`rounded-lg border px-2 py-0.5 font-mono text-[10px] font-black transition ${
-                            active
-                              ? "border-amber-300 bg-amber-400 text-zinc-950"
-                              : "border-amber-400/35 bg-amber-400/10 text-amber-200 hover:border-amber-300"
-                          }`}
-                        >
-                          {chip}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <form
-                  className="mt-2 flex gap-1.5"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    unlockSfx();
-                    playSfx("tap");
-                    void checkAndApplyPromo(promoInput, shop.total);
-                  }}
-                >
-                  <input
-                    type="text"
-                    id="cart-promo-input"
-                    value={promoInput}
-                    maxLength={20}
-                    onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
-                    placeholder="พิมพ์โค้ด เช่น NIGHT20..."
-                    className="min-h-9 min-w-0 flex-1 rounded-xl border border-white/15 bg-black/50 px-3 font-mono text-xs font-bold uppercase text-white placeholder:font-sans placeholder:font-normal placeholder:normal-case placeholder:text-white/40 focus:border-amber-400 focus:outline-none"
-                  />
-                  {appliedPromo?.valid ? (
-                    <button
-                      type="button"
-                      onClick={clearPromo}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-bold text-white/80 hover:text-white"
-                    >
-                      ยกเลิก
-                    </button>
-                  ) : (
-                    <button
-                      type="submit"
-                      disabled={promoChecking || !promoInput.trim()}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-xl bg-amber-400 px-3 text-xs font-black text-zinc-950 transition active:scale-95 disabled:opacity-50"
-                    >
-                      {promoChecking ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
-                      ใช้โค้ด
-                    </button>
-                  )}
-                </form>
-
-                {promoMsg && (
-                  <p
-                    className={`mt-1.5 text-[11px] font-bold ${
-                      appliedPromo?.valid ? "text-emerald-300" : "text-amber-300/90"
-                    }`}
-                  >
-                    {promoMsg}
-                  </p>
-                )}
-              </div>
-            )}
-
             {/* Cart Line Items */}
             <div className="px-5 py-2">
               {lines.length === 0 ? (
@@ -503,12 +314,6 @@ export function CartSheet() {
 
           {lines.length > 0 && (
             <div className="border-t border-line px-5 pt-3.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
-              {discountThb > 0 && (
-                <div className="flex items-baseline justify-between text-xs text-emerald-300">
-                  <span>ส่วนลดโค้ด {appliedPromo?.code}</span>
-                  <span className="font-mono font-bold">-฿{discountThb}</span>
-                </div>
-              )}
               <div className="flex items-baseline justify-between">
                 <span className="text-sm text-muted">
                   ค่าส่ง{deliveryPin?.eta ? ` (~${deliveryPin.eta.etaMinutes} นาที)` : ""}
@@ -518,9 +323,6 @@ export function CartSheet() {
               <div className="mt-1 flex items-baseline justify-between">
                 <span className="font-display text-lg">รวมสุทธิ</span>
                 <div className="flex items-baseline gap-2">
-                  {discountThb > 0 && (
-                    <span className="font-mono text-sm text-muted line-through">฿{shop.total}</span>
-                  )}
                   <span className="price text-3xl text-ink">฿{netTotal}</span>
                 </div>
               </div>

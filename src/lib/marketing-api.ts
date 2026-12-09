@@ -684,7 +684,7 @@ export const askNightConciergeAi = createServerFn({ method: "POST" })
           { id: "ice-cup", qty: 2 },
         ];
         aiHeadline = "เซตปาร์ตี้แก๊งดึก · ครบเครื่องยกวง";
-        aiReason = "น้ำสมุนไพร 3 ขวดคละสูตร + ซุปเปอร์บูฟโปร 3G + แก้วน้ำแข็ง JAGUAR 2 ชุด ครบ ฿270 ใช้โค้ด VIP30 ลดอีก ฿30!";
+        aiReason = "น้ำสมุนไพร 3 ขวดคละสูตร + ซุปเปอร์บูฟโปร 3G + แก้วน้ำแข็ง JAGUAR 2 ชุด ครบ ฿270 ส่งฟรีถึงหน้าบ้าน!";
       } else if (/เขียว|ดอก|สายเขียว|โรล/.test(q)) {
         pickedLines = [
           { id: "superboof", qty: 1 },
@@ -692,7 +692,7 @@ export const askNightConciergeAi = createServerFn({ method: "POST" })
           { id: "roll-kit", qty: 1 },
         ];
         aiHeadline = "เซตสายเขียวคัดเกรด · ท็อปเซลฟ์พร้อมโรล";
-        aiReason = "ซุปเปอร์บูฟโปร 3G คู่ดอกคิง 1G และชุดกระดาษโรล+ไฟแช็ก ครบ ฿170 ปลดล็อกส่งฟรี + ใช้โค้ด NIGHT20 ลด ฿20!";
+        aiReason = "ซุปเปอร์บูฟโปร 3G คู่ดอกคิง 1G และชุดกระดาษโรล+ไฟแช็ก ครบ ฿170 ปลดล็อกส่งฟรีทันที!";
       } else if (/หวาน|ดื่มง่าย|มิกเซอร์|น้ำตาลสด/.test(q)) {
         pickedLines = [
           { id: "red", qty: 2 },
@@ -707,7 +707,7 @@ export const askNightConciergeAi = createServerFn({ method: "POST" })
           { id: "ice-cup", qty: 1 },
         ];
         aiHeadline = "เซตยอดฮิตคุ้มสุดคืนนี้ · ครบส่งฟรี";
-        aiReason = "ชุดคอมโบ ฿150 (น้ำ 1L + ดอก 1G) คู่ชุดแก้วน้ำแข็ง JAGUAR พร้อมเทดื่มทันที ส่งฟรี + ใช้โค้ด NIGHT20 ลด ฿20!";
+        aiReason = "ชุดคอมโบ ฿150 (น้ำ 1L + ดอก 1G) คู่ชุดแก้วน้ำแข็ง JAGUAR พร้อมเทดื่มทันที ส่งฟรีถึงหน้าบ้าน!";
       }
       pickedLines = pickedLines.filter((it) => catalogMap.has(it.id));
     }
@@ -719,26 +719,16 @@ export const askNightConciergeAi = createServerFn({ method: "POST" })
         : [];
     });
     const subtotal = items.reduce((s, it) => s + it.price * it.qty, 0);
-
-    // Pick best eligible active promo code automatically
-    let bestPromo: { code: string; discount_thb: number } | null = null;
-    for (const p of promoRows) {
-      if (subtotal >= p.min_subtotal) {
-        if (!bestPromo || p.discount_thb > bestPromo.discount_thb) {
-          bestPromo = { code: p.code, discount_thb: p.discount_thb };
-        }
-      }
-    }
-    const promoDiscountThb = bestPromo ? Math.min(bestPromo.discount_thb, subtotal) : 0;
+    void promoRows;
 
     return {
       headline: aiHeadline,
       reason: aiReason,
       items,
       subtotal,
-      suggestedPromoCode: bestPromo?.code ?? null,
-      promoDiscountThb,
-      finalTotal: Math.max(0, subtotal - promoDiscountThb),
+      suggestedPromoCode: null,
+      promoDiscountThb: 0,
+      finalTotal: subtotal,
       freeShippingUnlocked: subtotal >= FREE_SHIP,
       aiPowered,
       providerLabel,
