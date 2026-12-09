@@ -213,7 +213,6 @@ const CURATED_HOT_BASELINE: Record<string, number> = {
   silver: 94,
   kai: 92,
   king: 91,
-  "ice-cup": 93,
   "palm-fresh": 90,
   mochi: 89,
   krongthip: 88,
@@ -681,33 +680,31 @@ export const askNightConciergeAi = createServerFn({ method: "POST" })
         pickedLines = [
           { id: "pos-trio-mix", qty: 1 },
           { id: "superboof", qty: 1 },
-          { id: "ice-cup", qty: 2 },
         ];
         aiHeadline = "เซตปาร์ตี้แก๊งดึก · ครบเครื่องยกวง";
-        aiReason = "น้ำสมุนไพร 3 ขวดคละสูตร + ซุปเปอร์บูฟโปร 3G + แก้วน้ำแข็ง JAGUAR 2 ชุด ครบ ฿270 ส่งฟรีถึงหน้าบ้าน!";
-      } else if (/เขียว|ดอก|สายเขียว|โรล/.test(q)) {
+        aiReason = "น้ำสมุนไพร 3 ขวดคละสูตร + ซุปเปอร์บูฟโปร 3G ครบ ฿250 ส่งฟรีถึงหน้าบ้าน!";
+      } else if (/เขียว|ดอก|สายเขียว/.test(q)) {
         pickedLines = [
           { id: "superboof", qty: 1 },
           { id: "king", qty: 1 },
-          { id: "roll-kit", qty: 1 },
+          { id: "mochi", qty: 1 },
         ];
-        aiHeadline = "เซตสายเขียวคัดเกรด · ท็อปเซลฟ์พร้อมโรล";
-        aiReason = "ซุปเปอร์บูฟโปร 3G คู่ดอกคิง 1G และชุดกระดาษโรล+ไฟแช็ก ครบ ฿170 ปลดล็อกส่งฟรีทันที!";
+        aiHeadline = "เซตสายเขียวคัดเกรด · ท็อปเซลฟ์ครบกลิ่น";
+        aiReason = "ซุปเปอร์บูฟโปร 3G คู่ดอกคิง 1G และโมชิ 1G ครบ ฿180 ปลดล็อกส่งฟรีทันที!";
       } else if (/หวาน|ดื่มง่าย|มิกเซอร์|น้ำตาลสด/.test(q)) {
         pickedLines = [
           { id: "red", qty: 2 },
           { id: "palm-fresh", qty: 2 },
-          { id: "ice-cup", qty: 2 },
         ];
         aiHeadline = "เซตมิกเซอร์น้ำตาลสด · หอมเย็นดื่มลื่น";
-        aiReason = "น้ำสมุนไพรสูตรแดง 2 ขวด ผสมน้ำตาลสดแท้แช่เย็น 2 ขวด พร้อมชุดแก้วน้ำแข็ง 2 แก้ว ครบ ฿170 ส่งฟรีถึงบ้าน!";
+        aiReason = "น้ำสมุนไพรสูตรแดง 2 ขวด ผสมน้ำตาลสดแท้แช่เย็น 2 ขวด ครบ ฿150 ส่งฟรีถึงบ้าน!";
       } else {
         pickedLines = [
           { id: "combo-150", qty: 1 },
-          { id: "ice-cup", qty: 1 },
+          { id: "palm-fresh", qty: 1 },
         ];
         aiHeadline = "เซตยอดฮิตคุ้มสุดคืนนี้ · ครบส่งฟรี";
-        aiReason = "ชุดคอมโบ ฿150 (น้ำ 1L + ดอก 1G) คู่ชุดแก้วน้ำแข็ง JAGUAR พร้อมเทดื่มทันที ส่งฟรีถึงหน้าบ้าน!";
+        aiReason = "ชุดคอมโบ ฿150 (น้ำ 1L + ดอก 1G) คู่น้ำตาลสดแท้แช่เย็น พร้อมดื่มทันที ส่งฟรีถึงหน้าบ้าน!";
       }
       pickedLines = pickedLines.filter((it) => catalogMap.has(it.id));
     }

@@ -4,7 +4,7 @@ import { ArrowRight, Clock3, LogIn, MapPin, MessageCircle, Minus, Package, Plus,
 import { COMBO, FREE_SHIP, LINE_ID, LINE_URL, MAPS_URL, STAMP_GOAL, type MenuCat } from "@/lib/catalog";
 import { useShopCart, useShopMenu, type CartLine, type LiveMenuItem } from "@/lib/loyalty";
 import { useMyCard } from "@/lib/use-my-card";
-import { getBackofficeHref, getConfiguredBackofficeHost, isBackofficeHost } from "@/lib/domain-mode";
+import { getBackofficeHref, getConfiguredBackofficeHost, isBackofficeHost, isMemberCardHost } from "@/lib/domain-mode";
 import { JaguarMascot } from "@/components/jaguar-mascot";
 import { CleanWordmark } from "@/components/ui/badge-icon";
 import { BrandDisplay, BrandEyebrow, BrandPrice } from "@/components/ui/brand-typography";
@@ -106,17 +106,22 @@ const FILTERS: { id: Filter; label: string; sub: string; icon: string }[] = [
   { id: "bottle", label: "น้ำสมุนไพร", sub: "แช่เย็นจัด 1L", icon: "/brand/menu-icons/png_128/01-kratom-red-1l.png" },
   { id: "flower", label: "ดอกกัญชา", sub: "คัดเกรดพรีเมียม", icon: "/brand/menu-icons/png_128/10-topshelf-flower-bud.png" },
   { id: "smoke", label: "บุหรี่", sub: "ซองพร้อมส่ง", icon: "/icons/3d/smk-vess-red.webp" },
-  { id: "addon", label: "มิกเซอร์ & เสริม", sub: "น้ำแข็ง · น้ำตาลสด · โรล", icon: "/brand/menu-icons/png_128/06-addon-ice-cup.png" },
+  { id: "addon", label: "มิกเซอร์", sub: "น้ำตาลสดแท้แช่เย็น", icon: "/icons/3d/raw-syrup.webp" },
 ];
 
 function Home() {
   const navigate = useNavigate();
-  const [backofficeRedirect, setBackofficeRedirect] = useState(false);
+  const [hostRedirectLabel, setHostRedirectLabel] = useState<string | null>(null);
 
   useEffect(() => {
     if (isBackofficeHost()) {
-      setBackofficeRedirect(true);
+      setHostRedirectLabel("กำลังเข้าสู่ระบบหลังบ้าน...");
       void navigate({ to: "/staff", replace: true });
+      return;
+    }
+    if (isMemberCardHost()) {
+      setHostRedirectLabel("กำลังเปิดหน้าบัตรสะสมแต้ม...");
+      void navigate({ to: "/card", replace: true });
     }
   }, [navigate]);
 
@@ -190,10 +195,10 @@ function Home() {
     rail.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
   }, [filter]);
 
-  if (backofficeRedirect) {
+  if (hostRedirectLabel) {
     return (
       <div className="grid min-h-[70vh] place-items-center text-sm text-muted">
-        กำลังเข้าสู่ระบบหลังบ้าน...
+        {hostRedirectLabel}
       </div>
     );
   }

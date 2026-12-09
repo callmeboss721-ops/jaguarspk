@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Crown, Gift, History, Loader2, QrCode, RefreshCw, ShoppingBag, Sparkles } from "lucide-react";
+import { Check, Copy, Crown, Gift, History, Loader2, LogOut, QrCode, RefreshCw, ShoppingBag, Sparkles } from "lucide-react";
 import { QrNight } from "@/components/qr-night";
 import { MemberAuthForm } from "@/components/member-auth-form";
 import { BadgeIcon } from "@/components/ui/badge-icon";
 import { useHoloTilt } from "@/components/ui/holo-tilt";
+import { signOut } from "@/lib/auth/client";
+import { hasGateSessionMarker } from "@/lib/auth/gate-session-marker";
+import { getMemberPortalUrl, getStorefrontHref, isMemberCardHost } from "@/lib/domain-mode";
 import { STAMP_GOAL, type StampEvent, type StampKind } from "@/lib/loyalty-api";
 import { useMyCard } from "@/lib/use-my-card";
-import { playSfx } from "@/lib/sfx";
+import { playSfx, unlockSfx } from "@/lib/sfx";
 
 const COPY: Record<
   StampKind,
@@ -67,6 +70,10 @@ export function StampCard({ kind }: { kind: StampKind }) {
   const holo = useHoloTilt<HTMLDivElement>(6);
   const [night, setNight] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [canSignOut, setCanSignOut] = useState(true);
+  const [onMemberDomain, setOnMemberDomain] = useState(false);
+  const [cardLinkCopied, setCardLinkCopied] = useState(false);
   const my = useMyCard(night ? 3000 : 20000);
   const points = my.card?.balances[kind] ?? 0;
   const pct = Math.min(100, Math.round((points / STAMP_GOAL) * 100));
@@ -74,6 +81,11 @@ export function StampCard({ kind }: { kind: StampKind }) {
   const tier = getTier(points);
   const [flash, setFlash] = useState<string | null>(null);
   const prev = useRef<number | null>(null);
+
+  useEffect(() => {
+    setCanSignOut(!hasGateSessionMarker());
+    setOnMemberDomain(isMemberCardHost());
+  }, [my.card]);
 
   useEffect(() => {
     if (!my.card) return;
@@ -94,6 +106,33 @@ export function StampCard({ kind }: { kind: StampKind }) {
       await my.refresh();
     } finally {
       window.setTimeout(() => setSyncing(false), 400);
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    unlockSfx();
+    playSfx("tap");
+    setSigningOut(true);
+    const returnTo = kind === "cannabis" ? "/cannabis-card" : "/card";
+    try {
+      await signOut(returnTo);
+    } catch {
+      window.location.assign(returnTo);
+    }
+  };
+
+  const handleCopyCardLink = async () => {
+    unlockSfx();
+    playSfx("tap");
+    const cardPath = kind === "cannabis" ? "/cannabis-card" : "/card";
+    const targetUrl = getMemberPortalUrl(cardPath);
+    try {
+      await navigator.clipboard.writeText(targetUrl);
+      setCardLinkCopied(true);
+      window.setTimeout(() => setCardLinkCopied(false), 2000);
+    } catch {
+      /* ignore */
     }
   };
 
@@ -256,8 +295,8 @@ export function StampCard({ kind }: { kind: StampKind }) {
               })}
             </div>
 
-            {/* Card Footer: Nickname / Phone Identity + Refresh (No generated user code) */}
-            <div className="flex items-center justify-between gap-2 pt-1 text-xs">
+            {/* Card Footer: Nickname / Phone Identity + Refresh + Direct Sign Out */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
               <div
                 className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-emerald-400/35 bg-black/45 px-3 py-1.5 font-bold text-ink/95"
                 id="member-code"
@@ -270,20 +309,34 @@ export function StampCard({ kind }: { kind: StampKind }) {
                   </span>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => void handleRefresh()}
-                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-3.5 py-2 text-xs font-semibold text-ink/80 transition active:scale-95"
-                id="card-refresh"
-              >
-                <RefreshCw size={13} className={syncing ? "animate-spin text-em-hi" : ""} /> อัปเดต
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => void handleRefresh()}
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-3 py-2 text-xs font-semibold text-ink/85 transition active:scale-95"
+                  id="card-refresh"
+                >
+                  <RefreshCw size={13} className={syncing ? "animate-spin text-em-hi" : ""} /> อัปเดต
+                </button>
+                {canSignOut && (
+                  <button
+                    type="button"
+                    onClick={() => void handleSignOut()}
+                    disabled={signingOut}
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-rose-400/35 bg-[#1F0D0D]/90 px-3 py-2 text-xs font-bold text-rose-200 transition hover:border-rose-400/65 active:scale-95 disabled:opacity-50"
+                    id="card-signout"
+                  >
+                    <LogOut size={13} />
+                    <span>{signingOut ? "กำลังออก..." : "สลับบัญชี / ออก"}</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* ── Right Column: Primary QR Action + Quick Order + Free Ticket + History ── */}
+      {/* ── Right Column: Primary QR Action + Quick Order + Dedicated Card Link + Free Ticket + History ── */}
       <div className="grid gap-4">
         {/* Main Action Buttons */}
         <div className="panel grid gap-3 p-4">
@@ -297,12 +350,32 @@ export function StampCard({ kind }: { kind: StampKind }) {
           </button>
 
           <div className="grid grid-cols-2 gap-2.5">
-            <Link to="/" hash="menu" className="btn btn-gold !min-h-11 !text-sm" id="card-order-more">
-              <ShoppingBag size={16} /> สั่งเพิ่มสะสมแต้ม
-            </Link>
+            {onMemberDomain ? (
+              <a href={getStorefrontHref("/#menu")} className="btn btn-gold !min-h-11 !text-sm" id="card-order-more">
+                <ShoppingBag size={16} /> สั่งของหน้าร้าน
+              </a>
+            ) : (
+              <Link to="/" hash="menu" className="btn btn-gold !min-h-11 !text-sm" id="card-order-more">
+                <ShoppingBag size={16} /> สั่งเพิ่มสะสมแต้ม
+              </Link>
+            )}
             <Link to={copy.otherTo} className="btn btn-ghost !min-h-11 !text-sm" id="card-other">
               <Sparkles size={15} className="text-gold" /> {copy.otherLabel}
             </Link>
+          </div>
+
+          {/* Dedicated Stamp Card Direct Link + Easy Account Exit Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#00A651]/30 bg-[#050816]/85 px-3 py-2 text-xs">
+            <span className="text-[#94A3B8]">ลิงก์ตรงหน้าบัตรสะสมแต้ม (บันทึกไว้เข้า-ออกง่าย)</span>
+            <button
+              type="button"
+              onClick={() => void handleCopyCardLink()}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#FFC400]/40 bg-[#111D16] px-3 py-1 text-[11px] font-bold text-[#FFC400] transition hover:border-[#FFC400]/70 active:scale-95"
+              id="card-copy-portal-url"
+            >
+              {cardLinkCopied ? <Check size={13} className="text-[#A6FF00]" /> : <Copy size={13} />}
+              <span>{cardLinkCopied ? "คัดลอกลิงก์บัตรแล้ว" : "คัดลอกลิงก์หน้าบัตร"}</span>
+            </button>
           </div>
 
           {/* Reward Ticket (Octane 3D Die-Cut Gold/Emerald Voucher) */}

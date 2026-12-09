@@ -98,30 +98,58 @@ const previewAllowedHosts: string[] = [...PREVIEW_ALLOWED_HOSTS];
 // Local `npm run dev` (port 8080 contract). Browsers may send Origin as any of
 // these for the same server — trusting only `localhost` rejects `127.0.0.1` and
 // breaks email/password with "Invalid origin".
+const explicitMemberHost = env("VITE_MEMBER_HOST")
+  ?.replace(/^https?:\/\//i, "")
+  .replace(/\/+$/, "")
+  .toLowerCase();
+
+const MEMBER_PORTAL_HOST_PATTERNS: string[] = [
+  "*.vercel.app",
+  "card.*",
+  "member.*",
+  "vip.*",
+  "stamp.*",
+  "club.*",
+  ...(explicitMemberHost ? [explicitMemberHost] : []),
+];
+
 const LOCAL_DEV_ORIGINS: string[] = [
   "http://localhost:8080",
   "http://127.0.0.1:8080",
   "http://[::1]:8080",
 ];
 const baseURL = explicitBaseURL ?? {
-  // Include loopback hosts so dynamic baseURL resolves for local email/password
-  // (not only the preview wildcard).
-  allowedHosts: [...previewAllowedHosts, "localhost", "127.0.0.1", "[::1]"],
+  // Include loopback hosts and member card portal aliases so dynamic baseURL
+  // resolves for local email/password and dedicated stamp-card domains.
+  allowedHosts: [
+    ...previewAllowedHosts,
+    ...MEMBER_PORTAL_HOST_PATTERNS,
+    "localhost",
+    "127.0.0.1",
+    "[::1]",
+  ],
   // `auto` → trust both http:// and https:// expansions of allowedHosts
   // (preview is https; local dev is http).
   protocol: "auto" as const,
   fallback: "http://localhost:8080",
 };
 
-// Origins Better Auth accepts on credentialed POSTs (sign-up/sign-in, etc.).
-// Missing entries here surface as FORBIDDEN "Invalid origin".
+// Origins Better Auth accepts on credentialed POSTs (sign-up/sign-in/sign-out).
+// Missing entries here surface as FORBIDDEN "Invalid origin" when customers sign in
+// on a dedicated member stamp-card domain (e.g. `jaguarspk-card.vercel.app` or `card.*`).
+const memberTrustedOrigins: string[] = [
+  ...MEMBER_PORTAL_HOST_PATTERNS,
+  ...MEMBER_PORTAL_HOST_PATTERNS.map((host) => `https://${host}`),
+];
 const trustedOrigins: string[] = explicitBaseURL
-  ? [explicitBaseURL, ...LOCAL_DEV_ORIGINS]
+  ? [explicitBaseURL, ...memberTrustedOrigins, ...LOCAL_DEV_ORIGINS]
   : [
       // Host wildcards (matched against Origin's host)
       ...previewAllowedHosts,
+      ...MEMBER_PORTAL_HOST_PATTERNS,
       // Full-origin wildcards (matched against Origin)
       ...previewAllowedHosts.flatMap((host) => [`https://${host}`, `http://${host}`]),
+      ...MEMBER_PORTAL_HOST_PATTERNS.map((host) => `https://${host}`),
       ...LOCAL_DEV_ORIGINS,
     ];
 

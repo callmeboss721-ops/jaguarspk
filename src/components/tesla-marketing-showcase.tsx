@@ -69,7 +69,7 @@ const PROMO_SLIDES: readonly PromoSlide[] = [
     desc: "สั่งยกแก๊งคละสูตรแดง เงิน ไก่ พร้อมส่งด่วนใน 30 นาที ตลอด 24 ชม.",
     addSku: COMBO_TRIO.id,
     ctaLabel: "หยิบเซต 3 ขวด",
-    image: "/brand/menu-v2/addon-ice-cup.webp",
+    image: "/icons/3d/krt-gold-fire.webp",
     accentCls: "from-[#1f1505] via-[#0a2114] to-[#06150e] border-amber-400/60",
   },
 ] as const;

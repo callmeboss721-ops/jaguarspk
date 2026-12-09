@@ -60,10 +60,10 @@ export const DEFAULT_CATALOG_STOCK: Record<string, { qty: number; low: number; c
   "vess-green": { qty: 20, low: 5, cost: 24 },
   kruengthip: { qty: 20, low: 5, cost: 24 },
   "texas-blue": { qty: 20, low: 5, cost: 28 },
-  "ice-cup": { qty: 50, low: 10, cost: 4 },
   "palm-fresh": { qty: 30, low: 6, cost: 15 },
-  "roll-kit": { qty: 30, low: 5, cost: 10 },
 };
+
+const RETIRED_STOCK_IDS = new Set(["ice-cup", "roll-kit"]);
 
 /** Maps multi-gram bundle SKUs to their master gram pool (`superboof` 3G -> `superboof1` 1G pool, 3 grams per pack). */
 export const FLOWER_POOL_MAP: Record<string, { poolId: string; gramsPerPack: number }> = {
@@ -90,6 +90,8 @@ const ensuredStockSeedSql = new WeakSet<object>();
 export async function ensureFullCatalogStockLinked(sql: Sql): Promise<void> {
   const key = sql as unknown as object;
   if (ensuredStockSeedSql.has(key)) return;
+  await sql`delete from menu_items_custom where id in ('ice-cup', 'roll-kit')`.catch(() => {});
+  await sql`delete from stock_levels where item_id in ('ice-cup', 'roll-kit')`.catch(() => {});
   for (const m of MENU) {
     const def = DEFAULT_CATALOG_STOCK[m.id] ?? { qty: 20, low: 5, cost: Math.max(1, Math.round(m.price * 0.45)) };
     await sql`
@@ -113,6 +115,7 @@ export function toPublicPackStock(rows: { item_id: string; qty: number; low_thre
   const byId = new Map(rows.map((r) => [r.item_id, r]));
   const out: Record<string, { qty: number; low: number }> = {};
   for (const r of rows) {
+    if (RETIRED_STOCK_IDS.has(r.item_id)) continue;
     out[r.item_id] = { qty: r.qty, low: r.low_threshold };
   }
   for (const [aliasId, spec] of Object.entries(FLOWER_POOL_MAP)) {
@@ -138,7 +141,10 @@ export async function listStock(sql?: Sql): Promise<StockRow[]> {
   const lv = new Map(levels.map((l) => [l.item_id, l]));
   const map = new Map<string, { id: string; name: string; cat: string; image: string; price: number }>();
   for (const m of MENU) map.set(m.id, { id: m.id, name: m.name, cat: m.cat, image: m.image, price: m.price });
-  for (const c of custom) map.set(c.id, { id: c.id, name: c.name, cat: c.cat, image: c.image, price: c.price });
+  for (const c of custom) {
+    if (RETIRED_STOCK_IDS.has(c.id)) continue;
+    map.set(c.id, { id: c.id, name: c.name, cat: c.cat, image: c.image, price: c.price });
+  }
   return [...map.values()].map((m, idx) => {
     const pool = resolvePoolSpec(m.id);
     const l = lv.get(pool.poolId) ?? lv.get(m.id);

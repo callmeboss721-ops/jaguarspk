@@ -100,11 +100,12 @@ describe("Backoffice Automation & 2026 3D Asset Integrity", () => {
     );
   });
 
-  it("links all 16 SKUs, deducts 3G flower pack from shared gram pool, avoids double-counting cost value, and imports boil batch cost + stock + ledger", async () => {
+  it("links all 14 active SKUs (without retired ice-cup & roll-kit), deducts 3G flower pack from shared gram pool, avoids double-counting cost value, and imports boil batch cost + stock + ledger", async () => {
     const { db, sql } = await makeFreshSql();
     try {
       const initialRows = await listStock(sql);
-      assert.equal(initialRows.length, 16);
+      assert.equal(initialRows.length, 14);
+      assert.equal(initialRows.some((r) => r.id === "ice-cup" || r.id === "roll-kit"), false);
       assert.equal(initialRows.every((r) => r.tracked), true);
 
       // Set shared Superboof gram pool (`superboof1`) to 10G at 12 THB/G cost

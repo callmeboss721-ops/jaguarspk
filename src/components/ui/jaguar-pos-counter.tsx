@@ -100,9 +100,9 @@ const CAT_TABS: {
   },
   {
     id: "addon",
-    label: "มิกเซอร์/เสริม",
-    cue: "น้ำแข็ง · น้ำตาลสด · โรล",
-    icon: "/icons/3d/raw-ice.webp",
+    label: "มิกเซอร์",
+    cue: "น้ำตาลสดแท้แช่เย็น",
+    icon: "/icons/3d/raw-syrup.webp",
   },
   {
     id: "combo",
@@ -136,9 +136,9 @@ const SECTION_META: Record<
     badge: "บุหรี่ 20+ · คูลชัดจำง่าย",
   },
   addon: {
-    title: "หมวดมิกเซอร์ & อุปกรณ์เสริม",
-    icon: "/icons/3d/raw-ice.webp",
-    badge: "น้ำแข็ง · น้ำตาลสด · กระดาษโรล",
+    title: "หมวดมิกเซอร์",
+    icon: "/icons/3d/raw-syrup.webp",
+    badge: "น้ำตาลสดแท้แช่เย็น",
   },
   combo: {
     title: "หมวดชุดคอมโบ & โปรเคาน์เตอร์",

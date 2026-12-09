@@ -31,6 +31,23 @@ export function AgeGate() {
   const cardRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
+    if (typeof window !== "undefined") {
+      const p = window.location.pathname;
+      const h = window.location.hostname.toLowerCase();
+      const onCardPortal =
+        p === "/card" ||
+        p === "/cannabis-card" ||
+        p === "/login" ||
+        p === "/qr" ||
+        h.startsWith("card.") ||
+        h.startsWith("member.") ||
+        h.startsWith("vip.") ||
+        h.startsWith("stamp.") ||
+        h.includes("-card.") ||
+        h.includes("-member.") ||
+        h.includes("-vip.");
+      if (onCardPortal) return;
+    }
     if (!readAgeAcceptedSync()) setOpen(true);
   }, []);
 

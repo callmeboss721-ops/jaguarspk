@@ -1453,7 +1453,7 @@ export function JaguarOwnerDashboard({
                   icon="/icons/3d/pot-boil.webp"
                   title="คลังสต็อก & หม้อต้ม"
                   subtitle="JAGUAR SPK · ผูกสต็อกครบ 100% ตัดกรัมกัญชาอัตโนมัติ และนำเข้าสต็อกจากหม้อต้ม"
-                  badge="สต็อกสด 16 SKU"
+                  badge="สต็อกสด 14 SKU"
                 />
                 <StaffStockPanel
                   token={token}

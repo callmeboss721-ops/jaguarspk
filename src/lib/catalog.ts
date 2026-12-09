@@ -136,15 +136,6 @@ export const MENU: MenuItem[] = [
     note: "บุหรี่ซอง",
   },
   {
-    id: "ice-cup",
-    name: "ชุดแก้วน้ำแข็ง JAGUAR",
-    tag: "แก้วละ 10",
-    price: 10,
-    cat: "addon",
-    image: "/brand/menu/addon-ice-cup.webp",
-    note: "แก้วใส่น้ำแข็งหลอดเย็นจัด พร้อมเทดื่มทันที",
-  },
-  {
     id: "palm-fresh",
     name: "น้ำตาลสดแท้แช่เย็น",
     tag: "ขวดละ 25",
@@ -152,15 +143,6 @@ export const MENU: MenuItem[] = [
     cat: "addon",
     image: "/brand/menu/addon-palm-fresh.webp",
     note: "หวานหอมธรรมชาติ มิกเซอร์ยอดฮิตดื่มคู่สมุนไพร",
-  },
-  {
-    id: "roll-kit",
-    name: "ชุดกระดาษโรล + ไฟแช็ก",
-    tag: "ชุดละ 20",
-    price: 20,
-    cat: "addon",
-    image: "/brand/menu/addon-roll-kit.webp",
-    note: "กระดาษโรลพร้อมก้นกรองและไฟแช็กพกพา",
   },
 ];
 

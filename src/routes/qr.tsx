@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { CleanWordmark } from "@/components/ui/badge-icon";
+import { getMemberPortalUrl } from "@/lib/domain-mode";
 
 export const Route = createFileRoute("/qr")({
   head: () => ({
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/qr")({
   component: QrPoster,
 });
 
-/** Counter poster: customers scan → land straight on the stamp card sign-up. */
+/** Counter poster: customers scan → land straight on the dedicated stamp card portal. */
 function QrPoster() {
   const [src, setSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -24,7 +25,7 @@ function QrPoster() {
 
   useEffect(() => {
     let alive = true;
-    const target = `${window.location.origin}/card`;
+    const target = getMemberPortalUrl("/card");
     setUrl(target);
     setFailed(false);
     void import("qrcode")

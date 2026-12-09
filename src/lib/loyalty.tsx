@@ -43,8 +43,10 @@ const SMOKE_3D_IMAGES: Record<string, string> = {
   "texas-blue": "/icons/3d/smk-texas-blue.webp",
 };
 
+const RETIRED_SKU_IDS = new Set(["ice-cup", "roll-kit"]);
+
 function mergeMenu(overrides: MenuOverride[], stock: PublicStock, hot: HotSeller[]): LiveMenuItem[] {
-  const byId = new Map(overrides.map((o) => [o.id, o]));
+  const byId = new Map(overrides.filter((o) => !RETIRED_SKU_IDS.has(o.id)).map((o) => [o.id, o]));
   const hotById = new Map(hot.map((h) => [h.id, h]));
   const base: LiveMenuItem[] = MENU.map((item) => {
     const ov = byId.get(item.id);

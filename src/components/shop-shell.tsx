@@ -28,6 +28,7 @@ import { playSfx, unlockSfx, useSfxMuted } from "@/lib/sfx";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { signOut } from "@/lib/auth/client";
 import { hasGateSessionMarker } from "@/lib/auth/gate-session-marker";
+import { getStorefrontHref, isMemberPortalMode } from "@/lib/domain-mode";
 import { Jaguar3DPill } from "@/components/ui/jaguar-3d-kit";
 import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
 
@@ -117,6 +118,14 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
   const onHome = path === "/";
   const menuOn = (onHome && hash === "menu") || path === "/links";
   const isStaffPath = false;
+  const routerSearchStr = useRouterState({ select: (s) => s.location.searchStr });
+  const [memberPortal, setMemberPortal] = useState(false);
+
+  useEffect(() => {
+    setMemberPortal(isMemberPortalMode(undefined, routerSearchStr));
+  }, [path, routerSearchStr]);
+
+  const storefrontMenuHref = getStorefrontHref("/#menu");
 
   const toggleDrawer = () => {
     unlockSfx();
@@ -130,46 +139,98 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
       {!isStaffPath && (
         <header className={`topbar ${scrolled || !onHome ? "is-scrolled" : ""}`}>
           <div className="wrap flex h-16 items-center justify-between gap-3">
-            <Link to="/" className="flex min-w-0 items-center gap-2.5 text-ink no-underline" id="nav-logo">
+            <Link
+              to={memberPortal ? "/card" : "/"}
+              className="flex min-w-0 items-center gap-2.5 text-ink no-underline"
+              id="nav-logo"
+            >
               <CleanWordmark compact showAvatar showCrown />
-              <Jaguar3DPill status="neon" size="sm" className="hidden sm:inline-flex" aria-label="เปิดบริการ 24 ชั่วโมง">
-                {standalone ? "แอป" : "24 ชม."}
+              <Jaguar3DPill
+                status="neon"
+                size="sm"
+                className="hidden sm:inline-flex"
+                aria-label={memberPortal ? "คลับบัตรสะสมแต้มสมาชิก" : "เปิดบริการ 24 ชั่วโมง"}
+              >
+                {memberPortal ? "บัตรสมาชิก" : standalone ? "แอป" : "24 ชม."}
               </Jaguar3DPill>
             </Link>
 
-            {/* Clean Top-Right Cluster: Cart Bag + Animated AlignRightIcon Drawer Trigger Only */}
+            {/* Top-Right Cluster: Dedicated Member Portal shows direct Sign-In / Sign-Out; Storefront shows Cart + Drawer */}
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                className={`icon-btn ${bump ? "bag-bounce" : ""}`}
-                aria-label={`ตะกร้า ${shop.count} ชิ้น`}
-                onClick={() => shop.setCartOpen(true)}
-                id="header-cart"
-              >
-                <img
-                  src="/brand/ui/ic-bag.webp"
-                  alt=""
-                  width={32}
-                  height={32}
-                  loading="lazy"
-                  decoding="async"
-                  className="icon-img"
-                />
-                {shop.count > 0 && (
-                  <span className={`badge-count ${bump ? "pop" : ""}`}>{shop.count}</span>
-                )}
-              </button>
+              {memberPortal ? (
+                <>
+                  {!isPending && user && canSignOut ? (
+                    <button
+                      type="button"
+                      id="portal-header-signout"
+                      onClick={async () => {
+                        unlockSfx();
+                        playSfx("tap");
+                        try {
+                          await signOut("/card");
+                        } catch {
+                          window.location.assign("/card");
+                        }
+                      }}
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-rose-400/35 bg-[#1F0D0D] px-3.5 text-xs font-bold text-rose-100 transition hover:border-rose-400/65 active:scale-95"
+                    >
+                      <LogOut size={14} />
+                      <span>ออกจากระบบ</span>
+                    </button>
+                  ) : !isPending && !user && path !== "/card" && path !== "/cannabis-card" && path !== "/login" ? (
+                    <Link
+                      to="/card"
+                      id="portal-header-signin"
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#A6FF00] px-3.5 text-xs font-extrabold text-[#050816] no-underline transition active:scale-95"
+                    >
+                      <LogIn size={14} />
+                      <span>เข้าสู่ระบบ</span>
+                    </Link>
+                  ) : null}
+                  <a
+                    href={storefrontMenuHref}
+                    id="portal-goto-shop"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#00A651]/45 bg-[#111D16] px-3.5 text-xs font-bold text-[#A6FF00] no-underline transition hover:border-[#A6FF00]/60 active:scale-95"
+                  >
+                    <span>สั่งของหน้าร้าน</span>
+                    <ArrowRight size={13} />
+                  </a>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className={`icon-btn ${bump ? "bag-bounce" : ""}`}
+                    aria-label={`ตะกร้า ${shop.count} ชิ้น`}
+                    onClick={() => shop.setCartOpen(true)}
+                    id="header-cart"
+                  >
+                    <img
+                      src="/brand/ui/ic-bag.webp"
+                      alt=""
+                      width={32}
+                      height={32}
+                      loading="lazy"
+                      decoding="async"
+                      className="icon-img"
+                    />
+                    {shop.count > 0 && (
+                      <span className={`badge-count ${bump ? "pop" : ""}`}>{shop.count}</span>
+                    )}
+                  </button>
 
-              <button
-                type="button"
-                id="header-drawer-toggle"
-                aria-label="เปิดเมนูนำทางและตั้งค่า"
-                aria-expanded={drawerOpen}
-                onClick={toggleDrawer}
-                className="jg-drawer-btn"
-              >
-                <AlignRightIcon key={iconReplayKey} size={21} className="relative z-10" />
-              </button>
+                  <button
+                    type="button"
+                    id="header-drawer-toggle"
+                    aria-label="เปิดเมนูนำทางและตั้งค่า"
+                    aria-expanded={drawerOpen}
+                    onClick={toggleDrawer}
+                    className="jg-drawer-btn"
+                  >
+                    <AlignRightIcon key={iconReplayKey} size={21} className="relative z-10" />
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </header>
@@ -185,10 +246,10 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
         )}
       </main>
 
-      {/* 5-Slot 3D Emerald-Gold Bottom Navigation Bar */}
+      {/* Bottom Navigation Bar (4-Slot Focused Member Dock on Card Domain vs 5-Slot Storefront Dock) */}
       {!isStaffPath && (
         <div className="dock">
-          {shop.count > 0 && !shop.cartOpen && (() => {
+          {!memberPortal && shop.count > 0 && !shop.cartOpen && (() => {
             const remaining = Math.max(0, FREE_SHIP - shop.total);
             const pct = Math.min(100, Math.round((shop.total / FREE_SHIP) * 100));
             return (
@@ -227,76 +288,137 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
               </button>
             );
           })()}
-          <nav
-            className="nav nav-crown-dock !grid-cols-5"
-            aria-label="เมนูหลัก"
-            onClick={(e) => {
-              if ((e.target as HTMLElement).closest("a")) playSfx("tap");
-            }}
-          >
-            <Link
-              to="/"
-              hash=""
-              aria-current={onHome && !menuOn ? "page" : undefined}
-              className={`nav-link ${onHome && !menuOn ? "is-on" : ""}`}
-              id="dock-home"
+          {memberPortal ? (
+            <nav
+              className="nav nav-crown-dock !grid-cols-4"
+              aria-label="เมนูบัตรสะสมแต้ม"
+              onClick={(e) => {
+                if ((e.target as HTMLElement).closest("a")) playSfx("tap");
+              }}
             >
-              <img src="/brand/ui/ic-home.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
-              <span>หน้าแรก</span>
-            </Link>
-            <Link
-              to="/"
-              hash="menu"
-              aria-current={menuOn ? "page" : undefined}
-              className={`nav-link ${menuOn ? "is-on" : ""}`}
-              id="dock-menu"
+              <Link
+                to="/card"
+                aria-current={path === "/card" ? "page" : undefined}
+                className={`nav-link ${path === "/card" ? "is-on" : ""}`}
+                id="dock-kratom-card"
+              >
+                <span className="relative inline-flex items-center justify-center">
+                  <img src="/brand/ui/ic-stamp-coin.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                  {kratomPts > 0 && (
+                    <span className={`nav-vip-badge ${kratomPts >= STAMP_GOAL ? "is-free" : ""}`} id="dock-stamp-badge">
+                      {kratomPts >= STAMP_GOAL ? "ฟรี!" : `${kratomPts}/${STAMP_GOAL}`}
+                    </span>
+                  )}
+                </span>
+                <span>บัตรกระท่อม</span>
+              </Link>
+              <Link
+                to="/cannabis-card"
+                aria-current={path === "/cannabis-card" ? "page" : undefined}
+                className={`nav-link ${path === "/cannabis-card" ? "is-on" : ""}`}
+                id="dock-cannabis"
+              >
+                <span className="relative inline-flex items-center justify-center">
+                  <img src="/brand/ui/ic-cannabis-pass.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                  {cannabisPts > 0 && (
+                    <span className={`nav-vip-badge ${cannabisPts >= STAMP_GOAL ? "is-free" : ""}`}>
+                      {cannabisPts >= STAMP_GOAL ? "ฟรี!" : `${cannabisPts}/${STAMP_GOAL}`}
+                    </span>
+                  )}
+                </span>
+                <span>บัตรสายดอก</span>
+              </Link>
+              <a
+                href={storefrontMenuHref}
+                className="nav-link"
+                id="dock-menu"
+              >
+                <img src="/brand/ui/ic-menu.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                <span>สั่งของ</span>
+              </a>
+              <a
+                href={LINE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="nav-link"
+                id="dock-line"
+              >
+                <img src="/brand/ui/ic-line-3d.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                <span>LINE</span>
+              </a>
+            </nav>
+          ) : (
+            <nav
+              className="nav nav-crown-dock !grid-cols-5"
+              aria-label="เมนูหลัก"
+              onClick={(e) => {
+                if ((e.target as HTMLElement).closest("a")) playSfx("tap");
+              }}
             >
-              <img src="/brand/ui/ic-menu.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
-              <span>เมนู</span>
-            </Link>
-            <Link
-              to="/card"
-              aria-current={path === "/card" ? "page" : undefined}
-              className={`nav-link ${path === "/card" ? "is-on" : ""}`}
-              id="dock-kratom-card"
-            >
-              <span className="relative inline-flex items-center justify-center">
-                <img src="/brand/ui/ic-stamp-coin.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
-                {kratomPts > 0 && (
-                  <span className={`nav-vip-badge ${kratomPts >= STAMP_GOAL ? "is-free" : ""}`} id="dock-stamp-badge">
-                    {kratomPts >= STAMP_GOAL ? "ฟรี!" : `${kratomPts}/${STAMP_GOAL}`}
-                  </span>
-                )}
-              </span>
-              <span>บัตรแต้ม</span>
-            </Link>
-            <Link
-              to="/cannabis-card"
-              aria-current={path === "/cannabis-card" ? "page" : undefined}
-              className={`nav-link ${path === "/cannabis-card" ? "is-on" : ""}`}
-              id="dock-cannabis"
-            >
-              <span className="relative inline-flex items-center justify-center">
-                <img src="/brand/ui/ic-cannabis-pass.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
-                {cannabisPts > 0 && (
-                  <span className={`nav-vip-badge ${cannabisPts >= STAMP_GOAL ? "is-free" : ""}`}>
-                    {cannabisPts >= STAMP_GOAL ? "ฟรี!" : `${cannabisPts}/${STAMP_GOAL}`}
-                  </span>
-                )}
-              </span>
-              <span>บัตรกัญชา</span>
-            </Link>
-            <a
-              href={LINE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="nav-link"
-              id="dock-line"
-            >
-              <img src="/brand/ui/ic-line-3d.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
-              <span>LINE</span>
-            </a>
-          </nav>
+              <Link
+                to="/"
+                hash=""
+                aria-current={onHome && !menuOn ? "page" : undefined}
+                className={`nav-link ${onHome && !menuOn ? "is-on" : ""}`}
+                id="dock-home"
+              >
+                <img src="/brand/ui/ic-home.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                <span>หน้าแรก</span>
+              </Link>
+              <Link
+                to="/"
+                hash="menu"
+                aria-current={menuOn ? "page" : undefined}
+                className={`nav-link ${menuOn ? "is-on" : ""}`}
+                id="dock-menu"
+              >
+                <img src="/brand/ui/ic-menu.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                <span>เมนู</span>
+              </Link>
+              <Link
+                to="/card"
+                aria-current={path === "/card" ? "page" : undefined}
+                className={`nav-link ${path === "/card" ? "is-on" : ""}`}
+                id="dock-kratom-card"
+              >
+                <span className="relative inline-flex items-center justify-center">
+                  <img src="/brand/ui/ic-stamp-coin.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                  {kratomPts > 0 && (
+                    <span className={`nav-vip-badge ${kratomPts >= STAMP_GOAL ? "is-free" : ""}`} id="dock-stamp-badge">
+                      {kratomPts >= STAMP_GOAL ? "ฟรี!" : `${kratomPts}/${STAMP_GOAL}`}
+                    </span>
+                  )}
+                </span>
+                <span>บัตรแต้ม</span>
+              </Link>
+              <Link
+                to="/cannabis-card"
+                aria-current={path === "/cannabis-card" ? "page" : undefined}
+                className={`nav-link ${path === "/cannabis-card" ? "is-on" : ""}`}
+                id="dock-cannabis"
+              >
+                <span className="relative inline-flex items-center justify-center">
+                  <img src="/brand/ui/ic-cannabis-pass.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                  {cannabisPts > 0 && (
+                    <span className={`nav-vip-badge ${cannabisPts >= STAMP_GOAL ? "is-free" : ""}`}>
+                      {cannabisPts >= STAMP_GOAL ? "ฟรี!" : `${cannabisPts}/${STAMP_GOAL}`}
+                    </span>
+                  )}
+                </span>
+                <span>บัตรกัญชา</span>
+              </Link>
+              <a
+                href={LINE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="nav-link"
+                id="dock-line"
+              >
+                <img src="/brand/ui/ic-line-3d.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                <span>LINE</span>
+              </a>
+            </nav>
+          )}
         </div>
       )}
 
