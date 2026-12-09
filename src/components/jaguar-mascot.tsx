@@ -27,11 +27,11 @@ interface JaguarMascotProps {
 }
 
 const JAGUAR_POSE_SRC: Record<JaguarPose, string> = {
-  idle: "/brand/mascot/pose-idle.webp",
-  celebrate: "/brand/mascot/pose-celebrate.webp",
-  confused: "/brand/mascot/pose-confused.webp",
-  pointing: "/brand/mascot/pose-pointing.webp",
-  chill: "/brand/mascot/pose-chill.webp",
+  idle: "/brand/mascot/3062.webp",
+  celebrate: "/brand/mascot/3063.webp",
+  confused: "/brand/mascot/3064.webp",
+  pointing: "/brand/mascot/3065.webp",
+  chill: "/brand/mascot/3066.webp",
 };
 
 const JAGUAR_POSE_DIMS: Record<JaguarPose, { w: number; h: number }> = {
@@ -53,18 +53,18 @@ const ADMIN_PAIRS: Record<
   }
 > = {
   admin: {
-    base: "/brand/street/mascot-admin-girl.webp",
-    baseDims: { w: 491, h: 740 },
-    altPose: "/brand/street/mascot-admin-vip.webp",
-    altDims: { w: 560, h: 694 },
-    defaultAlt: "แอดมินสาว JAGUAR SPK ถือขวดน้ำกระท่อมเย็นๆ",
+    base: "/brand/mascot/3062.webp",
+    baseDims: { w: 504, h: 760 },
+    altPose: "/brand/mascot/3063.webp",
+    altDims: { w: 520, h: 760 },
+    defaultAlt: "มาสคอตเสือ JAGUAR SPK ถือขวดน้ำสมุนไพรเย็นจัด",
   },
   "admin-vip": {
-    base: "/brand/street/mascot-admin-vip.webp",
-    baseDims: { w: 560, h: 694 },
-    altPose: "/brand/street/mascot-admin-girl.webp",
-    altDims: { w: 491, h: 740 },
-    defaultAlt: "แอดมินสาว JAGUAR SPK ถือบัตรสะสมแต้ม VIP",
+    base: "/brand/mascot/3066.webp",
+    baseDims: { w: 514, h: 760 },
+    altPose: "/brand/mascot/3062.webp",
+    altDims: { w: 504, h: 760 },
+    defaultAlt: "มาสคอตเสือ JAGUAR SPK VIP คลับสะสมแต้ม",
   },
 };
 

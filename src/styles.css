@@ -11,45 +11,46 @@
   --font-display: "Kanit", "Prompt", ui-sans-serif, sans-serif;
   --font-mono: "JetBrains Mono", "Prompt", ui-monospace, SFMono-Regular, monospace;
 
-  --color-bg: #060807;
-  --color-surface: #0d1210;
-  --color-raise: #141b18;
-  --color-ink: #f3eee3;
+  --color-bg: #050816;
+  --color-surface: #0d1f10;
+  --color-raise: #0b1220;
+  --color-ink: #ffffff;
   --color-muted: #98a39d;
+  --color-sub: #94a3b8;
   --color-em: #00a651;
-  --color-em-hi: #3fd68a;
-  --color-gold: #d8b75e;
-  --color-line: #1f2824;
+  --color-em-hi: #a6ff00;
+  --color-gold: #ffc400;
+  --color-line: rgba(0, 166, 81, 0.35);
   --color-scan: #ffffff;
-  --color-scan-ink: #111311;
+  --color-scan-ink: #050816;
 
   --radius-card: 1.25rem;
   --radius: 0.875rem;
   --color-em-deep: #006b34;
   --color-gold-deep: #8a6a1c;
-  --color-sticker: #f3eee3;
+  --color-sticker: #ffffff;
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* shadcn/ui Tailwind v4 semantic tokens bridged to Corbel Sage palette */
-  --color-background: #090e0c;
-  --color-foreground: #eef3f0;
-  --color-card: #101714;
-  --color-card-foreground: #eef3f0;
-  --color-popover: #101714;
-  --color-popover-foreground: #eef3f0;
-  --color-primary: #10b981;
-  --color-primary-foreground: #04130d;
-  --color-secondary: #16201c;
-  --color-secondary-foreground: #eef3f0;
-  --color-muted-foreground: #8f9e96;
-  --color-accent: #16201c;
-  --color-accent-foreground: #eef3f0;
-  --color-destructive: #f43f5e;
-  --color-destructive-foreground: #fff1f2;
-  --color-border: rgba(255, 255, 255, 0.08);
-  --color-input: rgba(255, 255, 255, 0.1);
-  --color-ring: #10b981;
+  /* shadcn/ui Tailwind v4 semantic tokens bridged to 2026 Brand Guidelines */
+  --color-background: #050816;
+  --color-foreground: #ffffff;
+  --color-card: #0d1f10;
+  --color-card-foreground: #ffffff;
+  --color-popover: #0b1220;
+  --color-popover-foreground: #ffffff;
+  --color-primary: #a6ff00;
+  --color-primary-foreground: #050816;
+  --color-secondary: #0b1220;
+  --color-secondary-foreground: #ffffff;
+  --color-muted-foreground: #94a3b8;
+  --color-accent: #111d16;
+  --color-accent-foreground: #ffffff;
+  --color-destructive: #ef4444;
+  --color-destructive-foreground: #ffffff;
+  --color-border: rgba(0, 166, 81, 0.35);
+  --color-input: rgba(0, 166, 81, 0.35);
+  --color-ring: #00a651;
 }
 
 @layer base {
@@ -4989,63 +4990,62 @@ p, .lede, .p-note {
 
 .btn-primary,
 .btn-checkout {
-  border: 1px solid rgb(118 245 173 / 0.58);
-  background: linear-gradient(180deg, #49e88f 0%, #10b981 52%, #05875a 100%);
-  color: #03140b;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.55),
-    inset 0 -2px 0 rgb(0 0 0 / 0.25),
-    0 10px 24px -8px rgb(16 185 129 / 0.62);
+  border: 1px solid #A6FF00;
+  background: #A6FF00;
+  color: #050816 !important;
+  text-shadow: none;
+  font-weight: 800;
+  box-shadow: 0 8px 20px -10px rgb(0 0 0 / 0.72);
 }
 
 .btn.btn-gold,
 .btn-gold {
-  border: 1px solid rgb(216 183 94 / 0.72);
-  background: linear-gradient(180deg, #2b2416 0%, #17130c 55%, #0d0b07 100%) !important;
-  color: #f7e5b0 !important;
-  box-shadow:
-    inset 0 1px 0 rgb(255 236 179 / 0.35),
-    inset 0 -1px 0 rgb(216 183 94 / 0.28),
-    0 10px 22px -8px rgb(216 183 94 / 0.42);
+  border: 1px solid rgb(255 196 0 / 0.65);
+  background: #0D1F10 !important;
+  color: #FFC400 !important;
+  box-shadow: 0 8px 20px -10px rgb(0 0 0 / 0.72);
 }
 
 .btn-ghost {
-  border: 1px solid rgb(63 214 138 / 0.28);
-  background: linear-gradient(180deg, rgb(17 49 36 / 0.85), rgb(7 22 16 / 0.92));
-  color: #dffef0;
+  border: 1px solid rgb(0 166 81 / 0.35);
+  background: #0B1220;
+  color: #FFFFFF;
+}
+
+.p-card,
+.panel {
+  background: #0D1F10;
+  border: 1px solid rgba(0, 166, 81, 0.35);
+  box-shadow: 0 16px 32px -20px rgb(0 0 0 / 0.85);
 }
 
 .card-glass,
 .shop-header,
 .bottom-nav,
 .cartbar {
-  border-color: rgb(216 183 94 / 0.2);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    0 14px 34px -14px rgb(0 0 0 / 0.72);
+  border-color: rgba(0, 166, 81, 0.35);
+  box-shadow: 0 14px 30px -16px rgb(0 0 0 / 0.8);
 }
 
 .shop-header,
 .bottom-nav {
-  background: linear-gradient(180deg, rgb(12 22 18 / 0.92), rgb(6 11 9 / 0.96));
+  background: rgba(11, 18, 32, 0.94);
 }
 
 .nav-pill,
 .chip {
-  border: 1px solid rgb(63 214 138 / 0.24);
-  background: linear-gradient(180deg, rgb(18 33 27 / 0.88), rgb(9 17 14 / 0.94));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+  border: 1px solid rgba(0, 166, 81, 0.35);
+  background: #0B1220;
+  box-shadow: none;
 }
 
 .nav-pill[aria-current="page"],
 .nav-pill.active,
 .chip.active {
-  border-color: rgb(118 245 173 / 0.6);
-  background: linear-gradient(180deg, #3be086 0%, #0ea971 100%);
-  color: #03140b;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.5),
-    0 8px 18px -6px rgb(16 185 129 / 0.55);
+  border-color: #A6FF00;
+  background: #A6FF00;
+  color: #050816;
+  box-shadow: none;
 }
 
 /* Backoffice 3D Glass Harmony (Dark + Light Safe) */

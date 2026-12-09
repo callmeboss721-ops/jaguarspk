@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, Check, Copy, MessageCircle } from "lucide-react";
-import { JaguarMascot } from "@/components/jaguar-mascot";
+import { CleanWordmark } from "@/components/ui/badge-icon";
 import { LINE_URL, MAPS_URL } from "@/lib/catalog";
 
 export const Route = createFileRoute("/links")({
@@ -31,38 +31,10 @@ function CustomerLinksPage() {
 
   return (
     <div className="wrap mx-auto max-w-md py-6 pb-24">
-      <header
-        className="panel relative flex items-center justify-between gap-3 overflow-hidden border-[#D4AF37]/35 p-4"
-        style={{
-          backgroundImage:
-            'linear-gradient(125deg, rgba(4, 11, 8, 0.86) 0%, rgba(5, 14, 10, 0.72) 55%, rgba(4, 10, 8, 0.88) 100%), url("/brand/fx/01_storefront_backgrounds/bg-storefront-mobile-paknam-9x16.webp")',
-          backgroundSize: "cover",
-          backgroundPosition: "center 30%",
-        }}
-      >
-        <img
-          src="/brand/fx/03_brand_fx_webp/fx-08-aurora-silk-ribbon.webp"
-          alt=""
-          aria-hidden="true"
-          width={720}
-          height={425}
-          loading="lazy"
-          decoding="async"
-          className="pointer-events-none -right-8 -top-4 absolute w-56 select-none object-contain opacity-45 mix-blend-screen"
-        />
-        <div className="relative z-10 flex items-center gap-3">
-          <JaguarMascot variant="jaguar" pose="pointing" className="h-18 w-16 shrink-0" tapLine="พร้อมลุย!" />
-          <div>
-            <img
-              src="/brand/logo-hd-2026/logo-nav.webp"
-              alt="JAGUAR SPK"
-              width={384}
-              height={170}
-              decoding="async"
-              className="h-9 w-auto object-contain"
-            />
-            <p className="mt-0.5 text-xs text-emerald-100/85">ลิงก์สำหรับลูกค้า · เปิด 24 ชม.</p>
-          </div>
+      <header className="panel relative flex items-center justify-between gap-3 overflow-hidden border-[#00A651]/35 p-4">
+        <div className="relative z-10">
+          <CleanWordmark compact showAvatar showCrown />
+          <p className="mt-1 text-xs text-[#94A3B8]">ลิงก์สำหรับลูกค้า · เปิด 24 ชม.</p>
         </div>
         <button
           type="button"

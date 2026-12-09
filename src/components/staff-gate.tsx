@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Delete, Loader2, ShieldCheck } from "lucide-react";
+import { Delete, Loader2 } from "lucide-react";
+import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
 import { safeSessionStorageSet } from "@/lib/ops-validators";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
@@ -211,10 +212,10 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
 
   return (
     <div
-      className="mx-auto mt-6 w-full max-w-sm rounded-[26px] border border-[#d8b75e]/28 bg-gradient-to-b from-[#101c17]/95 to-[#070d0b]/96 p-6 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_24px_60px_rgba(0,0,0,0.65)]"
+      className="mx-auto mt-6 w-full max-w-sm rounded-[24px] border border-[#FFC400]/25 bg-[#0C1510]/95 p-6 text-center backdrop-blur-xl"
       id="staff-pin"
     >
-      <p className="font-display text-lg font-bold tracking-tight text-[#F8FAFC]">ใส่รหัส PIN ร้าน / เจ้าของ</p>
+      <p className="font-display text-lg font-bold tracking-tight text-white">ใส่รหัส PIN ร้าน / เจ้าของ</p>
       <p className="mt-1 text-xs text-[#94A3B8]">
         ปลดล็อกด้วยรหัสพนักงาน หรือรหัสเจ้าของร้าน <span className="whitespace-nowrap">(12 ชม.)</span>
       </p>
@@ -224,8 +225,8 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
             key={i}
             className={
               i < pin.length
-                ? "on !border-[#6ef5a9] !bg-[#10b981] shadow-[0_0_12px_rgba(16,185,129,0.75)]"
-                : "!border-[#2a3b34]"
+                ? "on !border-[#A6FF00] !bg-[#00A651]"
+                : "!border-[#1F3327]"
             }
           />
         ))}
@@ -250,7 +251,7 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
         <button
           type="button"
           aria-label="ยืนยัน"
-          className="pin-ok-btn !rounded-full !border-[#76f5ad]/65 !bg-gradient-to-b !from-[#49e88f] !via-[#10b981] !to-[#05875a] !font-bold !text-[#03140b] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_8px_20px_-6px_rgba(16,185,129,0.7)] hover:brightness-105"
+          className="pin-ok-btn !rounded-full !border-[#A6FF00] !bg-[#A6FF00] !font-extrabold !text-[#050816] hover:brightness-105"
           disabled={pin.length < 4 || busy}
           onClick={() => void submit()}
           id="pin-ok"
@@ -260,7 +261,7 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
       </div>
       {previewPin && (
         <p className="mt-4 text-xs text-[#94A3B8]" id="staff-preview-pin">
-          โหมดพรีวิว: PIN ทดลอง <b className="font-mono tabular-nums text-[#F8FAFC]">{previewPin}</b> (ใช้ไม่ได้บนเว็บจริง)
+          โหมดพรีวิว: PIN ทดลอง <b className="font-mono tabular-nums text-white">{previewPin}</b> (ใช้ไม่ได้บนเว็บจริง)
         </p>
       )}
     </div>
@@ -320,49 +321,25 @@ export function StaffGate({
   if (state === "open" || !isStaffPath) return <>{children}</>;
   return (
     <div
-      className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#060a08] bg-cover bg-center px-4 pb-10 pt-16 text-[#F8FAFC]"
+      className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#060B08] px-4 pb-10 pt-16 text-white"
       id="staff-gate"
     >
       <Link
         to="/"
         id="staff-back-home"
-        className="fixed left-4 top-4 z-40 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d8b75e]/45 bg-gradient-to-b from-[#231d12] to-[#100d08] px-4 py-1.5 text-xs font-semibold text-[#f7e5b0] no-underline shadow-[inset_0_1px_0_rgba(255,236,179,0.28),0_6px_16px_rgba(0,0,0,0.45)] transition hover:border-[#ebd082] hover:brightness-110 sm:left-6 sm:top-6"
+        className="fixed left-4 top-4 z-40 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#FFC400]/25 bg-[#111D16] px-3.5 py-1 text-xs font-semibold text-white no-underline transition hover:border-[#FFC400]/50 active:scale-95 sm:left-6 sm:top-6"
       >
-        <img
-          src="/brand/backoffice-icons/png_64/01-btn-back.png"
-          alt=""
-          aria-hidden="true"
-          width={20}
-          height={20}
-          decoding="async"
-          className="pointer-events-none size-5 shrink-0 select-none object-contain"
-        />
-        <span>กลับหน้าร้าน</span>
+        <BadgeIcon name="ui-back" size="sm" />
+        <span>กลับหน้าหลัก</span>
       </Link>
-      <img
-        src="/brand/master-2026/02_mascots_and_props/prop-crown-24k-gold.webp"
-        alt=""
-        aria-hidden="true"
-        width={360}
-        height={244}
-        decoding="async"
-        className="pointer-events-none -mb-2 h-9 w-auto select-none object-contain drop-shadow-[0_6px_16px_rgba(255,196,0,0.4)]"
-      />
-      <img
-        src="/icons/icon-192.png"
-        alt="JAGUAR SPK"
-        width={56}
-        height={56}
-        decoding="async"
-        className="size-14 rounded-2xl border border-[#252C3D] object-cover shadow-md"
-        onError={(e) => (e.currentTarget.style.display = "none")}
-      />
-      <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#2D5BFF]/35 bg-[#2D5BFF]/14 px-3 py-1 text-[11px] font-semibold text-[#93B4FF]">
-        <ShieldCheck size={13} /> เฉพาะพนักงาน &amp; เจ้าของร้าน
+      <CleanWordmark showAvatar showCrown />
+      <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#00A651]/35 bg-[#0C1510] px-3 py-1 text-[11px] font-semibold text-[#A6FF00]">
+        <BadgeIcon name="ui-unlock" size="2xs" />
+        <span>เฉพาะพนักงาน &amp; เจ้าของร้าน</span>
       </p>
-      <h1 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-[#F8FAFC]">JAGUAR SPK · หลังบ้านร้าน</h1>
+      <h1 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-white">JAGUAR SPK · หลังบ้านร้าน</h1>
       {state === "loading" || !mode ? (
-        <div className="mt-8 text-[#2D5BFF]">
+        <div className="mt-8 text-[#00A651]">
           <Loader2 className="animate-spin" />
         </div>
       ) : !mode.configured ? (

@@ -24,6 +24,7 @@ const EXPECTED_UI_EXPORTS: Record<string, string[]> = {
   ],
   "avatar.tsx": ["Avatar", "AvatarImage", "AvatarFallback"],
   "badge.tsx": ["Badge", "badgeVariants"],
+  "badge-icon.tsx": ["BadgeIcon", "CleanWordmark", "productBadgeIconName"],
   "button.tsx": ["Button", "buttonVariants"],
   "card.tsx": [
     "Card",

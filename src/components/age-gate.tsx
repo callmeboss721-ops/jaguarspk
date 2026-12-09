@@ -93,26 +93,47 @@ export function AgeGate() {
       <div
         ref={cardRef}
         tabIndex={-1}
-        className="w-full max-w-md max-h-[38vh] overflow-y-auto rounded-t-3xl border border-[#d8b75e]/35 bg-gradient-to-b from-[#0e1915]/98 to-[#060a08]/98 px-5 py-4 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_-12px_40px_rgba(0,0,0,0.8)] sm:rounded-3xl"
+        className="w-full max-w-md max-h-[44vh] overflow-y-auto rounded-t-3xl border border-[#00A651]/45 bg-[#0B1220]/98 px-5 py-4 text-center sm:rounded-3xl"
       >
-        <p className="text-[11px] font-bold uppercase tracking-wider text-[#FFC400]">
-          JAGUAR SPK · เฉพาะผู้มีอายุ 20 ปีขึ้นไป
-        </p>
-        <h2 id="gate-title" className="mt-1 font-display text-lg font-bold text-[#F3EEE3]">
-          ยืนยันอายุ 20 ปีบริบูรณ์ก่อนเข้าดูเมนู
-        </h2>
-        <p className="mt-1 text-xs leading-relaxed text-[#98A39D]">
+        <div className="flex items-center justify-center gap-3">
+          <img
+            src="/brand/mascot/3066.png"
+            alt="มาสคอต JAGUAR SPK ยืนยันอายุ 20+"
+            width={56}
+            height={84}
+            decoding="async"
+            className="h-14 w-auto shrink-0 select-none object-contain"
+          />
+          <div className="text-left">
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#FFC400]">
+              <img
+                src="/icons/3d/badge-20plus.webp"
+                alt=""
+                aria-hidden="true"
+                width={20}
+                height={20}
+                decoding="async"
+                className="size-5 shrink-0 object-contain"
+              />
+              <span>JAGUAR SPK · เฉพาะผู้มีอายุ 20 ปีขึ้นไป</span>
+            </p>
+            <h2 id="gate-title" className="mt-0.5 font-display text-base font-bold text-white sm:text-lg">
+              ยืนยันอายุ 20 ปีบริบูรณ์ก่อนเข้าดูเมนู
+            </h2>
+          </div>
+        </div>
+        <p className="mt-1.5 text-xs leading-relaxed text-[#94A3B8]">
           จำหน่ายเฉพาะผู้มีอายุ 20+ (ไม่จำหน่ายแก่สตรีมีครรภ์/ให้นมบุตร) · แสดงบัตรประชาชนเมื่อรับสินค้า
         </p>
         {denied ? (
-          <p className="mt-3 rounded-xl bg-black/50 p-2.5 text-xs text-[#FFC400] ring-1 ring-[#1F2824]">
+          <p className="mt-3 rounded-xl border border-[#00A651]/35 bg-[#050816] p-2.5 text-xs text-[#FFC400]">
             ขออภัย เราให้บริการเฉพาะผู้มีอายุ 20 ปีขึ้นไปเท่านั้น
           </p>
         ) : (
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <button
               type="button"
-              className="btn btn-primary h-10 flex-1 px-4 text-sm font-bold"
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#A6FF00] px-4 font-display text-sm font-extrabold text-[#050816] transition hover:brightness-105 active:scale-95"
               onClick={accept}
               id="age-yes"
             >
@@ -120,7 +141,7 @@ export function AgeGate() {
             </button>
             <button
               type="button"
-              className="btn btn-ghost h-10 px-4 text-xs"
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#00A651]/35 bg-[#0D1F10] px-4 text-xs font-semibold text-[#94A3B8] transition hover:text-white active:scale-95"
               onClick={() => setDenied(true)}
               id="age-no"
             >

@@ -3,6 +3,7 @@ import { getSql } from "@/lib/db";
 import type { StockMove, StockRow } from "@/lib/stock.server";
 import { MAX_ORDER_MONEY, parseOptionalStockBound, parseStrictFiniteInt } from "./ops-validators.ts";
 
+export type { StockMove, StockRow };
 export type PublicStock = Record<string, { qty: number; low: number }>;
 export type StockOverview = {
   items: StockRow[];
@@ -11,11 +12,13 @@ export type StockOverview = {
   telegram: { configured: boolean; linked: number };
 };
 
-/** Public: quantities for tracked items so cards can show "เหลือ N". */
+/** Public: quantities for tracked items so cards can show "เหลือ N" (converts shared gram pools into available packs). */
 export const getPublicStock = createServerFn({ method: "GET" }).handler(async (): Promise<PublicStock> => {
   const sql = await getSql();
+  const { ensureFullCatalogStockLinked, toPublicPackStock } = await import("@/lib/stock.server");
+  await ensureFullCatalogStockLinked(sql);
   const rows = await sql<{ item_id: string; qty: number; low_threshold: number }>`select item_id, qty, low_threshold from stock_levels`;
-  return Object.fromEntries(rows.map((r) => [r.item_id, { qty: r.qty, low: r.low_threshold }]));
+  return toPublicPackStock(rows);
 });
 
 export const staffStockOverview = createServerFn({ method: "POST" })
@@ -23,18 +26,18 @@ export const staffStockOverview = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<StockOverview> => {
     const { assertStaff } = await import("@/lib/staff.server");
     assertStaff(data.token);
-    const { listStock, recentMoves } = await import("@/lib/stock.server");
+    const { computeTotalStockCostValue, listStock, recentMoves } = await import("@/lib/stock.server");
     const { telegramConfigured } = await import("@/lib/telegram.server");
     const sql = await getSql();
     const [items, moves, linked] = await Promise.all([
       listStock(sql),
-      recentMoves(60),
+      recentMoves(60, sql),
       sql<{ n: number }>`select count(*)::int as n from telegram_chats`,
     ]);
     return {
       items,
       moves,
-      value: items.reduce((s, r) => s + (r.tracked ? r.qty * r.cost : 0), 0),
+      value: computeTotalStockCostValue(items),
       telegram: { configured: telegramConfigured(), linked: linked[0]?.n ?? 0 },
     };
   });

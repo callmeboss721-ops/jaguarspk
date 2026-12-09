@@ -58,9 +58,9 @@ export function ExpensePocketPicker({
   };
 
   return (
-    <div className={`grid gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] ${compact ? "p-2.5" : "p-3"}`} id="expense-pocket-picker">
+    <div className={`grid gap-2.5 rounded-2xl border border-[var(--fy-border)] bg-[#060B08] ${compact ? "p-3" : "p-3.5"}`} id="expense-pocket-picker">
       <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <span className="text-[11px] font-extrabold text-[var(--fy-fg)]">
+        <span className="text-[11px] font-extrabold text-white">
           2. เลือกส่วนเงินที่จ่าย (สัมพันธ์ตามยอดที่มีจริง)
         </span>
         <button
@@ -73,17 +73,17 @@ export function ExpensePocketPicker({
               suggestSplit();
             }
           }}
-          className={`inline-flex items-center gap-1 rounded-xl border px-2 py-0.5 text-[11px] font-bold transition ${
+          className={`inline-flex min-h-[30px] items-center gap-1 rounded-xl border px-2.5 py-0.5 text-[11px] font-extrabold transition ${
             isSplitOn
-              ? "border-purple-600 bg-purple-600 text-white"
-              : "border-purple-500/35 bg-purple-500/10 text-purple-700 hover:bg-purple-500/20 dark:text-purple-200"
+              ? "border-[#FFC400] bg-[#FFC400] text-[#050816]"
+              : "border-[#FFC400]/35 bg-[#111D16] text-[#FFC400] hover:border-[#FFC400]/65"
           }`}
         >
           <ArrowLeftRight size={11} /> {isSplitOn ? "กำลังจ่ายผสม 2 ส่วน" : "จ่ายผสม 2 ส่วน"}
         </button>
       </div>
 
-      {/* Pocket 1 Pills */}
+      {/* Pocket 1 Segmented Pills */}
       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
         {EXPENSE_POCKETS.map((p) => {
           const on = pocket1 === p.key;
@@ -98,14 +98,14 @@ export function ExpensePocketPicker({
                 const nextP2 = pocket2 === p.key ? (p.key === "counter_cash" ? "working_capital" : "counter_cash") : pocket2;
                 onChange({ pocket1: p.key, pocket2: nextP2, customP1: "" });
               }}
-              className={`flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2 text-left text-xs font-bold transition ${
+              className={`flex min-h-[40px] items-center justify-between gap-1.5 rounded-xl border px-3 py-2 text-left text-xs font-extrabold transition ${
                 on
-                  ? p.activeCls
-                  : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] hover:border-emerald-500/40"
+                  ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
+                  : "border-[var(--fy-border)] bg-[#111D16] text-white hover:border-[#00A651]/60"
               }`}
             >
               <span className="truncate">{p.short}</span>
-              <span className={`shrink-0 font-mono text-[10px] ${on ? "text-white/90" : "text-[var(--fy-fg-m)]"}`}>
+              <span className={`shrink-0 font-mono text-[10px] tabular-nums ${on ? "font-black text-[#050816]" : "text-[#94A3B8]"}`}>
                 {availTxt}
               </span>
             </button>
@@ -115,9 +115,9 @@ export function ExpensePocketPicker({
 
       {/* Dual-Pocket Split Controls */}
       {isSplitOn && (
-        <div className="grid gap-2 rounded-xl border border-purple-500/35 bg-purple-500/8 p-2.5 text-xs">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <label className="grid gap-1 text-[11px] font-bold text-[var(--fy-fg-m)]">
+        <div className="grid gap-2.5 rounded-xl border border-[#FFC400]/35 bg-[#0C1510] p-3 text-xs">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <label className="grid gap-1 text-[11px] font-bold text-[#94A3B8]">
               <span>
                 ส่วนที่ 1: {pocketMeta(pocket1).label} (สูงสุด {Number.isFinite(avail1) ? baht(split.maxPocket1) : baht(amount)})
               </span>
@@ -136,13 +136,13 @@ export function ExpensePocketPicker({
                   const n = Math.max(0, Math.min(split.maxPocket1, Number(raw) || 0));
                   onChange({ pocket1, pocket2, customP1: String(n) });
                 }}
-                className="min-h-9 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 font-mono text-xs font-extrabold text-[var(--fy-fg)]"
+                className="min-h-10 rounded-lg border border-[var(--fy-border)] bg-[#060B08] px-2.5 font-mono text-base font-extrabold text-[#FFC400] focus:border-[#A6FF00] focus:outline-none sm:text-xs"
               />
             </label>
 
-            <div className="grid gap-1 text-[11px] font-bold text-[var(--fy-fg-m)]">
-              <span>ส่วนที่ 2 (ยอดส่วนต่างอัตโนมัติ): <b className="font-mono text-[var(--fy-fg)]">{baht(split.pocket2Amount)}</b></span>
-              <div className="flex flex-wrap gap-1">
+            <div className="grid gap-1 text-[11px] font-bold text-[#94A3B8]">
+              <span>ส่วนที่ 2 (ยอดส่วนต่างอัตโนมัติ): <b className="font-mono text-[#FFC400]">{baht(split.pocket2Amount)}</b></span>
+              <div className="flex flex-wrap gap-1.5">
                 {EXPENSE_POCKETS.filter((p) => p.key !== pocket1).map((p) => {
                   const on = pocket2 === p.key;
                   const av = availableInPocket(p.key, balances);
@@ -152,10 +152,10 @@ export function ExpensePocketPicker({
                       type="button"
                       id={`pocket2-${p.key}`}
                       onClick={() => onChange({ pocket1, pocket2: p.key, customP1 })}
-                      className={`flex-1 rounded-lg border px-2 py-1.5 text-[11px] font-bold transition ${
+                      className={`flex-1 rounded-lg border px-2.5 py-2 text-[11px] font-extrabold transition ${
                         on
-                          ? p.activeCls
-                          : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)]"
+                          ? "border-[#FFC400] bg-[#FFC400] text-[#050816]"
+                          : "border-[var(--fy-border)] bg-[#111D16] text-white"
                       }`}
                     >
                       {p.short} {Number.isFinite(av) ? `(${baht(av)})` : ""}

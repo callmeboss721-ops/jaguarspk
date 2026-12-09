@@ -61,6 +61,7 @@ export type StaffMemberRow = {
   orderCount: number;
   lastStampAt: string | null;
   since: string;
+  isTest?: boolean;
 };
 
 export type MemberSearchResult = {
@@ -69,8 +70,79 @@ export type MemberSearchResult = {
   page: number;
   pageSize: number; // default 10, clamped 1..50
   totalPages: number;
-  counts: { all: number; nearVip: number; readyFree: number };
+  counts: { all: number; nearVip: number; readyFree: number; testAccounts?: number };
 };
+
+const KRATOM_STAMP_IDS = new Set(["red", "silver", "kai", "pos-trio-mix"]);
+const CANNABIS_STAMP_IDS = new Set(["king", "superboof", "superboof1", "mochi", "miami", "trim"]);
+
+/**
+ * Computes auto-earned loyalty stamps from net purchase lines (every 100฿ = 1 stamp, split between Kratom & Cannabis).
+ * When an order has a custom bill discount (`actualTotal < listTotal`), scales each category's net spend proportionally.
+ */
+export function computePosEarnedStamps(
+  lines: { id: string; name?: string; qty: number; price: number }[],
+  actualTotal?: number,
+): { kratomSpend: number; cannabisSpend: number; kratomStamps: number; cannabisStamps: number } {
+  let rawKratom = 0;
+  let rawCannabis = 0;
+  let rawAll = 0;
+
+  for (const l of lines) {
+    const qty = Math.max(0, Math.floor(Number(l?.qty) || 0));
+    const price = Math.max(0, Number(l?.price) || 0);
+    if (qty <= 0 || price <= 0) continue;
+    const lineSub = qty * price;
+    rawAll += lineSub;
+    const id = String(l?.id ?? "").trim().toLowerCase();
+    if (id === "combo-150" || id === "combo-120") {
+      // Duo/Combo packs include 1L bottle (50฿) + flower (remainder)
+      const bottlePart = Math.min(lineSub, 50 * qty);
+      rawKratom += bottlePart;
+      rawCannabis += Math.max(0, lineSub - bottlePart);
+    } else if (KRATOM_STAMP_IDS.has(id)) {
+      rawKratom += lineSub;
+    } else if (CANNABIS_STAMP_IDS.has(id)) {
+      rawCannabis += lineSub;
+    }
+  }
+
+  const netAll =
+    actualTotal !== undefined && Number.isFinite(actualTotal) && actualTotal >= 0
+      ? actualTotal
+      : rawAll;
+  const ratio = rawAll > 0 ? Math.min(1, Math.max(0, netAll / rawAll)) : 1;
+  const kratomSpend = Math.round(rawKratom * ratio);
+  const cannabisSpend = Math.round(rawCannabis * ratio);
+
+  return {
+    kratomSpend,
+    cannabisSpend,
+    kratomStamps: Math.min(STAMP_GOAL, Math.floor(kratomSpend / 100)),
+    cannabisStamps: Math.min(STAMP_GOAL, Math.floor(cannabisSpend / 100)),
+  };
+}
+
+const TEST_NAME_RE =
+  /(?:\btest\b|\bdemo\b|\be2e\b|\bqa\b|\bmock\b|\bfake\b|\bdummy\b|ทดสอบ|เทส|ลองระบบ|บัญชีทดสอบ|^กะดึกวีไอพี\d{4,}$|^ลูกค้าทดสอบ)/i;
+const TEST_PHONE_RE = /^(?:000\d{7}|099000\d{4}|0800000\d{3}|0811111111|0899999999|0999999999)$/;
+
+/** Pure detector for test / QA / E2E member accounts so staff can hide or purge them safely. */
+export function isTestMemberAccount(input: {
+  displayName?: string | null;
+  nickname?: string | null;
+  phone?: string | null;
+  note?: string | null;
+  vipTag?: string | null;
+  email?: string | null;
+}): boolean {
+  const fields = [input.displayName, input.nickname, input.note, input.vipTag, input.email];
+  for (const f of fields) {
+    if (f && TEST_NAME_RE.test(f.trim())) return true;
+  }
+  if (input.phone && TEST_PHONE_RE.test(input.phone.trim())) return true;
+  return false;
+}
 
 export type PosMemberSnapshot = {
   userId: string;

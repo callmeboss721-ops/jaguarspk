@@ -15,7 +15,6 @@ import {
   UtensilsCrossed,
   Volume2,
   VolumeX,
-  X,
 } from "lucide-react";
 import { FREE_SHIP, LINE_ID, LINE_URL, STAMP_GOAL } from "@/lib/catalog";
 import { useMyCard } from "@/lib/use-my-card";
@@ -30,6 +29,7 @@ import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { signOut } from "@/lib/auth/client";
 import { hasGateSessionMarker } from "@/lib/auth/gate-session-marker";
 import { Jaguar3DPill } from "@/components/ui/jaguar-3d-kit";
+import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
 
 const CartSheet = lazy(() =>
   import("@/components/cart-sheet").then((m) => ({ default: m.CartSheet })),
@@ -114,8 +114,6 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
 
   const kratomPts = myCard.card?.balances.kratom ?? 0;
   const cannabisPts = myCard.card?.balances.cannabis ?? 0;
-  const topStamps = Math.max(kratomPts, cannabisPts);
-  const hasFree = topStamps >= STAMP_GOAL;
   const onHome = path === "/";
   const menuOn = (onHome && hash === "menu") || path === "/links";
   const isStaffPath = false;
@@ -132,15 +130,8 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
       {!isStaffPath && (
         <header className={`topbar ${scrolled || !onHome ? "is-scrolled" : ""}`}>
           <div className="wrap flex h-16 items-center justify-between gap-3">
-            <Link to="/" className="flex min-w-0 items-center gap-2 text-ink no-underline" id="nav-logo">
-              <img
-                src="/brand/logo-hd-2026/logo-nav.webp"
-                alt="JAGUAR SPK"
-                width={384}
-                height={170}
-                decoding="async"
-                className="h-11 w-auto object-contain drop-shadow-[0_3px_0_rgb(0_0_0/0.6)] sm:h-12"
-              />
+            <Link to="/" className="flex min-w-0 items-center gap-2.5 text-ink no-underline" id="nav-logo">
+              <CleanWordmark compact showAvatar showCrown />
               <Jaguar3DPill status="neon" size="sm" className="hidden sm:inline-flex" aria-label="เปิดบริการ 24 ชั่วโมง">
                 {standalone ? "แอป" : "24 ชม."}
               </Jaguar3DPill>
@@ -194,7 +185,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
         )}
       </main>
 
-      {/* Clean 4-Slot Bottom Dock (Uncluttered) */}
+      {/* 5-Slot 3D Emerald-Gold Bottom Navigation Bar */}
       {!isStaffPath && (
         <div className="dock">
           {shop.count > 0 && !shop.cartOpen && (() => {
@@ -203,7 +194,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
             return (
               <button
                 type="button"
-                className={`cartbar ${bump ? "cartbar-pop" : ""} !items-center !border !border-[#5cf29f]/50 !bg-[#08150f]/95 !text-[#f3f7f4] !shadow-[0_14px_34px_rgba(0,0,0,0.85)] backdrop-blur-md`}
+                className={`cartbar ${bump ? "cartbar-pop" : ""} !items-center !border !border-[#00A651]/45 !bg-[#0B1220]/95 !text-[#FFFFFF] !shadow-[0_14px_34px_rgba(0,0,0,0.85)] backdrop-blur-md`}
                 onClick={() => shop.setCartOpen(true)}
                 id="dock-cartbar"
               >
@@ -220,7 +211,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                   <span className="flex items-center justify-between gap-2 text-xs">
                     <span className="font-bold text-white">{shop.count} ชิ้น · ฿{shop.total}</span>
                     <span className={remaining === 0 ? "font-bold text-[#A6FF00]" : "font-bold text-[#FFC400]"}>
-                      {remaining === 0 ? "✅ ได้สิทธิ์ส่งฟรีแล้ว!" : `อีก ฿${remaining} ส่งฟรี!`}
+                      {remaining === 0 ? "ได้สิทธิ์ส่งฟรีแล้ว!" : `อีก ฿${remaining} ส่งฟรี!`}
                     </span>
                   </span>
                   <span className="mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-white/15">
@@ -230,14 +221,14 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                     />
                   </span>
                 </span>
-                <span className="cartbar-go shrink-0 !rounded-full !bg-gradient-to-b !from-[#49e88f] !to-[#05875a] !px-3.5 !py-1.5 !text-xs !font-bold !text-[#03140b]">
+                <span className="cartbar-go shrink-0 !rounded-full !bg-[#A6FF00] !px-3.5 !py-1.5 !text-xs !font-extrabold !text-[#050816]">
                   สั่งซื้อเลย <ArrowRight size={14} />
                 </span>
               </button>
             );
           })()}
           <nav
-            className="nav nav-crown-dock !grid-cols-4"
+            className="nav nav-crown-dock !grid-cols-5"
             aria-label="เมนูหลัก"
             onClick={(e) => {
               if ((e.target as HTMLElement).closest("a")) playSfx("tap");
@@ -265,38 +256,46 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
             </Link>
             <Link
               to="/card"
-              aria-current={path === "/card" || path === "/cannabis-card" ? "page" : undefined}
-              className={`nav-link ${path === "/card" || path === "/cannabis-card" ? "is-on" : ""}`}
+              aria-current={path === "/card" ? "page" : undefined}
+              className={`nav-link ${path === "/card" ? "is-on" : ""}`}
               id="dock-kratom-card"
             >
               <span className="relative inline-flex items-center justify-center">
                 <img src="/brand/ui/ic-stamp-coin.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
-                {topStamps > 0 && (
-                  <span className={`nav-vip-badge ${hasFree ? "is-free" : ""}`} id="dock-stamp-badge">
-                    {hasFree ? "ฟรี!" : `${topStamps}/${STAMP_GOAL}`}
+                {kratomPts > 0 && (
+                  <span className={`nav-vip-badge ${kratomPts >= STAMP_GOAL ? "is-free" : ""}`} id="dock-stamp-badge">
+                    {kratomPts >= STAMP_GOAL ? "ฟรี!" : `${kratomPts}/${STAMP_GOAL}`}
                   </span>
                 )}
               </span>
               <span>บัตรแต้ม</span>
             </Link>
-            <button
-              type="button"
-              onClick={toggleDrawer}
-              aria-expanded={drawerOpen}
-              className={`nav-link ${drawerOpen ? "is-on" : ""}`}
-              id="dock-more-drawer"
+            <Link
+              to="/cannabis-card"
+              aria-current={path === "/cannabis-card" ? "page" : undefined}
+              className={`nav-link ${path === "/cannabis-card" ? "is-on" : ""}`}
+              id="dock-cannabis"
             >
-              <img
-                src="/brand/backoffice-icons/png_128/03-btn-drawer-menu.png"
-                alt=""
-                width={32}
-                height={32}
-                loading="lazy"
-                decoding="async"
-                className="nav-ic"
-              />
-              <span>เพิ่มเติม</span>
-            </button>
+              <span className="relative inline-flex items-center justify-center">
+                <img src="/brand/ui/ic-cannabis-pass.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                {cannabisPts > 0 && (
+                  <span className={`nav-vip-badge ${cannabisPts >= STAMP_GOAL ? "is-free" : ""}`}>
+                    {cannabisPts >= STAMP_GOAL ? "ฟรี!" : `${cannabisPts}/${STAMP_GOAL}`}
+                  </span>
+                )}
+              </span>
+              <span>บัตรกัญชา</span>
+            </Link>
+            <a
+              href={LINE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="nav-link"
+              id="dock-line"
+            >
+              <img src="/brand/ui/ic-line-3d.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+              <span>LINE</span>
+            </a>
           </nav>
         </div>
       )}
@@ -325,31 +324,22 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                   exit={{ x: "100%" }}
                   transition={{ duration: 0.28, ease: EXPO }}
                   onClick={(e) => e.stopPropagation()}
-                  className="flex h-full w-full max-w-[320px] flex-col justify-between overflow-y-auto border-l border-emerald-400/20 bg-[#090e0c] bg-[radial-gradient(120%_45%_at_100%_0%,rgb(16_185_129/0.16),transparent_62%)] p-5 text-[#eef3f0] shadow-2xl"
+                  className="flex h-full w-full max-w-[320px] flex-col justify-between overflow-y-auto border-l border-[#00A651]/35 bg-[#050816] p-5 text-[#FFFFFF] shadow-2xl"
                 >
                   <div className="grid gap-4">
                     {/* Drawer Header */}
                     <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
-                      <div className="flex items-center gap-2.5">
-                        <img
-                          src="/icons/icon-192.png"
-                          alt=""
-                          width={32}
-                          height={32}
-                          className="size-8 rounded-xl object-cover ring-1 ring-amber-300/30"
-                        />
-                        <div>
-                          <p className="font-display text-sm font-bold">JAGUAR SPK</p>
-                          <p className="text-[11px] text-[#8fa399]">เปิดส่งดึก 24 ชม. · บุญศิริ ซอย 6</p>
-                        </div>
+                      <div>
+                        <CleanWordmark compact showAvatar showCrown />
+                        <p className="mt-1 text-[11px] text-[#94A3B8]">เปิดส่งดึก 24 ชม. · บุญศิริ ซอย 6</p>
                       </div>
                       <button
                         type="button"
                         aria-label="ปิดเมนู"
                         onClick={() => setDrawerOpen(false)}
-                        className="grid size-9 place-items-center rounded-full border border-white/12 bg-white/6 text-white/80 transition hover:border-emerald-400/40 hover:bg-emerald-500/16 hover:text-white active:scale-95"
+                        className="inline-flex size-10 items-center justify-center rounded-full transition active:scale-95"
                       >
-                        <X size={16} />
+                        <BadgeIcon name="ui-close" size="md" />
                       </button>
                     </div>
 

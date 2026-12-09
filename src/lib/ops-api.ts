@@ -456,6 +456,8 @@ export type PosSaleResult = OrderView & {
   listTotal: number;
   discount: number;
   memberSnapshot: PosMemberSnapshot | null;
+  kratomEarned?: number;
+  cannabisEarned?: number;
 };
 
 export const staffCreatePosSale = createServerFn({ method: "POST" })
@@ -504,7 +506,8 @@ export const staffCreatePosSale = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<PosSaleResult> => {
     const { assertStaff } = await import("@/lib/staff.server");
-    assertStaff(data.token);
+    const role = assertStaff(data.token);
+    const effectiveStaffLabel = data.staffLabel || (role === "owner" ? "เจ้าของร้าน" : "พนักงานกะ");
     const sql = await getSql();
 
     let memberSnapshot: PosMemberSnapshot | null = null;
@@ -529,11 +532,34 @@ export const staffCreatePosSale = createServerFn({ method: "POST" })
       const code = newOrderCode();
       const rows = await sql<OrderRow>`
         insert into orders (order_code, user_id, items_json, total, status, area, note, staff_label)
-        values (${code}, ${memberSnapshot?.userId ?? null}, ${itemsJson}, ${data.total}, 'delivered', ${data.area}, ${finalNote}, ${data.staffLabel})
+        values (${code}, ${memberSnapshot?.userId ?? null}, ${itemsJson}, ${data.total}, 'delivered', ${data.area}, ${finalNote}, ${effectiveStaffLabel})
         on conflict (order_code) do nothing
         returning id, order_code, items_json, total, status, area, note, staff_label,
                   created_at::text as created_at, updated_at::text as updated_at`;
       if (rows[0]) {
+        let kratomEarned = 0;
+        let cannabisEarned = 0;
+        if (memberSnapshot) {
+          try {
+            const { applyPosAutoStampsInDb } = await import("./member-ops.server.ts");
+            const stamped = await applyPosAutoStampsInDb(sql, {
+              userId: memberSnapshot.userId,
+              items: data.items,
+              actualTotal: data.total,
+              orderCode: rows[0].order_code,
+              staffLabel: effectiveStaffLabel,
+            });
+            kratomEarned = stamped.kratomEarned;
+            cannabisEarned = stamped.cannabisEarned;
+            memberSnapshot = {
+              ...memberSnapshot,
+              kratomPoints: stamped.kratomPoints,
+              cannabisPoints: stamped.cannabisPoints,
+            };
+          } catch (e) {
+            console.error("applyPosAutoStampsInDb", e);
+          }
+        }
         await afterOrderCreated(sql, data.items, rows[0].order_code, data.total, data.area, false);
         return {
           ...toOrderView(rows[0]),
@@ -543,6 +569,8 @@ export const staffCreatePosSale = createServerFn({ method: "POST" })
           listTotal: data.listTotal,
           discount: data.discount,
           memberSnapshot,
+          kratomEarned,
+          cannabisEarned,
         };
       }
     }
@@ -906,6 +934,8 @@ export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
     }
 
     const sql = await getSql();
+    const { ensureFullCatalogStockLinked, toPublicPackStock } = await import("@/lib/stock.server");
+    await ensureFullCatalogStockLinked(sql);
     const [overrideRows, stockRows, hotRows] = await Promise.all([
       sql<{
         id: string;
@@ -942,7 +972,7 @@ export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
         inStock: r.in_stock,
         updatedAt: r.updated_at,
       })),
-      stock: Object.fromEntries(stockRows.map((r) => [r.item_id, { qty: r.qty, low: r.low_threshold }])),
+      stock: toPublicPackStock(stockRows),
       hot: rankHotSellersFromOrderRows(hotRows),
     };
 
@@ -1028,7 +1058,7 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
         throw new Error("หมวดหมู่ไม่ถูกต้อง");
       }
       if (!(price >= 1 && price <= 9999)) throw new Error("ราคาต้องอยู่ระหว่าง 1–9,999 บาท");
-      if (!image.startsWith("/brand/")) throw new Error("รูปสินค้าไม่ถูกต้อง");
+      if (!image.startsWith("/brand/") && !image.startsWith("/icons/3d/")) throw new Error("รูปสินค้าไม่ถูกต้อง");
       return {
         token: String(input?.token ?? ""),
         id,
@@ -1108,11 +1138,15 @@ export const staffResetMenuItem = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-// ── Shift Closing (Cash vs QR vs Delivery) ──────────────────────────────
+// ── Shift Closing (1-Click Cash Drawer Reconciliation + Telegram Sync) ───
 
 export type ShiftCloseRecord = {
   id: number;
   staffLabel: string | null;
+  openingFloat: number;
+  cashSalesIn: number;
+  cashExpensesOut: number;
+  counterWithdrawalsOut: number;
   cashExpected: number;
   cashCounted: number;
   cashDiff: number;
@@ -1124,10 +1158,15 @@ export type ShiftCloseRecord = {
   redeemCount: number;
   note: string | null;
   createdAt: string;
+  telegramSent?: boolean;
 };
 
 export type ShiftSummary = {
   sinceAt: string;
+  openingFloat: number;
+  cashSalesIn: number;
+  cashExpensesOut: number;
+  counterWithdrawalsOut: number;
   cashExpected: number;
   qrTotal: number;
   deliveryTotal: number;
@@ -1143,6 +1182,10 @@ export type ShiftSummary = {
 type ShiftCloseRow = {
   id: number;
   staff_label: string | null;
+  opening_float?: number;
+  cash_sales_in?: number;
+  cash_expenses_out?: number;
+  counter_withdrawals_out?: number;
   cash_expected: number;
   cash_counted: number;
   cash_diff: number;
@@ -1160,6 +1203,10 @@ function toShiftCloseRecord(r: ShiftCloseRow): ShiftCloseRecord {
   return {
     id: r.id,
     staffLabel: r.staff_label,
+    openingFloat: Number(r.opening_float ?? 0),
+    cashSalesIn: Number(r.cash_sales_in ?? r.cash_expected ?? 0),
+    cashExpensesOut: Number(r.cash_expenses_out ?? 0),
+    counterWithdrawalsOut: Number(r.counter_withdrawals_out ?? 0),
     cashExpected: r.cash_expected,
     cashCounted: r.cash_counted,
     cashDiff: r.cash_diff,
@@ -1172,6 +1219,18 @@ function toShiftCloseRecord(r: ShiftCloseRow): ShiftCloseRecord {
     note: r.note,
     createdAt: r.created_at,
   };
+}
+
+const ensuredShiftColsSql = new WeakSet<object>();
+
+async function ensureShiftCloseCols(sql: Sql): Promise<void> {
+  const key = sql as unknown as object;
+  if (ensuredShiftColsSql.has(key)) return;
+  await sql`alter table shift_closes add column if not exists opening_float integer not null default 0`.catch(() => {});
+  await sql`alter table shift_closes add column if not exists cash_sales_in integer not null default 0`.catch(() => {});
+  await sql`alter table shift_closes add column if not exists cash_expenses_out integer not null default 0`.catch(() => {});
+  await sql`alter table shift_closes add column if not exists counter_withdrawals_out integer not null default 0`.catch(() => {});
+  ensuredShiftColsSql.add(key);
 }
 
 const bkkShiftDateFmt = new Intl.DateTimeFormat("en-CA", {
@@ -1187,14 +1246,23 @@ function bangkokMidnightIso(): string {
 }
 
 async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<Omit<ShiftSummary, "recentCloses">> {
+  const { ensureBatchAndWithdrawalTables } = await import("@/lib/batch.server");
+  await Promise.all([ensureShiftCloseCols(sql), ensureBatchAndWithdrawalTables(sql)]);
+
   let sinceAt = preloadedSinceAt;
+  let prevCloseCounted = 0;
   if (!sinceAt) {
-    const lastClose = await sql<{ created_at: string }>`
-      select created_at::text as created_at from shift_closes order by created_at desc, id desc limit 1`;
+    const lastClose = await sql<{ created_at: string; cash_counted: number }>`
+      select created_at::text as created_at, cash_counted from shift_closes order by created_at desc, id desc limit 1`;
     sinceAt = lastClose[0]?.created_at ?? bangkokMidnightIso();
+    prevCloseCounted = Number(lastClose[0]?.cash_counted ?? 0);
+  } else {
+    const lastClose = await sql<{ cash_counted: number }>`
+      select cash_counted from shift_closes order by created_at desc, id desc limit 1`;
+    prevCloseCounted = Number(lastClose[0]?.cash_counted ?? 0);
   }
 
-  const [orderRows, [stampRow]] = await Promise.all([
+  const [orderRows, [stampRow], [drawerRow]] = await Promise.all([
     sql<{ items_json: string; total: number; status: OrderStatus; area: string | null }>`
       select items_json, total, status, area
       from orders
@@ -1205,9 +1273,40 @@ async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<
         coalesce(sum(case when action = 'redeem' then 1 else 0 end), 0)::text as redeems
       from stamp_events
       where created_at > ${sinceAt}::timestamptz`,
+    sql<{
+      adj_counter: number;
+      cash_led_in: number;
+      cash_exp_out: number;
+      withdraw_counter_out: number;
+    }>`
+      select
+        coalesce((
+          select sum(delta) from pocket_adjustments
+          where pocket = 'counter_cash' and created_at > ${sinceAt}::timestamptz
+        ), 0)::float8 as adj_counter,
+        coalesce((
+          select sum(amount) from ledger_entries
+          where kind = 'income' and counts and method = 'cash' and created_at > ${sinceAt}::timestamptz
+        ), 0)::float8 as cash_led_in,
+        coalesce((
+          select sum(
+            (case when coalesce(pocket, 'counter_cash') = 'counter_cash' then coalesce(pocket_amount, amount) else 0 end) +
+            (case when pocket2 = 'counter_cash' then coalesce(pocket2_amount, 0) else 0 end)
+          )
+          from ledger_entries
+          where kind = 'expense' and category <> 'พนักงานเบิก' and created_at > ${sinceAt}::timestamptz
+        ), 0)::float8 as cash_exp_out,
+        coalesce((
+          select sum(
+            (case when coalesce(pocket, 'counter_cash') = 'counter_cash' then coalesce(pocket_amount, amount) else 0 end) +
+            (case when pocket2 = 'counter_cash' then coalesce(pocket2_amount, 0) else 0 end)
+          )
+          from ledger_entries
+          where kind = 'expense' and category = 'พนักงานเบิก' and created_at > ${sinceAt}::timestamptz
+        ), 0)::float8 as withdraw_counter_out`,
   ]);
 
-  let cashExpected = 0;
+  let posCashSales = 0;
   let qrTotal = 0;
   let deliveryTotal = 0;
   let orderCount = 0;
@@ -1221,7 +1320,7 @@ async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<
     }
     orderCount++;
     const area = o.area ?? "";
-    if (area.includes("เงินสด")) cashExpected += o.total;
+    if (area.includes("เงินสด")) posCashSales += o.total;
     else if (area.includes("โอน/QR")) qrTotal += o.total;
     else deliveryTotal += o.total;
 
@@ -1240,16 +1339,27 @@ async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<
     }
   }
 
+  const openingFloat = Math.max(0, Math.round(prevCloseCounted + (drawerRow?.adj_counter ?? 0)));
+  const cashSalesIn = Math.round(posCashSales + (drawerRow?.cash_led_in ?? 0));
+  const cashExpensesOut = Math.round(drawerRow?.cash_exp_out ?? 0);
+  const counterWithdrawalsOut = Math.round(drawerRow?.withdraw_counter_out ?? 0);
+  // Exact Cash Drawer Formula: (Opening Float + Cash Sales In) - (Cash Expenses + Counter Cash Withdrawals)
+  const cashExpected = Math.max(0, openingFloat + cashSalesIn - (cashExpensesOut + counterWithdrawalsOut));
+
   const topItems = Array.from(itemAgg.values())
     .sort((a, b) => b.qty - a.qty || b.revenue - a.revenue)
     .slice(0, 6);
 
   return {
     sinceAt,
+    openingFloat,
+    cashSalesIn,
+    cashExpensesOut,
+    counterWithdrawalsOut,
     cashExpected,
     qrTotal,
     deliveryTotal,
-    grandTotal: cashExpected + qrTotal + deliveryTotal,
+    grandTotal: posCashSales + qrTotal + deliveryTotal,
     orderCount,
     cancelledCount,
     stampCount: Number(stampRow?.stamps ?? 0),
@@ -1264,8 +1374,10 @@ export const staffShiftSummary = createServerFn({ method: "POST" })
     const { assertStaff } = await import("@/lib/staff.server");
     assertStaff(data.token);
     const sql = await getSql();
+    await ensureShiftCloseCols(sql);
     const closes = await sql<ShiftCloseRow>`
-      select id, staff_label, cash_expected, cash_counted, cash_diff, qr_total, delivery_total,
+      select id, staff_label, opening_float, cash_sales_in, cash_expenses_out, counter_withdrawals_out,
+             cash_expected, cash_counted, cash_diff, qr_total, delivery_total,
              grand_total, order_count, stamp_count, redeem_count, note, created_at::text as created_at
       from shift_closes
       order by created_at desc, id desc
@@ -1279,35 +1391,97 @@ export const staffShiftSummary = createServerFn({ method: "POST" })
   });
 
 export const staffCloseShift = createServerFn({ method: "POST" })
-  .validator((input: { token: string; cashCounted: number; staffLabel?: string; note?: string }) => {
-    const cashCounted = parseStrictFiniteInt(input?.cashCounted);
-    if (cashCounted === null || cashCounted < 0 || cashCounted > MAX_ORDER_MONEY) {
-      throw new Error("ยอดเงินสดที่นับได้ไม่ถูกต้อง");
-    }
-    return {
-      token: String(input?.token ?? ""),
-      cashCounted,
-      staffLabel: String(input?.staffLabel ?? "").trim().slice(0, 40) || null,
-      note: String(input?.note ?? "").trim().slice(0, 200) || null,
-    };
-  })
+  .validator(
+    (input: {
+      token: string;
+      cashCounted: number;
+      openingFloatOverride?: number;
+      staffLabel?: string;
+      note?: string;
+    }) => {
+      const cashCounted = parseStrictFiniteInt(input?.cashCounted);
+      if (cashCounted === null || cashCounted < 0 || cashCounted > MAX_ORDER_MONEY) {
+        throw new Error("ยอดเงินสดที่นับได้ไม่ถูกต้อง");
+      }
+      let openingFloatOverride: number | null = null;
+      if (input?.openingFloatOverride !== undefined && input?.openingFloatOverride !== null) {
+        const parsedFloat = parseStrictFiniteInt(input.openingFloatOverride);
+        if (parsedFloat !== null && parsedFloat >= 0 && parsedFloat <= MAX_ORDER_MONEY) {
+          openingFloatOverride = parsedFloat;
+        }
+      }
+      return {
+        token: String(input?.token ?? ""),
+        cashCounted,
+        openingFloatOverride,
+        staffLabel: String(input?.staffLabel ?? "").trim().slice(0, 40) || null,
+        note: String(input?.note ?? "").trim().slice(0, 200) || null,
+      };
+    },
+  )
   .handler(async ({ data }): Promise<ShiftCloseRecord> => {
     const { assertStaff } = await import("@/lib/staff.server");
-    assertStaff(data.token);
+    const role = assertStaff(data.token);
+    const effectiveStaff = data.staffLabel || (role === "owner" ? "เจ้าของร้าน" : "พนักงานกะ");
     const sql = await getSql();
     const cur = await computeShiftWindow(sql);
-    const cashDiff = data.cashCounted - cur.cashExpected;
+    const openingFloat = data.openingFloatOverride !== null ? data.openingFloatOverride : cur.openingFloat;
+    const cashExpected = Math.max(
+      0,
+      openingFloat + cur.cashSalesIn - (cur.cashExpensesOut + cur.counterWithdrawalsOut),
+    );
+    const cashDiff = data.cashCounted - cashExpected;
     const rows = await sql<ShiftCloseRow>`
       insert into shift_closes (
-        staff_label, cash_expected, cash_counted, cash_diff, qr_total, delivery_total,
+        staff_label, opening_float, cash_sales_in, cash_expenses_out, counter_withdrawals_out,
+        cash_expected, cash_counted, cash_diff, qr_total, delivery_total,
         grand_total, order_count, stamp_count, redeem_count, note
       )
       values (
-        ${data.staffLabel}, ${cur.cashExpected}, ${data.cashCounted}, ${cashDiff},
+        ${effectiveStaff}, ${openingFloat}, ${cur.cashSalesIn}, ${cur.cashExpensesOut}, ${cur.counterWithdrawalsOut},
+        ${cashExpected}, ${data.cashCounted}, ${cashDiff},
         ${cur.qrTotal}, ${cur.deliveryTotal}, ${cur.grandTotal}, ${cur.orderCount},
         ${cur.stampCount}, ${cur.redeemCount}, ${data.note}
       )
-      returning id, staff_label, cash_expected, cash_counted, cash_diff, qr_total, delivery_total,
+      returning id, staff_label, opening_float, cash_sales_in, cash_expenses_out, counter_withdrawals_out,
+                cash_expected, cash_counted, cash_diff, qr_total, delivery_total,
                 grand_total, order_count, stamp_count, redeem_count, note, created_at::text as created_at`;
-    return toShiftCloseRecord(rows[0]);
+    const rec = toShiftCloseRecord(rows[0]);
+
+    // Auto-send Shift Closing Report to linked Telegram Bot staff chats
+    let telegramSent = false;
+    try {
+      const { esc, notifyStaff, refreshLiveBoards, telegramConfigured } = await import("@/lib/telegram.server");
+      if (telegramConfigured()) {
+        const diffLabel =
+          rec.cashDiff === 0
+            ? "ตรงเป๊ะ (฿0)"
+            : rec.cashDiff > 0
+              ? `เงินเกิน +฿${rec.cashDiff.toLocaleString("th-TH")}`
+              : `เงินขาด -฿${Math.abs(rec.cashDiff).toLocaleString("th-TH")}`;
+        const msg = [
+          `<b>สรุปปิดกะ JAGUAR SPK #${rec.id}</b>`,
+          `พนักงาน: <b>${esc(effectiveStaff)}</b>`,
+          `────────────────`,
+          `ยอดเปิดเก๊ะ: <b>฿${rec.openingFloat.toLocaleString("th-TH")}</b>`,
+          `+ รับเงินสด POS: <b>฿${rec.cashSalesIn.toLocaleString("th-TH")}</b>`,
+          `- รายจ่ายเงินสด: <b>฿${rec.cashExpensesOut.toLocaleString("th-TH")}</b>`,
+          `- พนักงานเบิกสดเคาน์เตอร์: <b>฿${rec.counterWithdrawalsOut.toLocaleString("th-TH")}</b>`,
+          `────────────────`,
+          `เงินสดที่ต้องมีในเก๊ะ: <b>฿${rec.cashExpected.toLocaleString("th-TH")}</b>`,
+          `นับเงินสดได้จริง: <b>฿${rec.cashCounted.toLocaleString("th-TH")}</b> (${diffLabel})`,
+          `โอน/QR: <b>฿${rec.qrTotal.toLocaleString("th-TH")}</b> · เดลิเวอรี่: <b>฿${rec.deliveryTotal.toLocaleString("th-TH")}</b>`,
+          `ยอดขายรวมกะนี้: <b>฿${rec.grandTotal.toLocaleString("th-TH")}</b> (${rec.orderCount} บิล)`,
+          `ปั๊มแต้ม: +${rec.stampCount} · แลกฟรี: ${rec.redeemCount}`,
+          ...(rec.note ? [`หมายเหตุ: ${esc(rec.note)}`] : []),
+        ].join("\n");
+        await notifyStaff(msg);
+        await refreshLiveBoards();
+        telegramSent = true;
+      }
+    } catch (e) {
+      console.error("shift close telegram notify", e);
+    }
+
+    return { ...rec, telegramSent };
   });

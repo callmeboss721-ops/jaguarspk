@@ -1,6 +1,6 @@
 import { Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Loader2, ShieldCheck } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { getStaffMode } from "@/lib/loyalty-api";
 import { parsePageParam } from "@/lib/ops-validators";
 import { playSfx, unlockSfx } from "@/lib/sfx";
@@ -10,11 +10,11 @@ import {
   STAFF_TOKEN_KEY,
   fetchStaffPinStatus,
   logoutStaffSession,
-  primeCachedPinMode,
   readCachedPinMode,
   readStaffSession,
   type StaffSession,
 } from "@/components/staff-gate";
+import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
 import { JaguarOwnerDashboard } from "@/components/ui/jaguar-owner-dashboard";
 
 const StaffMemberConsole = lazy(() =>
@@ -90,13 +90,11 @@ function BackofficeLoadingFallback({ label = "กำลังโหลดระ�
     <div
       role="status"
       aria-busy="true"
-      className="flex min-h-[55dvh] flex-col items-center justify-center gap-3 rounded-2xl border border-[#252C3D] bg-[#161B26] px-6 py-12 text-center text-[#F8FAFC]"
+      className="flex min-h-[55dvh] flex-col items-center justify-center gap-3 rounded-2xl border border-[#00A651]/25 bg-[#0C1510] px-6 py-12 text-center text-white"
     >
-      <div className="flex size-12 items-center justify-center rounded-2xl border border-[#2D5BFF]/35 bg-[#2D5BFF]/14 text-[#7DA0FF]">
-        <ShieldCheck size={22} />
-      </div>
+      <BadgeIcon name="ui-crown" size="lg" />
       <div className="flex items-center gap-2 text-sm font-semibold text-[#94A3B8]">
-        <Loader2 size={16} className="animate-spin text-[#2D5BFF]" />
+        <Loader2 size={16} className="animate-spin text-[#00A651]" />
         <span>{label}</span>
       </div>
     </div>
@@ -176,15 +174,7 @@ function StaffPage() {
       className={
         session
           ? "min-h-dvh w-full p-0"
-          : "relative flex min-h-dvh w-full flex-col items-center justify-center bg-[#090D0B] bg-cover bg-center px-4 pb-16 pt-16 text-[#F8FAFC]"
-      }
-      style={
-        session
-          ? undefined
-          : {
-              backgroundImage:
-                'linear-gradient(180deg, rgba(9,13,11,0.72), rgba(9,13,11,0.88)), url("/brand/locked/bg-mobile-jaguar-neon.png")',
-            }
+          : "relative flex min-h-dvh w-full flex-col items-center justify-center bg-[#060B08] px-4 pb-16 pt-16 text-white"
       }
     >
       {!session && (
@@ -192,24 +182,18 @@ function StaffPage() {
           <Link
             to="/"
             onClick={() => playSfx("tap")}
-            className="fixed left-4 top-4 z-40 inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#252C3D] bg-[#161B26] px-4 py-1.5 text-xs font-semibold text-[#F8FAFC] no-underline transition hover:border-[#2D5BFF]/45 hover:bg-[#1F2636] sm:left-6 sm:top-6"
+            className="fixed left-4 top-4 z-40 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#FFC400]/25 bg-[#111D16] px-3.5 py-1 text-xs font-semibold text-white no-underline transition hover:border-[#FFC400]/50 active:scale-95 sm:left-6 sm:top-6"
             id="staff-back"
           >
-            <ArrowLeft size={15} /> หน้าร้าน
+            <BadgeIcon name="ui-back" size="sm" />
+            <span>กลับหน้าหลัก</span>
           </Link>
-          <img
-            src="/icons/icon-192.png"
-            alt="JAGUAR SPK"
-            width={56}
-            height={56}
-            decoding="async"
-            className="size-14 rounded-2xl border border-[#252C3D] object-cover shadow-md"
-            onError={(e) => (e.currentTarget.style.display = "none")}
-          />
-          <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#2D5BFF]/35 bg-[#2D5BFF]/14 px-3 py-1 text-[11px] font-semibold text-[#93B4FF]">
-            <ShieldCheck size={13} /> JAGUAR SPK · ระบบหลังบ้านร้าน
+          <CleanWordmark showAvatar showCrown />
+          <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#00A651]/35 bg-[#0C1510] px-3 py-1 text-[11px] font-semibold text-[#A6FF00]">
+            <BadgeIcon name="ui-unlock" size="2xs" />
+            <span>JAGUAR SPK · ระบบหลังบ้านร้าน</span>
           </p>
-          <h1 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-[#F8FAFC]">เข้าสู่ระบบพนักงาน &amp; เจ้าของร้าน</h1>
+          <h1 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-white">เข้าสู่ระบบพนักงาน &amp; เจ้าของร้าน</h1>
         </>
       )}
 
@@ -219,12 +203,12 @@ function StaffPage() {
           aria-busy="true"
           className="mt-10 flex items-center justify-center gap-2 text-sm text-[#94A3B8]"
         >
-          <Loader2 className="animate-spin text-[#2D5BFF]" size={18} />
+          <Loader2 className="animate-spin text-[#00A651]" size={18} />
           <span>กำลังตรวจสอบสิทธิ์...</span>
         </div>
       ) : !mode.configured ? (
-        <div className="mx-auto mt-8 w-full max-w-sm rounded-[24px] border border-[#252C3D] bg-[#161B26] p-6 text-left" id="staff-off">
-          <p className="font-display text-lg font-bold text-[#F8FAFC]">ระบบพนักงานยังไม่เปิด</p>
+        <div className="mx-auto mt-8 w-full max-w-sm rounded-[24px] border border-[#00A651]/25 bg-[#0C1510] p-6 text-left" id="staff-off">
+          <p className="font-display text-lg font-bold text-white">ระบบพนักงานยังไม่เปิด</p>
           <p className="mt-2 text-sm text-[#94A3B8]">
             เจ้าของร้านต้องตั้งรหัส PIN พนักงาน (ตัวเลข 4–12 หลัก) ในการตั้งค่าโปรเจกต์ก่อน
           </p>

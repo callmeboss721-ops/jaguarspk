@@ -6,6 +6,7 @@ import { useShopCart, useShopMenu, type CartLine, type LiveMenuItem } from "@/li
 import { useMyCard } from "@/lib/use-my-card";
 import { getBackofficeHref, getConfiguredBackofficeHost, isBackofficeHost } from "@/lib/domain-mode";
 import { JaguarMascot } from "@/components/jaguar-mascot";
+import { CleanWordmark } from "@/components/ui/badge-icon";
 import { BrandDisplay, BrandEyebrow, BrandPrice } from "@/components/ui/brand-typography";
 
 const TeslaMarketingShowcase = lazy(() =>
@@ -295,9 +296,9 @@ function Home() {
             />
             <JaguarMascot
               className="hero-mascot"
+              pose="celebrate"
               eager
               autoWink
-              autoNightChill
               tapLine="เย็นเจี๊ยบ พร้อมส่ง!"
             />
             <span className="bubble">ดึกแค่ไหนก็ส่ง!</span>
@@ -526,10 +527,10 @@ function Home() {
                   </div>
                 </div>
                 <img
-                  src="/brand/master-2026/02_mascots_and_props/mascot-pose-bottle-thumbsup.webp"
-                  alt="มาสคอตเสือ JAGUAR SPK ยกนิ้วถือขวด"
-                  width={760}
-                  height={741}
+                  src="/brand/mascot/3063.png"
+                  alt="มาสคอตเสือ JAGUAR SPK ชูขวดขยิบตา"
+                  width={900}
+                  height={900}
                   loading="lazy"
                   decoding="async"
                   className="pointer-events-none size-16 shrink-0 select-none object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.65)] sm:size-24"
@@ -548,7 +549,7 @@ function Home() {
                       onClick={() => setComboFormula(f)}
                       className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
                         comboFormula === f
-                          ? "border-[#A6FF00]/70 bg-[#00A651] text-[#03140b] shadow-[0_0_12px_rgba(166,255,0,0.35)]"
+                          ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
                           : "border-white/15 bg-black/45 text-white/80 hover:border-white/30"
                       }`}
                     >
@@ -565,7 +566,7 @@ function Home() {
                       onClick={() => setComboFlower(fl)}
                       className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
                         comboFlower === fl
-                          ? "border-[#FFC400]/80 bg-[#FFC400] text-[#111311] shadow-[0_0_12px_rgba(255,196,0,0.35)]"
+                          ? "border-[#FFC400] bg-[#FFC400] text-[#050816]"
                           : "border-white/15 bg-black/45 text-white/80 hover:border-white/30"
                       }`}
                     >
@@ -669,16 +670,8 @@ function Home() {
 
         {/* ── Footer ── */}
         <footer className="section pb-6">
-          <div className="flex items-center gap-3">
-            <img
-              src="/brand/logo-hd-2026/logo-nav.webp"
-              alt="JAGUAR SPK"
-              className="h-16 w-auto"
-              width={384}
-              height={170}
-              loading="lazy"
-              decoding="async"
-            />
+          <div className="flex flex-wrap items-center gap-3">
+            <CleanWordmark showAvatar showCrown />
             <p className="text-xs text-muted">ส่งดึก 24 ชม. · ตั้งแต่ปี 2026</p>
           </div>
           <div className="mt-5 grid gap-2 text-sm sm:grid-cols-3">

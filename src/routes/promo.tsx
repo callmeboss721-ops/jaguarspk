@@ -123,10 +123,10 @@ function PromoPage() {
               </BrandDisplay>
             </div>
             <img
-              src="/brand/master-2026/02_mascots_and_props/mascot-pose-bottle-thumbsup.webp"
-              alt="มาสคอตเสือ JAGUAR SPK ยกนิ้วถือขวด"
-              width={760}
-              height={741}
+              src="/brand/mascot/3063.png"
+              alt="มาสคอตเสือ JAGUAR SPK ชูขวดขยิบตา"
+              width={900}
+              height={900}
               loading="lazy"
               decoding="async"
               className="pointer-events-none relative z-10 h-20 w-20 shrink-0 select-none object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.65)] sm:h-24 sm:w-24"

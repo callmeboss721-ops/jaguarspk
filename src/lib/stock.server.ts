@@ -1,8 +1,14 @@
-/** Stock ledger helpers (server-only). Items without a stock_levels row are untracked (unlimited). */
+/**
+ * Stock ledger helpers (server-only).
+ * - All 16 core catalog SKUs are auto-linked into `stock_levels` (100% tracked).
+ * - Flower SKUs track inventory in Grams (`G`); `superboof` (3G pack) shares the master gram pool `superboof1` (`1 pack = 3G`).
+ */
 import type { Sql } from "./db.ts";
 import { MENU } from "./catalog.ts";
 
 export type MoveKind = "receive" | "sale" | "adjust" | "waste" | "restore";
+export type StockUnit = "ขวด" | "กรัม" | "ซอง" | "ชุด";
+
 export type StockRow = {
   id: string;
   shortCode: string;
@@ -12,9 +18,21 @@ export type StockRow = {
   price: number;
   qty: number;
   low: number;
+  /** Unit cost per stock unit (per bottle / per gram / per pack / per set). */
   cost: number;
+  /** Total unit cost for 1 sold pack of this SKU (`cost * packGrams`). */
+  packCost: number;
+  /** Gross margin % for selling 1 pack at `price`. */
+  marginPct: number;
+  /** Stock unit label: 'ขวด' | 'กรัม' | 'ซอง' | 'ชุด'. */
+  unit: StockUnit;
+  /** Grams/units deducted from master pool when 1 SKU pack is sold (e.g. `superboof` = 3G). */
+  packGrams: number;
+  /** If this SKU draws from a shared master gram pool (e.g. `superboof` -> `superboof1`). */
+  sharedPoolId: string | null;
   tracked: boolean;
 };
+
 export type StockMove = {
   id: number;
   itemId: string;
@@ -27,20 +45,122 @@ export type StockMove = {
   at: string;
 };
 
-/** Catalog merged with custom menu rows and stock levels. */
+/** Default initial stock seed so all 16 catalog SKUs are 100% linked out of the box. */
+export const DEFAULT_CATALOG_STOCK: Record<string, { qty: number; low: number; cost: number }> = {
+  red: { qty: 30, low: 5, cost: 13 },
+  silver: { qty: 30, low: 5, cost: 13 },
+  kai: { qty: 30, low: 5, cost: 15 },
+  king: { qty: 50, low: 5, cost: 25 },
+  superboof1: { qty: 100, low: 10, cost: 18 },
+  superboof: { qty: 100, low: 10, cost: 18 },
+  mochi: { qty: 50, low: 5, cost: 15 },
+  miami: { qty: 50, low: 5, cost: 12 },
+  trim: { qty: 80, low: 10, cost: 7 },
+  "vess-red": { qty: 20, low: 5, cost: 24 },
+  "vess-green": { qty: 20, low: 5, cost: 24 },
+  kruengthip: { qty: 20, low: 5, cost: 24 },
+  "texas-blue": { qty: 20, low: 5, cost: 28 },
+  "ice-cup": { qty: 50, low: 10, cost: 4 },
+  "palm-fresh": { qty: 30, low: 6, cost: 15 },
+  "roll-kit": { qty: 30, low: 5, cost: 10 },
+};
+
+/** Maps multi-gram bundle SKUs to their master gram pool (`superboof` 3G -> `superboof1` 1G pool, 3 grams per pack). */
+export const FLOWER_POOL_MAP: Record<string, { poolId: string; gramsPerPack: number }> = {
+  superboof: { poolId: "superboof1", gramsPerPack: 3 },
+};
+
+export function stockUnitForCat(cat: string, itemId?: string): StockUnit {
+  if (cat === "flower") return "กรัม";
+  if (cat === "bottle" || itemId === "palm-fresh") return "ขวด";
+  if (cat === "smoke") return "ซอง";
+  return "ชุด";
+}
+
+export function resolvePoolSpec(itemId: string): { poolId: string; factor: number; isAlias: boolean } {
+  const mapped = FLOWER_POOL_MAP[itemId];
+  if (mapped) {
+    return { poolId: mapped.poolId, factor: mapped.gramsPerPack, isAlias: mapped.poolId !== itemId };
+  }
+  return { poolId: itemId, factor: 1, isAlias: false };
+}
+
+const ensuredStockSeedSql = new WeakSet<object>();
+
+export async function ensureFullCatalogStockLinked(sql: Sql): Promise<void> {
+  const key = sql as unknown as object;
+  if (ensuredStockSeedSql.has(key)) return;
+  for (const m of MENU) {
+    const def = DEFAULT_CATALOG_STOCK[m.id] ?? { qty: 20, low: 5, cost: Math.max(1, Math.round(m.price * 0.45)) };
+    await sql`
+      insert into stock_levels (item_id, qty, low_threshold, cost)
+      values (${m.id}, ${def.qty}, ${def.low}, ${def.cost})
+      on conflict (item_id) do nothing`;
+  }
+  ensuredStockSeedSql.add(key);
+}
+
+/** Compute total inventory cost value without double-counting shared gram-pool aliases (`superboof`). */
+export function computeTotalStockCostValue(items: Pick<StockRow, "tracked" | "sharedPoolId" | "qty" | "cost">[]): number {
+  return items.reduce((sum, r) => {
+    if (!r.tracked || r.sharedPoolId) return sum;
+    return sum + Math.max(0, r.qty) * Math.max(0, r.cost);
+  }, 0);
+}
+
+/** Derive storefront/POS pack availability map (`superboof` available packs = `floor(poolGrams / 3)`). */
+export function toPublicPackStock(rows: { item_id: string; qty: number; low_threshold: number }[]): Record<string, { qty: number; low: number }> {
+  const byId = new Map(rows.map((r) => [r.item_id, r]));
+  const out: Record<string, { qty: number; low: number }> = {};
+  for (const r of rows) {
+    out[r.item_id] = { qty: r.qty, low: r.low_threshold };
+  }
+  for (const [aliasId, spec] of Object.entries(FLOWER_POOL_MAP)) {
+    const master = byId.get(spec.poolId);
+    if (master) {
+      out[aliasId] = {
+        qty: Math.max(0, Math.floor(master.qty / spec.gramsPerPack)),
+        low: Math.max(1, Math.ceil(master.low_threshold / spec.gramsPerPack)),
+      };
+    }
+  }
+  return out;
+}
+
+/** Catalog merged with custom menu rows and 100%-linked stock levels. */
 export async function listStock(sql?: Sql): Promise<StockRow[]> {
   const q = sql ?? (await (await import("@/lib/db")).getSql());
+  await ensureFullCatalogStockLinked(q);
   const custom = await q<{ id: string; name: string; cat: string; image: string; price: number }>`
     select id, name, cat, image, price from menu_items_custom`;
   const levels = await q<{ item_id: string; qty: number; low_threshold: number; cost: number }>`
     select item_id, qty, low_threshold, cost from stock_levels`;
   const lv = new Map(levels.map((l) => [l.item_id, l]));
-  const map = new Map<string, Omit<StockRow, "shortCode" | "qty" | "low" | "cost" | "tracked">>();
+  const map = new Map<string, { id: string; name: string; cat: string; image: string; price: number }>();
   for (const m of MENU) map.set(m.id, { id: m.id, name: m.name, cat: m.cat, image: m.image, price: m.price });
   for (const c of custom) map.set(c.id, { id: c.id, name: c.name, cat: c.cat, image: c.image, price: c.price });
   return [...map.values()].map((m, idx) => {
-    const l = lv.get(m.id);
-    return { ...m, shortCode: `JSPK-${idx + 1}`, qty: l?.qty ?? 0, low: l?.low_threshold ?? 5, cost: l?.cost ?? 0, tracked: !!l };
+    const pool = resolvePoolSpec(m.id);
+    const l = lv.get(pool.poolId) ?? lv.get(m.id);
+    const unit = stockUnitForCat(m.cat, m.id);
+    const qty = l?.qty ?? 0;
+    const low = l?.low_threshold ?? 5;
+    const cost = l?.cost ?? 0;
+    const packCost = cost * pool.factor;
+    const marginPct = m.price > 0 ? Math.round(((m.price - packCost) / m.price) * 1000) / 10 : 0;
+    return {
+      ...m,
+      shortCode: `JSPK-${idx + 1}`,
+      qty,
+      low,
+      cost,
+      packCost,
+      marginPct,
+      unit,
+      packGrams: pool.factor,
+      sharedPoolId: pool.isAlias ? pool.poolId : null,
+      tracked: !!l,
+    };
   });
 }
 
@@ -86,7 +206,10 @@ export async function findStockName(sql: Sql, id: string): Promise<string | null
   return row ? row.name : null;
 }
 
-/** Apply a stock change. mode "delta" adds; "set" sets absolute qty. Starts tracking if needed. */
+/**
+ * Apply a stock change in base units (bottles / grams / packs / sets).
+ * If `itemId` is a gram-bundle alias (e.g. `superboof` 3G), routes automatically to the master gram pool (`superboof1`).
+ */
 export async function moveStock(
   sql: Sql,
   p: {
@@ -104,10 +227,14 @@ export async function moveStock(
   const isSet = p.mode === "set";
   const amount = Math.floor(Number(p.amount));
   if (!Number.isFinite(amount)) throw new Error("จำนวนสต๊อกไม่ถูกต้อง");
-  await sql`insert into stock_levels (item_id, qty) values (${p.itemId}, 0) on conflict (item_id) do nothing`;
+
+  const pool = resolvePoolSpec(p.itemId);
+  const targetId = pool.poolId;
+
+  await sql`insert into stock_levels (item_id, qty) values (${targetId}, 0) on conflict (item_id) do nothing`;
   const rows = await sql<{ qty: number; delta: number }>`
     with prev as (
-      select item_id, qty from stock_levels where item_id = ${p.itemId} for update
+      select item_id, qty from stock_levels where item_id = ${targetId} for update
     ),
     upd as (
       update stock_levels s
@@ -121,15 +248,33 @@ export async function moveStock(
     ),
     log as (
       insert into stock_moves (item_id, kind, delta, qty_after, ref, staff_label, note)
-      select ${p.itemId}, ${p.kind}, (upd.qty - upd.prev_qty), upd.qty, ${p.ref ?? null}, ${p.staff ?? null}, ${p.note ?? null}
+      select ${targetId}, ${p.kind}, (upd.qty - upd.prev_qty), upd.qty, ${p.ref ?? null}, ${p.staff ?? null}, ${p.note ?? null}
       from upd
     )
     select qty::int as qty, (qty - prev_qty)::int as delta from upd`;
   if (!rows[0]) throw new Error("อัปเดตสต๊อกไม่สำเร็จ");
+
+  // Keep alias mirror row synchronized for external SQL readers
+  if (pool.isAlias) {
+    await sql`
+      insert into stock_levels (item_id, qty, low_threshold, cost, updated_at)
+      select ${p.itemId}, qty, low_threshold, cost, now()
+      from stock_levels
+      where item_id = ${targetId}
+      on conflict (item_id) do update set
+        qty = excluded.qty,
+        low_threshold = excluded.low_threshold,
+        cost = excluded.cost,
+        updated_at = now()`;
+  }
+
   return { qty: Number(rows[0].qty), delta: Number(rows[0].delta) };
 }
 
-/** Deduct sold lines for tracked items only. Returns ids that fell to/below threshold. */
+/**
+ * Deduct sold lines for tracked items.
+ * Multiplies pack quantity by `packGrams` for flower bundles (`superboof` x1 -> -3G from `superboof1`).
+ */
 export async function deductForOrder(
   sql: Sql,
   lines: { id: string; qty: number }[],
@@ -141,16 +286,21 @@ export async function deductForOrder(
   for (const l of lines) {
     const qty = Math.floor(Number(l?.qty));
     if (!l?.id || !Number.isFinite(qty) || qty <= 0) continue;
-    const t = await sql<{ low_threshold: number }>`select low_threshold from stock_levels where item_id = ${l.id}`;
+    const pool = resolvePoolSpec(l.id);
+    const targetId = pool.poolId;
+    const totalUnits = qty * pool.factor;
+    const t = await sql<{ low_threshold: number }>`select low_threshold from stock_levels where item_id = ${targetId}`;
     if (!t[0]) continue;
+    const note = pool.isAlias ? `${restore ? "คืน" : "ตัด"}โปร ${l.id} (${qty} แพ็ก = ${totalUnits} กรัม)` : null;
     const r = await moveStock(sql, {
-      itemId: l.id,
+      itemId: targetId,
       kind: restore ? "restore" : "sale",
-      amount: restore ? qty : -qty,
+      amount: restore ? totalUnits : -totalUnits,
       ref,
       staff,
+      note,
     });
-    if (!restore && r.qty <= t[0].low_threshold) low.push({ id: l.id, qty: r.qty });
+    if (!restore && r.qty <= t[0].low_threshold) low.push({ id: targetId, qty: r.qty });
   }
   return low;
 }

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 180" width="680" height="180">
+  <defs>
+    <linearGradient id="jgEm" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#A6FF00"/>
+      <stop offset="52%" stop-color="#22D160"/>
+      <stop offset="100%" stop-color="#00A651"/>
+    </linearGradient>
+    <linearGradient id="jgGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE780"/>
+      <stop offset="50%" stop-color="#FFC400"/>
+      <stop offset="100%" stop-color="#C98A00"/>
+    </linearGradient>
+  </defs>
+  <!-- 24K Royal Gold Crown (Zero Leaves) -->
+  <g transform="translate(300, 6)">
+    <path d="M8 40 L2 14 L22 27 L40 4 L58 27 L78 14 L72 40 Z" fill="url(#jgGold)" stroke="#4A3200" stroke-width="2.5" stroke-linejoin="round"/>
+    <rect x="8" y="40" width="64" height="7" rx="3" fill="url(#jgGold)" stroke="#4A3200" stroke-width="2"/>
+    <circle cx="2" cy="12" r="3.5" fill="#FFE780"/>
+    <circle cx="40" cy="3.5" r="4" fill="#FFE780"/>
+    <circle cx="78" cy="12" r="3.5" fill="#FFE780"/>
+    <circle cx="40" cy="28" r="3.5" fill="#00A651"/>
+  </g>
+  <!-- JAGUAR -->
+  <text x="235" y="132" text-anchor="middle" font-family="Kanit, Prompt, Montserrat, Arial Black, sans-serif" font-weight="900" font-style="italic" font-size="88" letter-spacing="2" fill="url(#jgEm)" stroke="#04120B" stroke-width="4" paint-order="stroke fill">JAGUAR</text>
+  <!-- SPK -->
+  <text x="548" y="132" text-anchor="middle" font-family="Kanit, Prompt, Montserrat, Arial Black, sans-serif" font-weight="900" font-style="italic" font-size="88" letter-spacing="3" fill="url(#jgGold)" stroke="#241800" stroke-width="4" paint-order="stroke fill">SPK</text>
+</svg>

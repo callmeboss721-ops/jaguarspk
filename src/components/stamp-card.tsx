@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Crown, Gift, History, Loader2, QrCode, RefreshCw, ShoppingBag, Sparkles } from "lucide-react";
 import { QrNight } from "@/components/qr-night";
 import { MemberAuthForm } from "@/components/member-auth-form";
-import { JaguarMascot } from "@/components/jaguar-mascot";
+import { BadgeIcon } from "@/components/ui/badge-icon";
 import { useHoloTilt } from "@/components/ui/holo-tilt";
 import { STAMP_GOAL, type StampEvent, type StampKind } from "@/lib/loyalty-api";
 import { useMyCard } from "@/lib/use-my-card";
@@ -121,7 +121,14 @@ export function StampCard({ kind }: { kind: StampKind }) {
           decoding="async"
           className="pointer-events-none absolute inset-x-3 top-3 w-[calc(100%-1.5rem)] select-none object-contain opacity-75 mix-blend-screen"
         />
-        <JaguarMascot variant="admin-vip" className="relative z-10 mx-auto h-40 w-32" autoWink tapLine="สมัครง่าย 10 วิค่ะ!" />
+        <img
+          src="/brand/mascot/3062.png"
+          alt="มาสคอตเสือ JAGUAR SPK ถือขวดล้วงกระเป๋า"
+          width={900}
+          height={900}
+          decoding="async"
+          className="relative z-10 mx-auto h-40 w-36 object-contain drop-shadow-[0_14px_26px_rgba(0,0,0,0.75)]"
+        />
         <img
           src="/brand/master-2026/02_mascots_and_props/prop-neothai-kranok-divider.webp"
           alt=""
@@ -159,33 +166,17 @@ export function StampCard({ kind }: { kind: StampKind }) {
 
   return (
     <section className="grid items-start gap-6 lg:grid-cols-2">
-      {/* ── Left Column: VIP Card Switcher + Admin Greeting + Holographic Card ── */}
+      {/* ── Left Column: VIP Card Switcher + Mascot + Holographic Card ── */}
       <div className="grid gap-4">
         {/* Instant 1-tap switcher between Kratom & Cannabis cards */}
         <div className="vip-switch" role="tablist" aria-label="เลือกประเภทบัตรสะสมแต้ม">
           <Link to="/card" className={`vip-switch-btn ${kind === "kratom" ? "is-on" : ""}`} id="switch-kratom">
-            <img
-              src="/brand/pos/pos-cat-bottle.webp"
-              alt=""
-              width={20}
-              height={20}
-              loading="lazy"
-              decoding="async"
-              className="size-5 shrink-0 rounded-full object-cover ring-1 ring-amber-400/60"
-            />
+            <BadgeIcon name="krt-red" size="xs" />
             บัตรกระท่อม 1L
             <span className="vip-switch-count">{my.card.balances.kratom}/{STAMP_GOAL}</span>
           </Link>
           <Link to="/cannabis-card" className={`vip-switch-btn ${kind === "cannabis" ? "is-on" : ""}`} id="switch-cannabis">
-            <img
-              src="/brand/pos/pos-cat-flower.webp"
-              alt=""
-              width={20}
-              height={20}
-              loading="lazy"
-              decoding="async"
-              className="size-5 shrink-0 rounded-full object-cover ring-1 ring-amber-400/60"
-            />
+            <BadgeIcon name="cnb-cat" size="xs" />
             บัตรสายดอก
             <span className="vip-switch-count">{my.card.balances.cannabis}/{STAMP_GOAL}</span>
           </Link>
@@ -202,27 +193,20 @@ export function StampCard({ kind }: { kind: StampKind }) {
           <span className="holo-foil" aria-hidden="true" />
           <span className="holo-glare" aria-hidden="true" />
           <div className="relative z-10 flex h-full flex-col justify-between gap-4">
-            {/* Card Header: Admin Girl + Title + Tier Badge */}
+            {/* Card Header: Mascot (3062 normal / 3066 VIP) + Title + Tier Badge */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-3">
-                <JaguarMascot
-                  variant="admin"
-                  className="h-18 w-14 shrink-0"
-                  celebrate={Boolean(flash) || ready}
-                  tapLine={ready ? "รับฟรีได้เลยค่ะ!" : `อีก ${STAMP_GOAL - points} แต้มค่ะ`}
+                <img
+                  src={points >= 7 ? "/brand/mascot/3066.png" : "/brand/mascot/3062.png"}
+                  alt="มาสคอตบัตรสมาชิก JAGUAR SPK"
+                  width={900}
+                  height={900}
+                  decoding="async"
+                  className="h-18 w-16 shrink-0 object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.75)]"
                 />
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <img
-                      src="/brand/master-2026/02_mascots_and_props/prop-crown-24k-gold.webp"
-                      alt=""
-                      aria-hidden="true"
-                      width={360}
-                      height={244}
-                      loading="lazy"
-                      decoding="async"
-                      className="pointer-events-none h-5 w-auto select-none object-contain drop-shadow-[0_2px_6px_rgba(255,196,0,0.45)]"
-                    />
+                    <BadgeIcon name="ui-crown" size="xs" />
                     <span className={`vip-tier-pill ${tier.cls}`}>
                       <Crown size={11} /> {tier.name}
                     </span>

@@ -11,9 +11,11 @@ import {
   cleanMemberNickname,
   cleanMemberPin,
   cleanOptionalText,
+  computePosEarnedStamps,
   escapeLike,
   extractSearchDigits,
   finalizePagination,
+  isTestMemberAccount,
   MEMBER_DOMAIN,
   normalizeMemberFilter,
   normalizeMemberSort,
@@ -21,6 +23,7 @@ import {
   parseOptionalStampPoints,
   requiresOwnerForMemberUpdate,
   resolveMemberIdentity,
+  STAMP_GOAL,
   type MemberCard,
   type MemberSearchFilter,
   type MemberSearchResult,
@@ -316,7 +319,15 @@ export type SearchMembersInput = {
   pageSize: number;
   filter: MemberSearchFilter;
   sort: MemberSearchSort;
+  hideTest?: boolean;
 };
+
+const TEST_ACCOUNT_SQL = `(
+  coalesce(raw_name, '') ~* '(\\mtest\\M|\\mdemo\\M|\\me2e\\M|\\mqa\\M|\\mmock\\M|\\mfake\\M|\\mdummy\\M|ทดสอบ|เทส|ลองระบบ|บัญชีทดสอบ|^กะดึกวีไอพี[0-9]{4,}$|^ลูกค้าทดสอบ)'
+  or coalesce(note, '') ~* '(\\mtest\\M|\\mdemo\\M|\\me2e\\M|\\mqa\\M|\\mmock\\M|ทดสอบ|บัญชีทดสอบ)'
+  or coalesce(vip_tag, '') ~* '(\\mtest\\M|\\mdemo\\M|\\me2e\\M|\\mqa\\M|ทดสอบ)'
+  or coalesce(qk_phone, member_code, '') ~ '^(000[0-9]{7}|099000[0-9]{4}|0800000[0-9]{3}|0811111111|0899999999|0999999999)$'
+)`;
 
 const MEMBER_ENRICHED_CTE = `
 with base_ids as (
@@ -433,6 +444,7 @@ export async function searchMembersInDb(sql: Sql, input: SearchMembersInput): Pr
   const q = parseMemberCode(input.q) ?? "";
   const filter = normalizeMemberFilter(input.filter);
   const sort = normalizeMemberSort(input.sort);
+  const hideTest = Boolean(input.hideTest);
 
   const params: unknown[] = [];
   let searchWhere = "true";
@@ -475,20 +487,23 @@ export async function searchMembersInDb(sql: Sql, input: SearchMembersInput): Pr
     searchWhere = `(${clauses.join(" or ")})`;
   }
 
+  const hideTestWhere = hideTest ? `not (${TEST_ACCOUNT_SQL})` : "true";
   const filterSql = filterConditionSql(filter);
 
   const countRows = await sql.query<{
     all_cnt: number;
     near_vip_cnt: number;
     ready_free_cnt: number;
+    test_cnt: number;
     filtered_total: number;
   }>(
     `${MEMBER_ENRICHED_CTE}
     select
-      count(*)::int as all_cnt,
-      count(*) filter (where max_points >= 7 and max_points < 10)::int as near_vip_cnt,
-      count(*) filter (where max_points >= 10)::int as ready_free_cnt,
-      count(*) filter (where ${filterSql})::int as filtered_total
+      count(*) filter (where ${hideTestWhere})::int as all_cnt,
+      count(*) filter (where (${hideTestWhere}) and max_points >= 7 and max_points < 10)::int as near_vip_cnt,
+      count(*) filter (where (${hideTestWhere}) and max_points >= 10)::int as ready_free_cnt,
+      count(*) filter (where ${TEST_ACCOUNT_SQL})::int as test_cnt,
+      count(*) filter (where (${hideTestWhere}) and (${filterSql}))::int as filtered_total
     from enriched
     where ${searchWhere}`,
     params,
@@ -498,6 +513,7 @@ export async function searchMembersInDb(sql: Sql, input: SearchMembersInput): Pr
   const allCount = Number(countsRow?.all_cnt ?? 0);
   const nearVipCount = Number(countsRow?.near_vip_cnt ?? 0);
   const readyFreeCount = Number(countsRow?.ready_free_cnt ?? 0);
+  const testCount = Number(countsRow?.test_cnt ?? 0);
   const filteredTotal = Number(countsRow?.filtered_total ?? 0);
 
   const pag = finalizePagination(input.page, input.pageSize, filteredTotal);
@@ -509,7 +525,7 @@ export async function searchMembersInDb(sql: Sql, input: SearchMembersInput): Pr
       page: pag.page,
       pageSize: pag.pageSize,
       totalPages: pag.totalPages,
-      counts: { all: allCount, nearVip: nearVipCount, readyFree: readyFreeCount },
+      counts: { all: allCount, nearVip: nearVipCount, readyFree: readyFreeCount, testAccounts: testCount },
     };
   }
 
@@ -554,7 +570,7 @@ export async function searchMembersInDb(sql: Sql, input: SearchMembersInput): Pr
       last_stamp_ts::text as last_stamp_at,
       since_ts::text as since
     from enriched
-    where ${searchWhere} and (${filterSql})
+    where ${searchWhere} and (${hideTestWhere}) and (${filterSql})
     order by ${orderBySql(sort)}
     limit ${pLimit} offset ${pOffset}`,
     pageParams,
@@ -567,6 +583,14 @@ export async function searchMembersInDb(sql: Sql, input: SearchMembersInput): Pr
       rawEmail: r.raw_email,
       quickPhone: r.qk_phone,
       memberCode: r.member_code,
+    });
+    const isTest = isTestMemberAccount({
+      displayName: identity.displayName,
+      nickname: identity.nickname,
+      phone: identity.phone,
+      note: r.note,
+      vipTag: r.vip_tag,
+      email: r.raw_email,
     });
     return {
       userId: r.user_id,
@@ -587,6 +611,7 @@ export async function searchMembersInDb(sql: Sql, input: SearchMembersInput): Pr
       orderCount: Number(r.order_count),
       lastStampAt: r.last_stamp_at ?? null,
       since: r.since,
+      isTest,
     };
   });
 
@@ -596,7 +621,132 @@ export async function searchMembersInDb(sql: Sql, input: SearchMembersInput): Pr
     page: pag.page,
     pageSize: pag.pageSize,
     totalPages: pag.totalPages,
-    counts: { all: allCount, nearVip: nearVipCount, readyFree: readyFreeCount },
+    counts: { all: allCount, nearVip: nearVipCount, readyFree: readyFreeCount, testAccounts: testCount },
+  };
+}
+
+/**
+ * Automatically awards earned Kratom / Cannabis stamps on POS sale (every 100฿ net = 1 stamp per category,
+ * capped cleanly at `STAMP_GOAL` = 10) and logs `staffLabel` + orderCode in `stamp_events`.
+ */
+export async function applyPosAutoStampsInDb(
+  sql: Sql,
+  input: {
+    userId: string;
+    items: { id: string; name?: string; qty: number; price: number }[];
+    actualTotal: number;
+    orderCode: string;
+    staffLabel: string | null;
+  },
+): Promise<{
+  kratomEarned: number;
+  cannabisEarned: number;
+  kratomPoints: number;
+  cannabisPoints: number;
+}> {
+  const earned = computePosEarnedStamps(input.items, input.actualTotal);
+  await ensureMemberRows(sql, input.userId, input.userId);
+
+  const actor = (input.staffLabel ? `${input.staffLabel} · POS ${input.orderCode}` : `POS ${input.orderCode}`).slice(0, 40);
+  const applied: Record<StampKind, number> = { kratom: 0, cannabis: 0 };
+
+  for (const [kind, want] of [
+    ["kratom", earned.kratomStamps],
+    ["cannabis", earned.cannabisStamps],
+  ] as const) {
+    if (want <= 0) continue;
+    const upd = await sql<{ added: number; points: number }>`
+      with prev as (
+        select points from stamp_balances
+        where user_id = ${input.userId} and kind = ${kind}
+        for update
+      ),
+       step as (
+        update stamp_balances sb
+        set points = least(${STAMP_GOAL}::int, prev.points + ${want}::int),
+            updated_at = now()
+        from prev
+        where sb.user_id = ${input.userId} and sb.kind = ${kind} and prev.points < ${STAMP_GOAL}::int
+        returning (sb.points - prev.points)::int as added, sb.points::int as points
+      ),
+      ev as (
+        insert into stamp_events (user_id, kind, action, delta, points_after, staff_label)
+        select ${input.userId}, ${kind}, 'stamp', step.added, step.points, ${actor}
+        from step
+        where step.added > 0
+      )
+      select added, points from step`;
+    if (upd[0] && upd[0].added > 0) {
+      applied[kind] = Number(upd[0].added);
+    }
+  }
+
+  const bal = await sql<{ kind: StampKind; points: number }>`
+    select kind, points from stamp_balances where user_id = ${input.userId}`;
+  const balances: Record<StampKind, number> = { kratom: 0, cannabis: 0 };
+  for (const b of bal) balances[b.kind] = Number(b.points);
+
+  return {
+    kratomEarned: applied.kratom,
+    cannabisEarned: applied.cannabis,
+    kratomPoints: balances.kratom,
+    cannabisPoints: balances.cannabis,
+  };
+}
+
+/**
+ * Purges test member accounts (or a single member by `userId`) cleanly from CRM & auth tables,
+ * unlinking `orders.user_id = null` first so historical order revenue & shift reconciliation stay intact.
+ */
+export async function purgeTestMembersInDb(
+  sql: Sql,
+  targetUserId?: string | null,
+): Promise<{ deletedCount: number; deletedNames: string[] }> {
+  await ensureMemberCrmCols(sql);
+  let targetIds: { user_id: string; label: string }[] = [];
+
+  if (targetUserId && targetUserId.trim()) {
+    const uid = targetUserId.trim();
+    const found = await sql<{ user_id: string; label: string }>`
+      select u.id as user_id, coalesce(u.name, u.email, u.id) as label
+      from "user" u
+      where u.id = ${uid}
+      limit 1`;
+    if (found[0]) {
+      targetIds = found;
+    } else {
+      const mFound = await sql<{ user_id: string; label: string }>`
+        select user_id, member_code as label from members where user_id = ${uid} limit 1`;
+      targetIds = mFound;
+    }
+  } else {
+    const found = await sql.query<{ user_id: string; label: string }>(
+      `${MEMBER_ENRICHED_CTE}
+      select user_id, sort_name as label
+      from enriched
+      where ${TEST_ACCOUNT_SQL}`,
+    );
+    targetIds = found;
+  }
+
+  if (targetIds.length === 0) {
+    return { deletedCount: 0, deletedNames: [] };
+  }
+
+  for (const t of targetIds) {
+    await sql`update orders set user_id = null where user_id = ${t.user_id}`;
+    await sql`delete from stamp_events where user_id = ${t.user_id}`;
+    await sql`delete from stamp_balances where user_id = ${t.user_id}`;
+    await sql`delete from member_quick_keys where user_id = ${t.user_id}`;
+    await sql`delete from members where user_id = ${t.user_id}`;
+    await sql`delete from "account" where "userId" = ${t.user_id}`.catch(() => {});
+    await sql`delete from "session" where "userId" = ${t.user_id}`.catch(() => {});
+    await sql`delete from "user" where id = ${t.user_id}`.catch(() => {});
+  }
+
+  return {
+    deletedCount: targetIds.length,
+    deletedNames: targetIds.map((t) => t.label).slice(0, 12),
   };
 }
 

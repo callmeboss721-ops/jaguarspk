@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Banknote, Bike, Calculator, CheckCircle2, ClipboardCopy, Download, History, Loader2, Printer, QrCode, RefreshCw, ShieldCheck } from "lucide-react";
+import { Banknote, Bike, Calculator, ClipboardCopy, History, Loader2, Printer, QrCode, ShieldCheck } from "lucide-react";
 import {
   staffCloseShift,
   staffShiftSummary,
@@ -15,10 +15,7 @@ import {
 } from "@/components/ui/thai-cash";
 import { FintechAmountKeypad } from "@/components/ui/fintech-keypad";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
-import {
-  BrandPngButton,
-  brandCardStyle,
-} from "@/components/ui/brand-locked-assets";
+import { BadgeIcon } from "@/components/ui/badge-icon";
 import { staffTelegramTest } from "@/lib/admin-api";
 
 function fmtDateTime(iso: string) {
@@ -97,7 +94,7 @@ export function JaguarShiftClose({
       setNote("");
       setDenomCounts({});
       playSfx("vipFanfare");
-      setToast({ msg: `บันทึกปิดกะ #${rec.id} เรียบร้อยแล้ว` });
+      setToast({ msg: `บันทึกสรุปปิดกะ #${rec.id} และส่งแจ้งเตือนเข้า Telegram Bot เรียบร้อยแล้ว` });
       onClosed?.();
       const fresh = await staffShiftSummary({ data: { token } });
       setSummary(fresh);
@@ -112,6 +109,10 @@ export function JaguarShiftClose({
   const buildReportText = (rec?: ShiftCloseRecord | null) => {
     const s = rec
       ? {
+          openingFloat: rec.openingFloat,
+          cashSalesIn: rec.cashSalesIn,
+          cashExpensesOut: rec.cashExpensesOut,
+          counterWithdrawalsOut: rec.counterWithdrawalsOut,
           cashExpected: rec.cashExpected,
           cashCounted: rec.cashCounted,
           cashDiff: rec.cashDiff,
@@ -126,6 +127,10 @@ export function JaguarShiftClose({
           note: rec.note,
         }
       : {
+          openingFloat: summary?.openingFloat ?? 0,
+          cashSalesIn: summary?.cashSalesIn ?? 0,
+          cashExpensesOut: summary?.cashExpensesOut ?? 0,
+          counterWithdrawalsOut: summary?.counterWithdrawalsOut ?? 0,
           cashExpected: summary?.cashExpected ?? 0,
           cashCounted: countedNum,
           cashDiff: diff,
@@ -145,11 +150,15 @@ export function JaguarShiftClose({
       `เวลา: ${s.when}`,
       `พนักงาน: ${s.staff}`,
       `----------------`,
-      `เงินสด (ระบบ): ฿${s.cashExpected}`,
+      `ยอดเปิดเก๊ะ: ฿${s.openingFloat}`,
+      `+ รับเงินสด POS: ฿${s.cashSalesIn}`,
+      `- รายจ่ายเงินสด: ฿${s.cashExpensesOut}`,
+      `- เบิกเงินสดเคาน์เตอร์: ฿${s.counterWithdrawalsOut}`,
+      `= เงินสดที่ต้องนับได้จริงในเก๊ะ: ฿${s.cashExpected}`,
       `เงินสด (นับจริง): ฿${s.cashCounted} [${diffLabel}]`,
       `โอน / QR: ฿${s.qrTotal}`,
       `เดลิเวอรี่: ฿${s.deliveryTotal}`,
-      `ยอดรวมทั้งหมด: ฿${s.grandTotal} (${s.orderCount} บิล)`,
+      `ยอดขายรวมทั้งหมด: ฿${s.grandTotal} (${s.orderCount} บิล)`,
       `ปั๊มแต้ม: +${s.stampCount} · แลกฟรี: ${s.redeemCount}`,
       ...(s.note ? [`หมายเหตุ: ${s.note}`] : []),
     ].join("\n");
@@ -390,24 +399,32 @@ export function JaguarShiftClose({
     );
   }
 
+  const activeOpening = lastClosed?.openingFloat ?? summary?.openingFloat ?? 0;
+  const activeCashIn = lastClosed?.cashSalesIn ?? summary?.cashSalesIn ?? 0;
+  const activeCashExpenses = lastClosed?.cashExpensesOut ?? summary?.cashExpensesOut ?? 0;
+  const activeWithdrawals = lastClosed?.counterWithdrawalsOut ?? summary?.counterWithdrawalsOut ?? 0;
+  const activeExpected = lastClosed?.cashExpected ?? summary?.cashExpected ?? 0;
+
   return (
     <div className="grid grid-cols-1 min-w-0 gap-4" id="staff-shift-panel">
       <MedallionSectionHeader
-        title="สรุปยอดปิดกะ"
+        icon="/icons/3d/ui-shift.webp"
+        title="สรุปปิดกะ & ตรวจสอบเก๊ะเงินสดอัตโนมัติ"
         subtitle={`นับยอดตั้งแต่ ${summary ? fmtDateTime(summary.sinceAt) : "—"} · ${summary?.orderCount ?? 0} บิล${summary && summary.cancelledCount > 0 ? ` (ยกเลิก ${summary.cancelledCount})` : ""}`}
         actions={
           <>
             <button
               type="button"
-              className="fy-pill-btn !min-h-[40px] !px-3.5 !text-xs"
+              className="jg-clean-btn !min-h-[40px] !px-3.5 !text-xs"
               onClick={() => void exportVipCardPng(lastClosed)}
               id="shift-export-vip-png"
             >
-              <Download size={14} /> ภาพสรุปกะ (PNG)
+              <BadgeIcon name="ui-export" size="xs" />
+              <span>ภาพสรุปกะ (PNG)</span>
             </button>
             <button
               type="button"
-              className="fy-ghost-btn !min-h-[40px] !px-3.5 !text-xs"
+              className="jg-clean-btn !min-h-[40px] !px-3.5 !text-xs"
               onClick={() => void copySummary(lastClosed)}
               id="shift-copy-summary"
             >
@@ -415,7 +432,7 @@ export function JaguarShiftClose({
             </button>
             <button
               type="button"
-              className="fy-ghost-btn !min-h-[40px] !px-3.5 !text-xs"
+              className="jg-clean-btn !min-h-[40px] !px-3.5 !text-xs"
               onClick={() => printReport(lastClosed)}
               id="shift-print-report"
             >
@@ -423,7 +440,7 @@ export function JaguarShiftClose({
             </button>
             <button
               type="button"
-              className="fy-ghost-btn !min-h-[40px] !min-w-[40px] !px-3 !text-xs"
+              className="jg-medallion-btn"
               onClick={() => {
                 unlockSfx();
                 playSfx("tap");
@@ -432,31 +449,23 @@ export function JaguarShiftClose({
               disabled={loading}
               aria-label="อัปเดตยอด"
             >
-              <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+              <BadgeIcon name="ui-refresh" size="md" className={loading ? "animate-spin" : ""} />
             </button>
           </>
         }
       />
 
-      {/* Fintech Banking Shift Portfolio Summary Card */}
+      {/* Clean Matte Shift Summary & Cash Drawer Reconciliation Card */}
       <section
         id="golden-vip-shift-card"
-        className="rounded-[20px] border border-[#00A651]/45 p-4 text-white shadow-lg sm:p-5"
-        style={brandCardStyle("jaguar-green")}
+        className="fy-card !border-[#FFC400]/30 p-4 text-white sm:p-5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3.5">
           <div className="flex items-center gap-3">
-            <img
-              src="/icons/icon-192.png"
-              alt="JAGUAR SPK"
-              width={40}
-              height={40}
-              decoding="async"
-              className="size-10 rounded-xl border border-white/15 object-cover"
-            />
+            <BadgeIcon name="ui-shift" size="lg" />
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-wider text-white/70">
-                SHIFT PORTFOLIO · ใบสรุปยอดประจำกะ
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+                กระทบยอดเก๊ะเงินสด · 1-CLICK SHIFT CLOSING
               </p>
               <p className="font-display text-base font-bold tracking-tight text-white">
                 สรุปยอดปิดกะ {lastClosed ? `#${lastClosed.id}` : "(กะปัจจุบัน)"}
@@ -464,71 +473,114 @@ export function JaguarShiftClose({
             </div>
           </div>
           <div className="text-right">
-            <p className="text-[11px] font-medium text-white/70">ยอดรวมสุทธิประจำกะ</p>
-            <p className="font-mono text-2xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl" id="shift-grand-total">
+            <p className="text-[11px] font-medium text-[#94A3B8]">ยอดขายรวมสุทธิประจำกะ</p>
+            <p className="font-mono text-2xl font-extrabold tracking-tight tabular-nums text-[#FFC400] sm:text-3xl" id="shift-grand-total">
               ฿{(lastClosed?.grandTotal ?? summary?.grandTotal ?? 0).toLocaleString("th-TH")}
             </p>
           </div>
         </div>
 
-        <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <div className="rounded-xl border border-white/12 bg-white/8 p-3 backdrop-blur-2xs">
-            <div className="flex items-center justify-between text-white/75">
-              <span className="text-xs font-medium">เงินสดในเก๊ะ</span>
-              <Banknote size={15} className="text-[#6EE7B7]" />
+        {/* Formula Strip: (ยอดเปิดเก๊ะ + รับเงินสด POS) - (รายจ่ายเงินสด + พนักงานเบิกเงินสดเคาน์เตอร์) = เงินสดที่ต้องนับได้จริงในเก๊ะ */}
+        <div
+          id="shift-cash-formula-box"
+          className="mt-3.5 rounded-2xl border border-[#00A651]/35 bg-[#111D16] p-3.5"
+        >
+          <p className="text-[11px] font-bold text-[#A6FF00]">
+            สูตรคำนวณเงินสดในเก๊ะอัตโนมัติ: (ยอดเปิดเก๊ะ + รับเงินสดจาก POS) − (รายจ่ายเงินสด + พนักงานเบิกเงินสดเคาน์เตอร์)
+          </p>
+          <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+            <div className="rounded-xl border border-white/10 bg-[#060B08] p-2.5">
+              <span className="text-[10px] font-semibold text-[#94A3B8]">ยอดเปิดเก๊ะ</span>
+              <p className="mt-0.5 font-mono text-base font-extrabold text-white">
+                ฿{activeOpening.toLocaleString("th-TH")}
+              </p>
             </div>
-            <p className="mt-1.5 font-mono text-lg font-extrabold tabular-nums text-white" id="shift-cash-expected">
-              ฿{(lastClosed?.cashExpected ?? summary?.cashExpected ?? 0).toLocaleString("th-TH")}
+            <div className="rounded-xl border border-[#00A651]/35 bg-[#060B08] p-2.5">
+              <span className="text-[10px] font-semibold text-[#94A3B8]">+ รับเงินสด POS</span>
+              <p className="mt-0.5 font-mono text-base font-extrabold text-[#00A651]">
+                +฿{activeCashIn.toLocaleString("th-TH")}
+              </p>
+            </div>
+            <div className="rounded-xl border border-rose-500/25 bg-[#060B08] p-2.5">
+              <span className="text-[10px] font-semibold text-[#94A3B8]">− รายจ่ายเงินสด</span>
+              <p className="mt-0.5 font-mono text-base font-extrabold text-rose-300">
+                −฿{activeCashExpenses.toLocaleString("th-TH")}
+              </p>
+            </div>
+            <div className="rounded-xl border border-rose-500/25 bg-[#060B08] p-2.5">
+              <span className="text-[10px] font-semibold text-[#94A3B8]">− พนักงานเบิกสด</span>
+              <p className="mt-0.5 font-mono text-base font-extrabold text-rose-300">
+                −฿{activeWithdrawals.toLocaleString("th-TH")}
+              </p>
+            </div>
+            <div className="col-span-2 rounded-xl border border-[#FFC400]/45 bg-[#060B08] p-2.5 sm:col-span-1">
+              <span className="text-[10px] font-bold text-[#FFC400]">= ต้องนับได้จริงในเก๊ะ</span>
+              <p className="mt-0.5 font-mono text-lg font-black text-[#FFC400]" id="shift-cash-expected">
+                ฿{activeExpected.toLocaleString("th-TH")}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Symmetric 2-Column KPI Cards */}
+        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="rounded-xl border border-[#00A651]/30 bg-[#111D16] p-3">
+            <div className="flex items-center justify-between text-[#94A3B8]">
+              <span className="text-xs font-semibold">รับเงินสดสุทธิ</span>
+              <Banknote size={15} className="text-[#00A651]" />
+            </div>
+            <p className="mt-1.5 font-mono text-xl font-extrabold tabular-nums text-[#00A651]">
+              ฿{activeExpected.toLocaleString("th-TH")}
             </p>
           </div>
 
-          <div className="rounded-xl border border-white/12 bg-white/8 p-3 backdrop-blur-2xs">
-            <div className="flex items-center justify-between text-white/75">
-              <span className="text-xs font-medium">โอน / QR</span>
-              <QrCode size={15} className="text-[#7DD3FC]" />
+          <div className="rounded-xl border border-[#38BDF8]/30 bg-[#111D16] p-3">
+            <div className="flex items-center justify-between text-[#94A3B8]">
+              <span className="text-xs font-semibold">โอน / QR</span>
+              <QrCode size={15} className="text-[#38BDF8]" />
             </div>
-            <p className="mt-1.5 font-mono text-lg font-extrabold tabular-nums text-white" id="shift-qr-total">
+            <p className="mt-1.5 font-mono text-xl font-extrabold tabular-nums text-[#38BDF8]" id="shift-qr-total">
               ฿{(lastClosed?.qrTotal ?? summary?.qrTotal ?? 0).toLocaleString("th-TH")}
             </p>
           </div>
 
-          <div className="rounded-xl border border-white/12 bg-white/8 p-3 backdrop-blur-2xs">
-            <div className="flex items-center justify-between text-white/75">
-              <span className="text-xs font-medium">เดลิเวอรี่</span>
-              <Bike size={15} className="text-[#FDE68A]" />
+          <div className="rounded-xl border border-[#FFC400]/30 bg-[#111D16] p-3">
+            <div className="flex items-center justify-between text-[#94A3B8]">
+              <span className="text-xs font-semibold">เดลิเวอรี่</span>
+              <Bike size={15} className="text-[#FFC400]" />
             </div>
-            <p className="mt-1.5 font-mono text-lg font-extrabold tabular-nums text-white" id="shift-delivery-total">
+            <p className="mt-1.5 font-mono text-xl font-extrabold tabular-nums text-[#FFC400]" id="shift-delivery-total">
               ฿{(lastClosed?.deliveryTotal ?? summary?.deliveryTotal ?? 0).toLocaleString("th-TH")}
             </p>
           </div>
 
-          <div className="rounded-xl border border-white/12 bg-white/8 p-3 backdrop-blur-2xs">
-            <div className="flex items-center justify-between text-white/75">
-              <span className="text-xs font-medium">ผลต่างเงินสด</span>
-              <ShieldCheck size={15} className="text-[#6EE7B7]" />
+          <div className="rounded-xl border border-white/12 bg-[#111D16] p-3">
+            <div className="flex items-center justify-between text-[#94A3B8]">
+              <span className="text-xs font-semibold">ส่วนต่าง (เกิน/ขาด)</span>
+              <ShieldCheck size={15} className="text-[#A6FF00]" />
             </div>
             <p
-              className={`mt-1.5 font-mono text-lg font-extrabold tabular-nums ${
+              className={`mt-1.5 font-mono text-xl font-extrabold tabular-nums ${
                 (lastClosed?.cashDiff ?? diff) === 0
-                  ? "text-[#6EE7B7]"
+                  ? "text-[#00A651]"
                   : (lastClosed?.cashDiff ?? diff) > 0
-                    ? "text-[#FDE68A]"
-                    : "text-[#FDA4AF]"
+                    ? "text-[#FFC400]"
+                    : "text-rose-400"
               }`}
             >
               {(lastClosed?.cashDiff ?? diff) === 0
                 ? "ตรงเป๊ะ ฿0"
-                : `${(lastClosed?.cashDiff ?? diff) > 0 ? "+" : "-"}฿${Math.abs(lastClosed?.cashDiff ?? diff).toLocaleString("th-TH")}`}
+                : `${(lastClosed?.cashDiff ?? diff) > 0 ? "เงินเกิน +" : "เงินขาด −"}฿${Math.abs(lastClosed?.cashDiff ?? diff).toLocaleString("th-TH")}`}
             </p>
           </div>
         </div>
 
-        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-white/75">
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#94A3B8]">
           <span>พนักงาน: <b className="text-white">{lastClosed?.staffLabel || staffName || "กะดึก"}</b></span>
           <span className="tabular-nums">
             บิลทั้งหมด <b className="font-mono text-white">{lastClosed?.orderCount ?? summary?.orderCount ?? 0}</b> · ปั๊มแต้ม{" "}
-            <b className="font-mono text-[#6EE7B7]">+{lastClosed?.stampCount ?? summary?.stampCount ?? 0}</b> · แลกฟรี{" "}
-            <b className="font-mono text-white">{lastClosed?.redeemCount ?? summary?.redeemCount ?? 0}</b>
+            <b className="font-mono text-[#A6FF00]">+{lastClosed?.stampCount ?? summary?.stampCount ?? 0}</b> · แลกฟรี{" "}
+            <b className="font-mono text-[#FFC400]">{lastClosed?.redeemCount ?? summary?.redeemCount ?? 0}</b>
           </span>
         </div>
       </section>
@@ -537,11 +589,12 @@ export function JaguarShiftClose({
       <div className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-12">
         <form onSubmit={submitClose} className="fy-card grid min-w-0 grid-cols-1 gap-3 p-4 sm:p-5 xl:col-span-7" id="shift-close-form">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--fy-fg)]">
-              <ShieldCheck size={15} className="text-[var(--fintech-cobalt)]" /> ตรวจนับเงินสดจริง &amp; บันทึกปิดกะ
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--fy-fg)]">
+              <BadgeIcon name="ui-verify" size="xs" />
+              <span>กรอกจำนวนเงินสดที่นับได้จริงในเก๊ะ &amp; บันทึกปิดกะ</span>
             </p>
             <div className="flex flex-wrap items-center gap-1.5">
-              <div className="inline-flex rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-0.5">
+              <div className="inline-flex rounded-full border border-[var(--fy-border)] bg-[#111D16] p-0.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -550,10 +603,10 @@ export function JaguarShiftClose({
                     setShowFastCounter(true);
                     setCountMode("keypad");
                   }}
-                  className={`min-h-[34px] rounded-lg px-2.5 text-xs font-bold transition ${
+                  className={`min-h-[34px] rounded-full px-3 text-xs font-extrabold transition ${
                     showFastCounter && countMode === "keypad"
-                      ? "bg-[var(--fintech-cobalt)] text-white"
-                      : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+                      ? "bg-[#A6FF00] text-[#050816]"
+                      : "text-[#94A3B8] hover:text-white"
                   }`}
                 >
                   แป้นตัวเลข
@@ -566,10 +619,10 @@ export function JaguarShiftClose({
                     setShowFastCounter(true);
                     setCountMode("notes");
                   }}
-                  className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2.5 text-xs font-bold transition ${
+                  className={`inline-flex min-h-[34px] items-center gap-1 rounded-full px-3 text-xs font-extrabold transition ${
                     showFastCounter && countMode === "notes"
-                      ? "bg-[var(--fintech-cobalt)] text-white"
-                      : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+                      ? "bg-[#A6FF00] text-[#050816]"
+                      : "text-[#94A3B8] hover:text-white"
                   }`}
                 >
                   <Calculator size={12} /> นับแบงค์
@@ -582,7 +635,7 @@ export function JaguarShiftClose({
                   playSfx("tap");
                   setShowFastCounter((v) => !v);
                 }}
-                className="fy-ghost-btn !min-h-[36px] !px-2.5 !text-xs"
+                className="jg-clean-btn !min-h-[36px] !px-2.5 !text-xs"
                 id="shift-toggle-fast-counter"
               >
                 {showFastCounter ? "ซ่อน" : "แสดง"}
@@ -616,8 +669,8 @@ export function JaguarShiftClose({
           )}
 
           <div className="grid grid-cols-1 min-w-0 gap-3 sm:grid-cols-2">
-            <label className="grid gap-1 text-xs font-semibold text-[var(--fy-fg-m)]">
-              เงินสดที่นับได้จริงในลิ้นชัก (บาท)
+            <label className="grid gap-1 text-xs font-semibold text-[#94A3B8]">
+              เงินสดที่นับได้จริงในเก๊ะ (บาท)
               <input
                 type="number"
                 min={0}
@@ -627,24 +680,24 @@ export function JaguarShiftClose({
                   setCashCounted(e.target.value);
                   setDenomCounts({});
                 }}
-                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-lg font-extrabold tabular-nums text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
+                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-lg font-extrabold tabular-nums text-[var(--fy-fg)] focus:border-[#A6FF00] focus:outline-none"
                 id="shift-cash-input"
               />
               {countedNum > 0 && <ThaiCashBreakdownStrip amount={countedNum} maxChips={5} size="xs" className="mt-1" />}
             </label>
             <div className="flex flex-col justify-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3.5 py-2.5">
-              <span className="text-[11px] text-[var(--fy-fg-m)]">ส่วนต่างเงินสด (นับจริง − ระบบ)</span>
+              <span className="text-[11px] text-[#94A3B8]">ส่วนต่างเงินสด (นับจริง − ต้องมีในเก๊ะ)</span>
               <span
                 className={`price mt-0.5 text-xl font-extrabold tabular-nums ${
                   diff === 0
-                    ? "text-[#10B981]"
+                    ? "text-[#00A651]"
                     : diff > 0
-                      ? "text-amber-600 dark:text-amber-400"
-                      : "text-[#EF4444] dark:text-[#F43F5E]"
+                      ? "text-[#FFC400]"
+                      : "text-rose-400"
                 }`}
                 id="shift-cash-diff"
               >
-                {diff === 0 ? "ตรงเป๊ะ ฿0" : diff > 0 ? `เกิน +฿${diff}` : `ขาด -฿${Math.abs(diff)}`}
+                {diff === 0 ? "ตรงเป๊ะ ฿0" : diff > 0 ? `เงินเกิน +฿${diff}` : `เงินขาด -฿${Math.abs(diff)}`}
               </span>
               {diff !== 0 && (
                 <ThaiCashBreakdownStrip amount={Math.abs(diff)} maxChips={3} size="xs" className="mt-1.5" />
@@ -652,7 +705,7 @@ export function JaguarShiftClose({
             </div>
           </div>
 
-          <label className="grid gap-1 text-xs font-semibold text-[var(--fy-fg-m)]">
+          <label className="grid gap-1 text-xs font-semibold text-[#94A3B8]">
             หมายเหตุส่งกะ (เช่น ของใกล้หมด, เงินทอนสำรอง)
             <input
               type="text"
@@ -660,26 +713,25 @@ export function JaguarShiftClose({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="พิมพ์หมายเหตุถึงเจ้าของร้านหรือกะถัดไป..."
-              className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none sm:text-sm"
+              className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] focus:border-[#A6FF00] focus:outline-none sm:text-sm"
               id="shift-note-input"
             />
           </label>
 
           <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <BrandPngButton
+            <button
               id="shift-close-submit"
               type="submit"
-              asset="close-shift"
-              size="lg"
-              loading={busy}
-              ariaLabel="ยืนยันบันทึกปิดกะและสรุปยอด"
-            />
-            <BrandPngButton
+              disabled={busy}
+              className="inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#A6FF00] bg-[#A6FF00] px-5 text-xs font-extrabold text-[#050816] transition hover:brightness-105 active:scale-95 disabled:opacity-45"
+            >
+              {busy ? <Loader2 size={16} className="animate-spin" /> : <BadgeIcon name="ui-shift" size="xs" />}
+              <span>ยืนยันปิดกะ &amp; ส่งสรุปเข้า Telegram อัตโนมัติ</span>
+            </button>
+            <button
               id="shift-telegram-send"
               type="button"
-              asset="telegram-send"
-              size="md"
-              ariaLabel="ส่งแจ้งเตือนสรุปกะเข้า Telegram"
+              className="jg-clean-btn !min-h-[44px] !px-4 !text-xs"
               onClick={() => {
                 unlockSfx();
                 playSfx("tap");
@@ -693,9 +745,12 @@ export function JaguarShiftClose({
                     void copySummary(lastClosed);
                   });
               }}
-            />
+            >
+              <BadgeIcon name="ui-telegram" size="xs" />
+              <span>ส่งสรุป Telegram</span>
+            </button>
             {lastClosed && (
-              <span className="text-xs font-semibold tabular-nums text-[#10B981]" id="shift-closed-badge">
+              <span className="text-xs font-semibold tabular-nums text-[#00A651]" id="shift-closed-badge">
                 ปิดกะล่าสุด #{lastClosed.id} แล้ว · ยอด ฿{lastClosed.grandTotal}
               </span>
             )}
@@ -703,17 +758,28 @@ export function JaguarShiftClose({
         </form>
 
         <section className="fy-card p-4 xl:col-span-5">
-          <p className="text-xs font-bold uppercase tracking-wider text-[var(--fy-fg-m)]">สินค้าขายดีในกะนี้</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-[#94A3B8]">สินค้าขายดีในกะนี้</p>
           {!summary?.topItems.length ? (
-            <p className="mt-3 text-xs text-[var(--fy-fg-m)]">ยังไม่มีรายการขายในกะนี้</p>
+            <div className="mt-4 flex flex-col items-center justify-center gap-2 py-4 text-center">
+              <img
+                src="/brand/mascot/3064.png"
+                alt="ยังไม่มีรายการขาย"
+                width={900}
+                height={900}
+                loading="lazy"
+                decoding="async"
+                className="h-20 w-20 object-contain"
+              />
+              <p className="text-xs text-[#94A3B8]">ยังไม่มีรายการขายในกะนี้</p>
+            </div>
           ) : (
             <ul className="mt-2.5 divide-y divide-[var(--fy-border)] text-sm">
               {summary.topItems.map((it) => (
                 <li key={it.name} className="flex items-center justify-between gap-2 py-2">
                   <span className="truncate font-medium">
-                    {it.name} <span className="text-xs text-[var(--fy-fg-m)]">×{it.qty}</span>
+                    {it.name} <span className="text-xs text-[#94A3B8]">×{it.qty}</span>
                   </span>
-                  <span className="price text-sm font-bold text-emerald-600 dark:text-amber-400">฿{it.revenue}</span>
+                  <span className="price text-sm font-bold text-[#FFC400]">฿{it.revenue}</span>
                 </li>
               ))}
             </ul>

@@ -1,6 +1,6 @@
 /** Server-only helpers for boil batches (หม้อต้ม/มิกเซอร์) & staff withdrawals (เมนูพนักงานเบิก / ชื่อ x). */
-import type { Sql } from "@/lib/db";
-import { moveStock } from "@/lib/stock.server";
+import type { Sql } from "./db.ts";
+import { moveStock } from "./stock.server.ts";
 import {
   FLAVOR_META,
   MIXER_PRESETS,
@@ -14,7 +14,7 @@ import {
   type MixerPresetKey,
   type PocketBalances,
   type StaffWithdrawalItem,
-} from "@/lib/batch-constants";
+} from "./batch-constants.ts";
 
 export type ExpensePocketInput = {
   pocket?: ExpensePocket;
@@ -346,7 +346,7 @@ export async function recordBoilBatch(sql: Sql, input: RecordBoilBatchInput): Pr
   const bottlesYield = Math.max(1, Math.min(5000, Math.round(Number(input.bottlesYield) || 1)));
   const boilMinutes = Math.max(1, Math.min(1440, Math.round(Number(input.boilMinutes) || 1)));
   const addToStock = input.addToStock !== false;
-  const logExpense = input.logExpense === true;
+  const logExpense = input.logExpense !== false;
 
   const totalCost =
     Math.round(
@@ -362,17 +362,25 @@ export async function recordBoilBatch(sql: Sql, input: RecordBoilBatchInput): Pr
   const staffLabel = input.staff ? input.staff.slice(0, 40) : null;
   const noteClean = input.note ? input.note.trim().slice(0, 140) || null : null;
 
-  // Validate pocket balance BEFORE inserting boil batch if logExpense is checked
-  const pocketRes =
-    logExpense && totalCost > 0
-      ? await resolveExpensePockets(sql, totalCost, {
-          pocket: input.pocket ?? "counter_cash",
-          pocketAmount: input.pocketAmount,
-          pocket2: input.pocket2,
-          pocket2Amount: input.pocket2Amount,
-          autoSplit: input.pocket == null,
-        })
-      : null;
+  // Validate pocket balance BEFORE inserting boil batch if logExpense is enabled;
+  // when 1-click auto-log is used and counter_cash/working_capital is short, fall back cleanly to 'advance' (สำรองจ่าย)
+  let pocketRes: Awaited<ReturnType<typeof resolveExpensePockets>> | null = null;
+  if (logExpense && totalCost > 0) {
+    try {
+      pocketRes = await resolveExpensePockets(sql, totalCost, {
+        pocket: input.pocket ?? "counter_cash",
+        pocketAmount: input.pocketAmount,
+        pocket2: input.pocket2,
+        pocket2Amount: input.pocket2Amount,
+        autoSplit: input.pocket == null || input.pocket2 == null,
+      });
+    } catch (err) {
+      if (input.pocket && input.pocket2) throw err;
+      pocketRes = await resolveExpensePockets(sql, totalCost, {
+        pocket: "advance",
+      });
+    }
+  }
 
   const [row] = await sql<{
     id: number;
@@ -403,7 +411,7 @@ export async function recordBoilBatch(sql: Sql, input: RecordBoilBatchInput): Pr
     values (
       ${batchCode}, ${flavor}, ${palmSugarQty}, ${dingfongQty}, ${syrupFlavor}, ${syrupQty}, ${syrupUnitCost},
       ${iceSackQty}, ${leafOtherCost}, ${totalCost}, ${bottlesYield}, ${costPerBottle}, ${boilMinutes},
-      ${addToStock}, ${logExpense}, ${noteClean}, ${staffLabel}
+      ${addToStock}, ${Boolean(pocketRes)}, ${noteClean}, ${staffLabel}
     )
     returning id::int as id, batch_code, flavor, palm_sugar_qty::float8 as palm_sugar_qty,
       dingfong_qty::float8 as dingfong_qty, syrup_flavor, syrup_qty::float8 as syrup_qty,
@@ -413,24 +421,30 @@ export async function recordBoilBatch(sql: Sql, input: RecordBoilBatchInput): Pr
       boil_minutes::int as boil_minutes, added_to_stock, logged_expense, note, staff_label, created_at::text as created_at`;
 
   const meta = FLAVOR_META[flavor];
+  const roundedUnitCost = costPerBottle > 0 ? Math.max(1, Math.round(costPerBottle)) : undefined;
   if (addToStock) {
     await moveStock(sql, {
       itemId: flavor,
       kind: "receive",
       amount: bottlesYield,
-      cost: costPerBottle > 0 ? Math.max(1, Math.round(costPerBottle)) : undefined,
+      cost: roundedUnitCost,
       ref: batchCode,
       staff: staffLabel,
-      note: `ต้มหม้อ ${batchCode} (${meta.emoji} ${boilMinutes} นาที · ทุน ฿${costPerBottle}/ขวด)`,
+      note: `ต้มหม้อ ${batchCode} (${meta.label} · ${boilMinutes} นาที · ทุน ฿${costPerBottle}/ขวด)`,
     });
+  } else if (roundedUnitCost !== undefined) {
+    await sql`
+      insert into stock_levels (item_id, qty, cost, updated_at)
+      values (${flavor}, 0, ${roundedUnitCost}, now())
+      on conflict (item_id) do update set cost = excluded.cost, updated_at = now()`;
   }
 
   if (pocketRes && totalCost > 0) {
     const parts = [
-      palmSugarQty > 0 ? `น้ำตาลสด×${palmSugarQty}` : null,
-      dingfongQty > 0 ? `ติ่งฟง×${dingfongQty}` : null,
-      syrupQty > 0 ? `${FLAVOR_META[syrupFlavor].syrupLabel}×${syrupQty}` : null,
-      iceSackQty > 0 ? `น้ำแข็ง×${iceSackQty}กระสอบ` : null,
+      palmSugarQty > 0 ? `น้ำตาลสดx${palmSugarQty}` : null,
+      dingfongQty > 0 ? `ติ่งฟงx${dingfongQty}` : null,
+      syrupQty > 0 ? `${FLAVOR_META[syrupFlavor].syrupLabel}x${syrupQty}` : null,
+      iceSackQty > 0 ? `น้ำแข็งx${iceSackQty}กระสอบ` : null,
       leafOtherCost > 0 ? `ใบ/อื่นๆ ฿${leafOtherCost}` : null,
     ].filter(Boolean);
     await sql`

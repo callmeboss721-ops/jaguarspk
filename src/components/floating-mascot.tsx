@@ -127,7 +127,7 @@ export function FloatingMascot() {
         id="floating-mascot-btn"
       >
         <img
-          src="/brand/master-2026/02_mascots_and_props/prop-floating-mascot-avatar.webp"
+          src="/brand/mascot/3067.png"
           alt="มาสคอตลอย JAGUAR SPK"
           width={64}
           height={64}

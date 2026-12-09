@@ -7,6 +7,8 @@ import {
   cleanMemberNickname,
   cleanMemberPin,
   cleanOptionalText,
+  computePosEarnedStamps,
+  isTestMemberAccount,
   KINDS,
   normalizeMemberFilter,
   normalizeMemberSort,
@@ -27,6 +29,8 @@ import {
 } from "./member-helpers.ts";
 
 export {
+  computePosEarnedStamps,
+  isTestMemberAccount,
   KINDS,
   parseMemberCode,
   qrPayload,
@@ -180,6 +184,7 @@ export const staffSearchMembers = createServerFn({ method: "POST" })
       pageSize?: number;
       filter?: MemberSearchFilter;
       sort?: MemberSearchSort;
+      hideTest?: boolean;
     }) => {
       const pag = clampMemberPagination(input?.page, input?.pageSize);
       return {
@@ -189,6 +194,7 @@ export const staffSearchMembers = createServerFn({ method: "POST" })
         pageSize: pag.pageSize,
         filter: normalizeMemberFilter(input?.filter),
         sort: normalizeMemberSort(input?.sort),
+        hideTest: Boolean(input?.hideTest),
       };
     },
   )
@@ -203,6 +209,7 @@ export const staffSearchMembers = createServerFn({ method: "POST" })
       pageSize: data.pageSize,
       filter: data.filter,
       sort: data.sort,
+      hideTest: data.hideTest,
     });
   });
 
@@ -360,4 +367,18 @@ export const staffUpdateMember = createServerFn({ method: "POST" })
         assertOwner(data.token);
       },
     );
+  });
+
+/** Owner-only cleanup: deletes all detected Test/QA/E2E member accounts (or a single member by `userId`). */
+export const staffPurgeTestMembers = createServerFn({ method: "POST" })
+  .validator((input: { token: string; userId?: string | null }) => ({
+    token: String(input?.token ?? ""),
+    userId: typeof input?.userId === "string" ? input.userId.trim().slice(0, 80) || null : null,
+  }))
+  .handler(async ({ data }): Promise<{ deletedCount: number; deletedNames: string[] }> => {
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
+    const sql = await getSql();
+    const { purgeTestMembersInDb } = await import("./member-ops.server.ts");
+    return purgeTestMembersInDb(sql, data.userId);
   });

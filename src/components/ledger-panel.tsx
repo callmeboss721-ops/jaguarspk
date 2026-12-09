@@ -27,6 +27,7 @@ import {
   BrandPngButton,
   BrandStatusBadge,
 } from "@/components/ui/brand-locked-assets";
+import { BadgeIcon } from "@/components/ui/badge-icon";
 
 type Toast = { msg: string; error?: boolean } | null;
 const baht = (n: number) => `฿${Math.round(n).toLocaleString("th-TH")}`;
@@ -536,21 +537,28 @@ export function StaffLedgerPanel({
                 playSfx("tap");
                 setRange(r.id);
               }}
-              className={`led-chip !min-h-[44px] px-3.5 whitespace-nowrap ${range === r.id ? "is-on" : ""}`}
+              className={`min-h-[42px] rounded-xl border px-3.5 text-xs font-extrabold whitespace-nowrap transition ${
+                range === r.id
+                  ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
+                  : "border-[var(--fy-border)] bg-[#111D16] text-[#94A3B8] hover:text-white"
+              }`}
             >
               {r.label}
             </button>
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <BrandPngButton
+          <button
+            type="button"
             id="ledger-export-csv"
-            asset="export-csv"
-            size="md"
             disabled={!s?.feed?.length}
-            ariaLabel="ส่งออกบัญชีรายรับรายจ่าย CSV"
+            aria-label="ส่งออกบัญชีรายรับรายจ่าย CSV"
             onClick={exportLedgerCsv}
-          />
+            className="jg-clean-btn !min-h-[42px] px-3.5 !text-xs disabled:opacity-45"
+          >
+            <BadgeIcon name="ui-export" size="xs" />
+            <span>ส่งออก CSV</span>
+          </button>
           <span className={`led-live whitespace-nowrap ${live ? "" : "is-off"}`}>
             <i />
             {live ? "สด · อัปเดตอัตโนมัติ" : "ขาดการเชื่อมต่อ"}
@@ -559,27 +567,27 @@ export function StaffLedgerPanel({
       </div>
 
       <div key={flash} className="led-kpis">
-        <div className="led-kpi is-in"><ArrowDownCircle size={18} /><span>รายรับ</span><b>{baht(s?.income ?? 0)}</b><small>{s?.orderCount ?? 0} ออเดอร์</small></div>
+        <div className="led-kpi is-in"><BadgeIcon name="ui-ledger" size="xs" /><span>รายรับ</span><b className="!text-[#00A651]">{baht(s?.income ?? 0)}</b><small>{s?.orderCount ?? 0} ออเดอร์</small></div>
         <div className="led-kpi is-out"><ArrowUpCircle size={18} /><span>รายจ่าย</span><b>{baht(s?.expense ?? 0)}</b><small>{s?.expenseByCat[0] ? `สูงสุด ${s.expenseByCat[0].cat}` : "—"}</small></div>
-        <div className={`led-kpi is-net ${(s?.net ?? 0) < 0 ? "is-neg" : ""}`}><TrendingUp size={18} /><span>คงเหลือสุทธิ</span><b>{baht(s?.net ?? 0)}</b><small>เงินสด {baht(s?.incomeByMethod.cash ?? 0)} · โอน {baht(s?.incomeByMethod.qr ?? 0)}</small></div>
+        <div className={`led-kpi is-net ${(s?.net ?? 0) < 0 ? "is-neg" : ""}`}><TrendingUp size={18} /><span>คงเหลือสุทธิ</span><b className={(s?.net ?? 0) >= 0 ? "!text-[#FFC400]" : ""}>{baht(s?.net ?? 0)}</b><small>เงินสด {baht(s?.incomeByMethod.cash ?? 0)} · โอน {baht(s?.incomeByMethod.qr ?? 0)}</small></div>
       </div>
 
       {/* ── 3-Pocket Live Wallet Bar (`สดหน้าเคาน์เตอร์` / `เงินพักทุน` / `สำรองจ่าย`) ── */}
       <section className="fy-card grid gap-3 p-4" id="expense-pockets-bar">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-extrabold text-[var(--fy-fg)]">
+          <p className="text-xs font-extrabold text-white">
             กระเป๋าเงินรายจ่าย 3 ส่วน (สัมพันธ์ตามยอดที่มีจริง)
           </p>
-          <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">
+          <span className="text-[11px] font-bold text-[#94A3B8]">
             เลือกจ่ายจากกระเป๋าเดียว หรือจ่ายผสม 2 ส่วนในบิลเดียวกัน
           </span>
         </div>
 
         <div className="grid gap-2.5 sm:grid-cols-3">
           {/* Pocket 1: สดหน้าเคาน์เตอร์ */}
-          <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/8 p-3">
+          <div className="rounded-2xl border border-[#00A651]/35 bg-[#0D1F10] p-3">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#A6FF00]">
                 <Banknote size={14} /> สดหน้าเคาน์เตอร์
               </span>
               {canEdit && (
@@ -589,24 +597,24 @@ export function StaffLedgerPanel({
                     setTopupPocket(topupPocket === "counter_cash" ? null : "counter_cash");
                     setTopupAmt("500");
                   }}
-                  className="inline-flex items-center gap-0.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-200"
+                  className="inline-flex items-center gap-0.5 rounded-lg border border-[#00A651]/50 bg-[#00A651]/20 px-2 py-0.5 text-[10px] font-bold text-[#A6FF00]"
                 >
                   <Plus size={10} /> เงินทอน/เติมเก๊ะ
                 </button>
               )}
             </div>
-            <p className="mt-1 font-mono text-2xl font-black tabular-nums text-emerald-600 dark:text-emerald-300">
+            <p className="mt-1 font-mono text-2xl font-black tabular-nums text-[#00A651]">
               {baht(pockets.counterCash.available)}
             </p>
-            <p className="mt-0.5 text-[11px] tabular-nums text-[var(--fy-fg-m)]">
+            <p className="mt-0.5 text-[11px] tabular-nums text-[#94A3B8]">
               รับสด {baht(pockets.counterCash.todayCashIn)} · เงินทอน {baht(pockets.counterCash.openingFloat)} · ใช้ไป {baht(pockets.counterCash.todaySpent)}
             </p>
           </div>
 
           {/* Pocket 2: เงินพักทุน */}
-          <div className="rounded-2xl border border-amber-500/35 bg-amber-500/8 p-3">
+          <div className="rounded-2xl border border-[#FFC400]/30 bg-[#060B08] p-3">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-800 dark:text-amber-300">
+              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#FFC400]">
                 <Building2 size={14} /> เงินพักทุน
               </span>
               {canEdit && (
@@ -617,24 +625,24 @@ export function StaffLedgerPanel({
                     setTopupPocket(topupPocket === "working_capital" ? null : "working_capital");
                     setTopupAmt("1000");
                   }}
-                  className="inline-flex items-center gap-0.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200"
+                  className="inline-flex items-center gap-0.5 rounded-lg border border-[#FFC400]/40 bg-[#FFC400]/12 px-2 py-0.5 text-[10px] font-bold text-[#FFC400]"
                 >
                   <Plus size={10} /> เติมเงินพักทุน
                 </button>
               )}
             </div>
-            <p className="mt-1 font-mono text-2xl font-black tabular-nums text-amber-700 dark:text-amber-300">
+            <p className="mt-1 font-mono text-2xl font-black tabular-nums text-[#FFC400]">
               {baht(pockets.workingCapital.available)}
             </p>
-            <p className="mt-0.5 text-[11px] tabular-nums text-[var(--fy-fg-m)]">
+            <p className="mt-0.5 text-[11px] tabular-nums text-[#94A3B8]">
               เติมไว้รวม {baht(pockets.workingCapital.totalFunded)} · ใช้ไป {baht(pockets.workingCapital.totalSpent)}
             </p>
           </div>
 
           {/* Pocket 3: สำรองจ่าย */}
-          <div className="rounded-2xl border border-sky-500/35 bg-sky-500/8 p-3">
+          <div className="rounded-2xl border border-[#38BDF8]/30 bg-[#060B08] p-3">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-sky-700 dark:text-sky-300">
+              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#38BDF8]">
                 <CreditCard size={14} /> สำรองจ่าย (รอคืน)
               </span>
               {canEdit && pockets.advance.pendingReimburse > 0 && (
@@ -643,7 +651,7 @@ export function StaffLedgerPanel({
                     type="button"
                     disabled={busy || pockets.counterCash.available < pockets.advance.pendingReimburse}
                     onClick={() => void clearAdvanceFrom("counter_cash")}
-                    className="rounded-lg bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white disabled:opacity-35"
+                    className="rounded-lg bg-[#00A651] px-1.5 py-0.5 text-[10px] font-bold text-white disabled:opacity-35"
                     title="เคลียร์คืนจากสดหน้าเคาน์เตอร์"
                   >
                     คืนจากสด
@@ -652,7 +660,7 @@ export function StaffLedgerPanel({
                     type="button"
                     disabled={busy || pockets.workingCapital.available < pockets.advance.pendingReimburse}
                     onClick={() => void clearAdvanceFrom("working_capital")}
-                    className="rounded-lg bg-amber-600 px-1.5 py-0.5 text-[10px] font-bold text-white disabled:opacity-35"
+                    className="rounded-lg bg-[#FFC400] px-1.5 py-0.5 text-[10px] font-bold text-[#050816] disabled:opacity-35"
                     title="เคลียร์คืนจากเงินพักทุน"
                   >
                     คืนจากพักทุน
@@ -660,10 +668,10 @@ export function StaffLedgerPanel({
                 </div>
               )}
             </div>
-            <p className="mt-1 font-mono text-2xl font-black tabular-nums text-sky-600 dark:text-sky-300">
+            <p className="mt-1 font-mono text-2xl font-black tabular-nums text-[#38BDF8]">
               {baht(pockets.advance.pendingReimburse)}
             </p>
-            <p className="mt-0.5 text-[11px] tabular-nums text-[var(--fy-fg-m)]">
+            <p className="mt-0.5 text-[11px] tabular-nums text-[#94A3B8]">
               วันนี้สำรอง {baht(pockets.advance.todayAdvance)} · เคลียร์คืนแล้ว {baht(pockets.advance.clearedTotal)}
             </p>
           </div>
@@ -676,9 +684,9 @@ export function StaffLedgerPanel({
               e.preventDefault();
               void submitTopup();
             }}
-            className="flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-500/35 bg-[var(--fy-muted)] p-3 text-xs"
+            className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#00A651]/35 bg-[#060B08] p-3 text-xs"
           >
-            <span className="font-extrabold">
+            <span className="font-extrabold text-white">
               {topupPocket === "counter_cash" ? "เติมเงินทอน/เก๊ะสดหน้าเคาน์เตอร์" : "เติมเงินพักทุนหมุนเวียน"}:
             </span>
             <input
@@ -687,7 +695,7 @@ export function StaffLedgerPanel({
               value={topupAmt}
               onChange={(e) => setTopupAmt(e.target.value)}
               placeholder="ยอด ฿"
-              className="min-h-9 w-28 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 font-mono font-bold"
+              className="min-h-10 w-28 rounded-xl border border-[var(--fy-border)] bg-[#0C1510] px-2.5 font-mono text-base font-bold text-[#FFC400] sm:text-xs"
               required
             />
             {[500, 1000, 2000, 5000].map((v) => (
@@ -695,7 +703,11 @@ export function StaffLedgerPanel({
                 key={v}
                 type="button"
                 onClick={() => setTopupAmt(String(v))}
-                className="rounded-lg border border-amber-500/35 bg-amber-500/12 px-2 py-1 font-mono text-[11px] font-bold"
+                className={`rounded-lg border px-2.5 py-1.5 font-mono text-[11px] font-bold transition ${
+                  topupAmt === String(v)
+                    ? "border-[#FFC400] bg-[#FFC400] text-[#050816]"
+                    : "border-[var(--fy-border)] bg-[#111D16] text-white"
+                }`}
               >
                 ฿{v.toLocaleString()}
               </button>
@@ -705,12 +717,16 @@ export function StaffLedgerPanel({
               value={topupNote}
               onChange={(e) => setTopupNote(e.target.value)}
               placeholder="หมายเหตุ"
-              className="min-h-9 flex-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 sm:w-40"
+              className="min-h-10 flex-1 rounded-xl border border-[var(--fy-border)] bg-[#0C1510] px-2.5 text-base text-white sm:w-40 sm:text-xs"
             />
-            <button type="submit" disabled={busy || !(Number(topupAmt) > 0)} className="fy-pill-btn !min-h-9">
+            <button
+              type="submit"
+              disabled={busy || !(Number(topupAmt) > 0)}
+              className="inline-flex min-h-10 items-center rounded-xl bg-[#A6FF00] px-3.5 text-xs font-extrabold text-[#050816]"
+            >
               ยืนยันเติมยอด
             </button>
-            <button type="button" onClick={() => setTopupPocket(null)} className="led-chip !min-h-9">
+            <button type="button" onClick={() => setTopupPocket(null)} className="jg-clean-btn !min-h-10 px-3 !text-xs">
               ยกเลิก
             </button>
           </form>
@@ -950,16 +966,16 @@ export function StaffLedgerPanel({
             </p>
           </section>
 
-          {/* ── Expense + Quick Mixers & Ice Presets (`น้ำตาลสด 25`, `ติ่งฟง 85`, `น้ำแข็ง 50`, `Syrup ❤️/🤍/🐔`) ── */}
+          {/* ── Expense + Quick Mixers & Ice Presets ── */}
           <section className="led-card">
-            <h3>
-              <ArrowUpCircle size={16} className="text-rose-600 dark:text-rose-400" /> บันทึกรายจ่าย & มิกเซอร์ด่วน
+            <h3 className="flex items-center gap-2">
+              <BadgeIcon name="raw-syrup" size="sm" /> บันทึกรายจ่าย &amp; มิกเซอร์ด่วน
             </h3>
 
             {/* 1-tap Mixer & Ice Preset Bar */}
-            <div className="mt-2 rounded-2xl border border-amber-500/30 bg-amber-500/8 p-2.5">
-              <p className="mb-1.5 text-[11px] font-extrabold text-amber-800 dark:text-amber-300">
-                ปุ่มด่วนมิกเซอร์ & น้ำแข็ง (กดเลือกจำนวน จ่ายทันที):
+            <div className="mt-2.5 rounded-2xl border border-[#FFC400]/30 bg-[#060B08] p-3">
+              <p className="mb-2 text-[11px] font-extrabold text-[#FFC400]">
+                ปุ่มด่วนมิกเซอร์ &amp; น้ำแข็ง (กดเลือกจำนวน จ่ายทันที):
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {MIXER_PRESETS.map((mp) => {
@@ -974,10 +990,10 @@ export function StaffLedgerPanel({
                         playSfx("tap");
                         setActiveMixer(on ? null : mp.key);
                       }}
-                      className={`min-h-[36px] rounded-xl border px-2.5 py-1 text-[11px] font-bold transition ${
+                      className={`min-h-[38px] rounded-xl border px-3 py-1 text-[11px] font-bold transition ${
                         on
-                          ? "border-rose-600 bg-rose-600 text-white"
-                          : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] hover:border-amber-500/50"
+                          ? "border-[#FFC400] bg-[#FFC400] text-[#050816]"
+                          : "border-[var(--fy-border)] bg-[#111D16] text-white hover:border-[#FFC400]/55"
                       }`}
                     >
                       {mp.label} ({mp.unitPrice}฿×{mp.unit})
@@ -989,15 +1005,15 @@ export function StaffLedgerPanel({
                 const mp = MIXER_PRESETS.find((x) => x.key === activeMixer);
                 if (!mp) return null;
                 return (
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-amber-500/20 pt-2">
-                    <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">เลือกจำนวน {mp.label}:</span>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2.5">
+                    <span className="text-[11px] font-bold text-[#94A3B8]">เลือกจำนวน {mp.label}:</span>
                     {mp.quickQtys.map((q) => (
                       <button
                         key={q}
                         type="button"
                         disabled={busy}
                         onClick={() => void quickMixer(mp.key, q)}
-                        className="min-h-[36px] rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 font-mono text-[11px] font-extrabold text-rose-700 hover:bg-rose-600 hover:text-white dark:text-rose-200"
+                        className="min-h-[36px] rounded-lg border border-[#00A651]/50 bg-[#00A651]/20 px-3 py-1 font-mono text-[11px] font-extrabold text-[#A6FF00] transition hover:bg-[#A6FF00] hover:text-[#050816]"
                       >
                         ×{q}{mp.unit} ({baht(q * mp.unitPrice)})
                       </button>
@@ -1008,7 +1024,7 @@ export function StaffLedgerPanel({
             </div>
 
             <form
-              className="mt-3 grid gap-2.5"
+              className="mt-3.5 grid gap-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 void addExpense();
@@ -1019,7 +1035,11 @@ export function StaffLedgerPanel({
                   <button
                     key={c}
                     type="button"
-                    className={`led-chip !min-h-[44px] px-3.5 ${exCat === c ? "is-on" : ""}`}
+                    className={`min-h-[40px] rounded-xl border px-3.5 text-xs font-extrabold transition ${
+                      exCat === c
+                        ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
+                        : "border-[var(--fy-border)] bg-[#111D16] text-[#94A3B8] hover:text-white"
+                    }`}
                     onClick={() => {
                       unlockSfx();
                       playSfx("tap");
@@ -1051,7 +1071,7 @@ export function StaffLedgerPanel({
                       playSfx("tap");
                       setExAmt(String((Number(exAmt) || 0) + v));
                     }}
-                    className="min-h-[44px] min-w-[44px] rounded-xl border border-amber-500/35 bg-amber-500/12 px-3 py-2 font-mono text-xs font-bold text-amber-800 active:scale-95 dark:text-amber-200"
+                    className="min-h-[42px] min-w-[44px] rounded-xl border border-[#FFC400]/35 bg-[#111D16] px-3 py-2 font-mono text-xs font-bold text-[#FFC400] transition hover:border-[#FFC400] active:scale-95"
                   >
                     +{v}
                   </button>
@@ -1079,17 +1099,15 @@ export function StaffLedgerPanel({
                   className="min-h-[44px] text-base sm:text-sm"
                 />
               </label>
-              <div className="flex justify-start pt-1">
-                <BrandPngButton
-                  id="ledger-log-expense-submit"
-                  type="submit"
-                  asset="log-expense"
-                  size="lg"
-                  loading={busy}
-                  disabled={busy || !(Number(exAmt) > 0)}
-                  ariaLabel="บันทึกค่าใช้จ่าย"
-                />
-              </div>
+              <button
+                id="ledger-log-expense-submit"
+                type="submit"
+                disabled={busy || !(Number(exAmt) > 0)}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#A6FF00] px-4 text-xs font-extrabold text-[#050816] transition hover:brightness-105 active:scale-[0.99] disabled:opacity-45"
+              >
+                {busy ? <Loader2 size={15} className="animate-spin" /> : <BadgeIcon name="ui-verify" size="xs" />}
+                <span>บันทึกรายจ่ายทันที</span>
+              </button>
             </form>
           </section>
         </div>
@@ -1099,19 +1117,21 @@ export function StaffLedgerPanel({
       {canEdit && (
         <section className="led-card" id="staff-withdrawal-card">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3><UserCheck size={16} className="text-sky-600 dark:text-sky-400" /> เมนูพนักงานเบิก (ระบุชื่อพนักงาน)</h3>
-            <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">ลงบัญชีรายจ่ายหมวด &ldquo;พนักงานเบิก&rdquo; + หักตามส่วนเงินที่เลือก</span>
+            <h3 className="flex items-center gap-2">
+              <BadgeIcon name="ui-shift" size="sm" /> เมนูพนักงานเบิก (ระบุชื่อพนักงาน)
+            </h3>
+            <span className="text-[11px] font-bold text-[#94A3B8]">ลงบัญชีรายจ่ายหมวด &ldquo;พนักงานเบิก&rdquo; + หักตามส่วนเงินที่เลือก</span>
           </div>
-          <div className="mt-3 grid gap-4 lg:grid-cols-[1.1fr_1fr]">
+          <div className="mt-3.5 grid gap-4 lg:grid-cols-[1.1fr_1fr]">
             <form
-              className="grid gap-2"
+              className="grid gap-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 void submitWithdrawal();
               }}
             >
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">ชื่อที่เบิกบ่อย:</span>
+                <span className="text-[11px] font-bold text-[#94A3B8]">ชื่อที่เบิกบ่อย:</span>
                 {[...new Set([...(batchOv?.employeeTotals.map((e) => e.employeeName) ?? []), "บอส", "แบงค์", "เอ็ม", "บอย"])]
                   .slice(0, 6)
                   .map((nm) => (
@@ -1119,13 +1139,17 @@ export function StaffLedgerPanel({
                       key={nm}
                       type="button"
                       onClick={() => setDrawName(nm)}
-                      className={`led-chip !min-h-8 !px-2.5 ${drawName === nm ? "is-on" : ""}`}
+                      className={`min-h-[34px] rounded-xl border px-3 text-xs font-extrabold transition ${
+                        drawName === nm
+                          ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
+                          : "border-[var(--fy-border)] bg-[#111D16] text-white hover:border-[#00A651]/60"
+                      }`}
                     >
                       {nm}
                     </button>
                   ))}
               </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label>
                   ชื่อพนักงาน (ชื่อ x)
                   <input
@@ -1134,6 +1158,7 @@ export function StaffLedgerPanel({
                     onChange={(e) => setDrawName(e.target.value)}
                     placeholder="เช่น บอย / เอ็ม"
                     maxLength={40}
+                    className="min-h-[44px] text-base sm:text-sm"
                   />
                 </label>
                 <label>
@@ -1144,16 +1169,21 @@ export function StaffLedgerPanel({
                     value={drawAmt}
                     onChange={(e) => setDrawAmt(e.target.value.replace(/[^\d.]/g, ""))}
                     placeholder="0"
+                    className="min-h-[44px] text-base sm:text-sm"
                   />
                 </label>
               </div>
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1.5">
                 {[100, 200, 300, 500, 1000].map((v) => (
                   <button
                     key={v}
                     type="button"
                     onClick={() => setDrawAmt(String(v))}
-                    className="rounded-lg border border-sky-500/35 bg-sky-500/12 px-2.5 py-1 font-mono text-[11px] font-bold text-sky-800 dark:text-sky-200"
+                    className={`min-h-[38px] rounded-xl border px-3 py-1.5 font-mono text-xs font-extrabold transition ${
+                      drawAmt === String(v)
+                        ? "border-[#FFC400] bg-[#FFC400] text-[#050816]"
+                        : "border-[var(--fy-border)] bg-[#111D16] text-[#FFC400]"
+                    }`}
                   >
                     ฿{v}
                   </button>
@@ -1179,29 +1209,43 @@ export function StaffLedgerPanel({
                   onChange={(e) => setDrawNote(e.target.value)}
                   placeholder="เช่น เบิกล่วงหน้า / ค่าข้าว"
                   maxLength={100}
+                  className="min-h-[44px] text-base sm:text-sm"
                 />
               </label>
-              <button type="submit" id="withdraw-submit-btn" className="led-save" disabled={busy || !drawName.trim() || !(Number(drawAmt) > 0)}>
-                {busy ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />} บันทึกพนักงานเบิก
+              <button
+                type="submit"
+                id="withdraw-submit-btn"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#A6FF00] px-4 text-xs font-extrabold text-[#050816] transition hover:brightness-105 disabled:opacity-45"
+                disabled={busy || !drawName.trim() || !(Number(drawAmt) > 0)}
+              >
+                {busy ? <Loader2 size={15} className="animate-spin" /> : <BadgeIcon name="ui-verify" size="xs" />}
+                <span>บันทึกพนักงานเบิก</span>
               </button>
             </form>
 
             {/* Per-employee totals + recent withdrawals */}
-            <div className="grid content-start gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-3">
-              <p className="text-xs font-extrabold text-[var(--fy-fg)]">สรุปยอดเบิกรายคน (เดือนนี้)</p>
+            <div className="grid content-start gap-2.5 rounded-2xl border border-[var(--fy-border)] bg-[#060B08] p-3.5">
+              <p className="text-xs font-extrabold text-white">สรุปยอดเบิกรายคน (เดือนนี้)</p>
               {!batchOv?.employeeTotals.length ? (
-                <p className="text-xs text-[var(--fy-fg-m)]">ยังไม่มีประวัติพนักงานเบิก</p>
+                <div className="flex flex-col items-center justify-center gap-2 py-6 text-center">
+                  <img
+                    src="/brand/mascot/3064.png"
+                    alt="ยังไม่มีรายการเบิก"
+                    className="h-16 w-16 object-contain opacity-90"
+                  />
+                  <p className="text-xs text-[#94A3B8]">ยังไม่มีรายจ่ายหรือประวัติพนักงานเบิก</p>
+                </div>
               ) : (
                 <div className="grid gap-1.5">
                   {batchOv.employeeTotals.map((emp) => (
-                    <div key={emp.employeeName} className="flex items-center justify-between rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 py-1.5 text-xs">
+                    <div key={emp.employeeName} className="flex items-center justify-between rounded-xl border border-[var(--fy-border)] bg-[#0C1510] px-3 py-2 text-xs">
                       <div>
-                        <span className="font-extrabold">{emp.employeeName}</span>
-                        <span className="ml-1.5 text-[11px] text-[var(--fy-fg-m)]">({emp.count} ครั้ง)</span>
+                        <span className="font-extrabold text-white">{emp.employeeName}</span>
+                        <span className="ml-1.5 text-[11px] text-[#94A3B8]">({emp.count} ครั้ง)</span>
                       </div>
                       <div className="text-right font-mono">
-                        <span className="text-[11px] text-[var(--fy-fg-m)]">วันนี้ {baht(emp.todayTotal)} · </span>
-                        <b className="text-rose-600 dark:text-rose-400">เดือนนี้ {baht(emp.monthTotal)}</b>
+                        <span className="text-[11px] text-[#94A3B8]">วันนี้ {baht(emp.todayTotal)} · </span>
+                        <b className="text-[#FFC400]">เดือนนี้ {baht(emp.monthTotal)}</b>
                       </div>
                     </div>
                   ))}
@@ -1210,15 +1254,15 @@ export function StaffLedgerPanel({
 
               {(batchOv?.withdrawals.length ?? 0) > 0 && (
                 <div className="mt-1 border-t border-[var(--fy-border)] pt-2">
-                  <p className="mb-1 text-[11px] font-bold text-[var(--fy-fg-m)]">รายการเบิกล่าสุด</p>
+                  <p className="mb-1 text-[11px] font-bold text-[#94A3B8]">รายการเบิกล่าสุด</p>
                   <div className="grid max-h-36 gap-1 overflow-y-auto pr-1">
                     {batchOv?.withdrawals.slice(0, 6).map((w) => (
                       <div key={w.id} className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className="truncate">
-                          <b>{w.employeeName}</b> {w.note ? `· ${w.note}` : ""} <span className="text-[var(--fy-fg-m)]">({tm(w.at)})</span>
+                        <span className="truncate text-white">
+                          <b>{w.employeeName}</b> {w.note ? `· ${w.note}` : ""} <span className="text-[#94A3B8]">({tm(w.at)})</span>
                         </span>
                         <div className="flex shrink-0 items-center gap-1.5">
-                          <span className="font-mono font-bold text-rose-600 dark:text-rose-400">-{baht(w.amount)}</span>
+                          <span className="font-mono font-bold text-[#EF4444]">-{baht(w.amount)}</span>
                           <button
                             type="button"
                             onClick={async () => {
@@ -1230,10 +1274,11 @@ export function StaffLedgerPanel({
                                 onError(e);
                               }
                             }}
-                            className="text-rose-500 hover:opacity-75"
+                            className="inline-flex size-7 items-center justify-center rounded-full transition active:scale-95"
                             title="ลบรายการเบิก"
+                            aria-label={`ลบรายการเบิกของ ${w.employeeName}`}
                           >
-                            <Trash2 size={12} />
+                            <BadgeIcon name="ui-trash-red" size="xs" />
                           </button>
                         </div>
                       </div>
