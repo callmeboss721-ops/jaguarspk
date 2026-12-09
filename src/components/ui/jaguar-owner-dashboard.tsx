@@ -3,6 +3,7 @@
  * Direct 1-tap 11-workspace command center wired directly to Postgres & server functions.
  */
 import "@/styles/backoffice-fy.css";
+import "@/styles/backoffice-eye.css";
 import {
   lazy,
   Suspense,
@@ -20,6 +21,8 @@ import {
   Bot,
   CheckCircle2,
   ClipboardList,
+  Clock,
+  Eye,
   Loader2,
   Moon,
   Palette,
@@ -64,6 +67,14 @@ import {
   type SettingsSubTab,
 } from "@/lib/staff-views";
 import { playSfx, unlockSfx, useSfxMuted } from "@/lib/sfx";
+import {
+  EYE_STORAGE_KEY,
+  EYE_TEMPLATES,
+  LEGACY_THEME_KEY,
+  readEyePreference,
+  resolveEyeTemplate,
+  type EyePreference,
+} from "@/lib/backoffice-eye";
 import { formatDateTime, formatNumber, relativeTime } from "@/components/admin/admin-ui";
 import { StaffLayout } from "@/components/staff-layout";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
@@ -548,15 +559,29 @@ export function JaguarOwnerDashboard({
     });
   }, [sfxMuted, toggleSfxMuted, setToast]);
 
-  const [theme, setTheme] = useState<Theme>(() => {
+  const [eyePref, setEyePref] = useState<EyePreference>(() =>
+    typeof window === "undefined" ? "jaguar" : readEyePreference(window.localStorage),
+  );
+  const [clockHour, setClockHour] = useState(() => new Date().getHours());
+  useEffect(() => {
+    if (eyePref !== "auto") return;
+    const id = window.setInterval(() => setClockHour(new Date().getHours()), 60_000);
+    return () => window.clearInterval(id);
+  }, [eyePref]);
+  const eye = resolveEyeTemplate(eyePref, clockHour);
+  const theme: Theme = eye.mode;
+  const applyEye = useCallback((next: EyePreference) => {
+    setEyePref(next);
     try {
-      const saved = localStorage.getItem("jg-pos-theme-v2");
-      if (saved === "dark" || saved === "light") return saved;
-      return "dark";
+      localStorage.setItem(EYE_STORAGE_KEY, next);
+      localStorage.setItem(
+        LEGACY_THEME_KEY,
+        resolveEyeTemplate(next, new Date().getHours()).mode,
+      );
     } catch {
-      return "dark";
+      // Ignore storage quota errors
     }
-  });
+  }, []);
   const [brandBg, setBrandBg] = useBrandBackdrop();
   const [orderFilter, setOrderFilter] = useState<
     "all" | "received" | "delivering" | "delivered" | "cancelled" | "cash" | "qr"
@@ -731,6 +756,8 @@ export function JaguarOwnerDashboard({
     <div
       className={`fy-root ${theme === "dark" ? "fy-dark" : ""} min-h-dvh overflow-x-clip`}
       style={{ "--fy-a": accent } as CSSProperties}
+      data-eye={eye.id}
+      data-eye-remap={eye.mode === "dark" && eye.id !== "jaguar" ? "" : undefined}
       id="owner-dashboard"
     >
       <StaffLayout
@@ -746,17 +773,7 @@ export function JaguarOwnerDashboard({
         soundOn={!sfxMuted}
         onToggleSound={handleToggleSound}
         theme={theme}
-        onToggleTheme={() =>
-          setTheme((t) => {
-            const next = t === "dark" ? "light" : "dark";
-            try {
-              localStorage.setItem("jg-pos-theme-v2", next);
-            } catch {
-              // Ignore storage quota errors
-            }
-            return next;
-          })
-        }
+        onToggleTheme={() => applyEye(theme === "dark" ? "paper" : "jaguar")}
         activeOrders={activeOrders}
         todayRevenue={dash?.todayRevenue}
         todayStamps={dash?.todayStamps}
@@ -1533,62 +1550,115 @@ export function JaguarOwnerDashboard({
 
                 {settingsTab === "general" && (
                   <div className="grid grid-cols-1 min-w-0 gap-4 lg:grid-cols-[1.25fr_1fr]">
-                    <section className="fy-card p-4 sm:p-5">
+                    <section className="fy-card p-4 sm:p-5" id="settings-eye-templates">
                       <div className="flex items-center justify-between gap-2">
                         <p className="flex items-center gap-1.5 font-display text-sm font-extrabold text-[var(--fy-fg)]">
-                          <Palette size={16} className="text-[var(--fintech-cobalt)]" /> โทนสี Fintech &amp; จิตวิทยาการทำงาน
+                          <Eye size={16} className="text-[var(--fintech-cobalt)]" /> เทมเพลตสีถนอมสายตา
                         </p>
                         <span className="rounded-full bg-[var(--fintech-cobalt)]/12 px-2.5 py-0.5 text-[11px] font-bold text-[var(--fintech-cobalt)]">
                           บันทึกอัตโนมัติ
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-[var(--fy-fg-m)]">
-                        สลับโหมด Dark Crypto / Light Banking หรือเลือกโทนสีเสริมสมาธิตามช่วงกะได้ทันที
+                        เลือกโทนที่สบายตาที่สุดสำหรับกะของคุณ — ใช้กับทุกหน้าในระบบหลังบ้านทันที
                       </p>
 
-                      <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            unlockSfx();
-                            playSfx("tap");
-                            setTheme("dark");
-                            try {
-                              localStorage.setItem("jg-pos-theme-v2", "dark");
-                            } catch {
-                              // Ignore storage quota errors
-                            }
-                          }}
-                          className={
-                            theme === "dark"
-                              ? "fy-pill-btn !min-h-[44px] w-full"
-                              : "fy-ghost-btn !min-h-[44px] w-full"
-                          }
-                          id="settings-theme-dark"
+                      <button
+                        type="button"
+                        id="eye-template-auto"
+                        role="switch"
+                        aria-checked={eyePref === "auto"}
+                        onClick={() => {
+                          unlockSfx();
+                          playSfx("tap");
+                          applyEye(eyePref === "auto" ? eye.id : "auto");
+                          setToast({
+                            msg:
+                              eyePref === "auto"
+                                ? "ปิดโหมดอัตโนมัติ · ล็อกเทมเพลตปัจจุบัน"
+                                : "เปิดอัตโนมัติ: Night Amber 22:00–06:00 · Jaguar Obsidian ช่วงกลางวัน",
+                          });
+                        }}
+                        className={`mt-3.5 flex min-h-[48px] w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition ${
+                          eyePref === "auto"
+                            ? "border-[var(--fintech-cobalt)] bg-[var(--fintech-cobalt)]/10"
+                            : "border-[var(--fy-border)] bg-[var(--fy-card)] hover:bg-[var(--fy-muted)]"
+                        }`}
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <Clock size={16} className="shrink-0 text-[var(--fintech-cobalt)]" />
+                          <span className="min-w-0">
+                            <span className="block truncate text-xs font-extrabold text-[var(--fy-fg)] sm:text-sm">
+                              อัตโนมัติตามกะ (บอส ☀ / กะดึก ☾)
+                            </span>
+                            <span className="block truncate text-[11px] text-[var(--fy-fg-m)]">
+                              {eyePref === "auto" ? `ตอนนี้ใช้: ${eye.name}` : "สลับเป็นโทนอุ่นถนอมตาเองตอน 22:00"}
+                            </span>
+                          </span>
+                        </span>
+                        <span
+                          aria-hidden
+                          className={`relative h-6 w-11 shrink-0 rounded-full transition ${
+                            eyePref === "auto" ? "bg-[var(--fintech-cobalt)]" : "bg-[var(--fy-muted)]"
+                          }`}
                         >
-                          <Moon size={14} /> Dark Crypto (#0D1117)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            unlockSfx();
-                            playSfx("tap");
-                            setTheme("light");
-                            try {
-                              localStorage.setItem("jg-pos-theme-v2", "light");
-                            } catch {
-                              // Ignore storage quota errors
-                            }
-                          }}
-                          className={
-                            theme === "light"
-                              ? "fy-pill-btn !min-h-[44px] w-full"
-                              : "fy-ghost-btn !min-h-[44px] w-full"
-                          }
-                          id="settings-theme-light"
-                        >
-                          <Sun size={14} /> Light Banking (#F5F7FB)
-                        </button>
+                          <span
+                            className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${
+                              eyePref === "auto" ? "left-[22px]" : "left-0.5"
+                            }`}
+                          />
+                        </span>
+                      </button>
+
+                      <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {EYE_TEMPLATES.map((t) => {
+                          const on = eye.id === t.id;
+                          return (
+                            <button
+                              key={t.id}
+                              type="button"
+                              id={`eye-template-${t.id}`}
+                              aria-pressed={on}
+                              onClick={() => {
+                                unlockSfx();
+                                playSfx("tap");
+                                applyEye(t.id);
+                                setToast({ msg: `เปลี่ยนเทมเพลตสี: ${t.name}` });
+                              }}
+                              className={`flex min-h-[56px] items-center gap-3 rounded-2xl border p-2.5 text-left transition active:scale-[0.99] ${
+                                on
+                                  ? "border-[var(--fintech-cobalt)] bg-[var(--fintech-cobalt)]/10 ring-1 ring-[var(--fintech-cobalt)]/40"
+                                  : "border-[var(--fy-border)] bg-[var(--fy-card)] hover:bg-[var(--fy-muted)]"
+                              }`}
+                            >
+                              <span className="eye-swatch" aria-hidden>
+                                <i style={{ background: t.swatch[0] }} />
+                                <i style={{ background: t.swatch[1] }} />
+                                <i
+                                  style={{
+                                    background: `linear-gradient(90deg, ${t.swatch[2]} 50%, ${t.swatch[3]} 50%)`,
+                                  }}
+                                />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="flex items-center gap-1.5">
+                                  {t.mode === "dark" ? (
+                                    <Moon size={12} className="shrink-0 text-[var(--fy-fg-m)]" />
+                                  ) : (
+                                    <Sun size={12} className="shrink-0 text-[var(--fy-fg-m)]" />
+                                  )}
+                                  <span className="truncate font-display text-xs font-extrabold text-[var(--fy-fg)]">
+                                    {t.name}
+                                  </span>
+                                </span>
+                                <span className="mt-0.5 line-clamp-2 block text-[11px] leading-snug text-[var(--fy-fg-m)]">
+                                  {t.hint}
+                                </span>
+                              </span>
+                              {on && <CheckCircle2 size={16} className="shrink-0 text-[var(--fintech-cobalt)]" />}
+                            </button>
+                          );
+                        })}
                       </div>
 
                       {/* Brand-Locked 3 Dark Console Backdrops Picker */}
@@ -1613,14 +1683,7 @@ export function JaguarOwnerDashboard({
                                   unlockSfx();
                                   playSfx("tap");
                                   setBrandBg(bg.id);
-                                  if (theme !== "dark") {
-                                    setTheme("dark");
-                                    try {
-                                      localStorage.setItem("jg-pos-theme-v2", "dark");
-                                    } catch {
-                                      /* ignore */
-                                    }
-                                  }
+                                  if (theme !== "dark") applyEye("jaguar");
                                   setToast({ msg: `เปลี่ยนพื้นหลัง Brand-Locked: ${bg.label}` });
                                 }}
                                 className={`group relative overflow-hidden rounded-2xl border p-2 text-left transition active:scale-[0.98] ${

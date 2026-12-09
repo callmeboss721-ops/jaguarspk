@@ -1,0 +1,466 @@
+/* JAGUAR SPK — Backoffice Eye-Comfort View Templates (2026)
+ * Loaded only with the lazy staff console. `data-eye` selects a palette;
+ * `data-eye-remap` (set for every non-default dark template) maps the brand's
+ * hard-coded dark utility colours onto palette variables so the whole console
+ * — cards, nav, chips, tables, POS, ledger — follows the chosen template.
+ * The default "jaguar" and "light" templates render exactly as before.
+ */
+
+/* ── Palette variables ─────────────────────────────────────────────── */
+.fy-root.fy-dark {
+  --eye-hover: #16261d;
+  --eye-neon: #a6ff00;
+  --eye-neon-fg: #050816;
+  --eye-emerald: #00a651;
+  --eye-gold: #ffc400;
+  --eye-danger: #ef4444;
+}
+
+/* Night Amber — warm, low blue light for the 22:00–06:00 shift */
+.fy-root.fy-dark[data-eye="night"] {
+  --fy-bg: #0f0c08;
+  --fy-card: #18130c;
+  --fy-muted: #221b11;
+  --fy-soft: #221b11;
+  --fy-fg: #f2e8d5;
+  --fy-fg-m: #b5a688;
+  --fy-border: rgba(255, 181, 71, 0.2);
+  --fy-border-gold: rgba(255, 207, 102, 0.18);
+  --eye-hover: #2b2216;
+  --eye-neon: #ffb547;
+  --eye-neon-fg: #1a1206;
+  --eye-emerald: #7cc47f;
+  --eye-gold: #ffcf66;
+  --eye-danger: #f08a6c;
+  --fintech-cobalt: #ffb547;
+  --fintech-azure: #e9b872;
+  --semantic-gain: #7cc47f;
+  --semantic-loss: #f08a6c;
+  --semantic-warn: #ffcf66;
+}
+
+/* Soft Graphite — neutral, softened contrast for long accounting sessions */
+.fy-root.fy-dark[data-eye="graphite"] {
+  --fy-bg: #15181d;
+  --fy-card: #1c2026;
+  --fy-muted: #242931;
+  --fy-soft: #242931;
+  --fy-fg: #e4e7eb;
+  --fy-fg-m: #9ba4b0;
+  --fy-border: rgba(148, 163, 184, 0.2);
+  --fy-border-gold: rgba(232, 196, 106, 0.16);
+  --eye-hover: #2c323b;
+  --eye-neon: #86e0a0;
+  --eye-neon-fg: #0e1a12;
+  --eye-emerald: #5cc98a;
+  --eye-gold: #e8c46a;
+  --eye-danger: #f07878;
+  --fintech-cobalt: #86e0a0;
+  --fintech-azure: #7dc4e4;
+  --semantic-gain: #5cc98a;
+  --semantic-loss: #f07878;
+  --semantic-warn: #e8c46a;
+}
+
+/* High Contrast AAA — pure black, crisp white borders for bright counters */
+.fy-root.fy-dark[data-eye="contrast"] {
+  --fy-bg: #000000;
+  --fy-card: #0a0a0a;
+  --fy-muted: #151515;
+  --fy-soft: #151515;
+  --fy-fg: #ffffff;
+  --fy-fg-m: #e2e8f0;
+  --fy-border: rgba(255, 255, 255, 0.42);
+  --fy-border-gold: rgba(255, 216, 77, 0.6);
+  --eye-hover: #222222;
+  --eye-neon: #b8ff3d;
+  --eye-neon-fg: #000000;
+  --eye-emerald: #2ee27a;
+  --eye-gold: #ffd84d;
+  --eye-danger: #ff5c5c;
+  --fintech-cobalt: #b8ff3d;
+  --fintech-azure: #5cd2ff;
+  --semantic-gain: #2ee27a;
+  --semantic-loss: #ff5c5c;
+  --semantic-warn: #ffd84d;
+}
+.fy-root.fy-dark[data-eye="contrast"] :is(.fy-card, .led-card, .led-kpi) {
+  border-width: 1.5px;
+}
+
+/* Bridge shadcn tokens for every remapped dark template */
+.fy-root.fy-dark[data-eye-remap] {
+  --color-background: var(--fy-bg);
+  --color-foreground: var(--fy-fg);
+  --color-card: var(--fy-card);
+  --color-card-foreground: var(--fy-fg);
+  --color-popover: var(--fy-card);
+  --color-popover-foreground: var(--fy-fg);
+  --color-primary: var(--eye-neon);
+  --color-primary-foreground: var(--eye-neon-fg);
+  --color-secondary: var(--fy-muted);
+  --color-secondary-foreground: var(--fy-fg);
+  --color-muted-foreground: var(--fy-fg-m);
+  --color-accent: var(--fy-muted);
+  --color-accent-foreground: var(--fy-fg);
+  --color-border: var(--fy-border);
+  --color-input: var(--fy-border);
+  --color-ring: var(--eye-neon);
+  color: var(--fy-fg);
+  background: var(--fy-bg);
+}
+
+/* ── Hard-coded dark utilities → palette ──────────────────────────── */
+.fy-root.fy-dark[data-eye-remap] :is(.bg-\[\#060B08\], .bg-\[\#090D0B\], .bg-\[\#050816\]) {
+  background-color: var(--fy-bg);
+}
+.fy-root.fy-dark[data-eye-remap] .bg-\[\#060B08\]\/60 {
+  background-color: color-mix(in srgb, var(--fy-bg) 60%, transparent);
+}
+.fy-root.fy-dark[data-eye-remap] :is(.bg-\[\#0C1510\], .bg-\[\#0D1F10\]) {
+  background-color: var(--fy-card);
+}
+.fy-root.fy-dark[data-eye-remap] .bg-\[\#0C1510\]\/95 {
+  background-color: color-mix(in srgb, var(--fy-card) 95%, transparent);
+}
+.fy-root.fy-dark[data-eye-remap] .bg-\[\#111D16\] {
+  background-color: var(--fy-muted);
+}
+.fy-root.fy-dark[data-eye-remap] .hover\:bg-\[\#111D16\]:hover {
+  background-color: var(--eye-hover);
+}
+.fy-root.fy-dark[data-eye-remap] :is(.from-\[\#091f14\], .to-\[\#1a1507\]) {
+  --tw-gradient-from: var(--fy-card);
+  --tw-gradient-to: var(--fy-muted);
+}
+
+.fy-root.fy-dark[data-eye-remap] .text-white {
+  color: var(--fy-fg);
+}
+.fy-root.fy-dark[data-eye-remap] :is(.text-\[\#94A3B8\], .text-\[\#8A94A6\]) {
+  color: var(--fy-fg-m);
+}
+.fy-root.fy-dark[data-eye-remap] .text-\[\#A6FF00\] {
+  color: var(--eye-neon);
+}
+.fy-root.fy-dark[data-eye-remap] .bg-\[\#A6FF00\] {
+  background-color: var(--eye-neon);
+}
+.fy-root.fy-dark[data-eye-remap] .border-\[\#A6FF00\] {
+  border-color: var(--eye-neon);
+}
+.fy-root.fy-dark[data-eye-remap] :is(.border-\[\#A6FF00\]\/50, .border-\[\#A6FF00\]\/55) {
+  border-color: color-mix(in srgb, var(--eye-neon) 52%, transparent);
+}
+.fy-root.fy-dark[data-eye-remap] .text-\[\#050816\] {
+  color: var(--eye-neon-fg);
+}
+.fy-root.fy-dark[data-eye-remap] .text-\[\#FFC400\] {
+  color: var(--eye-gold);
+}
+.fy-root.fy-dark[data-eye-remap] .bg-\[\#FFC400\] {
+  background-color: var(--eye-gold);
+}
+.fy-root.fy-dark[data-eye-remap] .text-\[\#00A651\] {
+  color: var(--eye-emerald);
+}
+.fy-root.fy-dark[data-eye-remap] .bg-\[\#00A651\] {
+  background-color: var(--eye-emerald);
+}
+.fy-root.fy-dark[data-eye-remap] :is(.text-\[\#EF4444\], .text-red-400, .text-rose-400, .text-rose-500) {
+  color: var(--eye-danger);
+}
+.fy-root.fy-dark[data-eye-remap]
+  :is(
+    .border-\[\#00A651\]\/25,
+    .border-\[\#00A651\]\/30,
+    .border-\[\#00A651\]\/35,
+    .border-\[\#00A651\]\/40,
+    .border-\[\#00A651\]\/45,
+    .border-\[\#00A651\]\/50,
+    .border-\[\#00A651\]\/55,
+    .border-\[\#00A651\]\/60,
+    .border-white\/5,
+    .border-white\/10
+  ) {
+  border-color: var(--fy-border);
+}
+.fy-root.fy-dark[data-eye-remap]
+  :is(.border-\[\#FFC400\]\/25, .border-\[\#FFC400\]\/30, .border-\[\#FFC400\]\/35, .border-\[\#FFC400\]\/45) {
+  border-color: var(--fy-border-gold);
+}
+.fy-root.fy-dark[data-eye-remap] :is(.bg-\[\#00A651\]\/12, .bg-\[\#00A651\]\/15, .bg-\[\#00A651\]\/20) {
+  background-color: color-mix(in srgb, var(--eye-emerald) 16%, transparent);
+}
+.fy-root.fy-dark[data-eye-remap] .bg-\[\#FFC400\]\/12 {
+  background-color: color-mix(in srgb, var(--eye-gold) 12%, transparent);
+}
+
+/* ── Component classes → palette ──────────────────────────────────── */
+.fy-root.fy-dark[data-eye-remap] :is(.fy-card, .fy-panel, .fy-header, .fy-sidebar, .fy-bottom-nav, .led-card, .led-kpi) {
+  border-color: var(--fy-border);
+}
+.fy-root.fy-dark[data-eye-remap] :is(.fy-hero, .ft-hero-navy, .ft-hero-crypto, .ft-hero-azure, .fy-swirl) {
+  background: var(--fy-card);
+  border-color: var(--fy-border-gold);
+  color: var(--fy-fg);
+}
+.fy-root.fy-dark[data-eye-remap] :is(.ft-banner-indigo, .ft-action-circle) {
+  background: var(--fy-muted);
+  border-color: var(--fy-border);
+  color: var(--fy-fg);
+}
+.fy-root.fy-dark[data-eye-remap] .ft-action-circle:hover {
+  background: var(--eye-hover);
+}
+.fy-root.fy-dark[data-eye-remap] :is(.fy-pill-btn, .led-save, .led-chip.is-on, .led-match.is-on, .fy-primary-btn, .fy-btn-primary) {
+  background: var(--eye-neon);
+  border-color: var(--eye-neon);
+  color: var(--eye-neon-fg);
+  box-shadow: none;
+}
+.fy-root.fy-dark[data-eye-remap] :is(.fy-ghost-btn, .fy-btn-ghost, .jg-clean-btn, .led-chip:not(.is-on)) {
+  background: var(--fy-muted);
+  border-color: var(--fy-border);
+  color: var(--fy-fg);
+  box-shadow: none;
+}
+.fy-root.fy-dark[data-eye-remap] :is(.fy-ghost-btn, .fy-btn-ghost, .jg-clean-btn, .led-chip):hover:not(:disabled):not(.is-on) {
+  background: var(--eye-hover);
+  color: var(--fy-fg);
+}
+.fy-root.fy-dark[data-eye-remap] .fy-nav-btn:hover {
+  background: var(--eye-hover);
+}
+.fy-root.fy-dark[data-eye-remap] :is(.led-live, .led-drop) {
+  color: var(--eye-neon);
+}
+.fy-root.fy-dark[data-eye-remap] .led-kpi b {
+  color: var(--eye-emerald);
+}
+.fy-root.fy-dark[data-eye-remap] .led-kpi.is-net b {
+  color: var(--eye-gold);
+}
+.fy-root.fy-dark[data-eye-remap] :is(.led-kpi.is-out b, .led-kpi.is-neg b) {
+  color: var(--eye-danger);
+}
+.fy-root.fy-dark[data-eye-remap] :is(input, select, textarea) {
+  color: var(--fy-fg);
+  border-color: var(--fy-border);
+}
+.fy-root.fy-dark[data-eye-remap] :is(input, textarea)::placeholder {
+  color: color-mix(in srgb, var(--fy-fg-m) 80%, transparent);
+}
+.fy-root.fy-dark[data-eye-remap] :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline-color: var(--eye-neon);
+}
+
+/* Night Amber also warms 3D medallion artwork slightly (less blue/green punch) */
+.fy-root[data-eye="night"] img[src*="/icons/3d/"],
+.fy-root[data-eye="night"] img[src*="/brand/"] {
+  filter: sepia(0.18) saturate(0.9) brightness(0.96);
+}
+.fy-root[data-eye="graphite"] img[src*="/icons/3d/"] {
+  filter: saturate(0.85);
+}
+
+/* ── Daylight Paper (light mode, warm anti-glare) ─────────────────── */
+.fy-root:not(.fy-dark)[data-eye="paper"] {
+  --fy-bg: #f3efe6;
+  --fy-muted: #ece6da;
+  --fy-card: #fbf8f1;
+  --fy-fg: #1e2a22;
+  --fy-fg-m: #5c6157;
+  --fy-border: #ddd5c5;
+  --fy-soft: #e6efe4;
+  --fintech-cobalt: #0f7a3d;
+  --fintech-mint: #0f7a3d;
+  --semantic-gain: #0f7a3d;
+  --semantic-warn: #a16207;
+  --color-background: #f3efe6;
+  --color-foreground: #1e2a22;
+  --color-card: #fbf8f1;
+  --color-card-foreground: #1e2a22;
+  --color-popover: #fbf8f1;
+  --color-popover-foreground: #1e2a22;
+  --color-primary: #0f7a3d;
+  --color-secondary: #ece6da;
+  --color-secondary-foreground: #1e2a22;
+  --color-muted-foreground: #5c6157;
+  --color-accent: #ece6da;
+  --color-accent-foreground: #1e2a22;
+  --color-border: #ddd5c5;
+  --color-input: #cfc5b2;
+  --color-ring: #0f7a3d;
+  color: var(--fy-fg);
+  background: var(--fy-bg);
+}
+.fy-root[data-eye="paper"] :is(.bg-white, .bg-\[\#FFFFFF\]) {
+  background-color: var(--fy-card);
+}
+.fy-root[data-eye="paper"] .bg-\[\#F5F7FB\] {
+  background-color: var(--fy-bg);
+}
+.fy-root[data-eye="paper"] :is(.bg-\[\#EEF2F7\], .hover\:bg-\[\#EEF2F7\]:hover) {
+  background-color: var(--fy-muted);
+}
+.fy-root[data-eye="paper"] .border-\[\#E2E8F0\] {
+  border-color: var(--fy-border);
+}
+.fy-root[data-eye="paper"] .text-\[\#0A1A36\] {
+  color: var(--fy-fg);
+}
+.fy-root[data-eye="paper"] .text-\[\#5B677D\] {
+  color: var(--fy-fg-m);
+}
+.fy-root[data-eye="paper"] :is(.fy-ghost-btn, .fy-btn-ghost) {
+  background: var(--fy-card);
+  border-color: var(--fy-border);
+  color: var(--fy-fg);
+}
+.fy-root[data-eye="paper"] :is(.fy-card, .fy-panel) {
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.7) inset, 0 8px 22px -16px rgb(60 45 20 / 0.25);
+}
+
+/* Template picker cards */
+.eye-swatch {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 2px;
+  width: 3rem;
+  height: 2.5rem;
+  overflow: hidden;
+  border-radius: 0.6rem;
+  border: 1px solid rgb(148 163 184 / 0.35);
+  flex-shrink: 0;
+}
+.eye-swatch > i:first-child {
+  grid-row: span 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fy-root[data-eye] * {
+    transition-duration: 0ms !important;
+  }
+}
+
+/* ── Light templates (Daylight Paper + Light Banking) ─────────────────
+ * Several dark-first console widgets hard-code dark surfaces / white text.
+ * In light mode, turn those surfaces light and re-ink their text so nothing
+ * renders white-on-cream. Dark art cards (heroes, inline brand backgrounds,
+ * [data-keep-dark]) keep their original dark styling.
+ */
+.fy-root:not(.fy-dark) {
+  --eye-ink-gold: #a16207;
+  --eye-ink-neon: #15803d;
+  --eye-ink-emerald: #0b8a45;
+  --eye-ink-sky: #0369a1;
+}
+.fy-root:not(.fy-dark)
+  :is(.bg-\[\#060B08\], .bg-\[\#060B08\]\/60, .bg-\[\#090D0B\], .bg-\[\#111D16\]):not([style*="background"]):not(
+    :is(.fy-hero, .ft-hero-navy, .ft-hero-crypto, .ft-hero-azure, .fy-swirl, .ft-banner-indigo, [data-keep-dark], [style*="background"]) *
+  ) {
+  background-color: var(--fy-muted);
+}
+.fy-root:not(.fy-dark)
+  :is(.bg-\[\#0C1510\], .bg-\[\#0C1510\]\/95, .bg-\[\#0D1F10\]):not([style*="background"]):not(
+    :is(.fy-hero, .ft-hero-navy, .ft-hero-crypto, .ft-hero-azure, .fy-swirl, .ft-banner-indigo, [data-keep-dark], [style*="background"]) *
+  ) {
+  background-color: var(--fy-card);
+}
+.fy-root:not(.fy-dark) .hover\:bg-\[\#111D16\]:hover {
+  background-color: var(--fy-muted);
+}
+.fy-root:not(.fy-dark)
+  .text-white:is(
+    :not([class*="bg-"]),
+    [class*="bg-[#060B08]"],
+    [class*="bg-[#0C1510]"],
+    [class*="bg-[#111D16]"],
+    [class*="bg-[#0D1F10]"]
+  ):not([style*="background"]):not(
+    :is(.fy-hero, .ft-hero-navy, .ft-hero-crypto, .ft-hero-azure, .fy-swirl, .ft-banner-indigo, [data-keep-dark], [style*="background"], [class*="bg-[#00A651]"], [class*="bg-black"], [class*="bg-emerald"], [class*="bg-rose"], [class*="bg-red"], [class*="bg-[var(--fintech"]) *
+  ) {
+  color: var(--fy-fg);
+}
+.fy-root:not(.fy-dark)
+  :is(.text-\[\#94A3B8\], .text-\[\#8A94A6\]):not(
+    :is(.fy-hero, .ft-hero-navy, .ft-hero-crypto, .ft-hero-azure, .fy-swirl, .ft-banner-indigo, [data-keep-dark], [style*="background"]) *
+  ) {
+  color: var(--fy-fg-m);
+}
+.fy-root:not(.fy-dark)
+  .text-\[\#FFC400\]:not([class*="bg-"]):not(
+    :is(.fy-hero, .ft-hero-navy, .ft-hero-crypto, .ft-hero-azure, .fy-swirl, .ft-banner-indigo, [data-keep-dark], [style*="background"]) *
+  ) {
+  color: var(--eye-ink-gold);
+}
+.fy-root:not(.fy-dark)
+  :is(.text-\[\#A6FF00\], .group:hover .group-hover\:text-\[\#A6FF00\]):not([class*="bg-"]):not(
+    :is(.fy-hero, .ft-hero-navy, .ft-hero-crypto, .ft-hero-azure, .fy-swirl, .ft-banner-indigo, [data-keep-dark], [style*="background"]) *
+  ) {
+  color: var(--eye-ink-neon);
+}
+.fy-root:not(.fy-dark)
+  .text-\[\#00A651\]:not([class*="bg-"]):not(
+    :is(.fy-hero, .ft-hero-navy, .ft-hero-crypto, .ft-hero-azure, .fy-swirl, .ft-banner-indigo, [data-keep-dark], [style*="background"]) *
+  ) {
+  color: var(--eye-ink-emerald);
+}
+.fy-root:not(.fy-dark)
+  .text-\[\#38BDF8\]:not([class*="bg-"]):not(
+    :is(.fy-hero, .ft-hero-navy, .ft-hero-crypto, .ft-hero-azure, .fy-swirl, .ft-banner-indigo, [data-keep-dark], [style*="background"]) *
+  ) {
+  color: var(--eye-ink-sky);
+}
+.fy-root:not(.fy-dark) :is(.border-white\/5, .border-white\/10) {
+  border-color: var(--fy-border);
+}
+.fy-root:not(.fy-dark) :is(.jg-clean-btn, .ft-action-circle, .led-chip:not(.is-on)) {
+  background: var(--fy-card);
+  border-color: var(--fy-border);
+  color: var(--fy-fg);
+}
+.fy-root:not(.fy-dark) :is(.jg-clean-btn, .ft-action-circle, .led-chip):hover:not(:disabled):not(.is-on) {
+  background: var(--fy-muted);
+  color: var(--fy-fg);
+}
+.fy-root:not(.fy-dark) .fy-nav-btn:hover {
+  background: var(--fy-muted);
+}
+.fy-root:not(.fy-dark) .led-drop {
+  color: var(--eye-ink-neon);
+}
+
+/* Important utilities (e.g. `!text-[#A6FF00]`) live in Tailwind's utilities
+ * layer; an earlier layer wins for !important declarations. */
+@layer base {
+  .fy-root:not(.fy-dark) .\!text-\[\#A6FF00\] {
+    color: var(--eye-ink-neon) !important;
+  }
+  .fy-root:not(.fy-dark) :is(.\!border-\[\#A6FF00\]\/50, .\!border-\[\#FFC400\]\/35) {
+    border-color: var(--fy-border) !important;
+  }
+  .fy-root.fy-dark[data-eye-remap] .\!text-\[\#A6FF00\] {
+    color: var(--eye-neon) !important;
+  }
+  .fy-root.fy-dark[data-eye-remap] .\!border-\[\#A6FF00\]\/50 {
+    border-color: color-mix(in srgb, var(--eye-neon) 50%, transparent) !important;
+  }
+  .fy-root.fy-dark[data-eye-remap] .\!border-\[\#FFC400\]\/35 {
+    border-color: var(--fy-border-gold) !important;
+  }
+}
+
+/* Embedded sales analytics (inline --cb-* tokens) follows the template surfaces;
+ * its accent palette picker stays user-controlled. */
+.fy-root.fy-dark[data-eye-remap] [data-palette][data-theme],
+.fy-root[data-eye="paper"] [data-palette][data-theme] {
+  --cb-bg: var(--fy-bg) !important;
+  --cb-card: var(--fy-card) !important;
+  --cb-muted: var(--fy-muted) !important;
+  --cb-fg: var(--fy-fg) !important;
+  --cb-sub: var(--fy-fg-m) !important;
+  --cb-border: var(--fy-border) !important;
+}
