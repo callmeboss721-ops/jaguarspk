@@ -286,9 +286,15 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
               className={`nav-link ${drawerOpen ? "is-on" : ""}`}
               id="dock-more-drawer"
             >
-              <span className="mx-auto grid size-8 place-items-center rounded-xl border border-emerald-400/25 bg-emerald-500/12 text-emerald-300 shadow-[inset_0_1px_0_rgb(255_255_255/0.16)]">
-                <AlignRightIcon key={`dock-${iconReplayKey}`} size={19} />
-              </span>
+              <img
+                src="/brand/backoffice-icons/png_128/03-btn-drawer-menu.png"
+                alt=""
+                width={32}
+                height={32}
+                loading="lazy"
+                decoding="async"
+                className="nav-ic"
+              />
               <span>เพิ่มเติม</span>
             </button>
           </nav>

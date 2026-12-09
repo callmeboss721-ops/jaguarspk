@@ -328,7 +328,15 @@ export function StaffGate({
         id="staff-back-home"
         className="fixed left-4 top-4 z-40 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d8b75e]/45 bg-gradient-to-b from-[#231d12] to-[#100d08] px-4 py-1.5 text-xs font-semibold text-[#f7e5b0] no-underline shadow-[inset_0_1px_0_rgba(255,236,179,0.28),0_6px_16px_rgba(0,0,0,0.45)] transition hover:border-[#ebd082] hover:brightness-110 sm:left-6 sm:top-6"
       >
-        <span aria-hidden="true">←</span>
+        <img
+          src="/brand/backoffice-icons/png_64/01-btn-back.png"
+          alt=""
+          aria-hidden="true"
+          width={20}
+          height={20}
+          decoding="async"
+          className="pointer-events-none size-5 shrink-0 select-none object-contain"
+        />
         <span>กลับหน้าร้าน</span>
       </Link>
       <img

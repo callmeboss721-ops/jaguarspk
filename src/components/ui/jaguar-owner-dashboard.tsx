@@ -76,11 +76,18 @@ import {
 } from "@/components/ui/brand-locked-assets";
 import { MENU } from "@/lib/catalog";
 
+const SMOKE_MINI_MAP: Record<string, string> = {
+  "vess-red": "/brand/smoke-mini/png_64/mini-vess-red.png",
+  "vess-green": "/brand/smoke-mini/png_64/mini-vess-green.png",
+  kruengthip: "/brand/smoke-mini/png_64/mini-krongthip.png",
+  "texas-blue": "/brand/smoke-mini/png_64/mini-texas-blue.png",
+};
+
 function getProductMiniImage(id: string, name: string): string | null {
   const byId = MENU.find((m) => m.id === id);
-  if (byId?.image) return byId.image;
-  const byName = MENU.find((m) => m.name === name || name.includes(m.name));
-  return byName?.image ?? null;
+  const resolved = byId ?? MENU.find((m) => m.name === name || name.includes(m.name));
+  if (!resolved) return null;
+  return SMOKE_MINI_MAP[resolved.id] ?? resolved.image ?? null;
 }
 
 const JaguarPosCounter = lazy(() =>

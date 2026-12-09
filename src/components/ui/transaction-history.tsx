@@ -27,9 +27,17 @@ import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDataTable } from "@/components/ui/jaguar-data-table";
 import { MENU } from "@/lib/catalog";
 
+const SMOKE_MINI_MAP: Record<string, string> = {
+  "vess-red": "/brand/smoke-mini/png_64/mini-vess-red.png",
+  "vess-green": "/brand/smoke-mini/png_64/mini-vess-green.png",
+  kruengthip: "/brand/smoke-mini/png_64/mini-krongthip.png",
+  "texas-blue": "/brand/smoke-mini/png_64/mini-texas-blue.png",
+};
+
 function getProductMiniImage(text: string): string | null {
   const byName = MENU.find((m) => text.includes(m.name));
-  return byName?.image ?? null;
+  if (!byName) return null;
+  return SMOKE_MINI_MAP[byName.id] ?? byName.image ?? null;
 }
 
 export type TxFilter = "all" | "income" | "expense" | "cash" | "qr" | "slip";
