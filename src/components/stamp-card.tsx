@@ -38,7 +38,7 @@ function getTier(points: number) {
   if (points >= STAMP_GOAL) return { name: "VIP แลกฟรี", cls: "tier-vip", hint: "ครบ 10 แล้ว! กดแสดง QR รับฟรีได้เลยค่ะ" };
   if (points >= 7) return { name: "VIP ทอง", cls: "tier-gold", hint: `ใกล้ครบแล้ว! อีกแค่ ${STAMP_GOAL - points} แต้มรับฟรี 1 ค่ะ` };
   if (points >= 4) return { name: "ระดับเงิน", cls: "tier-silver", hint: `มาครึ่งทางแล้ว อีก ${STAMP_GOAL - points} แต้มรับฟรี 1 ค่ะ` };
-  return { name: "สมาชิก", cls: "tier-member", hint: `ทุก ฿100 = 1 แต้ม · อีก ${STAMP_GOAL - points} แต้มรับฟรี 1 ค่ะ` };
+  return { name: "สมาชิก", cls: "tier-member", hint: `น้ำ 1 ขวด / กัญชา 1 ถุง = 1 แต้ม · อีก ${STAMP_GOAL - points} แต้มรับฟรี 1 ค่ะ` };
 }
 
 function coinSrc(index: number, points: number) {
@@ -184,7 +184,7 @@ export function StampCard({ kind }: { kind: StampKind }) {
         <div className="relative z-10 mt-5">
           <MemberAuthForm onDone={() => window.location.reload()} />
         </div>
-        <p className="relative z-10 mt-3 text-xs text-muted">ทุก ฿100 = 1 แต้ม · ครบ {STAMP_GOAL} แถมฟรี 1 · พนักงานเป็นผู้ปั๊มแต้ม</p>
+        <p className="relative z-10 mt-3 text-xs text-muted">น้ำ 1 ขวด / กัญชา 1 ถุง = 1 แต้ม · ครบ {STAMP_GOAL} ฟรี 1 · พนักงานเป็นผู้ปั๊มแต้ม</p>
       </section>
     );
   }
@@ -429,7 +429,7 @@ export function StampCard({ kind }: { kind: StampKind }) {
             </span>
           </div>
           {history.length === 0 ? (
-            <p className="mt-2.5 text-sm text-muted">ยังไม่มีรายการ — สั่งครบ ฿100 แล้วให้พนักงานสแกน QR ได้เลยค่ะ</p>
+            <p className="mt-2.5 text-sm text-muted">ยังไม่มีรายการ — ซื้อน้ำ 1 ขวดหรือกัญชา 1 ถุง แล้วให้พนักงานสแกน QR ได้เลยค่ะ</p>
           ) : (
             <ul className="mt-3 grid gap-2 text-sm" id="card-history">
               {history.map((e) => {

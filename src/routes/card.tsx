@@ -8,7 +8,7 @@ export const Route = createFileRoute("/card")({
       {
         name: "description",
         content:
-          "บัตรสะสมแต้มน้ำกระท่อม 1 ลิตร JAGUAR SPK ทุก 100฿ รับ 1 แต้ม ครบ 10 แต้มแถมฟรี 1 ขวด แต้มเก็บในบัญชีใช้ได้ทุกเครื่อง",
+          "บัตรสะสมแต้มน้ำกระท่อม 1 ลิตร JAGUAR SPK ซื้อ 1 ขวด รับ 1 แต้ม ครบ 10 แต้มฟรี 1 ขวด แต้มเก็บในบัญชีใช้ได้ทุกเครื่อง",
       },
     ],
     links: [{ rel: "canonical", href: "https://jaguarspk.vercel.app/card" }],

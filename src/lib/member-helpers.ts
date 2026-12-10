@@ -73,12 +73,24 @@ export type MemberSearchResult = {
   counts: { all: number; nearVip: number; readyFree: number; testAccounts?: number };
 };
 
-const KRATOM_STAMP_IDS = new Set(["red", "silver", "kai", "pos-trio-mix"]);
+const KRATOM_STAMP_IDS = new Set(["red", "silver", "kai"]);
 const CANNABIS_STAMP_IDS = new Set(["king", "superboof", "superboof1", "mochi", "miami", "trim"]);
 
+/** Points earned per 1 unit of a combo/set SKU: [kratom bottles, cannabis bags]. */
+const COMBO_STAMP_UNITS: Record<string, [number, number]> = {
+  "pos-trio-mix": [3, 0], // เซต 3 ขวด คละสูตร
+  "combo-150": [1, 1], // น้ำ 1L + ดอก
+  "combo-120": [1, 1], // ดูโอ้ น้ำ 1L + ดอก
+};
+
 /**
- * Computes auto-earned loyalty stamps from net purchase lines (every 100฿ = 1 stamp, split between Kratom & Cannabis).
- * When an order has a custom bill discount (`actualTotal < listTotal`), scales each category's net spend proportionally.
+ * Loyalty rule 2026-12 (unit based, not spend based):
+ *  - น้ำสมุนไพร 1 ขวด = 1 แต้มน้ำ
+ *  - กัญชา 1 ถุง (ทุกพันธุ์ ทั้ง 1G / 3G) = 1 แต้มกัญชา
+ *  - เซต/คอมโบ นับตามของข้างใน · ครบ 10 แต้ม ฟรี 1
+ * Lines with price 0 (แจก / แถม / โควต้า พนง) never earn points.
+ * `actualTotal` is accepted for backward compatibility; a bill discounted to 0 earns nothing.
+ * `kratomSpend` / `cannabisSpend` are still reported (net of bill discount) for analytics.
  */
 export function computePosEarnedStamps(
   lines: { id: string; name?: string; qty: number; price: number }[],
@@ -87,6 +99,8 @@ export function computePosEarnedStamps(
   let rawKratom = 0;
   let rawCannabis = 0;
   let rawAll = 0;
+  let kratomUnits = 0;
+  let cannabisUnits = 0;
 
   for (const l of lines) {
     const qty = Math.max(0, Math.floor(Number(l?.qty) || 0));
@@ -95,14 +109,22 @@ export function computePosEarnedStamps(
     const lineSub = qty * price;
     rawAll += lineSub;
     const id = String(l?.id ?? "").trim().toLowerCase();
-    if (id === "combo-150" || id === "combo-120") {
-      // Duo/Combo packs include 1L bottle (50฿) + flower (remainder)
-      const bottlePart = Math.min(lineSub, 50 * qty);
-      rawKratom += bottlePart;
-      rawCannabis += Math.max(0, lineSub - bottlePart);
+    const combo = COMBO_STAMP_UNITS[id];
+    if (combo) {
+      kratomUnits += combo[0] * qty;
+      cannabisUnits += combo[1] * qty;
+      if (combo[1] === 0) {
+        rawKratom += lineSub;
+      } else {
+        const bottlePart = Math.min(lineSub, 50 * combo[0] * qty);
+        rawKratom += bottlePart;
+        rawCannabis += Math.max(0, lineSub - bottlePart);
+      }
     } else if (KRATOM_STAMP_IDS.has(id)) {
+      kratomUnits += qty;
       rawKratom += lineSub;
     } else if (CANNABIS_STAMP_IDS.has(id)) {
+      cannabisUnits += qty;
       rawCannabis += lineSub;
     }
   }
@@ -114,14 +136,18 @@ export function computePosEarnedStamps(
   const ratio = rawAll > 0 ? Math.min(1, Math.max(0, netAll / rawAll)) : 1;
   const kratomSpend = Math.round(rawKratom * ratio);
   const cannabisSpend = Math.round(rawCannabis * ratio);
+  const paid = netAll > 0;
 
   return {
     kratomSpend,
     cannabisSpend,
-    kratomStamps: Math.min(STAMP_GOAL, Math.floor(kratomSpend / 100)),
-    cannabisStamps: Math.min(STAMP_GOAL, Math.floor(cannabisSpend / 100)),
+    kratomStamps: paid ? Math.min(STAMP_GOAL, kratomUnits) : 0,
+    cannabisStamps: paid ? Math.min(STAMP_GOAL, cannabisUnits) : 0,
   };
 }
+
+/** Customer-facing one-liner for the loyalty rule (used on cards, home, QR, promo). */
+export const LOYALTY_RULE_TEXT = "น้ำ 1 ขวด = 1 แต้ม · กัญชา 1 ถุง = 1 แต้ม · ครบ 10 ฟรี 1";
 
 const TEST_NAME_RE =
   /(?:\btest\b|\bdemo\b|\be2e\b|\bqa\b|\bmock\b|\bfake\b|\bdummy\b|ทดสอบ|เทส|ลองระบบ|บัญชีทดสอบ|^กะดึกวีไอพี\d{4,}$|^ลูกค้าทดสอบ)/i;

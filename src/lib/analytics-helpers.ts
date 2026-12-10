@@ -67,8 +67,8 @@ export type RawVipMemberInput = {
   daysSinceLastVisit?: number | null;
 };
 
-/** Baht spent per earned loyalty stamp ("ทุก ฿100 = 1 แต้ม"). */
-export const THB_PER_STAMP = 100;
+/** Estimated revenue per earned stamp (1 bottle ฿50 / 1 cannabis bag ฿60–100 → avg ≈ ฿60). */
+export const THB_PER_STAMP = 60;
 
 /** Asia/Bangkok is permanently UTC+7 with no daylight saving time. */
 const BKK_OFFSET_MS = 7 * 60 * 60 * 1000;

@@ -51,7 +51,7 @@ async function makeFreshSql(): Promise<{ db: PGlite; sql: Sql }> {
 
 describe("Backoffice Automation & 2026 3D Asset Integrity", () => {
   it("maps every 3D BadgeIcon name to an existing public/icons/3d/*.webp file and covers all 16 catalog SKUs", () => {
-    assert.equal(BADGE_ICON_NAMES.length, 44);
+    assert.equal(BADGE_ICON_NAMES.length, 60);
     for (const name of BADGE_ICON_NAMES) {
       const diskPath = path.resolve(process.cwd(), "public", badgeIconSrc(name).replace(/^\//, ""));
       assert.equal(fs.existsSync(diskPath), true, `Missing 3D icon file: ${diskPath}`);
@@ -61,28 +61,37 @@ describe("Backoffice Automation & 2026 3D Asset Integrity", () => {
     }
   });
 
-  it("computes POS auto-earned stamps (100 THB = 1 point) split between Kratom and Cannabis with proportional discount", () => {
-    // 2x Red 1L (100 THB) + 1x Superboof 3G (100 THB) + 1x Vess Red (40 THB, non-loyalty) = 240 THB
+  it("computes POS auto-earned stamps by unit (1 bottle = 1 point, 1 cannabis bag = 1 point) and never for free lines", () => {
+    // 2x Red 1L + 1x Superboof 3G + 1x King 1G + 1x Vess Red (non-loyalty)
     const full = computePosEarnedStamps(
       [
         { id: "red", qty: 2, price: 50 },
         { id: "superboof", qty: 1, price: 100 },
+        { id: "king", qty: 1, price: 60 },
         { id: "vess-red", qty: 1, price: 40 },
       ],
-      240,
+      250,
     );
-    assert.equal(full.kratomStamps, 1);
-    assert.equal(full.cannabisStamps, 1);
+    assert.equal(full.kratomStamps, 2);
+    assert.equal(full.cannabisStamps, 2);
 
-    // Combo 150 (1x Kratom 50 + 1x Flower 100) -> 0 Kratom (<100) + 1 Cannabis (100)
+    // Combo 150 / Duo 120 = 1 bottle + 1 bag; Trio set = 3 bottles
     const combo = computePosEarnedStamps([{ id: "combo-150", qty: 1, price: 150 }], 150);
-    assert.equal(combo.kratomStamps, 0);
+    assert.equal(combo.kratomStamps, 1);
     assert.equal(combo.cannabisStamps, 1);
+    const trio = computePosEarnedStamps([{ id: "pos-trio-mix", qty: 2, price: 150 }], 300);
+    assert.equal(trio.kratomStamps, 6);
+    assert.equal(trio.cannabisStamps, 0);
 
-    // Discounted bill below threshold -> proportional scaling prevents stamp inflation
+    // Discounted bill still counts units; capped at 10; free (price 0) lines & 0-baht bills earn nothing
     const discounted = computePosEarnedStamps([{ id: "red", qty: 4, price: 50 }], 150);
-    assert.equal(discounted.kratomStamps, 1);
-    assert.equal(discounted.cannabisStamps, 0);
+    assert.equal(discounted.kratomStamps, 4);
+    const capped = computePosEarnedStamps([{ id: "silver", qty: 14, price: 50 }]);
+    assert.equal(capped.kratomStamps, 10);
+    const freebie = computePosEarnedStamps([{ id: "red", qty: 1, price: 0 }]);
+    assert.equal(freebie.kratomStamps, 0);
+    const zeroBill = computePosEarnedStamps([{ id: "kai", qty: 1, price: 50 }], 0);
+    assert.equal(zeroBill.kratomStamps, 0);
   });
 
   it("identifies test member accounts accurately without flagging real customers", () => {

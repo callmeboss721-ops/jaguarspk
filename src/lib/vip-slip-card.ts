@@ -10,7 +10,7 @@
  * - Pure client-side HTML5 Canvas 2D rendering with zero server-only card renderer dependencies.
  */
 import { LINE_ID, LINE_URL } from "./catalog.ts";
-import { cleanDigitsPhone, qrPayload, STAMP_GOAL, type PosMemberSnapshot } from "./member-helpers.ts";
+import { cleanDigitsPhone, computePosEarnedStamps, qrPayload, STAMP_GOAL, type PosMemberSnapshot } from "./member-helpers.ts";
 import { isSixDigitPin } from "./ops-validators.ts";
 import type { OrderLine, OrderView } from "./ops-api.ts";
 
@@ -62,7 +62,6 @@ export const SLIP_MIN_HEIGHT = 1200;
 export const SLIP_MAX_HEIGHT = 2150;
 export const SLIP_MAX_VISIBLE_ITEMS = 12;
 
-const THB_PER_STAMP = 100;
 
 function sanitizeNonNegInt(raw: unknown): number {
   if (typeof raw === "number") {
@@ -257,7 +256,10 @@ export function orderViewToVipSlipData(order: OrderView, extras?: OrderToVipSlip
     memberQrKey,
     kratomPoints,
     cannabisPoints,
-    earnedStamps: Math.floor(total / THB_PER_STAMP),
+    earnedStamps: (() => {
+      const e = computePosEarnedStamps(items, total);
+      return e.kratomStamps + e.cannabisStamps;
+    })(),
   };
 }
 
@@ -885,7 +887,7 @@ export async function renderVipSlipCardPng(data: VipSlipCardData): Promise<Rende
   }
 
   if (showEarned) {
-    const earnedText = `บิลนี้สะสมได้ +${data.earnedStamps.toLocaleString("th-TH")} แต้ม (ทุก ฿100 = 1 แต้ม)`;
+    const earnedText = `บิลนี้สะสมได้ +${data.earnedStamps.toLocaleString("th-TH")} แต้ม (น้ำ 1 ขวด / กัญชา 1 ถุง = 1 แต้ม)`;
     roundRectPath(ctx, padX + 24, ty + 2, contentW - 48, 38, 12);
     ctx.fillStyle = "rgba(16, 185, 129, 0.16)";
     ctx.fill();
@@ -1014,7 +1016,7 @@ export async function renderVipSlipCardPng(data: VipSlipCardData): Promise<Rende
     const secondaryNote =
       secondaryPts > 0
         ? `อีกบัตรคงเหลือ: ${otherTitle} ${secondaryPts}/${STAMP_GOAL} แต้ม`
-        : "ทุก ฿100 = 1 แต้ม · สะสมได้ทั้งบัตรน้ำกระท่อมและดอกกัญชา";
+        : "น้ำ 1 ขวด / กัญชา 1 ถุง = 1 แต้ม · ครบ 10 ฟรี 1";
     ctx.fillText(secondaryNote, padX + 24, y + stripH - 22);
 
     if (rewardImg && isReady) {

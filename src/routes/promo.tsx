@@ -265,7 +265,7 @@ function PromoPage() {
               </div>
               <div className="deal-body">
                 <h3 className="deal-title">สะสม {STAMP_GOAL} แถม 1</h3>
-                <p className="deal-note">ทุก ฿100 = 1 แต้ม เก็บในบัญชีสมาชิก ใช้ได้ทุกเครื่อง ให้พนักงานปั๊มตอนรับของ</p>
+                <p className="deal-note">น้ำ 1 ขวด / กัญชา 1 ถุง = 1 แต้ม ครบ 10 ฟรี 1 เก็บในบัญชีสมาชิก ใช้ได้ทุกเครื่อง ให้พนักงานปั๊มตอนรับของ</p>
                 <div className="deal-foot">
                   <p className="price deal-price">ฟรี</p>
                   <Link to="/card" className="btn btn-ghost deal-btn" id="deal-stamp-card">

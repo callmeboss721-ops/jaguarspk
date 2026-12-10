@@ -112,7 +112,7 @@ describe("vip-slip-card pure helpers", () => {
     assert.equal(discounted.total, 250);
     assert.equal(discounted.discount, 50);
     assert.equal(discounted.surcharge, 0);
-    assert.equal(discounted.earnedStamps, 2);
+    assert.equal(discounted.earnedStamps, 3);
 
     const surcharged = orderViewToVipSlipData(makeOrder({ total: 350 }));
     assert.equal(surcharged.listTotal, 300);
@@ -121,10 +121,10 @@ describe("vip-slip-card pure helpers", () => {
     assert.equal(surcharged.surcharge, 50);
     assert.equal(surcharged.earnedStamps, 3);
 
-    // Earned stamps boundary checks (0, 99 -> 0, 100 -> 1)
+    // Unit-based stamps: 2 bottles + 1 cannabis bag = 3 regardless of discount; a 0-baht bill earns nothing
     assert.equal(orderViewToVipSlipData(makeOrder({ total: 0 })).earnedStamps, 0);
-    assert.equal(orderViewToVipSlipData(makeOrder({ total: 99 })).earnedStamps, 0);
-    assert.equal(orderViewToVipSlipData(makeOrder({ total: 100 })).earnedStamps, 1);
+    assert.equal(orderViewToVipSlipData(makeOrder({ total: 99 })).earnedStamps, 3);
+    assert.equal(orderViewToVipSlipData(makeOrder({ total: 100 })).earnedStamps, 3);
   });
 
   it("orderViewToVipSlipData includes cashReceived & changeDue ONLY on cash payments", () => {

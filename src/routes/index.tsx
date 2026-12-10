@@ -772,7 +772,7 @@ function ClubSection() {
             </p>
           </div>
           <p className="jg-glass-pill jg-glass-pill-multi mt-2.5 inline-block max-w-2xl rounded-full border border-white/15 bg-black/60 px-4 py-1.5 text-xs leading-relaxed text-[#F3EFE6] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md sm:text-sm">
-            ทุก ฿100 = 1 แต้ม · ครบ {STAMP_GOAL} แต้มรับฟรี 1 ชิ้น · แต้มเก็บในบัญชี ใช้ได้ทุกเครื่อง พนักงานเป็นคนปั๊มให้ตอนรับของ
+            น้ำ 1 ขวด = 1 แต้ม · กัญชา 1 ถุง (ทุกพันธุ์) = 1 แต้ม · ครบ {STAMP_GOAL} แต้มรับฟรี 1 · แต้มเก็บในบัญชี ใช้ได้ทุกเครื่อง พนักงานเป็นคนปั๊มให้ตอนรับของ
           </p>
         </div>
         <JaguarMascot

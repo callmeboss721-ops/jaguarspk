@@ -63,7 +63,7 @@ function QrPoster() {
         />
         <p className="kicker relative z-10 mt-2">คลับสมาชิก JAGUAR SPK</p>
         <h1 className="relative z-10 mt-1 font-display text-3xl font-extrabold italic">สแกนสะสมแต้ม</h1>
-        <p className="lede relative z-10 mt-1 text-sm">ทุก ฿100 = 1 แต้ม · ครบ 10 แถมฟรี 1</p>
+        <p className="lede relative z-10 mt-1 text-sm">น้ำ 1 ขวด / กัญชา 1 ถุง = 1 แต้ม · ครบ 10 ฟรี 1</p>
         <div className="mx-auto mt-5 w-full max-w-[18rem] rounded-2xl bg-white p-3 ring-4 ring-[#f2c94c]">
           {src ? (
             <img
