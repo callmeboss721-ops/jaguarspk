@@ -5,6 +5,8 @@
  */
 
 import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { BadgeIcon, type BadgeIconName } from "@/components/ui/badge-icon";
+import { playNavSfx, playSfx } from "@/lib/sfx";
 import {
   AnimatePresence,
   MotionConfig,
@@ -104,10 +106,10 @@ export interface CorbelDashboardProps {
 
 const EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-const SCOPES: { id: CorbelScope; label: string }[] = [
-  { id: "all", label: "ภาพรวมทั้งหมด" },
-  { id: "online", label: "เดลิเวอรี่ออนไลน์" },
-  { id: "store", label: "ขายหน้าร้าน POS" },
+const SCOPES: { id: CorbelScope; label: string; icon: BadgeIconName }[] = [
+  { id: "all", label: "ภาพรวมทั้งหมด", icon: "ui-chart" },
+  { id: "online", label: "เดลิเวอรี่ออนไลน์", icon: "ui-delivery" },
+  { id: "store", label: "ขายหน้าร้าน POS", icon: "ui-store" },
 ];
 
 const DAYS_TH = ["จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส.", "อา."];
@@ -690,7 +692,10 @@ export function CorbelSalesDashboard({
                     type="button"
                     role="tab"
                     aria-selected={on}
-                    onClick={() => setScope(s.id)}
+                    onClick={() => {
+                      playSfx("filter");
+                      setScope(s.id);
+                    }}
                     className="relative min-h-[34px] rounded-full px-3 text-xs font-semibold transition"
                     style={{ color: on ? tok.accentFg : tok.sub }}
                   >
@@ -702,7 +707,10 @@ export function CorbelSalesDashboard({
                         style={{ background: tok.accent }}
                       />
                     )}
-                    <span className="relative z-10">{s.label}</span>
+                    <span className="relative z-10 inline-flex items-center gap-1.5">
+                      <BadgeIcon name={s.icon} size="xs" />
+                      {s.label}
+                    </span>
                   </button>
                 );
               })}
@@ -1016,10 +1024,14 @@ export function CorbelSalesDashboard({
                     {liveShop?.onQuickAction && (
                       <button
                         type="button"
-                        onClick={() => liveShop.onQuickAction?.("menu")}
-                        className="-my-1.5 -mr-2 inline-flex min-h-[32px] min-w-[44px] items-center justify-center rounded-full px-2.5 text-xs font-medium text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
+                        onClick={() => {
+                          playNavSfx("menu");
+                          liveShop.onQuickAction?.("menu");
+                        }}
+                        className="-my-1.5 -mr-2 inline-flex min-h-[32px] min-w-[44px] items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
                       >
-                        เมนู →
+                        <BadgeIcon name="ui-menu" size="xs" />
+                        เมนู
                       </button>
                     )}
                   </div>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { BadgeIconName } from "./badge-icons";
 
 /**
  * JAGUAR SPK — Lightweight Zero-Latency Web Audio SFX Engine
@@ -178,7 +179,7 @@ export function useSfxMuted(): [boolean, () => void] {
     const next = toggleSfxMuted();
     if (!next) {
       unlockSfx();
-      playSfx("tap");
+      playSfx("toggleOn");
     }
   }, []);
 
@@ -195,24 +196,100 @@ export type SfxKind =
   | "error"
   | "remove"
   | "save"
-  | "newOrder";
+  | "newOrder"
+  // 2026-12 — one recognisable sound per back-office function
+  | "nav"
+  | "drawerOpen"
+  | "drawerClose"
+  | "filter"
+  | "toggleOn"
+  | "toggleOff"
+  | "refresh"
+  | "export"
+  | "copy"
+  | "unlock"
+  | "lock"
+  | "cash"
+  | "qr"
+  | "send"
+  | "shiftClose"
+  | "stockIn"
+  | "stockOut"
+  | "warning"
+  | "keypad";
 
-export function playSfx(kind: SfxKind): void {
+export interface SfxCatalogEntry {
+  kind: SfxKind;
+  label: string;
+  hint: string;
+  icon: BadgeIconName;
+}
+
+/** Human-readable map (Thai) of every function sound — drives the Settings "ทดลองเสียง" preview. */
+export const SFX_CATALOG: readonly SfxCatalogEntry[] = [
+  { kind: "nav", label: "สลับหน้า", hint: "โน้ตต่างกันตามแต่ละหน้า", icon: "ui-menu" },
+  { kind: "drawerOpen", label: "เปิดเมนูเพิ่ม", hint: "สไลด์ขึ้น", icon: "ui-list" },
+  { kind: "filter", label: "เลือกตัวกรอง", hint: "ติ๊กเบา ๆ", icon: "ui-search" },
+  { kind: "cashier", label: "ขายสำเร็จ (POS)", hint: "กระดิ่งแคชเชียร์", icon: "ui-store" },
+  { kind: "cash", label: "รับเงินสด", hint: "เหรียญตกเก๊ะ", icon: "ui-cash" },
+  { kind: "qr", label: "โอน / QR", hint: "บี๊บดิจิทัล", icon: "ui-qr-scan" },
+  { kind: "newOrder", label: "ออเดอร์ใหม่เข้า", hint: "แจ้งเตือน 3 โน้ต", icon: "ui-bell" },
+  { kind: "stamp", label: "ปั๊มแต้มสมาชิก", hint: "เหรียญกริ๊ง", icon: "ui-stamp" },
+  { kind: "vipFanfare", label: "ครบ 10 แต้ม / VIP", hint: "แตรฉลอง", icon: "ui-crown" },
+  { kind: "stockIn", label: "รับของเข้าสต๊อก", hint: "ตึ้ก + เสียงขึ้น", icon: "ui-box-in" },
+  { kind: "stockOut", label: "ตัดสต๊อก / ตัดเสีย", hint: "เสียงลง", icon: "ui-trash-red" },
+  { kind: "keypad", label: "แป้นตัวเลข", hint: "คลิกปุ่มกด", icon: "ui-keypad" },
+  { kind: "shiftClose", label: "ปิดกะ", hint: "ระฆัง + คอร์ด", icon: "ui-shift" },
+  { kind: "save", label: "บันทึก", hint: "ยืนยัน 2 โน้ต", icon: "ui-verify" },
+  { kind: "remove", label: "ลบรายการ", hint: "เสียงหล่น", icon: "ui-cancel" },
+  { kind: "refresh", label: "รีเฟรชข้อมูล", hint: "หมุนวน", icon: "ui-refresh" },
+  { kind: "export", label: "ส่งออก CSV", hint: "ดาวน์โหลดไล่โน้ต", icon: "ui-export" },
+  { kind: "send", label: "ส่ง Telegram", hint: "ฟิ้ววว ขึ้น", icon: "ui-telegram" },
+  { kind: "unlock", label: "เข้าระบบ (PIN)", hint: "ปลดล็อก", icon: "ui-unlock" },
+  { kind: "lock", label: "ออกจากระบบ", hint: "ล็อก", icon: "ui-logout-red" },
+  { kind: "toggleOn", label: "เปิดสวิตช์", hint: "ป๊อปขึ้น", icon: "ui-eye" },
+  { kind: "warning", label: "แจ้งเตือนใกล้หมด", hint: "เตือน 2 ครั้ง", icon: "ui-hourglass" },
+  { kind: "error", label: "ผิดพลาด", hint: "ตึ้บต่ำ", icon: "ui-close" },
+];
+
+/** Stable per-view pitch so each back-office page has its own recognisable navigation note. */
+const NAV_PITCH: Record<string, number> = {
+  dash: 1,
+  pos: 1.122,
+  orders: 1.26,
+  stamp: 1.335,
+  shift: 1.498,
+  stock: 0.891,
+  menu: 0.944,
+  ledger: 0.841,
+  vault: 0.794,
+  bot: 1.682,
+  settings: 0.749,
+};
+
+export function playNavSfx(view: string): void {
+  playSfx("nav", { pitch: NAV_PITCH[view] ?? 1 });
+}
+
+export function playSfx(kind: SfxKind, opts?: { pitch?: number }): void {
   if (isSfxMuted()) return;
   const ctx = getCtx();
   if (!ctx) return;
+  const p = opts?.pitch && Number.isFinite(opts.pitch) && opts.pitch > 0 ? opts.pitch : 1;
 
   try {
     const t = ctx.currentTime;
 
     const tone = (
-      freq: number,
-      endFreq: number,
+      freqIn: number,
+      endFreqIn: number,
       startOffset: number,
       dur: number,
       vol = 0.08,
       type: OscillatorType = "sine",
     ) => {
+      const freq = freqIn * p;
+      const endFreq = endFreqIn * p;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = type;
@@ -230,6 +307,114 @@ export function playSfx(kind: SfxKind): void {
     };
 
     switch (kind) {
+      case "nav":
+        // Soft two-step marimba note — pitch set per view via playNavSfx()
+        tone(523.25, 523.25, 0, 0.06, 0.05, "triangle");
+        tone(784, 784, 0.045, 0.1, 0.045, "sine");
+        break;
+
+      case "drawerOpen":
+        tone(330, 660, 0, 0.12, 0.05, "sine");
+        tone(880, 990, 0.08, 0.07, 0.035, "triangle");
+        break;
+
+      case "drawerClose":
+        tone(660, 330, 0, 0.11, 0.045, "sine");
+        break;
+
+      case "filter":
+        // Very short soft tick
+        tone(1320, 1180, 0, 0.035, 0.04, "triangle");
+        break;
+
+      case "toggleOn":
+        tone(600, 900, 0, 0.06, 0.05, "square");
+        tone(1200, 1200, 0.05, 0.06, 0.035, "sine");
+        break;
+
+      case "toggleOff":
+        tone(900, 600, 0, 0.06, 0.045, "square");
+        tone(450, 450, 0.05, 0.06, 0.03, "sine");
+        break;
+
+      case "refresh":
+        // Quick circular whirl
+        tone(500, 1000, 0, 0.09, 0.045, "sine");
+        tone(1000, 700, 0.08, 0.09, 0.04, "sine");
+        tone(700, 1100, 0.16, 0.1, 0.04, "sine");
+        break;
+
+      case "export":
+        // Descending download arpeggio landing on a ding
+        tone(1046.5, 1046.5, 0, 0.06, 0.05, "triangle");
+        tone(880, 880, 0.06, 0.06, 0.05, "triangle");
+        tone(698.46, 698.46, 0.12, 0.06, 0.05, "triangle");
+        tone(1396.9, 1396.9, 0.19, 0.2, 0.06, "sine");
+        break;
+
+      case "copy":
+        tone(1568, 1568, 0, 0.04, 0.045, "triangle");
+        tone(2093, 2093, 0.04, 0.06, 0.04, "sine");
+        break;
+
+      case "unlock":
+        // Mechanical click + bright rising open
+        tone(1800, 1200, 0, 0.025, 0.05, "square");
+        tone(523.25, 1046.5, 0.04, 0.18, 0.065, "sine");
+        break;
+
+      case "lock":
+        tone(1046.5, 392, 0, 0.16, 0.06, "sine");
+        tone(1500, 1000, 0.15, 0.025, 0.05, "square");
+        break;
+
+      case "cash":
+        // Coin drop: two metallic pings + bounce
+        tone(2637, 2637, 0, 0.05, 0.05, "triangle");
+        tone(3136, 3136, 0.06, 0.07, 0.045, "triangle");
+        tone(2349, 2349, 0.14, 0.12, 0.04, "sine");
+        break;
+
+      case "qr":
+        // Digital scanner double blip
+        tone(1760, 1760, 0, 0.045, 0.05, "square");
+        tone(2349, 2349, 0.06, 0.07, 0.045, "square");
+        break;
+
+      case "send":
+        // Telegram whoosh-up
+        tone(300, 1800, 0, 0.18, 0.05, "sine");
+        tone(1800, 2400, 0.16, 0.06, 0.03, "triangle");
+        break;
+
+      case "shiftClose":
+        // Bell strike + warm major chord
+        tone(1318.5, 1318.5, 0, 0.12, 0.07, "triangle");
+        tone(523.25, 523.25, 0.1, 0.45, 0.05, "sine");
+        tone(659.25, 659.25, 0.1, 0.45, 0.045, "sine");
+        tone(783.99, 783.99, 0.1, 0.45, 0.045, "sine");
+        break;
+
+      case "stockIn":
+        // Box thud then rising confirmation
+        tone(140, 90, 0, 0.1, 0.09, "sine");
+        tone(587.33, 880, 0.08, 0.14, 0.06, "triangle");
+        break;
+
+      case "stockOut":
+        tone(740, 370, 0, 0.12, 0.055, "triangle");
+        tone(120, 80, 0.1, 0.09, 0.07, "sine");
+        break;
+
+      case "warning":
+        tone(880, 880, 0, 0.09, 0.06, "square");
+        tone(880, 880, 0.15, 0.09, 0.06, "square");
+        break;
+
+      case "keypad":
+        tone(1200, 1000, 0, 0.03, 0.045, "triangle");
+        break;
+
       case "tap":
         // Subtle crisp emerald UI tick
         tone(660, 880, 0, 0.055, 0.055, "sine");

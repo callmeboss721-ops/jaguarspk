@@ -65,7 +65,7 @@ import {
   type OwnerView,
   type SettingsSubTab,
 } from "@/lib/staff-views";
-import { playSfx, unlockSfx, useSfxMuted } from "@/lib/sfx";
+import { SFX_CATALOG, playSfx, unlockSfx, useSfxMuted } from "@/lib/sfx";
 import {
   EYE_STORAGE_KEY,
   EYE_TEMPLATES,
@@ -78,7 +78,7 @@ import { formatDateTime, formatNumber, relativeTime } from "@/components/admin/a
 import { StaffLayout } from "@/components/staff-layout";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 import { BrandPngButton, BrandStatusBadge } from "@/components/ui/brand-locked-assets";
-import { BadgeIcon, badgeIconSrc, productBadgeIconName } from "@/components/ui/badge-icon";
+import { BadgeIcon, badgeIconSrc, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
 import { MENU } from "@/lib/catalog";
 
 function getProductMiniImage(id: string, name: string): string | null {
@@ -177,7 +177,7 @@ function SubTabBar<T extends string>({
   ariaLabel: string;
   value: T;
   onChange: (next: T) => void;
-  options: { id: T; label: string; img?: string }[];
+  options: { id: T; label: string; icon?: BadgeIconName }[];
 }) {
   return (
     <div
@@ -195,15 +195,16 @@ function SubTabBar<T extends string>({
             aria-selected={active}
             onClick={() => {
               unlockSfx();
-              playSfx("tap");
+              playSfx("filter");
               onChange(opt.id);
             }}
-            className={`inline-flex min-h-[38px] items-center rounded-xl px-4 text-xs font-bold transition active:scale-[0.98] ${
+            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 text-xs font-bold transition active:scale-[0.98] ${
               active
                 ? "bg-[#A6FF00] text-[#050816]"
                 : "text-[#94A3B8] hover:text-white"
             }`}
           >
+            {opt.icon && <BadgeIcon name={opt.icon} size="xs" />}
             <span>{opt.label}</span>
           </button>
         );
@@ -284,7 +285,7 @@ function SettingsLogsSubTab({ token }: { token: string }) {
           type="button"
           onClick={() => {
             unlockSfx();
-            playSfx("tap");
+            playSfx("refresh");
             void load();
           }}
           disabled={loading}
@@ -380,7 +381,7 @@ function SettingsLogsSubTab({ token }: { token: string }) {
                 aria-pressed={levelFilter === l.id}
                 onClick={() => {
                   unlockSfx();
-                  playSfx("tap");
+                  playSfx("filter");
                   setLevelFilter(l.id);
                 }}
                 className={`min-h-[44px] rounded-xl border px-3 text-xs font-bold transition ${
@@ -413,7 +414,7 @@ function SettingsLogsSubTab({ token }: { token: string }) {
               aria-pressed={typeFilter === t.id}
               onClick={() => {
                 unlockSfx();
-                playSfx("tap");
+                playSfx("filter");
                 setTypeFilter(t.id);
               }}
               className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
@@ -918,13 +919,13 @@ export function JaguarOwnerDashboard({
                   <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-2xl border border-[var(--fy-border)] bg-[#0C1510] p-1 sm:w-fit sm:flex-initial [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {(
                       [
-                        { id: "all", label: "ทั้งหมด" },
-                        { id: "received", label: "รอยืนยัน" },
-                        { id: "delivering", label: "กำลังเตรียม" },
-                        { id: "delivered", label: "พร้อมส่ง/สำเร็จ" },
-                        { id: "cash", label: "เงินสด" },
-                        { id: "qr", label: "โอน/QR" },
-                        { id: "cancelled", label: "ยกเลิก" },
+                        { id: "all", label: "ทั้งหมด", icon: "ui-list" },
+                        { id: "received", label: "รอยืนยัน", icon: "ui-hourglass" },
+                        { id: "delivering", label: "กำลังเตรียม", icon: "pot-boil" },
+                        { id: "delivered", label: "พร้อมส่ง/สำเร็จ", icon: "ui-delivery" },
+                        { id: "cash", label: "เงินสด", icon: "ui-cash" },
+                        { id: "qr", label: "โอน/QR", icon: "ui-qr-scan" },
+                        { id: "cancelled", label: "ยกเลิก", icon: "ui-cancel" },
                       ] as const
                     ).map((f) => {
                       const on = orderFilter === f.id;
@@ -934,15 +935,16 @@ export function JaguarOwnerDashboard({
                           type="button"
                           onClick={() => {
                             unlockSfx();
-                            playSfx("tap");
+                            playSfx("filter");
                             setOrderFilter(f.id);
                           }}
-                          className={`inline-flex min-h-[36px] shrink-0 items-center rounded-xl px-3.5 text-xs font-bold transition ${
+                          className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition ${
                             on
                               ? "bg-[#A6FF00] text-[#050816]"
                               : "text-[#94A3B8] hover:text-white"
                           }`}
                         >
+                          <BadgeIcon name={f.icon} size="xs" />
                           {f.label}
                         </button>
                       );
@@ -965,7 +967,7 @@ export function JaguarOwnerDashboard({
                       className="jg-medallion-btn disabled:opacity-50"
                       onClick={() => {
                         unlockSfx();
-                        playSfx("tap");
+                        playSfx("refresh");
                         void loadData();
                       }}
                       disabled={loading}
@@ -1517,8 +1519,8 @@ export function JaguarOwnerDashboard({
                   value={settingsTab}
                   onChange={setSettingsTab}
                   options={[
-                    { id: "general", label: "ทั่วไป / โทนสี", img: "/icons/3d/ui-crown.webp" },
-                    { id: "logs", label: "บันทึกระบบ", img: "/icons/3d/ui-ledger.webp" },
+                    { id: "general", label: "ทั่วไป / โทนสี", icon: "ui-gear" },
+                    { id: "logs", label: "บันทึกระบบ", icon: "ui-ledger" },
                   ]}
                 />
 
@@ -1544,7 +1546,7 @@ export function JaguarOwnerDashboard({
                         aria-checked={eyePref === "auto"}
                         onClick={() => {
                           unlockSfx();
-                          playSfx("tap");
+                          playSfx(eyePref === "auto" ? "toggleOff" : "toggleOn");
                           applyEye(eyePref === "auto" ? eye.id : "auto");
                           setToast({
                             msg:
@@ -1595,7 +1597,7 @@ export function JaguarOwnerDashboard({
                               aria-pressed={on}
                               onClick={() => {
                                 unlockSfx();
-                                playSfx("tap");
+                                playSfx("filter");
                                 applyEye(t.id);
                                 setToast({ msg: `เปลี่ยนเทมเพลตสี: ${t.name}` });
                               }}
@@ -1685,17 +1687,32 @@ export function JaguarOwnerDashboard({
                             </span>
                           </button>
 
-                          <button
-                            type="button"
-                            onClick={() => {
-                              unlockSfx();
-                              playSfx("newOrder");
-                            }}
-                            disabled={sfxMuted}
-                            className="fy-ghost-btn !min-h-[44px] w-full !text-xs disabled:opacity-50"
-                          >
-                            <Volume2 size={14} /> ทดสอบเสียงออเดอร์ใหม่
-                          </button>
+                        </div>
+                        <div id="settings-sfx-preview" className="mt-3">
+                          <p className="text-[11px] font-bold text-[var(--fy-fg-m)]">
+                            ทดลองเสียง · แต่ละฟังก์ชันมีเสียงของตัวเอง แตะเพื่อฟัง
+                          </p>
+                          <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+                            {SFX_CATALOG.map((s) => (
+                              <button
+                                key={s.kind}
+                                id={`sfx-preview-${s.kind}`}
+                                type="button"
+                                disabled={sfxMuted}
+                                onClick={() => {
+                                  unlockSfx();
+                                  playSfx(s.kind);
+                                }}
+                                className="flex min-h-[48px] min-w-0 items-center gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 py-1.5 text-left transition hover:border-[#00A651]/55 active:scale-[0.98] disabled:opacity-45"
+                              >
+                                <BadgeIcon name={s.icon} size="sm" />
+                                <span className="min-w-0">
+                                  <span className="block truncate text-[11px] font-extrabold text-[var(--fy-fg)]">{s.label}</span>
+                                  <span className="block truncate text-[10px] text-[var(--fy-fg-m)]">{s.hint}</span>
+                                </span>
+                              </button>
+                            ))}
+                          </div>
                         </div>
                       </section>
 

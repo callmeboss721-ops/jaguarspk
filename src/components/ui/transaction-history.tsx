@@ -26,7 +26,7 @@ import { playSfx, unlockSfx } from "@/lib/sfx";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDataTable } from "@/components/ui/jaguar-data-table";
 import { MENU } from "@/lib/catalog";
-import { BadgeIcon, badgeIconSrc, productBadgeIconName } from "@/components/ui/badge-icon";
+import { BadgeIcon, badgeIconSrc, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
 
 function getProductMiniImage(text: string): string | null {
   const byName = MENU.find((m) => text.includes(m.name));
@@ -285,13 +285,14 @@ export function TransactionHistoryList({
     id: TxFilter;
     label: string;
     count: number;
+    icon: BadgeIconName;
   }[] = [
-    { id: "all", label: "ทั้งหมด", count: counts.all },
-    { id: "income", label: "รายรับ", count: counts.income },
-    { id: "expense", label: "รายจ่าย", count: counts.expense },
-    { id: "cash", label: "เงินสด", count: counts.cash },
-    { id: "qr", label: "โอน/QR", count: counts.qr },
-    { id: "slip", label: "สลิปโอน", count: counts.slip },
+    { id: "all", label: "ทั้งหมด", count: counts.all, icon: "ui-list" },
+    { id: "income", label: "รายรับ", count: counts.income, icon: "ui-chart" },
+    { id: "expense", label: "รายจ่าย", count: counts.expense, icon: "ui-ledger" },
+    { id: "cash", label: "เงินสด", count: counts.cash, icon: "ui-cash" },
+    { id: "qr", label: "โอน/QR", count: counts.qr, icon: "ui-qr-scan" },
+    { id: "slip", label: "สลิปโอน", count: counts.slip, icon: "ui-slip" },
   ];
 
   // TanStack Data Table Columns
@@ -499,7 +500,7 @@ export function TransactionHistoryList({
                 type="button"
                 onClick={() => {
                   unlockSfx();
-                  playSfx("tap");
+                  playSfx("filter");
                   setFilter(f.id);
                 }}
                 id={`tx-filter-${f.id}`}
@@ -509,6 +510,7 @@ export function TransactionHistoryList({
                     : "border-[var(--fy-border)] bg-[#111D16] text-[#94A3B8] hover:text-white"
                 }`}
               >
+                <BadgeIcon name={f.icon} size="xs" />
                 <span>{f.label}</span>
                 <span
                   className={`rounded-full px-1.5 font-mono text-[10px] font-black tabular-nums ${

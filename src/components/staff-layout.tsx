@@ -6,7 +6,7 @@ import { Moon, Sun } from "lucide-react";
 import type { OrderView } from "@/lib/ops-api";
 import type { OwnerView } from "@/lib/staff-views";
 import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
-import { playSfx, unlockSfx } from "@/lib/sfx";
+import { playNavSfx, playSfx, unlockSfx } from "@/lib/sfx";
 
 /**
  * Single source of truth for every /staff workspace entry.
@@ -130,14 +130,14 @@ export function StaffLayout({
 
   const handleSelectView = (id: OwnerView) => {
     unlockSfx();
-    playSfx("tap");
+    playNavSfx(id);
     onViewChange(id);
     setDrawerOpen(false);
   };
 
   const toggleDrawer = () => {
     unlockSfx();
-    playSfx("tap");
+    playSfx(drawerOpen ? "drawerClose" : "drawerOpen");
     setDrawerOpen((v) => !v);
   };
 
@@ -171,7 +171,7 @@ export function StaffLayout({
               to="/"
               onClick={() => {
                 unlockSfx();
-                playSfx("tap");
+                playSfx("drawerClose");
               }}
               className="jg-medallion-btn shrink-0 no-underline"
               aria-label="กลับหน้าร้าน"
@@ -487,7 +487,7 @@ export function StaffLayout({
                         disabled={loading}
                         onClick={() => {
                           unlockSfx();
-                          playSfx("tap");
+                          playSfx("refresh");
                           onRefresh();
                         }}
                         className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition active:scale-95 ${
@@ -505,7 +505,7 @@ export function StaffLayout({
                         id="owner-theme-toggle"
                         onClick={() => {
                           unlockSfx();
-                          playSfx("tap");
+                          playSfx(isLight ? "toggleOff" : "toggleOn");
                           onToggleTheme();
                         }}
                         className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition active:scale-95 ${
@@ -538,7 +538,7 @@ export function StaffLayout({
                       id="staff-logout"
                       onClick={() => {
                         unlockSfx();
-                        playSfx("tap");
+                        playSfx("lock");
                         setDrawerOpen(false);
                         onLogout();
                       }}

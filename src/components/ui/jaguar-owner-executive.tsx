@@ -466,10 +466,10 @@ export function JaguarOwnerExecutive({
         >
           {(
             [
-              { id: "tx", label: "ประวัติบิลล่าสุด" },
-              { id: "vip", label: "เรดาร์ลูกค้า VIP" },
-              { id: "members", label: "อันดับสมาชิก & แต้ม" },
-              { id: "heatmap", label: "ตารางเวลา 24 ชม." },
+              { id: "tx", label: "ประวัติบิลล่าสุด", icon: "ui-slip" },
+              { id: "vip", label: "เรดาร์ลูกค้า VIP", icon: "ui-radar" },
+              { id: "members", label: "อันดับสมาชิก & แต้ม", icon: "ui-crown" },
+              { id: "heatmap", label: "ตารางเวลา 24 ชม.", icon: "ui-clock" },
             ] as const
           ).map((t) => {
             const on = detailTab === t.id;
@@ -480,15 +480,16 @@ export function JaguarOwnerExecutive({
                 role="tab"
                 aria-selected={on}
                 onClick={() => {
-                  playSfx("tap");
+                  playSfx("filter");
                   setDetailTab(t.id);
                 }}
-                className={`min-h-[38px] rounded-xl px-3.5 text-xs font-bold transition ${
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition ${
                   on
                     ? "bg-[#A6FF00] text-[#050816]"
                     : "text-[#94A3B8] hover:text-white"
                 }`}
               >
+                <BadgeIcon name={t.icon} size="xs" />
                 {t.label}
               </button>
             );

@@ -49,6 +49,23 @@ export const BADGE_ICON_NAMES = [
   "cnb-preroll",
   "set-combo150",
   "badge-20plus",
+  // 2026-12 back-office function set (same medallion style)
+  "ui-cash",
+  "ui-slip",
+  "ui-hourglass",
+  "ui-delivery",
+  "ui-calendar",
+  "ui-clock",
+  "ui-chart",
+  "ui-chat",
+  "ui-keypad",
+  "ui-gear",
+  "ui-store",
+  "ui-globe",
+  "ui-cancel",
+  "ui-box-in",
+  "ui-radar",
+  "ui-bell",
 ] as const;
 
 export type BadgeIconName = (typeof BADGE_ICON_NAMES)[number];

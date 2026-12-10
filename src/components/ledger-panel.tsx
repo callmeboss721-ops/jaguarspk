@@ -518,7 +518,7 @@ export function StaffLedgerPanel({
         row.key,
       ]),
     );
-    playSfx("save");
+    playSfx("export");
     setToast({ msg: `ส่งออกบัญชี ${feed.length} รายการเรียบร้อย` });
   };
 

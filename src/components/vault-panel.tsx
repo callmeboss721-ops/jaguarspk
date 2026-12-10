@@ -300,7 +300,7 @@ export function StaffVaultPanel({
         r.staffLabel ?? "",
       ]),
     );
-    playSfx("save");
+    playSfx("export");
     setToast({ msg: `ส่งออกประวัติโอนเก็บ ${rows.length} รายการเรียบร้อย` });
   };
 

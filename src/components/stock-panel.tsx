@@ -33,7 +33,7 @@ import type { MoveKind, StockRow } from "@/lib/stock.server";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDataTable } from "@/components/ui/jaguar-data-table";
 import { BatchBoilCard } from "@/components/batch-boil-card";
-import { BadgeIcon, productBadgeIconName } from "@/components/ui/badge-icon";
+import { BadgeIcon, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
 import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
@@ -459,7 +459,7 @@ export function StaffStockPanel({
       }),
     );
     unlockSfx();
-    playSfx("save");
+    playSfx("export");
     setToast({ msg: `ส่งออกไฟล์สต๊อก ${filteredItems.length} รายการเรียบร้อย` });
   };
 
@@ -481,19 +481,19 @@ export function StaffStockPanel({
       ]),
     );
     unlockSfx();
-    playSfx("save");
+    playSfx("export");
     setToast({ msg: `ส่งออกประวัติเคลื่อนไหว ${filteredMoves.length} รายการเรียบร้อย` });
   };
 
-  const CAT_TABS: { id: StockCatFilter; label: string; count: number; warn?: boolean }[] = [
-    { id: "all", label: "ทั้งหมด", count: items.length },
-    { id: "bottle", label: "น้ำสมุนไพร 1L", count: items.filter((i) => i.cat === "bottle").length },
-    { id: "flower", label: "ดอกกัญชา (G)", count: items.filter((i) => i.cat === "flower").length },
-    { id: "smoke", label: "บุหรี่ซอง", count: items.filter((i) => i.cat === "smoke").length },
-    { id: "addon", label: "มิกเซอร์ & เสริม", count: items.filter((i) => i.cat === "addon").length },
-    { id: "low", label: "ใกล้หมด", count: lowItems.length, warn: true },
-    { id: "out", label: "หมดเกลี้ยง", count: outItems.length, warn: true },
-    { id: "untracked", label: "ยังไม่ผูกสต๊อก", count: items.length - tracked.length },
+  const CAT_TABS: { id: StockCatFilter; label: string; count: number; warn?: boolean; icon: BadgeIconName }[] = [
+    { id: "all", label: "ทั้งหมด", count: items.length, icon: "ui-list" },
+    { id: "bottle", label: "น้ำสมุนไพร 1L", count: items.filter((i) => i.cat === "bottle").length, icon: "krt-red" },
+    { id: "flower", label: "ดอกกัญชา (G)", count: items.filter((i) => i.cat === "flower").length, icon: "cnb-top-bud" },
+    { id: "smoke", label: "บุหรี่ซอง", count: items.filter((i) => i.cat === "smoke").length, icon: "smk-krongthip" },
+    { id: "addon", label: "มิกเซอร์ & เสริม", count: items.filter((i) => i.cat === "addon").length, icon: "raw-syrup" },
+    { id: "low", label: "ใกล้หมด", count: lowItems.length, warn: true, icon: "ui-hourglass" },
+    { id: "out", label: "หมดเกลี้ยง", count: outItems.length, warn: true, icon: "ui-cancel" },
+    { id: "untracked", label: "ยังไม่ผูกสต๊อก", count: items.length - tracked.length, icon: "ui-eye" },
   ];
 
   return (
@@ -751,7 +751,7 @@ export function StaffStockPanel({
                   type="button"
                   onClick={() => {
                     unlockSfx();
-                    playSfx("tap");
+                    playSfx(t.warn ? "warning" : "filter");
                     setCatFilter(t.id);
                   }}
                   id={`stock-filter-${t.id}`}
@@ -761,7 +761,7 @@ export function StaffStockPanel({
                       : "border-[var(--fy-border)] bg-[#111D16] text-[#94A3B8] hover:text-white"
                   }`}
                 >
-                  {t.warn && <AlertTriangle size={13} className="shrink-0" />}
+                  <BadgeIcon name={t.icon} size="xs" />
                   <span>{t.label}</span>
                   <span
                     className={`rounded-full px-1.5 font-mono text-[10px] font-black tabular-nums ${
@@ -1467,13 +1467,13 @@ export function StaffStockPanel({
           <div className="flex gap-1.5 overflow-x-auto pb-1">
             {(
               [
-                { id: "all", label: "ทั้งหมด" },
-                { id: "receive", label: "รับของเข้า" },
-                { id: "sale", label: "ตัดขายบิล" },
-                { id: "adjust", label: "เช็กนับสต๊อก" },
-                { id: "waste", label: "ตัดเสีย" },
-                { id: "restore", label: "คืนสต๊อก" },
-              ] as { id: MoveFilter; label: string }[]
+                { id: "all", label: "ทั้งหมด", icon: "ui-list" },
+                { id: "receive", label: "รับของเข้า", icon: "ui-box-in" },
+                { id: "sale", label: "ตัดขายบิล", icon: "ui-slip" },
+                { id: "adjust", label: "เช็กนับสต๊อก", icon: "cnb-scale" },
+                { id: "waste", label: "ตัดเสีย", icon: "ui-trash-red" },
+                { id: "restore", label: "คืนสต๊อก", icon: "ui-refresh" },
+              ] as { id: MoveFilter; label: string; icon: BadgeIconName }[]
             ).map((f) => {
               const on = moveFilter === f.id;
               const cnt =
@@ -1486,7 +1486,7 @@ export function StaffStockPanel({
                   type="button"
                   onClick={() => {
                     unlockSfx();
-                    playSfx("tap");
+                    playSfx("filter");
                     setMoveFilter(f.id);
                   }}
                   className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
@@ -1495,6 +1495,7 @@ export function StaffStockPanel({
                       : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                   }`}
                 >
+                  <BadgeIcon name={f.icon} size="xs" />
                   <span>{f.label}</span>
                   <span
                     className={`rounded-full px-1.5 font-mono text-[10px] font-black tabular-nums ${

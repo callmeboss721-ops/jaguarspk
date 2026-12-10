@@ -166,7 +166,7 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
         setPin("");
         return;
       }
-      playSfx(data.role === "owner" ? "vipFanfare" : "stamp");
+      playSfx(data.role === "owner" ? "vipFanfare" : "unlock");
       onUnlock({ token: data.token, expiresAt: data.expiresAt, role: data.role });
     } catch (e) {
       playSfx("error");
@@ -184,11 +184,11 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
     const onKey = (e: KeyboardEvent) => {
       if (/^\d$/.test(e.key)) {
         unlockSfx();
-        playSfx("tap");
+        playSfx("keypad");
         setPin((p) => (p.length < 12 ? p + e.key : p));
       } else if (e.key === "Backspace") {
         unlockSfx();
-        playSfx("tap");
+        playSfx("remove");
         setPin((p) => p.slice(0, -1));
       } else if (e.key === "Enter") {
         void submitRef.current();
@@ -200,13 +200,13 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
 
   const tapDigit = (d: string) => {
     unlockSfx();
-    playSfx("tap");
+    playSfx("keypad");
     setPin((p) => (p.length < 12 ? p + d : p));
   };
 
   const tapDelete = () => {
     unlockSfx();
-    playSfx("tap");
+    playSfx("remove");
     setPin((p) => p.slice(0, -1));
   };
 
