@@ -2,239 +2,82 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
-import {
-  Bot,
-  ChartColumn,
-  ClipboardCheck,
-  LayoutGrid,
-  Moon,
-  Package,
-  Settings,
-  ShoppingBag,
-  ShoppingCart,
-  Stamp,
-  Sun,
-  Vault,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import type { OrderView } from "@/lib/ops-api";
 import type { OwnerView } from "@/lib/staff-views";
-import { BadgeIcon, CleanWordmark, type BadgeIconName } from "@/components/ui/badge-icon";
+import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
-export type StaffNavGroup = "front" | "stock" | "finance";
-
+/**
+ * Single source of truth for every /staff workspace entry.
+ * Each view is reachable from exactly ONE place:
+ *  - CORE_DOCK_IDS → header dock (md+) / bottom dock (< md), the 5 jobs done every shift
+ *  - everything else → right drawer (#mobile-header-more)
+ */
 export interface StaffNavItem {
   id: OwnerView;
   label: string;
   short: string;
-  hint: string;
   drawerHint?: string;
-  img: string;
   medallion: string;
-  badgeIcon?: BadgeIconName;
-  icon: LucideIcon;
-  group: StaffNavGroup;
-  activeCls: string;
-  dotCls: string;
-  auraLight: string;
-  auraDark: string;
 }
 
-export const STAFF_NAV_GROUPS: {
-  id: StaffNavGroup;
-  label: string;
-  dotCls: string;
-}[] = [
-  { id: "front", label: "ขายหน้าร้าน", dotCls: "bg-emerald-500" },
-  { id: "stock", label: "สินค้า & คลัง", dotCls: "bg-sky-500" },
-  { id: "finance", label: "การเงิน & ระบบ", dotCls: "bg-amber-500" },
-];
-
-const CORBEL_ACTIVE_PILL =
-  "border-[#00A651]/45 bg-[#00A651]/15 text-[#A6FF00]";
-
 export const STAFF_NAV_ITEMS: StaffNavItem[] = [
-  {
-    id: "dash",
-    label: "ภาพรวม & วิเคราะห์",
-    short: "ภาพรวม",
-    drawerHint: "ยอดขาย · กราฟ · สินค้าขายดี",
-    hint: "แดชบอร์ดยอดขายสดและแนวโน้มรายวัน",
-    img: "/brand/staff/nav-png/dash.png",
-    medallion: "/brand/staff/nav-png/dash.png",
-    icon: ChartColumn,
-    group: "finance",
-    activeCls: CORBEL_ACTIVE_PILL,
-    dotCls: "bg-emerald-400",
-    auraLight: "border-slate-200 bg-white",
-    auraDark: "border-white/10 bg-[#0C1510]",
-  },
-  {
-    id: "pos",
-    label: "ขายหน้าร้าน POS",
-    short: "ขาย POS",
-    hint: "คิดเงินด่วน ออกบิลหน้าร้าน และพิมพ์การ์ดสลิป VIP",
-    img: "/brand/pos-ui/action-pos.png",
-    medallion: "/brand/pos-ui/action-pos.png",
-    icon: ShoppingCart,
-    group: "front",
-    activeCls: CORBEL_ACTIVE_PILL,
-    dotCls: "bg-emerald-400",
-    auraLight: "border-slate-200 bg-white",
-    auraDark: "border-white/10 bg-[#0C1510]",
-  },
-  {
-    id: "orders",
-    label: "รายการออเดอร์",
-    short: "ออเดอร์",
-    hint: "รับบิล จัดส่งเดลิเวอรี่ และอัปเดตสถานะออเดอร์สด",
-    img: "/brand/pos-ui/action-orders.png",
-    medallion: "/brand/pos-ui/action-orders.png",
-    icon: ShoppingBag,
-    group: "front",
-    activeCls: CORBEL_ACTIVE_PILL,
-    dotCls: "bg-amber-400",
-    auraLight: "border-slate-200 bg-white",
-    auraDark: "border-white/10 bg-[#0C1510]",
-  },
-  {
-    id: "stamp",
-    label: "สมาชิก & ตอกบัตร",
-    short: "สมาชิก",
-    hint: "ค้นหาสมาชิก ตอกบัตร 10 แถม 1 และแก้ไขข้อมูลลูกค้า",
-    img: "/icons/3d/ui-stamp.webp",
-    medallion: "/icons/3d/ui-stamp.webp",
-    badgeIcon: "ui-stamp",
-    icon: Stamp,
-    group: "front",
-    activeCls: CORBEL_ACTIVE_PILL,
-    dotCls: "bg-emerald-400",
-    auraLight: "border-slate-200 bg-white",
-    auraDark: "border-white/10 bg-[#0C1510]",
-  },
+  { id: "dash", label: "ภาพรวม & วิเคราะห์", short: "ภาพรวม", medallion: "/brand/staff/nav-png/dash.png" },
+  { id: "pos", label: "ขายหน้าร้าน POS", short: "ขาย POS", medallion: "/brand/pos-ui/action-pos.png" },
+  { id: "orders", label: "รายการออเดอร์", short: "ออเดอร์", medallion: "/brand/pos-ui/action-orders.png" },
+  { id: "stamp", label: "สมาชิก & ตอกบัตร", short: "สมาชิก", medallion: "/icons/3d/ui-stamp.webp" },
+  { id: "shift", label: "สรุปปิดกะ", short: "ปิดกะ", medallion: "/icons/3d/ui-shift.webp" },
   {
     id: "stock",
     label: "คลังสต็อก & หม้อต้ม",
     short: "สต็อก",
     drawerHint: "นับสต็อก · รับของเข้า · หม้อต้ม",
-    hint: "นับสต็อก รับของเข้า และติดตามรอบต้มน้ำสมุนไพร",
-    img: "/icons/3d/pot-boil.webp",
     medallion: "/icons/3d/pot-boil.webp",
-    badgeIcon: "pot-boil",
-    icon: Package,
-    group: "stock",
-    activeCls: CORBEL_ACTIVE_PILL,
-    dotCls: "bg-sky-400",
-    auraLight: "border-slate-200 bg-white",
-    auraDark: "border-white/10 bg-[#0C1510]",
   },
   {
     id: "menu",
     label: "จัดการเมนู & ราคา",
     short: "จัดการเมนู",
     drawerHint: "เพิ่มสินค้า · แก้ราคา · เปิด/ปิดของ",
-    hint: "เพิ่มรายการสินค้าใหม่ แก้ราคา และเปิด/ปิดสินค้าหมด",
-    img: "/icons/3d/ui-list.webp",
     medallion: "/icons/3d/ui-list.webp",
-    badgeIcon: "ui-list",
-    icon: LayoutGrid,
-    group: "stock",
-    activeCls: CORBEL_ACTIVE_PILL,
-    dotCls: "bg-emerald-400",
-    auraLight: "border-slate-200 bg-white",
-    auraDark: "border-white/10 bg-[#0C1510]",
-  },
-  {
-    id: "shift",
-    label: "สรุปปิดกะ VIP",
-    short: "ปิดกะ",
-    drawerHint: "นับเงินสด · ออกใบสรุปกะ",
-    hint: "ตรวจนับเงินสด สรุปยอดกะ และส่งสรุปเข้า Telegram",
-    img: "/icons/3d/ui-shift.webp",
-    medallion: "/icons/3d/ui-shift.webp",
-    badgeIcon: "ui-shift",
-    icon: ClipboardCheck,
-    group: "finance",
-    activeCls: CORBEL_ACTIVE_PILL,
-    dotCls: "bg-amber-400",
-    auraLight: "border-slate-200 bg-white",
-    auraDark: "border-white/10 bg-[#0C1510]",
   },
   {
     id: "ledger",
     label: "บัญชีรายรับ-จ่าย",
     short: "บัญชี",
     drawerHint: "รายรับ-จ่าย · 3 กระเป๋าเงิน",
-    hint: "บันทึกค่าใช้จ่าย 3 กระเป๋าเงิน เบิกเงิน และเช็กกำไรสุทธิ",
-    img: "/icons/3d/ui-ledger.webp",
     medallion: "/icons/3d/ui-ledger.webp",
-    badgeIcon: "ui-ledger",
-    icon: Wallet,
-    group: "finance",
-    activeCls: CORBEL_ACTIVE_PILL,
-    dotCls: "bg-emerald-400",
-    auraLight: "border-slate-200 bg-white",
-    auraDark: "border-white/10 bg-[#0C1510]",
   },
   {
     id: "vault",
     label: "ตู้เซฟเก็บกำไร",
     short: "ตู้เซฟ",
     drawerHint: "โอนเก็บกำไร · เงินสำรองเจ้าของ",
-    hint: "แยกเงินทุนหมุนเวียนและโอนเก็บกำไรเข้าตู้เซฟเจ้าของร้าน",
-    img: "/brand/pos-ui/action-vault.png",
     medallion: "/brand/pos-ui/action-vault.png",
-    icon: Vault,
-    group: "finance",
-    activeCls: CORBEL_ACTIVE_PILL,
-    dotCls: "bg-amber-400",
-    auraLight: "border-slate-200 bg-white",
-    auraDark: "border-white/10 bg-[#0C1510]",
   },
   {
     id: "bot",
     label: "บอทแชท AI",
     short: "บอทแชท",
     drawerHint: "Telegram · Messenger · AI OCR",
-    hint: "เชื่อมต่อบอท Telegram, แชทเพจ Facebook และ AI อ่านสลิป",
-    img: "/icons/3d/ui-telegram.webp",
     medallion: "/icons/3d/ui-telegram.webp",
-    badgeIcon: "ui-telegram",
-    icon: Bot,
-    group: "finance",
-    activeCls: CORBEL_ACTIVE_PILL,
-    dotCls: "bg-emerald-400",
-    auraLight: "border-slate-200 bg-white",
-    auraDark: "border-white/10 bg-[#0C1510]",
   },
   {
     id: "settings",
     label: "ตั้งค่า & บันทึก",
     short: "ตั้งค่า",
-    drawerHint: "โทนสี · ชื่อกะ · บันทึกระบบ",
-    hint: "โทนสีหลังบ้าน ชื่อผู้ใช้งานกะนี้ และประวัติกิจกรรมระบบ",
-    img: "/brand/staff/nav-png/settings.png",
+    drawerHint: "เทมเพลตสี · เสียง · ชื่อกะ · บันทึกระบบ",
     medallion: "/brand/staff/nav-png/settings.png",
-    icon: Settings,
-    group: "finance",
-    activeCls: CORBEL_ACTIVE_PILL,
-    dotCls: "bg-amber-400",
-    auraLight: "border-slate-200 bg-white",
-    auraDark: "border-white/10 bg-[#0C1510]",
   },
 ];
 
 const SHOW_SEARCH_VIEWS: OwnerView[] = ["pos", "orders"];
 
-const CORE_DOCK_IDS: OwnerView[] = ["dash", "pos", "orders", "stamp"];
-const CORE_DOCK_ITEMS = CORE_DOCK_IDS.map(
-  (id) => STAFF_NAV_ITEMS.find((i) => i.id === id)!,
-).filter(Boolean);
-const DRAWER_ADMIN_ITEMS = STAFF_NAV_ITEMS.filter(
-  (i) => !CORE_DOCK_IDS.includes(i.id),
-);
+/** The 5 every-shift jobs: identical on desktop header dock and mobile bottom dock. */
+const CORE_DOCK_IDS: OwnerView[] = ["dash", "pos", "orders", "stamp", "shift"];
+const CORE_DOCK_ITEMS = STAFF_NAV_ITEMS.filter((i) => CORE_DOCK_IDS.includes(i.id));
+const DRAWER_ADMIN_ITEMS = STAFF_NAV_ITEMS.filter((i) => !CORE_DOCK_IDS.includes(i.id));
 
 const EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -438,7 +281,7 @@ export function StaffLayout({
             </div>
           </nav>
 
-          {/* Right: Search + "+ เปิดบิล" (#A6FF00 dark text + ui-plus) + standalone ui-menu */}
+          {/* Right: Search + drawer menu (POS lives in the dock — no duplicate "+ เปิดบิล" CTA) */}
           <div className="flex shrink-0 items-center gap-2">
             {showSearch && (
               <div className="relative hidden w-48 xl:block">
@@ -458,18 +301,6 @@ export function StaffLayout({
                   }`}
                 />
               </div>
-            )}
-
-            {activeView !== "pos" && (
-              <button
-                type="button"
-                onClick={() => handleSelectView("pos")}
-                className="inline-flex min-h-[42px] items-center gap-2 whitespace-nowrap rounded-full border border-[#A6FF00] bg-[#A6FF00] px-3.5 text-xs font-extrabold text-[#050816] transition hover:brightness-105 active:scale-95"
-                id="header-quick-new-order"
-              >
-                <BadgeIcon name="ui-plus" size="xs" />
-                <span>+ เปิดบิล</span>
-              </button>
             )}
 
             <button
@@ -510,6 +341,33 @@ export function StaffLayout({
               />
             </div>
           </div>
+        )}
+
+        {activeDrawerItem && (
+          <button
+            type="button"
+            id="staff-drawer-crumb"
+            onClick={toggleDrawer}
+            aria-label={`เปิดเมนูจัดการ · ตอนนี้อยู่ที่ ${activeDrawerItem.label}`}
+            className={`mb-3 inline-flex min-h-[36px] items-center gap-2 rounded-full border px-3 text-xs font-bold md:hidden ${
+              isLight
+                ? "border-[#E2E8F0] bg-white text-[#0A1A36]"
+                : "border-[#FFC400]/35 bg-[#0C1510] text-[#FFC400]"
+            }`}
+          >
+            <BadgeIcon name="ui-menu" size="2xs" />
+            <span className="text-[#94A3B8]">เมนู</span>
+            <span aria-hidden>›</span>
+            <img
+              src={activeDrawerItem.medallion}
+              alt=""
+              width={18}
+              height={18}
+              decoding="async"
+              className="size-[18px] object-contain"
+            />
+            <span>{activeDrawerItem.label}</span>
+          </button>
         )}
 
         <div className="min-w-0 pb-28 md:pb-10">{children}</div>
@@ -571,7 +429,7 @@ export function StaffLayout({
                       </button>
                     </div>
 
-                    {/* All 7 Management Workspaces */}
+                    {/* Back-office workspaces not in the dock (each view appears once) */}
                     <div className="grid gap-1.5">
                       <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">
                         คลัง · บัญชีการเงิน · ระบบร้าน
@@ -697,7 +555,7 @@ export function StaffLayout({
           document.body,
         )}
 
-      {/* Mobile Floating Gold-Bordered 5-Slot Dock (< md) */}
+      {/* Mobile 5-slot dock (< md) — same 5 jobs as the desktop header dock; drawer via header menu */}
       <nav
         aria-label="แถบนำทางหลักมือถือ"
         id="mobile-bottom-nav"
@@ -744,24 +602,6 @@ export function StaffLayout({
           );
         })}
 
-        <button
-          type="button"
-          id="staff-bottom-more"
-          onClick={toggleDrawer}
-          aria-expanded={drawerOpen}
-          className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10px] font-bold transition active:scale-95 ${
-            Boolean(activeDrawerItem) || drawerOpen
-              ? isLight
-                ? "bg-[#00A651]/12 text-[#00A651]"
-                : "border border-[#FFC400]/45 bg-[#111D16] text-[#FFC400]"
-              : isLight
-                ? "hover:bg-[#EEF2F7] hover:text-[#0A1A36]"
-                : "hover:bg-[#111D16] hover:text-white"
-          }`}
-        >
-          <BadgeIcon name="ui-menu" size="xs" />
-          <span className="truncate">เมนูขวา</span>
-        </button>
       </nav>
     </div>
   );

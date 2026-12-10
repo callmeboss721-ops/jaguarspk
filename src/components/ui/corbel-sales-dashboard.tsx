@@ -4,14 +4,7 @@
  * Supports standalone Corbel demo mode AND live JAGUAR SPK Postgres operational data.
  */
 
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import {
   AnimatePresence,
   MotionConfig,
@@ -408,13 +401,26 @@ function CorbelDonut({
   );
   const r = 34;
   const c = 2 * Math.PI * r;
-  const shades = [accent, "rgba(56, 189, 248, 0.85)", "rgba(251, 191, 36, 0.85)", "rgba(167, 139, 250, 0.85)"];
+  const shades = [
+    accent,
+    "rgba(56, 189, 248, 0.85)",
+    "rgba(251, 191, 36, 0.85)",
+    "rgba(167, 139, 250, 0.85)",
+  ];
   let acc = 0;
 
   return (
     <div className="flex items-center gap-4">
       <svg viewBox="0 0 88 88" className="size-22 shrink-0 -rotate-90" aria-hidden="true">
-        <circle cx="44" cy="44" r={r} fill="none" stroke="currentColor" strokeOpacity="0.08" strokeWidth="10" />
+        <circle
+          cx="44"
+          cy="44"
+          r={r}
+          fill="none"
+          stroke="currentColor"
+          strokeOpacity="0.08"
+          strokeWidth="10"
+        />
         {parts.map((p, idx) => {
           const len = (p.value / total) * c;
           const offset = -acc;
@@ -534,7 +540,8 @@ export function CorbelSalesDashboard({
     return {
       todayRev: scope === "all" ? liveShop.todayRevenue : Math.round(liveShop.todayRevenue * ratio),
       weekRev: scope === "all" ? liveShop.weekRevenue : Math.round(liveShop.weekRevenue * ratio),
-      delivered: scope === "all" ? liveShop.todayDelivered : Math.round(liveShop.todayDelivered * ratio),
+      delivered:
+        scope === "all" ? liveShop.todayDelivered : Math.round(liveShop.todayDelivered * ratio),
       activeOrders: liveShop.activeOrders,
       completionPct: liveShop.completionPct,
       totalMembers: liveShop.totalMembers,
@@ -558,12 +565,8 @@ export function CorbelSalesDashboard({
     () => Math.max(100, ...scoped.bars.map((b) => Math.max(b.revenue, b.orders * 80))),
     [scoped.bars],
   );
-  const activeBar =
-    hoverIdx !== null ? scoped.bars[hoverIdx] : scoped.bars[scoped.bars.length - 1];
-  const maxHeat = useMemo(
-    () => Math.max(1, ...scoped.heat.flat()),
-    [scoped.heat],
-  );
+  const activeBar = hoverIdx !== null ? scoped.bars[hoverIdx] : scoped.bars[scoped.bars.length - 1];
+  const maxHeat = useMemo(() => Math.max(1, ...scoped.heat.flat()), [scoped.heat]);
 
   const visibleOrders = useMemo(() => {
     const q = orderQuery.trim().toLowerCase();
@@ -633,7 +636,9 @@ export function CorbelSalesDashboard({
                         style={{ background: tok.accent }}
                       />
                     )}
-                    <span className="relative z-10">{t === "dashboard" ? "ภาพรวม" : "ออเดอร์"}</span>
+                    <span className="relative z-10">
+                      {t === "dashboard" ? "ภาพรวม" : "ออเดอร์"}
+                    </span>
                   </button>
                 );
               })}
@@ -703,33 +708,37 @@ export function CorbelSalesDashboard({
               })}
             </div>
 
-            {/* Minimal Palette Switcher */}
-            <div
-              aria-label="โทนสีแดชบอร์ด"
-              className="hidden items-center gap-1.5 rounded-full border border-[var(--cb-border)] bg-[var(--cb-card)] px-2.5 py-1.5 sm:inline-flex"
-            >
-              <Palette size={13} className="text-[var(--cb-sub)]" />
-              {(
-                [
-                  { id: "sage", dot: "#10b981", label: "มรกต" },
-                  { id: "mono", dot: "#a1a1aa", label: "มินิมอล" },
-                  { id: "ocean", dot: "#38bdf8", label: "โอเชียน" },
-                  { id: "pastel", dot: "#eab308", label: "อำพัน" },
-                ] as const
-              ).map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  title={`โทน ${p.label}`}
-                  aria-label={`โทน ${p.label}`}
-                  onClick={() => setPalette(p.id)}
-                  className={`size-4 rounded-full transition ${
-                    palette === p.id ? "scale-110 ring-2 ring-[var(--cb-fg)] ring-offset-1 ring-offset-[var(--cb-card)]" : "opacity-60 hover:opacity-100"
-                  }`}
-                  style={{ background: p.dot }}
-                />
-              ))}
-            </div>
+            {/* Minimal Palette Switcher (standalone only — /staff colours come from the eye templates) */}
+            {!embedded && (
+              <div
+                aria-label="โทนสีแดชบอร์ด"
+                className="hidden items-center gap-1.5 rounded-full border border-[var(--cb-border)] bg-[var(--cb-card)] px-2.5 py-1.5 sm:inline-flex"
+              >
+                <Palette size={13} className="text-[var(--cb-sub)]" />
+                {(
+                  [
+                    { id: "sage", dot: "#10b981", label: "มรกต" },
+                    { id: "mono", dot: "#a1a1aa", label: "มินิมอล" },
+                    { id: "ocean", dot: "#38bdf8", label: "โอเชียน" },
+                    { id: "pastel", dot: "#eab308", label: "อำพัน" },
+                  ] as const
+                ).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    title={`โทน ${p.label}`}
+                    aria-label={`โทน ${p.label}`}
+                    onClick={() => setPalette(p.id)}
+                    className={`size-4 rounded-full transition ${
+                      palette === p.id
+                        ? "scale-110 ring-2 ring-[var(--cb-fg)] ring-offset-1 ring-offset-[var(--cb-card)]"
+                        : "opacity-60 hover:opacity-100"
+                    }`}
+                    style={{ background: p.dot }}
+                  />
+                ))}
+              </div>
+            )}
 
             {liveShop?.onExportCsv && (
               <button
@@ -747,128 +756,140 @@ export function CorbelSalesDashboard({
         {activeTab === "dashboard" ? (
           <div className="grid gap-4">
             {/* 1. Calm 4-Column KPI Strip (Generous Whitespace, Zero Rainbow Noise) */}
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" id="owner-bento-grid">
-              {/* KPI 1: Today Revenue */}
-              <div
-                id="bento-hero-revenue"
-                className="flex flex-col justify-between rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-card)] p-4 sm:p-5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[var(--cb-sub)]">ยอดขายวันนี้</span>
-                  {liveShop?.onQuickAction && (
-                    <button
-                      type="button"
-                      onClick={() => liveShop.onQuickAction?.("ledger")}
-                      className="-my-1.5 -mr-2 inline-flex min-h-[32px] min-w-[36px] items-center justify-center gap-0.5 rounded-full px-2.5 text-[11px] font-semibold text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
-                    >
-                      บัญชี <ArrowUpRight size={12} />
-                    </button>
-                  )}
-                </div>
-                <p
-                  id="dash-revenue-today"
-                  className="mt-3 font-mono text-2xl font-bold tracking-tight sm:text-3xl"
+            {/* Embedded in /staff the executive KPI row already shows these numbers */}
+            {!embedded && (
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" id="owner-bento-grid">
+                {/* KPI 1: Today Revenue */}
+                <div
+                  id="bento-hero-revenue"
+                  className="flex flex-col justify-between rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-card)] p-4 sm:p-5"
                 >
-                  <AnimatedNumber value={scoped.todayRev} prefix={currency} />
-                </p>
-                <div className="mt-3 flex items-center justify-between border-t border-[var(--cb-border)] pt-2.5 text-[11px] text-[var(--cb-sub)]">
-                  <span>รวม 7 วัน</span>
-                  <span className="font-mono font-semibold text-[var(--cb-fg)]">
-                    {currency}
-                    {scoped.weekRev.toLocaleString("th-TH")}
-                  </span>
-                </div>
-              </div>
-
-              {/* KPI 2: Orders Delivered */}
-              <div className="flex flex-col justify-between rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-card)] p-4 sm:p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[var(--cb-sub)]">บิลสำเร็จวันนี้</span>
-                  {liveShop?.onQuickAction && (
-                    <button
-                      type="button"
-                      onClick={() => liveShop.onQuickAction?.("orders")}
-                      className="-my-1.5 -mr-2 inline-flex min-h-[32px] min-w-[36px] items-center justify-center gap-0.5 rounded-full px-2.5 text-[11px] font-semibold text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
-                    >
-                      ดูบิล <ArrowUpRight size={12} />
-                    </button>
-                  )}
-                </div>
-                <p className="mt-3 font-mono text-2xl font-bold tracking-tight sm:text-3xl">
-                  <AnimatedNumber value={scoped.delivered} />
-                  <span className="ml-1.5 font-sans text-xs font-normal text-[var(--cb-sub)]">บิล</span>
-                </p>
-                <div className="mt-3 flex items-center justify-between border-t border-[var(--cb-border)] pt-2.5 text-[11px] text-[var(--cb-sub)]">
-                  <span>รอจัดส่ง {scoped.activeOrders} บิล</span>
-                  <span
-                    className="rounded-full px-2 py-0.5 font-mono font-semibold"
-                    style={{ background: tok.accentSoft, color: tok.accent }}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[var(--cb-sub)]">ยอดขายวันนี้</span>
+                    {liveShop?.onQuickAction && (
+                      <button
+                        type="button"
+                        onClick={() => liveShop.onQuickAction?.("ledger")}
+                        className="-my-1.5 -mr-2 inline-flex min-h-[32px] min-w-[36px] items-center justify-center gap-0.5 rounded-full px-2.5 text-[11px] font-semibold text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
+                      >
+                        บัญชี <ArrowUpRight size={12} />
+                      </button>
+                    )}
+                  </div>
+                  <p
+                    id="dash-revenue-today"
+                    className="mt-3 font-mono text-2xl font-bold tracking-tight sm:text-3xl"
                   >
-                    {scoped.completionPct}%
-                  </span>
+                    <AnimatedNumber value={scoped.todayRev} prefix={currency} />
+                  </p>
+                  <div className="mt-3 flex items-center justify-between border-t border-[var(--cb-border)] pt-2.5 text-[11px] text-[var(--cb-sub)]">
+                    <span>รวม 7 วัน</span>
+                    <span className="font-mono font-semibold text-[var(--cb-fg)]">
+                      {currency}
+                      {scoped.weekRev.toLocaleString("th-TH")}
+                    </span>
+                  </div>
                 </div>
-              </div>
 
-              {/* KPI 3: Loyalty Members */}
-              <div className="flex flex-col justify-between rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-card)] p-4 sm:p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[var(--cb-sub)]">สมาชิกสะสมแต้ม</span>
-                  {liveShop?.onQuickAction && (
-                    <button
-                      type="button"
-                      onClick={() => liveShop.onQuickAction?.("stamp")}
-                      className="-my-1.5 -mr-2 inline-flex min-h-[32px] min-w-[36px] items-center justify-center gap-0.5 rounded-full px-2.5 text-[11px] font-semibold text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
+                {/* KPI 2: Orders Delivered */}
+                <div className="flex flex-col justify-between rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-card)] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[var(--cb-sub)]">
+                      บิลสำเร็จวันนี้
+                    </span>
+                    {liveShop?.onQuickAction && (
+                      <button
+                        type="button"
+                        onClick={() => liveShop.onQuickAction?.("orders")}
+                        className="-my-1.5 -mr-2 inline-flex min-h-[32px] min-w-[36px] items-center justify-center gap-0.5 rounded-full px-2.5 text-[11px] font-semibold text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
+                      >
+                        ดูบิล <ArrowUpRight size={12} />
+                      </button>
+                    )}
+                  </div>
+                  <p className="mt-3 font-mono text-2xl font-bold tracking-tight sm:text-3xl">
+                    <AnimatedNumber value={scoped.delivered} />
+                    <span className="ml-1.5 font-sans text-xs font-normal text-[var(--cb-sub)]">
+                      บิล
+                    </span>
+                  </p>
+                  <div className="mt-3 flex items-center justify-between border-t border-[var(--cb-border)] pt-2.5 text-[11px] text-[var(--cb-sub)]">
+                    <span>รอจัดส่ง {scoped.activeOrders} บิล</span>
+                    <span
+                      className="rounded-full px-2 py-0.5 font-mono font-semibold"
+                      style={{ background: tok.accentSoft, color: tok.accent }}
                     >
-                      ตอกบัตร <ArrowUpRight size={12} />
-                    </button>
-                  )}
+                      {scoped.completionPct}%
+                    </span>
+                  </div>
                 </div>
-                <p className="mt-3 font-mono text-2xl font-bold tracking-tight sm:text-3xl">
-                  <AnimatedNumber value={scoped.totalMembers} />
-                  <span className="ml-1.5 font-sans text-xs font-normal text-[var(--cb-sub)]">คน</span>
-                </p>
-                <div className="mt-3 flex items-center justify-between border-t border-[var(--cb-border)] pt-2.5 text-[11px] text-[var(--cb-sub)]">
-                  <span>ปั๊มแต้มวันนี้ +{scoped.todayStamps}</span>
-                  <span id="dash-stamps-today" className="font-mono font-semibold text-[var(--cb-fg)]">
-                    แลกฟรี {liveShop?.todayRedeems ?? 0}
-                  </span>
-                </div>
-              </div>
 
-              {/* KPI 4: Average Order Value + Quick POS */}
-              <div className="flex flex-col justify-between rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-card)] p-4 sm:p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[var(--cb-sub)]">เฉลี่ยต่อบิล</span>
-                  {liveShop?.onQuickAction && (
-                    <button
-                      type="button"
-                      id="dash-goto-vault"
-                      onClick={() => liveShop.onQuickAction?.("vault")}
-                      className="-my-1.5 -mr-2 inline-flex min-h-[32px] min-w-[36px] items-center justify-center gap-0.5 rounded-full px-2.5 text-[11px] font-semibold text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
+                {/* KPI 3: Loyalty Members */}
+                <div className="flex flex-col justify-between rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-card)] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[var(--cb-sub)]">สมาชิกสะสมแต้ม</span>
+                    {liveShop?.onQuickAction && (
+                      <button
+                        type="button"
+                        onClick={() => liveShop.onQuickAction?.("stamp")}
+                        className="-my-1.5 -mr-2 inline-flex min-h-[32px] min-w-[36px] items-center justify-center gap-0.5 rounded-full px-2.5 text-[11px] font-semibold text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
+                      >
+                        ตอกบัตร <ArrowUpRight size={12} />
+                      </button>
+                    )}
+                  </div>
+                  <p className="mt-3 font-mono text-2xl font-bold tracking-tight sm:text-3xl">
+                    <AnimatedNumber value={scoped.totalMembers} />
+                    <span className="ml-1.5 font-sans text-xs font-normal text-[var(--cb-sub)]">
+                      คน
+                    </span>
+                  </p>
+                  <div className="mt-3 flex items-center justify-between border-t border-[var(--cb-border)] pt-2.5 text-[11px] text-[var(--cb-sub)]">
+                    <span>ปั๊มแต้มวันนี้ +{scoped.todayStamps}</span>
+                    <span
+                      id="dash-stamps-today"
+                      className="font-mono font-semibold text-[var(--cb-fg)]"
                     >
-                      ตู้เซฟ <ArrowUpRight size={12} />
-                    </button>
-                  )}
+                      แลกฟรี {liveShop?.todayRedeems ?? 0}
+                    </span>
+                  </div>
                 </div>
-                <p className="mt-3 font-mono text-2xl font-bold tracking-tight sm:text-3xl">
-                  <AnimatedNumber value={scoped.avgBill} prefix={currency} />
-                </p>
-                <div className="mt-3 flex items-center justify-between gap-1.5 border-t border-[var(--cb-border)] pt-2.5 text-[11px]">
-                  <span className="truncate text-[var(--cb-sub)]">บิลด่วน</span>
-                  {liveShop?.onQuickAction && (
-                    <button
-                      type="button"
-                      id="owner-quick-pos"
-                      onClick={() => liveShop.onQuickAction?.("pos")}
-                      className="inline-flex min-h-[32px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[11px] font-bold transition active:scale-95"
-                      style={{ background: tok.accent, color: tok.accentFg }}
-                    >
-                      <Plus size={12} /> ขาย POS
-                    </button>
-                  )}
+
+                {/* KPI 4: Average Order Value + Quick POS */}
+                <div className="flex flex-col justify-between rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-card)] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[var(--cb-sub)]">เฉลี่ยต่อบิล</span>
+                    {liveShop?.onQuickAction && (
+                      <button
+                        type="button"
+                        id="dash-goto-vault"
+                        onClick={() => liveShop.onQuickAction?.("vault")}
+                        className="-my-1.5 -mr-2 inline-flex min-h-[32px] min-w-[36px] items-center justify-center gap-0.5 rounded-full px-2.5 text-[11px] font-semibold text-[var(--cb-sub)] hover:text-[var(--cb-fg)]"
+                      >
+                        ตู้เซฟ <ArrowUpRight size={12} />
+                      </button>
+                    )}
+                  </div>
+                  <p className="mt-3 font-mono text-2xl font-bold tracking-tight sm:text-3xl">
+                    <AnimatedNumber value={scoped.avgBill} prefix={currency} />
+                  </p>
+                  <div className="mt-3 flex items-center justify-between gap-1.5 border-t border-[var(--cb-border)] pt-2.5 text-[11px]">
+                    <span className="truncate text-[var(--cb-sub)]">บิลด่วน</span>
+                    {liveShop?.onQuickAction && (
+                      <button
+                        type="button"
+                        id="owner-quick-pos"
+                        onClick={() => liveShop.onQuickAction?.("pos")}
+                        className="inline-flex min-h-[32px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[11px] font-bold transition active:scale-95"
+                        style={{ background: tok.accent, color: tok.accentFg }}
+                      >
+                        <Plus size={12} /> ขาย POS
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* 2. Main Analytics Row: 7-Day Bar Chart with Travelling Lens (8 cols) + Sales Gauge & Split Donut (4 cols) */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -899,7 +920,8 @@ export function CorbelSalesDashboard({
                 >
                   {scoped.bars.map((bar, idx) => {
                     const val = bar.revenue > 0 ? bar.revenue : bar.orders * 80;
-                    const heightPct = val > 0 ? Math.max(12, Math.round((val / maxBarRev) * 100)) : 5;
+                    const heightPct =
+                      val > 0 ? Math.max(12, Math.round((val / maxBarRev) * 100)) : 5;
                     const isFocused =
                       hoverIdx !== null ? hoverIdx === idx : idx === scoped.bars.length - 1;
 
@@ -924,7 +946,9 @@ export function CorbelSalesDashboard({
                             isFocused ? "opacity-100" : "opacity-55"
                           }`}
                         >
-                          {bar.revenue > 0 ? `${currency}${bar.revenue.toLocaleString("th-TH")}` : "–"}
+                          {bar.revenue > 0
+                            ? `${currency}${bar.revenue.toLocaleString("th-TH")}`
+                            : "–"}
                         </span>
                         <div className="relative z-10 flex h-32 w-full max-w-[34px] items-end overflow-hidden rounded-lg bg-[var(--cb-muted)]">
                           <motion.div
@@ -968,7 +992,9 @@ export function CorbelSalesDashboard({
                     <p className="text-[var(--cb-sub)]">เฉลี่ยต่อวัน</p>
                     <p className="mt-0.5 font-mono text-sm font-bold">
                       {currency}
-                      {Math.round(scoped.weekRev / Math.max(1, scoped.bars.length)).toLocaleString("th-TH")}
+                      {Math.round(scoped.weekRev / Math.max(1, scoped.bars.length)).toLocaleString(
+                        "th-TH",
+                      )}
                     </p>
                   </div>
                 </div>
@@ -1009,7 +1035,9 @@ export function CorbelSalesDashboard({
                 <div className="mb-4 flex items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-semibold">ความหนาแน่นออเดอร์ตามช่วงเวลา</h2>
-                    <p className="text-xs text-[var(--cb-sub)]">เปรียบเทียบ 4 ช่วงเวลากะดึก–กลางวัน ตลอด 7 วัน</p>
+                    <p className="text-xs text-[var(--cb-sub)]">
+                      เปรียบเทียบ 4 ช่วงเวลากะดึก–กลางวัน ตลอด 7 วัน
+                    </p>
                   </div>
                   <Clock size={15} className="text-[var(--cb-sub)]" />
                 </div>
@@ -1068,7 +1096,10 @@ export function CorbelSalesDashboard({
 
                 <ul className="divide-y divide-[var(--cb-border)]">
                   {(liveShop?.topProducts ?? []).slice(0, 5).map((item, idx) => (
-                    <li key={item.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-0">
+                    <li
+                      key={item.id}
+                      className="flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-0"
+                    >
                       <div className="flex min-w-0 items-center gap-3">
                         <span className="w-4 shrink-0 font-mono text-xs font-semibold text-[var(--cb-sub)]">
                           {idx + 1}
@@ -1117,7 +1148,10 @@ export function CorbelSalesDashboard({
                 <h2 className="text-sm font-semibold">คิวออเดอร์ล่าสุด</h2>
               </div>
               <div className="relative w-full max-w-xs">
-                <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--cb-sub)]" />
+                <Search
+                  size={14}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--cb-sub)]"
+                />
                 <input
                   type="search"
                   value={orderQuery}
@@ -1129,7 +1163,9 @@ export function CorbelSalesDashboard({
             </div>
 
             {visibleOrders.length === 0 ? (
-              <p className="py-10 text-center text-xs text-[var(--cb-sub)]">ไม่มีรายการออเดอร์ในตัวกรองนี้</p>
+              <p className="py-10 text-center text-xs text-[var(--cb-sub)]">
+                ไม่มีรายการออเดอร์ในตัวกรองนี้
+              </p>
             ) : (
               <ul className="divide-y divide-[var(--cb-border)]">
                 {visibleOrders.map((o) => {
@@ -1147,8 +1183,12 @@ export function CorbelSalesDashboard({
                         className="flex w-full items-center justify-between gap-3 py-3 text-left transition hover:opacity-85"
                       >
                         <div className="min-w-0">
-                          <p className="text-xs font-bold">{o.orderCode} · {o.area}</p>
-                          <p className="truncate text-[11px] text-[var(--cb-sub)]">{o.itemsSummary}</p>
+                          <p className="text-xs font-bold">
+                            {o.orderCode} · {o.area}
+                          </p>
+                          <p className="truncate text-[11px] text-[var(--cb-sub)]">
+                            {o.itemsSummary}
+                          </p>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                           <img

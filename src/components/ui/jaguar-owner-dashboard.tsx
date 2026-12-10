@@ -25,7 +25,6 @@ import {
   Eye,
   Loader2,
   Moon,
-  Palette,
   Pencil,
   RefreshCw,
   Save,
@@ -78,12 +77,7 @@ import {
 import { formatDateTime, formatNumber, relativeTime } from "@/components/admin/admin-ui";
 import { StaffLayout } from "@/components/staff-layout";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
-import {
-  BRAND_CONSOLE_BACKDROPS,
-  BrandPngButton,
-  BrandStatusBadge,
-  useBrandBackdrop,
-} from "@/components/ui/brand-locked-assets";
+import { BrandPngButton, BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon, badgeIconSrc, productBadgeIconName } from "@/components/ui/badge-icon";
 import { MENU } from "@/lib/catalog";
 
@@ -139,28 +133,12 @@ export interface JaguarOwnerDashboardProps {
   onViewChange: (v: LegacyOwnerView) => void;
 }
 
-const ACCENTS = [
-  {
-    name: "เขียวมรกต JAGUAR · เรียกทรัพย์ & ปิดบิลไว (ค่าเริ่มต้น)",
-    psych: "มาตรฐาน Brand Guidelines 2026 อ่านตัวเลขชัด สบายตาทั้งกลางวันและกะดึก",
-    hex: "#00A651",
-  },
-  {
-    name: "น้ำเงินโคบอลต์ Fintech · แม่นยำ & น่าเชื่อถือ",
-    psych: "โทนธนาคารและพอร์ตการเงิน อ่านตัวเลขชัด สบายตา",
-    hex: "#2a67e8",
-  },
-  {
-    name: "ทองอำพัน Royal Gold · พลังงาน & กระตุ้นยอด",
-    psych: "ดึงดูดสายตา ตื่นตัวคึกคัก เหมาะกับช่วงพีคดึกและจัดโปรโมชั่น",
-    hex: "#FFC400",
-  },
-  {
-    name: "ฟ้าน้ำทะเล · สบายตาลดความล้ากะดึก",
-    psych: "ลดความตึงเครียดของสายตา เหมาะกับพนักงานเฝ้ากะดึกยาว 24 ชม.",
-    hex: "#38BDF8",
-  },
-];
+/**
+ * Fixed fintech accent for the fy-* palette. Colour choice is now owned by the
+ * eye-comfort templates (Settings › เทมเพลตสี), so the old accent picker and the
+ * never-rendered brand backdrop picker were removed to keep ONE colour control.
+ */
+const FY_ACCENT = "#2a67e8";
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
   received: "รับออเดอร์",
@@ -582,18 +560,9 @@ export function JaguarOwnerDashboard({
       // Ignore storage quota errors
     }
   }, []);
-  const [brandBg, setBrandBg] = useBrandBackdrop();
   const [orderFilter, setOrderFilter] = useState<
     "all" | "received" | "delivering" | "delivered" | "cancelled" | "cash" | "qr"
   >("all");
-  const [accent, setAccent] = useState<string>(() => {
-    try {
-      const saved = localStorage.getItem("jg-pos-accent");
-      return saved && /^#[0-9a-fA-F]{6}$/.test(saved) ? saved : "#2a67e8";
-    } catch {
-      return "#2a67e8";
-    }
-  });
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
   const [dash, setDash] = useState<StaffDashboardData | null>(null);
@@ -641,8 +610,13 @@ export function JaguarOwnerDashboard({
           }
         }
         seenOrderIds.current = new Set(incoming.map((x) => x.orderCode));
-        if (d) setDash(d);
-        setOrders(o);
+        // Skip re-rendering the whole back office when a poll returns identical data.
+        if (d) {
+          const dashSig = JSON.stringify(d);
+          setDash((prev) => (prev && JSON.stringify(prev) === dashSig ? prev : d));
+        }
+        const ordersSig = JSON.stringify(o);
+        setOrders((prev) => (JSON.stringify(prev) === ordersSig ? prev : o));
       } catch (e) {
         if (seq !== reqSeqRef.current) return;
         const msg = e instanceof Error ? e.message : "";
@@ -755,7 +729,7 @@ export function JaguarOwnerDashboard({
   return (
     <div
       className={`fy-root ${theme === "dark" ? "fy-dark" : ""} min-h-dvh overflow-x-clip`}
-      style={{ "--fy-a": accent } as CSSProperties}
+      style={{ "--fy-a": FY_ACCENT } as CSSProperties}
       data-eye={eye.id}
       data-eye-remap={eye.mode === "dark" && eye.id !== "jaguar" ? "" : undefined}
       id="owner-dashboard"
@@ -1589,7 +1563,7 @@ export function JaguarOwnerDashboard({
                           <Clock size={16} className="shrink-0 text-[var(--fintech-cobalt)]" />
                           <span className="min-w-0">
                             <span className="block truncate text-xs font-extrabold text-[var(--fy-fg)] sm:text-sm">
-                              อัตโนมัติตามกะ (บอส ☀ / กะดึก ☾)
+                              อัตโนมัติตามกะ (กะบอส / กะดึก)
                             </span>
                             <span className="block truncate text-[11px] text-[var(--fy-fg-m)]">
                               {eyePref === "auto" ? `ตอนนี้ใช้: ${eye.name}` : "สลับเป็นโทนอุ่นถนอมตาเองตอน 22:00"}
@@ -1661,99 +1635,6 @@ export function JaguarOwnerDashboard({
                         })}
                       </div>
 
-                      {/* Brand-Locked 3 Dark Console Backdrops Picker */}
-                      <div className="mt-3.5 border-t border-[var(--fy-border)] pt-3.5" id="settings-brand-backdrops">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-xs font-extrabold text-[var(--fy-fg)]">
-                            พื้นหลัง JAGUAR Brand-Locked (โหมด Dark Console)
-                          </p>
-                          <span className="text-[10px] font-semibold text-[var(--fy-fg-m)]">
-                            แสดงผลในโหมด Dark
-                          </span>
-                        </div>
-                        <div className="mt-2 grid grid-cols-3 gap-2">
-                          {BRAND_CONSOLE_BACKDROPS.map((bg) => {
-                            const active = brandBg === bg.id;
-                            return (
-                              <button
-                                key={bg.id}
-                                type="button"
-                                id={`brand-bg-${bg.id}`}
-                                onClick={() => {
-                                  unlockSfx();
-                                  playSfx("tap");
-                                  setBrandBg(bg.id);
-                                  if (theme !== "dark") applyEye("jaguar");
-                                  setToast({ msg: `เปลี่ยนพื้นหลัง Brand-Locked: ${bg.label}` });
-                                }}
-                                className={`group relative overflow-hidden rounded-2xl border p-2 text-left transition active:scale-[0.98] ${
-                                  active
-                                    ? "border-[#A6FF00] ring-2 ring-[#A6FF00]/45"
-                                    : "border-[var(--fy-border)] hover:border-[var(--fintech-cobalt)]/45"
-                                }`}
-                              >
-                                <div className="relative h-14 w-full overflow-hidden rounded-xl bg-[#090D0B]">
-                                  <img
-                                    src={bg.src}
-                                    alt={bg.label}
-                                    loading="lazy"
-                                    decoding="async"
-                                    className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
-                                  />
-                                  {active && (
-                                    <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[#A6FF00] text-[#090D0B] shadow">
-                                      <CheckCircle2 size={12} />
-                                    </span>
-                                  )}
-                                </div>
-                                <p className="mt-1.5 truncate text-[11px] font-bold text-[var(--fy-fg)]">
-                                  {bg.label}
-                                </p>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <div className="mt-3.5 grid gap-2 border-t border-[var(--fy-border)] pt-3.5">
-                        {ACCENTS.map((a) => {
-                          const on = accent === a.hex;
-                          return (
-                            <button
-                              key={a.hex}
-                              type="button"
-                              onClick={() => {
-                                unlockSfx();
-                                playSfx("tap");
-                                setAccent(a.hex);
-                                try {
-                                  localStorage.setItem("jg-pos-accent", a.hex);
-                                } catch {
-                                  // Ignore storage quota errors
-                                }
-                                setToast({ msg: `เปลี่ยนโทนจิตวิทยาสี: ${a.name}` });
-                              }}
-                              id={`accent-preset-${a.hex.slice(1)}`}
-                              className={`flex min-h-[44px] items-center gap-3 rounded-2xl border p-3 text-left transition ${
-                                on
-                                  ? "border-[var(--fintech-cobalt)] bg-[var(--fintech-cobalt)]/10 shadow-xs"
-                                  : "border-[var(--fy-border)] bg-[var(--fy-card)] hover:bg-[var(--fy-muted)]"
-                              }`}
-                            >
-                              <span
-                                className="grid size-9 shrink-0 place-items-center rounded-xl text-white shadow-sm"
-                                style={{ background: a.hex }}
-                              >
-                                {on ? <CheckCircle2 size={16} /> : <Palette size={15} />}
-                              </span>
-                              <div className="min-w-0 flex-1">
-                                <p className="truncate font-display text-xs font-extrabold sm:text-sm">{a.name}</p>
-                                <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">{a.psych}</p>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
                     </section>
 
                     <div className="grid grid-cols-1 min-w-0 content-start gap-4">

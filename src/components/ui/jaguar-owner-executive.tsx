@@ -1,17 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  ArrowUpRight,
   CheckCircle2,
-  ClipboardCheck,
   ClipboardList,
   Download,
   Lock,
-  Plus,
-  ShoppingBag,
   Stamp,
   Users,
   Vault,
-  Wallet,
 } from "lucide-react";
 import { useShop } from "@/lib/loyalty";
 import type { OrderView, StaffDashboardData } from "@/lib/ops-api";
@@ -28,10 +23,7 @@ import {
   type CorbelLiveProduct,
   type CorbelTheme,
 } from "@/components/ui/corbel-sales-dashboard";
-import {
-  BrandPngButton,
-  brandCardStyle,
-} from "@/components/ui/brand-locked-assets";
+import { BrandPngButton } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon, badgeIconSrc, productBadgeIconName } from "@/components/ui/badge-icon";
 import { staffStockOverview, type StockRow } from "@/lib/stock-api";
 
@@ -61,8 +53,6 @@ const CAT_LABEL: Record<string, string> = {
   addon: "มิกเซอร์ & เสริม",
 };
 
-type HeroCardVariant = "jaguar" | "crown" | "navy" | "crypto";
-
 export function JaguarOwnerExecutive({
   isOwner = true,
   theme = "dark",
@@ -80,14 +70,7 @@ export function JaguarOwnerExecutive({
   const shop = useShop();
   const [fallbackToken, setFallbackToken] = useState<string>("");
   const [detailTab, setDetailTab] = useState<"tx" | "vip" | "members" | "heatmap">("tx");
-  const [heroStyle, setHeroStyle] = useState<HeroCardVariant>(
-    theme === "dark" ? "jaguar" : "navy",
-  );
   const [stockRows, setStockRows] = useState<StockRow[]>([]);
-
-  useEffect(() => {
-    setHeroStyle(theme === "dark" ? "jaguar" : "navy");
-  }, [theme]);
 
   useEffect(() => {
     if (token !== undefined) return;
@@ -133,7 +116,8 @@ export function JaguarOwnerExecutive({
 
   // Symmetric 2-column KPI reconciliation (เงินสด=#00A651, โอน/QR=#38BDF8, ยอดรวม/กำไร=#FFC400)
   const kpiSummary = useMemo(() => {
-    const bkkToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
+    const bkkFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" });
+    const bkkToday = bkkFmt.format(new Date());
     let cashToday = 0;
     let qrToday = 0;
     let otherToday = 0;
@@ -143,7 +127,7 @@ export function JaguarOwnerExecutive({
     for (const o of validOrders) {
       let oDay = "";
       try {
-        oDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date(o.createdAt));
+        oDay = bkkFmt.format(new Date(o.createdAt));
       } catch {
         oDay = o.createdAt.slice(0, 10);
       }
@@ -272,19 +256,6 @@ export function JaguarOwnerExecutive({
     onViewChange(view);
   };
 
-  const isBrandHero = heroStyle === "jaguar" || heroStyle === "crown";
-  const heroClass = isBrandHero
-    ? "rounded-[20px] border border-[#00A651]/35 bg-[#0D1F10] text-white"
-    : heroStyle === "crypto"
-      ? "ft-hero-crypto"
-      : "ft-hero-navy";
-  const heroInlineStyle =
-    heroStyle === "jaguar"
-      ? brandCardStyle("jaguar-green")
-      : heroStyle === "crown"
-        ? brandCardStyle("crown-gold")
-        : undefined;
-
   return (
     <div className="grid min-w-0 grid-cols-1 gap-5" id="staff-dash-panel">
       {!isOwner && (
@@ -312,7 +283,7 @@ export function JaguarOwnerExecutive({
         </div>
       )}
 
-      {/* Symmetric 2-Column KPI Cards (เงินสด=#00A651, โอน/QR=#38BDF8, ยอดรวม/กำไร=#FFC400) */}
+      {/* One KPI row = one source of truth for today's numbers (no repeated hero / Corbel KPI strip) */}
       <section
         className="grid grid-cols-2 gap-3 lg:grid-cols-3"
         id="dash-kpi-grid"
@@ -338,7 +309,7 @@ export function JaguarOwnerExecutive({
           </p>
         </div>
 
-        <div className="fy-card !border-[#FFC400]/35 bg-[#0D1F10] p-4">
+        <div className="fy-card !border-[#FFC400]/35 bg-[#0D1F10] p-4" id="dash-kpi-total">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#94A3B8]">ยอดรวมสุทธิวันนี้</span>
             <BadgeIcon name="ui-crown" size="sm" />
@@ -346,9 +317,41 @@ export function JaguarOwnerExecutive({
           <p className="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-[#FFC400]">
             ฿{kpiSummary.totalToday.toLocaleString("th-TH")}
           </p>
+          <p className="mt-1 text-[11px] text-[#94A3B8]">
+            7 วัน ฿{Math.round(weekRev).toLocaleString("th-TH")} · เฉลี่ย/บิล ฿
+            {avgBill.toLocaleString("th-TH")}
+          </p>
         </div>
 
-        <div className="fy-card p-4">
+        <button
+          type="button"
+          id="dash-kpi-orders"
+          onClick={() => navigate("orders")}
+          className="fy-card p-4 text-left transition hover:border-[#00A651]/60 active:scale-[0.99]"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#94A3B8]">บิลส่งสำเร็จวันนี้</span>
+            <BadgeIcon name="ui-list" size="sm" />
+          </div>
+          <p className="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-white">
+            {dash?.todayDelivered ?? 0}
+            <span className="ml-1 font-sans text-xs font-semibold text-[#94A3B8]">บิล</span>
+          </p>
+          <p className="mt-1 text-[11px] text-[#94A3B8]">
+            {(dash?.activeOrders ?? 0) > 0 ? (
+              <span className="font-bold text-[#FFC400]">ค้าง {dash?.activeOrders} บิล · แตะเพื่อจัดการ</span>
+            ) : (
+              <>สำเร็จ {completionPct}% · ไม่มีบิลค้าง</>
+            )}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          id="dash-kpi-stock"
+          onClick={() => navigate("stock")}
+          className="fy-card p-4 text-left transition hover:border-[#00A651]/60 active:scale-[0.99]"
+        >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#94A3B8]">มูลค่าต้นทุนในร้าน</span>
             <BadgeIcon name="pot-boil" size="sm" />
@@ -356,180 +359,70 @@ export function JaguarOwnerExecutive({
           <p className="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-white">
             ฿{kpiSummary.totalStockCost.toLocaleString("th-TH")}
           </p>
-        </div>
+          <p className="mt-1 text-[11px] text-[#94A3B8]">แตะเพื่อเปิดคลังสต็อก</p>
+        </button>
 
-        <div className="fy-card !border-[#FFC400]/35 bg-[#0D1F10] p-4 col-span-2 lg:col-span-2">
+        <div className="fy-card !border-[#FFC400]/35 bg-[#0D1F10] p-4">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#94A3B8]">{kpiSummary.profitMode}</span>
             <BadgeIcon name="ui-verify" size="sm" />
           </div>
-          <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-2">
-            <p className="font-mono text-2xl font-extrabold tabular-nums text-[#FFC400]">
-              ฿{kpiSummary.projectedProfit.toLocaleString("th-TH")}
-            </p>
-            <button
-              type="button"
-              onClick={() => navigate("shift")}
-              className="jg-clean-btn !min-h-[36px] !border-[#A6FF00]/50 px-3 !text-xs !text-[#A6FF00]"
-            >
-              <BadgeIcon name="ui-shift" size="xs" />
-              <span>สรุปปิดกะ &amp; ส่ง Telegram</span>
-            </button>
-          </div>
+          <p className="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-[#FFC400]">
+            ฿{kpiSummary.projectedProfit.toLocaleString("th-TH")}
+          </p>
+          <p className="mt-1 text-[11px] text-[#94A3B8]">
+            สมาชิก {(dash?.totalMembers ?? 0).toLocaleString("th-TH")} คน · ปั๊มวันนี้ +{dash?.todayStamps ?? 0}
+          </p>
         </div>
       </section>
 
-      {/* Balance & Portfolio Hero Card + Quick Action Dock */}
-      <section className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-12" id="fintech-portfolio-hero">
-        <div
-          className={`${heroClass} flex flex-col justify-between p-5 sm:p-6 lg:col-span-7`}
-          style={heroInlineStyle}
+      {/* Single action bar — only actions NOT already in the dock (POS/ออเดอร์/สมาชิก/ปิดกะ live there) */}
+      <section
+        id="dash-action-bar"
+        aria-label="งานหลังบ้านด่วน"
+        className="fy-card flex flex-wrap items-center gap-2 p-3"
+      >
+        <button
+          type="button"
+          id="dash-quick-close-shift"
+          onClick={() => navigate("shift")}
+          className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#A6FF00] px-4 text-xs font-extrabold text-[#050816] transition hover:brightness-105 active:scale-95"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-white/80">
-                PORTFOLIO BALANCE · ยอดขายวันนี้
-              </span>
-            </div>
-            <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-black/35 p-1 backdrop-blur-xs">
-              {(
-                [
-                  { id: "jaguar", label: "Jaguar" },
-                  { id: "crown", label: "Crown" },
-                  { id: "navy", label: "Navy" },
-                  { id: "crypto", label: "Obsidian" },
-                ] as const
-              ).map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  onClick={() => {
-                    playSfx("tap");
-                    setHeroStyle(v.id);
-                  }}
-                  className={`rounded-lg px-2 py-0.5 text-[10px] font-bold transition ${
-                    heroStyle === v.id
-                      ? "bg-[#A6FF00] text-[#050816]"
-                      : "text-white/80 hover:text-white"
-                  }`}
-                >
-                  {v.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="my-4 flex flex-wrap items-baseline gap-3">
-            <p className="font-mono text-3xl font-extrabold tracking-tight tabular-nums text-white sm:text-4xl">
-              ฿{Math.round(todayRev).toLocaleString("th-TH")}
-            </p>
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-[#00A651]/25 px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums text-[#A6FF00]">
-              <ArrowUpRight size={13} /> สำเร็จ {completionPct}%
-            </span>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 border-t border-white/15 pt-3.5 text-xs">
-            <div>
-              <span className="block text-[10px] text-white/70">ยอดสะสม 7 วัน</span>
-              <b className="font-mono text-sm font-bold tabular-nums text-white">
-                ฿{Math.round(weekRev).toLocaleString("th-TH")}
-              </b>
-            </div>
-            <div>
-              <span className="block text-[10px] text-white/70">เฉลี่ยต่อบิล</span>
-              <b className="font-mono text-sm font-bold tabular-nums text-white">
-                ฿{avgBill.toLocaleString("th-TH")}
-              </b>
-            </div>
-            <div>
-              <span className="block text-[10px] text-white/70">ส่งสำเร็จวันนี้</span>
-              <b className="font-mono text-sm font-bold tabular-nums text-white">
-                {dash?.todayDelivered ?? 0} บิล
-              </b>
-            </div>
-          </div>
-        </div>
-
-        {/* Quick Services Card with 3D Gold-Emerald Medallions */}
-        <div className="fy-card flex flex-col justify-between p-5 lg:col-span-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-bold tracking-tight text-white">
-                เมนูลัดการเงิน &amp; ปฏิบัติการ
-              </h2>
-              <p className="text-[11px] text-[#94A3B8]">
-                แตะเหรียญ 3D เพื่อเข้าหน้าขาย สต็อก บัญชี หรือปิดกะทันที
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                id="dash-quick-close-shift"
-                onClick={() => navigate("shift")}
-                className="jg-clean-btn !min-h-[38px] px-3 !text-xs"
-              >
-                <BadgeIcon name="ui-shift" size="xs" />
-                <span>ปิดกะ</span>
-              </button>
-              <button
-                type="button"
-                id="dash-export-csv"
-                onClick={() => {
-                  playSfx("save");
-                  onExportCsv();
-                }}
-                className="jg-clean-btn !min-h-[38px] px-3 !text-xs"
-              >
-                <BadgeIcon name="ui-export" size="xs" />
-                <span>ส่งออก CSV</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="my-3 grid grid-cols-3 gap-2.5 text-center sm:grid-cols-6 sm:gap-2">
-            {(
-              [
-                { id: "pos", label: "เปิดบิล", icon: "ui-plus" },
-                { id: "orders", label: "ออเดอร์", icon: "ui-list" },
-                { id: "stamp", label: "สมาชิก", icon: "ui-stamp" },
-                { id: "stock", label: "สต็อก", icon: "pot-boil" },
-                { id: "ledger", label: "บัญชีเงิน", icon: "ui-ledger" },
-                { id: "shift", label: "ปิดกะ", icon: "ui-shift" },
-              ] as const
-            ).map((act) => (
-              <button
-                key={act.id}
-                type="button"
-                onClick={() => navigate(act.id)}
-                className="group flex flex-col items-center gap-1.5 rounded-2xl py-1 transition active:scale-95"
-              >
-                <BadgeIcon
-                  name={act.icon}
-                  size="lg"
-                  className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105"
-                />
-                <span className="truncate text-[11px] font-semibold text-white group-hover:text-[#A6FF00]">
-                  {act.label}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 border-t border-[var(--fy-border)] pt-3 text-xs">
-            <div className="rounded-xl bg-[#060B08] px-3 py-2">
-              <span className="block text-[10px] text-[#94A3B8]">ออเดอร์กำลังดำเนินการ</span>
-              <b className="font-mono text-sm font-bold tabular-nums text-white">
-                {dash?.activeOrders ?? 0} รายการ
-              </b>
-            </div>
-            <div className="rounded-xl bg-[#060B08] px-3 py-2">
-              <span className="block text-[10px] text-[#94A3B8]">สมาชิกสะสมแต้ม</span>
-              <b className="font-mono text-sm font-bold tabular-nums text-[#FFC400]">
-                {(dash?.totalMembers ?? 0).toLocaleString("th-TH")} คน
-              </b>
-            </div>
-          </div>
-        </div>
+          <BadgeIcon name="ui-shift" size="xs" />
+          <span>สรุปปิดกะ &amp; ส่ง Telegram</span>
+        </button>
+        <button
+          type="button"
+          id="dash-goto-ledger"
+          onClick={() => navigate("ledger")}
+          className="jg-clean-btn !min-h-[42px] px-3.5 !text-xs"
+        >
+          <BadgeIcon name="ui-ledger" size="xs" />
+          <span>บัญชีรายรับ-จ่าย</span>
+        </button>
+        {isOwner && (
+          <button
+            type="button"
+            id="dash-goto-vault"
+            onClick={() => navigate("vault")}
+            className="jg-clean-btn !min-h-[42px] px-3.5 !text-xs"
+          >
+            <Vault size={14} />
+            <span>ตู้เซฟ</span>
+          </button>
+        )}
+        <button
+          type="button"
+          id="dash-export-csv"
+          onClick={() => {
+            playSfx("save");
+            onExportCsv();
+          }}
+          className="jg-clean-btn !min-h-[42px] px-3.5 !text-xs sm:ml-auto"
+        >
+          <Download size={14} />
+          <span>ส่งออก CSV</span>
+        </button>
       </section>
 
       {/* Analytics Charts & Breakdown */}
@@ -559,10 +452,7 @@ export function JaguarOwnerExecutive({
           categorySplit,
           topProducts,
           recentOrders: recentLiveOrders,
-          onExportCsv: () => {
-            playSfx("save");
-            onExportCsv();
-          },
+          // CSV + KPI strip live in the executive action bar / KPI row above (no duplicates)
           onQuickAction: (target) => navigate(target),
         }}
       />
