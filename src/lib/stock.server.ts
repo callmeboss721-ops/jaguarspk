@@ -6,7 +6,9 @@
 import type { Sql } from "./db.ts";
 import { MENU } from "./catalog.ts";
 
-export type MoveKind = "receive" | "sale" | "adjust" | "waste" | "restore";
+export type MoveKind =
+  | "receive" | "sale" | "adjust" | "waste" | "restore"
+  | "giveaway" | "freebie" | "quota" | "staff_buy";
 export type StockUnit = "ขวด" | "กรัม" | "ซอง" | "ชุด";
 
 export type StockRow = {

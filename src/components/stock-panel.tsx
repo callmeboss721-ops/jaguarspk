@@ -128,6 +128,30 @@ const MOVE_META: Record<
     stripeCls: "bg-indigo-500",
     icon: RotateCcw,
   },
+  giveaway: {
+    label: "แจก (ตัดต้นทุน)",
+    badgeCls: "border-fuchsia-500/35 bg-fuchsia-500/12 text-fuchsia-700 dark:text-fuchsia-200",
+    stripeCls: "bg-fuchsia-500",
+    icon: Send,
+  },
+  freebie: {
+    label: "แถมลูกค้า",
+    badgeCls: "border-pink-500/35 bg-pink-500/12 text-pink-700 dark:text-pink-200",
+    stripeCls: "bg-pink-500",
+    icon: PackagePlus,
+  },
+  quota: {
+    label: "โควต้า พนง",
+    badgeCls: "border-violet-500/35 bg-violet-500/12 text-violet-700 dark:text-violet-200",
+    stripeCls: "bg-violet-500",
+    icon: ClipboardCheck,
+  },
+  staff_buy: {
+    label: "พนงซื้อราคาทุน",
+    badgeCls: "border-yellow-500/35 bg-yellow-500/12 text-yellow-800 dark:text-yellow-200",
+    stripeCls: "bg-yellow-500",
+    icon: ShoppingBag,
+  },
 };
 
 const CAT_LABELS: Record<string, string> = {
