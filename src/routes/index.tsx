@@ -8,6 +8,9 @@ import { getBackofficeHref, getConfiguredBackofficeHost, isBackofficeHost, isMem
 import { JaguarMascot } from "@/components/jaguar-mascot";
 import { CleanWordmark } from "@/components/ui/badge-icon";
 import { BrandDisplay, BrandEyebrow, BrandPrice } from "@/components/ui/brand-typography";
+import { MenuSubcatChips } from "@/components/menu-subcat-chips";
+import { filterItemsBySubcat, subcatChipsForCat, validSubcatSelection } from "@/lib/menu-subcats";
+import { useMenuSubcats } from "@/lib/menu-subcats-store";
 
 const TeslaMarketingShowcase = lazy(() =>
   import("@/components/tesla-marketing-showcase").then((m) => ({ default: m.TeslaMarketingShowcase })),
@@ -128,6 +131,8 @@ function Home() {
   const { menu, findLiveProduct } = useShopMenu();
   const cart = useShopCart();
   const [filter, setFilter] = useState<Filter>("all");
+  const subcatSnap = useMenuSubcats();
+  const [subcatSel, setSubcatSel] = useState("all");
   const [comboFormula, setComboFormula] = useState<"สูตรแดง" | "สูตรเงิน" | "สูตรไก่">("สูตรแดง");
   const [comboFlower, setComboFlower] = useState<"Superboof" | "Mochi" | "King Cream" | "Trim">("Superboof");
   const [lastCart, setLastCart] = useState<CartLine[]>([]);
@@ -158,7 +163,7 @@ function Home() {
     );
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, [filter]);
+  }, [filter, subcatSel]);
 
   useEffect(() => {
     return () => {
@@ -209,10 +214,17 @@ function Home() {
   const hotItems = dedupedMenu
     .filter((m) => Boolean(m.hotRank && m.hotRank <= 4 && m.inStock))
     .sort((a, b) => (a.hotRank ?? 99) - (b.hotRank ?? 99));
+  const isCatFilter = filter !== "all" && filter !== "hot";
+  const subcatChips = isCatFilter ? subcatChipsForCat(dedupedMenu, filter, subcatSnap) : [];
+  const activeSubcat = isCatFilter ? validSubcatSelection(subcatSel, filter, subcatSnap) : "all";
   const visible =
     filter === "hot"
       ? hotItems
-      : dedupedMenu.filter((item) => filter === "all" || item.cat === filter);
+      : filterItemsBySubcat(
+          dedupedMenu.filter((item) => filter === "all" || item.cat === filter),
+          activeSubcat,
+          subcatSnap,
+        );
   const showComboCard = filter === "all";
   const displayCount = visible.length + (showComboCard ? 1 : 0);
   const counts: Record<Filter, number> = {
@@ -444,7 +456,10 @@ function Home() {
                   role="tab"
                   data-cat={f.id}
                   aria-selected={filter === f.id}
-                  onClick={() => setFilter(f.id)}
+                  onClick={() => {
+                    setFilter(f.id);
+                    setSubcatSel("all");
+                  }}
                   id={`filter-${f.id}`}
                   className="inline-flex items-center gap-1.5"
                 >
@@ -464,6 +479,18 @@ function Home() {
             </div>
           </div>
 
+          {isCatFilter && subcatChips.length > 0 && (
+            <MenuSubcatChips
+              chips={subcatChips}
+              selected={activeSubcat}
+              onSelect={setSubcatSel}
+              totalCount={counts[filter]}
+              idPrefix={`home-subcat-${filter}`}
+              ariaLabel="กรองหมวดย่อย"
+              className="-mt-1 mb-3"
+            />
+          )}
+
           <div
             ref={gridRef}
             className="p-grid mt-1"
@@ -474,7 +501,7 @@ function Home() {
           >
             {visible.map((item, i) => (
               <ProductCard
-                key={`${filter}-${item.id}`}
+                key={`${filter}-${activeSubcat}-${item.id}`}
                 item={item}
                 altVariant={item.id === "superboof" ? superboof1Item : undefined}
                 index={i}
