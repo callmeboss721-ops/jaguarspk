@@ -32,3 +32,7 @@ create table if not exists staff_perks (
 create index if not exists staff_perks_time_idx on staff_perks (created_at desc);
 create index if not exists staff_perks_kind_idx on staff_perks (kind, created_at desc);
 create index if not exists staff_perks_emp_idx on staff_perks (employee_name, created_at desc);
+
+-- Shift closing: owner safe transfer + next shift opening float
+alter table shift_closes add column if not exists safe_transfer_amount numeric(12,2) not null default 0;
+alter table shift_closes add column if not exists next_opening_float numeric(12,2) not null default 0;

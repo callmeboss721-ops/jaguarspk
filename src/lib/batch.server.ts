@@ -102,6 +102,8 @@ export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
     spent_counter: number;
     adj_work: number;
     sweep_work: number;
+    transfer_ord: number;
+    transfer_led: number;
     spent_work: number;
     adv_pending: number;
     adv_today: number;
@@ -168,6 +170,15 @@ export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
         select sum(amount) from profit_sweeps
         where destination = 'บัญชีสำรองทุนหมุนเวียน'
       ), 0)::float8 as sweep_work,
+      coalesce((
+        select sum(total) from orders
+        where status <> 'cancelled'
+          and (area ilike '%QR%' or area ilike '%โอน%' or not (coalesce(area, '') ilike '%เงินสด%'))
+      ), 0)::float8 as transfer_ord,
+      coalesce((
+        select sum(amount) from ledger_entries
+        where kind = 'income' and counts and method <> 'cash'
+      ), 0)::float8 as transfer_led,
       exp.spent_counter,
       exp.spent_work,
       exp.adv_pending,
@@ -180,7 +191,8 @@ export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
   const todayCounterSpent = Math.round(row?.spent_counter ?? 0);
   const counterAvail = Math.max(0, todayCashIn + openingFloat - todayCounterSpent);
 
-  const totalFunded = Math.round((row?.adj_work ?? 0) + (row?.sweep_work ?? 0));
+  const totalTransferIn = Math.round((row?.transfer_ord ?? 0) + (row?.transfer_led ?? 0));
+  const totalFunded = Math.round((row?.adj_work ?? 0) + (row?.sweep_work ?? 0) + totalTransferIn);
   const totalWorkSpent = Math.round(row?.spent_work ?? 0);
   const workAvail = Math.max(0, totalFunded - totalWorkSpent);
 

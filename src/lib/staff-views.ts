@@ -12,6 +12,9 @@ export type OwnerView =
   | "dash"
   | "menu"
   | "stock"
+  | "boil"
+  | "perks"
+  | "staffbuy"
   | "ledger"
   | "vault"
   | "bot"
@@ -30,6 +33,9 @@ export const OWNER_VIEWS: readonly OwnerView[] = [
   "dash",
   "menu",
   "stock",
+  "boil",
+  "perks",
+  "staffbuy",
   "ledger",
   "vault",
   "bot",

@@ -22,6 +22,7 @@ export type FeedItem = {
   pocket2?: ExpensePocket | null;
   pocket2Amount?: number;
   advanceCleared?: boolean;
+  advancedBy?: string | null;
   note?: string | null;
   area?: string | null;
   at: string;
@@ -112,9 +113,9 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
       sql<{
         id: number; kind: "income" | "expense"; amount: number; category: string; method: string; note: string | null;
         source: "manual" | "slip" | "telegram"; slip_bank: string | null; order_code: string | null; counts: boolean; at: string;
-        pocket: string | null; pocket_amount: number | null; pocket2: string | null; pocket2_amount: number | null; advance_cleared: boolean | null;
+        pocket: string | null; pocket_amount: number | null; pocket2: string | null; pocket2_amount: number | null; advance_cleared: boolean | null; advanced_by: string | null;
       }>`select id::int as id, kind, amount::float8 as amount, category, method, note, source, slip_bank, order_code, counts, created_at::text as at,
-          pocket, pocket_amount::float8 as pocket_amount, pocket2, coalesce(pocket2_amount,0)::float8 as pocket2_amount, advance_cleared
+          pocket, pocket_amount::float8 as pocket_amount, pocket2, coalesce(pocket2_amount,0)::float8 as pocket2_amount, advance_cleared, advanced_by
          from ledger_entries where created_at >= ${start}::timestamptz order by created_at desc limit 40`,
       sql<{ n: number }>`
         select count(*)::int as n from ledger_entries where source='slip'
@@ -167,8 +168,9 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
                   const p2 = pocketMeta(e.pocket2);
                   return `${p1.icon}${p1.short} ฿${Math.round(e.pocket_amount ?? 0)} + ${p2.icon}${p2.short} ฿${Math.round(e.pocket2_amount ?? 0)}`;
                 }
+                const advBy = e.pocket === "advance" && e.advanced_by ? ` โดย ${e.advanced_by}` : "";
                 const advNote = e.pocket === "advance" ? (e.advance_cleared ? " (คืนแล้ว)" : " (รอคืน)") : "";
-                return `${p1.icon}${p1.short}${advNote}`;
+                return `${p1.icon}${p1.short}${advBy}${advNote}`;
               })()
             : null;
         return {
@@ -186,6 +188,7 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
           pocket2: (e.pocket2 as ExpensePocket | null) ?? null,
           pocket2Amount: e.pocket2_amount ?? 0,
           advanceCleared: Boolean(e.advance_cleared),
+          advancedBy: e.advanced_by ?? null,
           note: e.note,
           at: e.at,
           counted: e.counts,
@@ -361,6 +364,7 @@ export type EntryInput = {
   pocketAmount?: number | null;
   pocket2?: ExpensePocket | null;
   pocket2Amount?: number | null;
+  advancedBy?: string | null;
 };
 
 export const staffAddEntry = createServerFn({ method: "POST" })
@@ -387,6 +391,7 @@ export const staffAddEntry = createServerFn({ method: "POST" })
       pocket: p1 as ExpensePocket,
       pocketAmount: i.pocketAmount != null ? Number(i.pocketAmount) : undefined,
       pocket2: p2 as ExpensePocket | null,
+      advancedBy: i.advancedBy ? String(i.advancedBy).trim().slice(0, 40) || null : null,
     };
   })
   .handler(async ({ data }) => {
@@ -411,10 +416,10 @@ export const staffAddEntry = createServerFn({ method: "POST" })
 
     try {
       const r = await sql<{ id: number }>`
-        insert into ledger_entries (kind, amount, category, method, note, source, slip_ref, slip_bank, slip_at, order_code, counts, staff_label, pocket, pocket_amount, pocket2, pocket2_amount)
+        insert into ledger_entries (kind, amount, category, method, note, source, slip_ref, slip_bank, slip_at, order_code, counts, staff_label, pocket, pocket_amount, pocket2, pocket2_amount, advanced_by)
         values (${data.kind}, ${data.amount}, ${data.category}, ${isSlip ? "transfer" : data.method}, ${data.note},
                 ${isSlip ? "slip" : "manual"}, ${data.slipRef}, ${data.slipBank}, ${data.slipAt}, ${data.orderCode}, ${counts}, ${data.staff},
-                ${pocketRes.pocket}, ${pocketRes.pocketAmount}, ${pocketRes.pocket2}, ${pocketRes.pocket2Amount})
+                ${pocketRes.pocket}, ${pocketRes.pocketAmount}, ${pocketRes.pocket2}, ${pocketRes.pocket2Amount}, ${data.advancedBy})
         returning id::int as id`;
       if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
         const { runInBackground } = await import("@/lib/bg-task.server");
@@ -441,11 +446,17 @@ export const staffUpdateEntry = createServerFn({ method: "POST" })
       category?: string;
       method?: string;
       note?: string | null;
+      pocket?: ExpensePocket;
+      advancedBy?: string | null;
     }) => {
       const id = parsePositiveIntId(i?.id);
       const amount = Math.round(Number(i?.amount) * 100) / 100;
       if (!(amount > 0 && amount <= 10_000_000)) throw new Error("จำนวนเงินไม่ถูกต้อง");
       const method = i?.method === "qr" || i?.method === "transfer" ? i.method : "cash";
+      const pocket =
+        i?.pocket === "counter_cash" || i?.pocket === "working_capital" || i?.pocket === "advance"
+          ? i.pocket
+          : undefined;
       return {
         token: String(i?.token ?? ""),
         id,
@@ -453,6 +464,8 @@ export const staffUpdateEntry = createServerFn({ method: "POST" })
         category: i?.category ? String(i.category).trim().slice(0, 30) : undefined,
         method,
         note: i?.note == null ? null : String(i.note).trim().slice(0, 120) || null,
+        pocket,
+        advancedBy: i?.advancedBy === undefined ? undefined : i.advancedBy ? String(i.advancedBy).trim().slice(0, 40) || null : null,
       };
     },
   )
@@ -465,7 +478,9 @@ export const staffUpdateEntry = createServerFn({ method: "POST" })
         amount = ${data.amount},
         category = coalesce(${data.category ?? null}, category),
         method = ${data.method},
-        note = ${data.note}
+        note = ${data.note},
+        pocket = coalesce(${data.pocket ?? null}, pocket),
+        advanced_by = case when ${data.advancedBy !== undefined}::boolean then ${data.advancedBy ?? null} else advanced_by end
       where id = ${data.id}`;
     if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
       const { runInBackground } = await import("@/lib/bg-task.server");

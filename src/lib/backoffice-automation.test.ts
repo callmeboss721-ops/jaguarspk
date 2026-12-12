@@ -51,7 +51,7 @@ async function makeFreshSql(): Promise<{ db: PGlite; sql: Sql }> {
 
 describe("Backoffice Automation & 2026 3D Asset Integrity", () => {
   it("maps every 3D BadgeIcon name to an existing public/icons/3d/*.webp file and covers all 16 catalog SKUs", () => {
-    assert.equal(BADGE_ICON_NAMES.length, 60);
+    assert.equal(BADGE_ICON_NAMES.length, 64);
     for (const name of BADGE_ICON_NAMES) {
       const diskPath = path.resolve(process.cwd(), "public", badgeIconSrc(name).replace(/^\//, ""));
       assert.equal(fs.existsSync(diskPath), true, `Missing 3D icon file: ${diskPath}`);

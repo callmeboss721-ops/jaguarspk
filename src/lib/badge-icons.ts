@@ -66,6 +66,10 @@ export const BADGE_ICON_NAMES = [
   "ui-box-in",
   "ui-radar",
   "ui-bell",
+  "staff-cashbox",
+  "staff-chart",
+  "staff-pos",
+  "staff-delivery",
 ] as const;
 
 export type BadgeIconName = (typeof BADGE_ICON_NAMES)[number];

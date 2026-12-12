@@ -103,6 +103,15 @@ const StaffMenuPanel = lazy(() =>
 const StaffStockPanel = lazy(() =>
   import("@/components/stock-panel").then((m) => ({ default: m.StaffStockPanel })),
 );
+const StaffBoilPanel = lazy(() =>
+  import("@/components/boil-panel").then((m) => ({ default: m.StaffBoilPanel })),
+);
+const StaffPerksPanel = lazy(() =>
+  import("@/components/perks-panel").then((m) => ({ default: m.StaffPerksPanel })),
+);
+const StaffBuyPanel = lazy(() =>
+  import("@/components/staff-buy-panel").then((m) => ({ default: m.StaffBuyPanel })),
+);
 const StaffLedgerPanel = lazy(() =>
   import("@/components/ledger-panel").then((m) => ({ default: m.StaffLedgerPanel })),
 );
@@ -1439,13 +1448,13 @@ export function JaguarOwnerDashboard({
               </div>
             )}
 
-            {/* 7. Direct Stock & Boiler Workspace */}
+            {/* 7. Direct Stock Workspace */}
             {canonicalView === "stock" && (
               <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-stock-panel">
                 <MedallionSectionHeader
-                  icon="/icons/3d/pot-boil.webp"
-                  title="คลังสต็อก & หม้อต้ม"
-                  subtitle="JAGUAR SPK · ผูกสต็อกครบ 100% ตัดกรัมกัญชาอัตโนมัติ และนำเข้าสต็อกจากหม้อต้ม"
+                  icon="/icons/3d/ui-box-in.webp"
+                  title="คลังสต็อก"
+                  subtitle="JAGUAR SPK · ผูกสต็อกครบ 100% ตัดกรัมกัญชาอัตโนมัติ และเช็กนับจริง"
                   badge="สต็อกสด 14 SKU"
                 />
                 <StaffStockPanel
@@ -1454,6 +1463,63 @@ export function JaguarOwnerDashboard({
                   search={search}
                   canEdit={isOwner}
                   onRequestOwnerUnlock={requestOwnerUnlock}
+                  onError={onError}
+                  setToast={setToast}
+                />
+              </div>
+            )}
+
+            {/* 7b. Dedicated Boil-Pot & Production Cost Workspace */}
+            {canonicalView === "boil" && (
+              <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-boil-panel">
+                <MedallionSectionHeader
+                  icon="/icons/3d/pot-boil.webp"
+                  title="คำนวณหม้อต้ม & ต้นทุน"
+                  subtitle="JAGUAR SPK · คำนวณต้นทุนต่อขวด วางแผนผลิต และนำเข้าสต็อกอัตโนมัติ"
+                  badge="แยกเมนูเฉพาะ"
+                />
+                <StaffBoilPanel
+                  token={token}
+                  staffName={staffName}
+                  canEdit={isOwner}
+                  onError={onError}
+                  setToast={setToast}
+                />
+              </div>
+            )}
+
+            {/* 7c. Giveaway + Freebie + Staff Quota Workspace */}
+            {canonicalView === "perks" && (
+              <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-perks-panel">
+                <MedallionSectionHeader
+                  icon="/icons/3d/pt-plus-gold.webp"
+                  title="แจก + แถม + โควต้า พนง"
+                  subtitle="JAGUAR SPK · แยกหมวดแจก แถมลูกค้า และโควต้าพนักงาน ใช้ตัวกรองเดียวกันทั้งระบบ"
+                  badge="Ecosystem"
+                />
+                <StaffPerksPanel
+                  token={token}
+                  staffName={staffName}
+                  canEdit={isOwner}
+                  onError={onError}
+                  setToast={setToast}
+                />
+              </div>
+            )}
+
+            {/* 7d. Staff Buy at Cost Workspace */}
+            {canonicalView === "staffbuy" && (
+              <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-staffbuy-panel">
+                <MedallionSectionHeader
+                  icon="/icons/3d/ui-store.webp"
+                  title="พนงซื้อราคาทุน"
+                  subtitle="JAGUAR SPK · ประวัติและยอดรวมพนักงานซื้อสินค้าในราคาทุน แยกตามพนักงานและหมวดสินค้า"
+                  badge="ราคาทุน"
+                />
+                <StaffBuyPanel
+                  token={token}
+                  staffName={staffName}
+                  canEdit={isOwner}
                   onError={onError}
                   setToast={setToast}
                 />

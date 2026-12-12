@@ -23,17 +23,38 @@ export interface StaffNavItem {
 }
 
 export const STAFF_NAV_ITEMS: StaffNavItem[] = [
-  { id: "dash", label: "ภาพรวม & วิเคราะห์", short: "ภาพรวม", medallion: "/brand/staff/nav-png/dash.png" },
-  { id: "pos", label: "ขายหน้าร้าน POS", short: "ขาย POS", medallion: "/brand/pos-ui/action-pos.png" },
-  { id: "orders", label: "รายการออเดอร์", short: "ออเดอร์", medallion: "/brand/pos-ui/action-orders.png" },
+  { id: "dash", label: "ภาพรวม & วิเคราะห์", short: "ภาพรวม", medallion: "/icons/3d/staff-chart.webp" },
+  { id: "pos", label: "ขายหน้าร้าน POS", short: "ขาย POS", medallion: "/icons/3d/staff-pos.webp" },
+  { id: "orders", label: "รายการออเดอร์", short: "ออเดอร์", medallion: "/icons/3d/staff-delivery.webp" },
   { id: "stamp", label: "สมาชิก & ตอกบัตร", short: "สมาชิก", medallion: "/icons/3d/ui-stamp.webp" },
-  { id: "shift", label: "สรุปปิดกะ", short: "ปิดกะ", medallion: "/icons/3d/ui-shift.webp" },
+  { id: "shift", label: "สรุปปิดกะ", short: "ปิดกะ", medallion: "/icons/3d/staff-cashbox.webp" },
   {
     id: "stock",
-    label: "คลังสต็อก & หม้อต้ม",
+    label: "คลังสต็อก",
     short: "สต็อก",
-    drawerHint: "นับสต็อก · รับของเข้า · หม้อต้ม",
+    drawerHint: "นับสต็อก · รับของเข้า · ตัดเสีย",
+    medallion: "/icons/3d/ui-box-in.webp",
+  },
+  {
+    id: "boil",
+    label: "คำนวณหม้อต้ม",
+    short: "หม้อต้ม",
+    drawerHint: "ต้นทุนต่อขวด · วางแผนผลิต · ประวัติหม้อ",
     medallion: "/icons/3d/pot-boil.webp",
+  },
+  {
+    id: "perks",
+    label: "แจก + แถม + โควต้า พนง",
+    short: "แจก/แถม",
+    drawerHint: "แจกฟรี · แถมลูกค้า · โควต้าพนักงาน",
+    medallion: "/icons/3d/pt-plus-gold.webp",
+  },
+  {
+    id: "staffbuy",
+    label: "พนงซื้อราคาทุน",
+    short: "พนงซื้อทุน",
+    drawerHint: "ซื้อราคาทุน · แยกตามพนักงาน/หมวด",
+    medallion: "/icons/3d/ui-store.webp",
   },
   {
     id: "menu",
