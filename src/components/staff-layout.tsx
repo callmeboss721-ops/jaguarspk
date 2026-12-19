@@ -609,7 +609,7 @@ export function StaffLayout({
       </header>
 
       {/* ── Main Content Stage (1440x900 2-col ready, 390x844 overflow-x = 0) ── */}
-      <main className="mx-auto w-full max-w-[1440px] px-3 pt-3 pb-[calc(8rem+env(safe-area-inset-bottom))] sm:px-5 sm:pt-4 lg:px-6 lg:pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      <main className="mx-auto w-full max-w-[1440px] px-3 pt-3 pb-[calc(96px+env(safe-area-inset-bottom))] sm:px-5 sm:pt-4 lg:px-6 lg:pb-[calc(6rem+env(safe-area-inset-bottom))]">
         {children}
       </main>
 

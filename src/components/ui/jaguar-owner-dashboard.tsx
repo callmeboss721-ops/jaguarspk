@@ -110,6 +110,7 @@ import {
   fetchStaffDashboard,
   fetchStaffOrders,
   fetchStaffPockets,
+  fetchStaffShift,
   getCachedStaffStock,
   invalidateStaffGroups,
   prefetchAllStaffCoreTabs,
@@ -121,6 +122,14 @@ import { JaguarOwnerExecutive } from "@/components/ui/jaguar-owner-executive";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { STAFF_NAVIGATE_VIEW_EVENT } from "@/lib/history-hub";
+import { staffVaultSummary } from "@/lib/vault-api";
+import {
+  BillTicketList,
+  KpiBentoGrid,
+  QuickActionsRow,
+  ShiftCashReconcile,
+  StaffAlertStrip,
+} from "@/components/staff/staff-finance-widgets";
 
 function getProductMiniImage(id: string, name: string): string | null {
   const byId = MENU.find((m) => m.id === id);
@@ -738,6 +747,25 @@ function JaguarOwnerDashboardInner({
     () => getCachedStaffStock()?.items.filter((i) => i.qty <= i.low).length ?? 0,
   );
   const [quickWcOpen, setQuickWcOpen] = useState(false);
+  const [vaultSummary, setVaultSummary] = useState<Awaited<ReturnType<typeof staffVaultSummary>> | null>(null);
+  const [shiftSummary, setShiftSummary] = useState<Awaited<ReturnType<typeof fetchStaffShift>> | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void staffVaultSummary({ data: { token, range: "all" } })
+      .then((r) => {
+        if (active) setVaultSummary(r);
+      })
+      .catch(() => {});
+    void fetchStaffShift(token)
+      .then((r) => {
+        if (active) setShiftSummary(r);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [token]);
   const [loading, setLoading] = useState(false);
   const [busyCode, setBusyCode] = useState<string | null>(null);
   const [editingOrder, setEditingOrder] = useState<{
@@ -926,6 +954,29 @@ function JaguarOwnerDashboardInner({
     );
   }, [orders, deferredSearch]);
 
+  const salesTotals = useMemo(() => summarizeOrderTotals(orders), [orders]);
+  const recentBills = useMemo(
+    () =>
+      orders
+        .filter((o) => o.status !== "cancelled")
+        .slice(0, 8)
+        .map((o) => ({ code: o.orderCode, total: o.total, area: o.area, at: o.createdAt })),
+    [orders],
+  );
+  const staffAlertItems = useMemo(() => {
+    const items: { severity: "error" | "warn"; text: string }[] = [];
+    const counter = quickPockets?.counterCash.available;
+    const working = quickPockets?.workingCapital.available;
+    const safe = quickPockets?.safe?.available;
+    if (counter != null && counter < 0)
+      items.push({ severity: "error", text: `เงินสดในเก๊ะติดลบ ${Math.round(counter).toLocaleString("th-TH")} บาท — กรุณาตรวจสอบ` });
+    if (working != null && working < 0)
+      items.push({ severity: "warn", text: `ทุนหมุนเวียนติดลบ ${Math.round(working).toLocaleString("th-TH")} บาท` });
+    if (safe != null && safe < 0)
+      items.push({ severity: "warn", text: `ตู้เซฟติดลบ ${Math.round(safe).toLocaleString("th-TH")} บาท` });
+    return items;
+  }, [quickPockets]);
+
   const completionPct = useMemo(() => {
     const valid = orders.filter((o) => o.status !== "cancelled");
     if (valid.length === 0) return 100;
@@ -976,6 +1027,69 @@ function JaguarOwnerDashboardInner({
         onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
         onLogout={onLogout}
       >
+        {/* Mobile-only finance overview: alert strip → Bento KPI → quick actions → shift reconcile → bill tickets */}
+        {resolved.view === "dash" && (
+          <div id="staff-mobile-finance-overview" className="mb-4 flex flex-col gap-3 md:hidden">
+            <StaffAlertStrip items={staffAlertItems} />
+            <KpiBentoGrid
+              cards={[
+                {
+                  id: "sales",
+                  title: "ยอดขายรวม",
+                  valueThb: salesTotals.net,
+                  periodLabel: "สะสม",
+                  tone: "lime",
+                  channelBar: {
+                    cash: salesTotals.cash,
+                    transfer: salesTotals.transfer,
+                    other: salesTotals.other,
+                    total: salesTotals.net,
+                  },
+                  footer: `${salesTotals.count} บิล`,
+                },
+                {
+                  id: "profit",
+                  title: "กำไรสุทธิ",
+                  valueThb: vaultSummary?.allTime.netProfit ?? null,
+                  periodLabel: "สะสม",
+                  tone: "gold",
+                  description: "หัก COGS + ค่าใช้จ่ายดำเนินงาน",
+                },
+                {
+                  id: "counter-cash",
+                  title: "เงินสดเก๊ะ / ทุนหมุนเวียน",
+                  valueThb: quickPockets?.counterCash.available ?? null,
+                  periodLabel: "กะปัจจุบัน",
+                  tone: "sky",
+                  footer: quickPockets
+                    ? `ทุนหมุนเวียน ${Math.round(quickPockets.workingCapital.available).toLocaleString("th-TH")} บาท${
+                        shiftSummary ? ` · คาดปิดกะ ${shiftSummary.cashExpected.toLocaleString("th-TH")} บาท` : ""
+                      }`
+                    : undefined,
+                },
+                {
+                  id: "safe",
+                  title: "ตู้เซฟ",
+                  valueThb: quickPockets?.safe?.available ?? null,
+                  periodLabel: "สะสม",
+                  tone: "emerald",
+                  sparklinePoints: (dash?.weeklyBars ?? []).map((bar) => bar.revenue),
+                },
+              ]}
+            />
+            <QuickActionsRow onNavigate={(v) => onViewChange(v)} />
+            {shiftSummary && (
+              <ShiftCashReconcile
+                openingFloat={shiftSummary.openingFloat}
+                cashSalesIn={shiftSummary.cashSalesIn}
+                cashExpensesOut={shiftSummary.cashExpensesOut}
+                counterWithdrawalsOut={shiftSummary.counterWithdrawalsOut}
+                cashExpected={shiftSummary.cashExpected}
+              />
+            )}
+            <BillTicketList bills={recentBills} onViewAll={() => onViewChange("orders")} />
+          </div>
+        )}
         {/* Calm Incoming Order Notification Bar */}
         {!(!route.drawerView && route.primaryTab === "pos" && route.posSub === "orders") &&
           (() => {
