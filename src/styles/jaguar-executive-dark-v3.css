@@ -225,6 +225,7 @@
 body .fy-root.jg-app {
   background-color: var(--jg-canvas, #090D12);
   color: var(--jg-text-primary, #F1F5F9);
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
 }
 
 /* PHASE 1: global viewport paint + Tailwind v4 token registration */
@@ -344,4 +345,15 @@ body .fy-root.jg-app #staff-gold-cash-capsule {
   background-color: var(--jg-card);
   border-color: var(--jg-border);
   color: var(--jg-text-primary);
+}
+
+body .fy-root .bg-\[\#A6FF00\] {
+  background-color: var(--jg-pos-emerald);
+  color: var(--jg-text-on-emerald);
+  box-shadow: none;
+}
+
+body .fy-root .jg-step-active-glow,
+body .fy-root .jg-step-cta-beacon {
+  box-shadow: none;
 }

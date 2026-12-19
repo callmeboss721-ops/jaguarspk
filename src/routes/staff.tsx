@@ -178,8 +178,7 @@ function Console({
 }) {
   const { view, pick, page } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const role: "owner" | "staff" =
-    session.role === "owner" || session.token.startsWith("owner.") ? "owner" : "staff";
+  const role: "owner" | "staff" = session.role === "owner" ? "owner" : "staff";
   const [tab, setTab] = useState<LegacyOwnerView>(view ?? (pick ? "stamp" : "dash"));
   const [staffName, setStaffName] = useState("");
   const pickSeqRef = useRef(pick ? 1 : 0);
@@ -280,6 +279,7 @@ function Console({
     <Suspense fallback={<BackofficeLoadingFallback />}>
       <JaguarOwnerDashboard
         token={session.token}
+        role={role}
         staffName={staffName}
         onStaffNameChange={handleStaffNameChange}
         onLogout={onLogout}

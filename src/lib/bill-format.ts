@@ -1,8 +1,7 @@
 import { MENU } from "./catalog.ts";
-import { BRAND_ASSETS, getModernProductIcon } from "./brand-assets.ts";
 import type { FeedItem } from "./ledger-api.ts";
 import { normalizeJaguarProductName } from "./asset-map.ts";
-import { resolveProductIcon } from "./iconMap.ts";
+import { JAGUAR_MINI_ICON_SHORT_NAMES, resolveJaguarMiniIcon } from "./jaguar-mini-icons.ts";
 
 /**
  * JAGUAR SPK — Space-Action Hierarchical Bill Formatter
@@ -41,29 +40,7 @@ export interface StructuredBillView {
   lines: StructuredBillLine[];
 }
 
-const SHORT_NAME_BY_ID: Record<string, string> = {
-  red: "ฝาแดง 1L",
-  silver: "ฝาเงิน 1L",
-  kai: "ฝาไก่ 1L",
-  "palm-fresh": "น้ำตาลสด",
-  "cap-gy": "แคปซูล ข-ย",
-  "fatech-syrup": "ฟาเทค",
-  "set-150-cap2fa1": "เซตโปร 150",
-  "set-200-cap3fa1": "เซตโปร 200",
-  king: "คิง 1G",
-  superboof: "ซุปเปอร์บูฟ 3G",
-  superboof1: "ซุปเปอร์บูฟ 1G",
-  mochi: "โมชิ 1G",
-  miami: "ไมอามี่ 1G",
-  trim: "ทริม 1G",
-  "vess-red": "Vess แดง",
-  "vess-green": "Vess เขียว",
-  kruengthip: "กรองทิพย์",
-  "texas-blue": "Texas ฟ้า",
-  "combo-150": "คอมโบ 150",
-  "pos-trio-mix": "เซต 3 ขวด",
-  "combo-120": "คู่ดูโอ้ 120",
-};
+const SHORT_NAME_BY_ID = JAGUAR_MINI_ICON_SHORT_NAMES;
 
 const SHORT_NAME_REPLACERS: readonly [RegExp, string][] = [
   [/น้ำกระท่อม\s*(?:1\s*ลิตร|1L)?\s*สูตรแดง|น้ำกระท่อมฝาแดง\s*1L?/gi, "ฝาแดง 1L"],
@@ -99,41 +76,7 @@ export function shortenBillItemName(rawName: string, id?: string): string {
 }
 
 export function resolveMiniIconForName(rawName: string, id?: string): string {
-  if (id) {
-    return getModernProductIcon(id);
-  }
-  const clean = rawName.toLowerCase();
-  const found = MENU.find(
-    (m) =>
-      rawName.includes(m.name) ||
-      (SHORT_NAME_BY_ID[m.id] && rawName.includes(SHORT_NAME_BY_ID[m.id])),
-  );
-  if (found) return getModernProductIcon(found.id, found.cat);
-
-  if (clean.includes("ฝาแดง") || clean.includes("สูตรแดง")) return BRAND_ASSETS.pos_mini.kratom_red_1l;
-  if (clean.includes("ฝาเงิน") || clean.includes("สูตรเงิน")) return BRAND_ASSETS.pos_mini.kratom_silver_1l;
-  if (clean.includes("ฝาไก่") || clean.includes("สูตรไก่") || clean.includes("ฝาทอง"))
-    return BRAND_ASSETS.pos_mini.kratom_kai_1l;
-  if (clean.includes("vess") || clean.includes("กรองทิพย์") || clean.includes("บุหรี่") || clean.includes("texas") || clean.includes("ซอง"))
-    return resolveProductIcon(rawName);
-  if (clean.includes("โมชิ") || clean.includes("moshi") || clean.includes("mochi"))
-    return BRAND_ASSETS.pos_mini.flower_mochi_1g;
-  if (clean.includes("ซุปเปอร์บูฟ") || clean.includes("superboof"))
-    return clean.includes("3g")
-      ? BRAND_ASSETS.pos_mini.flower_superboof_3g
-      : BRAND_ASSETS.pos_mini.flower_superboof_1g;
-  if (clean.includes("คิง") || clean.includes("king")) return BRAND_ASSETS.pos_mini.flower_king_1g;
-  if (clean.includes("ไมอามี่") || clean.includes("miami")) return BRAND_ASSETS.pos_mini.flower_miami_1g;
-  if (clean.includes("ทริม") || clean.includes("trim")) return BRAND_ASSETS.pos_mini.flower_trim_1g;
-  if (clean.includes("กรองทิพย์")) return BRAND_ASSETS.pos_mini.smoke_krongthip;
-  if (clean.includes("vess") && clean.includes("เขียว")) return BRAND_ASSETS.pos_mini.smoke_vess_green;
-  if (clean.includes("vess")) return BRAND_ASSETS.pos_mini.smoke_vess_red;
-  if (clean.includes("texas")) return BRAND_ASSETS.pos_mini.smoke_texas_blue;
-  if (clean.includes("น้ำตาลสด")) return BRAND_ASSETS.pos_mini.palm_fresh;
-  if (clean.includes("ฟาเทค")) return BRAND_ASSETS.pos_mini.pro_fatech;
-  if (clean.includes("แคปซูล") || clean.includes("เขียว-เหลือง")) return BRAND_ASSETS.pos_mini.pro_cap_gy;
-  if (clean.includes("คอมโบ")) return BRAND_ASSETS.pos_mini.combo_150;
-  return BRAND_ASSETS.pos_mini.cat_bottle;
+  return resolveJaguarMiniIcon(rawName, undefined, { context: "bill", id });
 }
 
 function parseLineToken(tok: string): StructuredBillLine | null {

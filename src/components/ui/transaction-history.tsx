@@ -81,50 +81,38 @@ function getPaymentTheme(group: BillPaymentGroup): PaymentVisualTheme {
     return {
       group: "cash",
       shortLabel: "เงินสด",
-      leftBarCls: "bg-gradient-to-b from-[#00E676] via-[#10B981] to-[#A6FF00]",
-      cardBorderCls: "border-emerald-500/28 hover:border-emerald-400/60",
-      bandCls:
-        "border-emerald-500/35 bg-gradient-to-r from-emerald-500/16 via-emerald-500/8 to-transparent",
-      iconBoxCls:
-        "border-emerald-400/50 bg-emerald-500/20 text-emerald-600 dark:text-[#00E676]",
-      pillCls:
-        "border-emerald-500/45 bg-emerald-500/18 text-emerald-800 dark:text-[#A6FF00]",
-      amountWellCls:
-        "border-emerald-500/40 bg-emerald-950/75 dark:bg-[#04120B]",
-      amountTextCls: "text-emerald-300 dark:text-[#A6FF00]",
+      leftBarCls: "bg-[#16A36A]",
+      cardBorderCls: "border-[#16A36A]/28 hover:border-[#16A36A]/60",
+      bandCls: "border-[#16A36A]/35 bg-[#16A36A]/10",
+      iconBoxCls: "border-[#16A36A]/50 bg-[#16A36A]/20 text-[#16A36A]",
+      pillCls: "border-[#16A36A]/45 bg-[#16A36A]/18 text-[#16A36A]",
+      amountWellCls: "border-[#16A36A]/40 bg-[#16A36A]/10",
+      amountTextCls: "text-[#16A36A]",
     };
   }
   if (group === "transfer") {
     return {
       group: "transfer",
       shortLabel: "เงินโอน",
-      leftBarCls: "bg-gradient-to-b from-[#00D4FF] via-[#38BDF8] to-[#818CF8]",
-      cardBorderCls: "border-sky-500/30 hover:border-sky-400/60",
-      bandCls:
-        "border-sky-500/38 bg-gradient-to-r from-sky-500/18 via-cyan-500/8 to-transparent",
-      iconBoxCls:
-        "border-sky-400/50 bg-sky-500/20 text-sky-600 dark:text-[#00D4FF]",
-      pillCls:
-        "border-sky-400/50 bg-sky-500/18 text-sky-800 dark:text-[#7DD3FC]",
-      amountWellCls:
-        "border-sky-400/45 bg-sky-950/80 dark:bg-[#040D17]",
-      amountTextCls: "text-sky-200 dark:text-[#38BDF8]",
+      leftBarCls: "bg-[#38BDF8]",
+      cardBorderCls: "border-[#38BDF8]/30 hover:border-[#38BDF8]/60",
+      bandCls: "border-[#38BDF8]/35 bg-[#38BDF8]/10",
+      iconBoxCls: "border-[#38BDF8]/50 bg-[#38BDF8]/20 text-[#38BDF8]",
+      pillCls: "border-[#38BDF8]/50 bg-[#38BDF8]/18 text-[#38BDF8]",
+      amountWellCls: "border-[#38BDF8]/45 bg-[#38BDF8]/10",
+      amountTextCls: "text-[#38BDF8]",
     };
   }
   return {
     group: "expense",
     shortLabel: "รายจ่าย",
-    leftBarCls: "bg-gradient-to-b from-[#FF3B5C] via-rose-500 to-orange-400",
-    cardBorderCls: "border-rose-500/28 hover:border-rose-400/55",
-    bandCls:
-      "border-rose-500/35 bg-gradient-to-r from-rose-500/16 via-rose-500/7 to-transparent",
-    iconBoxCls:
-      "border-rose-400/50 bg-rose-500/20 text-rose-600 dark:text-[#FF5C77]",
-    pillCls:
-      "border-rose-400/45 bg-rose-500/16 text-rose-800 dark:text-rose-200",
-    amountWellCls:
-      "border-rose-500/40 bg-rose-950/80 dark:bg-[#16060B]",
-    amountTextCls: "text-rose-200 dark:text-[#FF6B86]",
+    leftBarCls: "bg-[#EF4444]",
+    cardBorderCls: "border-[#EF4444]/28 hover:border-[#EF4444]/55",
+    bandCls: "border-[#EF4444]/35 bg-[#EF4444]/10",
+    iconBoxCls: "border-[#EF4444]/50 bg-[#EF4444]/20 text-[#EF4444]",
+    pillCls: "border-[#EF4444]/45 bg-[#EF4444]/16 text-[#EF4444]",
+    amountWellCls: "border-[#EF4444]/40 bg-[#EF4444]/10",
+    amountTextCls: "text-[#EF4444]",
   };
 }
 

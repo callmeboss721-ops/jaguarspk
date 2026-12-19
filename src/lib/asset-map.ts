@@ -39,6 +39,7 @@ export const JAGUAR_TONE_STYLES: Record<JaguarSemanticTone, JaguarSemanticToneSt
 
 const PROTECTED_PRODUCT_PATTERNS: readonly RegExp[] = [
   /\/products?\//i,
+  /\/brand\/menu(?:-v2)?\//i,
   /product-kratom/i,
   /product-cannabis/i,
   /real-product/i,

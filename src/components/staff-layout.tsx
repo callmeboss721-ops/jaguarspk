@@ -25,8 +25,7 @@ import { prefetchStaffTab } from "@/lib/staff-query";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice, preloadHotVoices, useVoiceAnnouncer } from "@/lib/voice";
 import type { LegacyOwnerView, OwnerView } from "@/lib/staff-views";
-import "@/styles/backoffice-cyber.css";
-import "@/styles/jaguar-staff-ops-bugfix-v43.css";
+import "@/styles/jaguar-executive-dark-v3.css";
 
 // Sheet + channel grid carry the motion runtime — load only when the menu first opens.
 const JaguarStaffMenuSheet = lazy(() => import("@/components/ui/jaguar-staff-menu-sheet"));
