@@ -3016,13 +3016,13 @@ html::after {
 .led-live { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.7rem; color: var(--color-em-hi); }
 .led-live i { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; animation: stk-pulse 1.4s infinite; }
 .led-live.is-off { color: #ff7a7a; }
-.led-kpis { display: grid; gap: 0.7rem; grid-template-columns: 1fr; }
-@media (min-width: 640px) { .led-kpis { grid-template-columns: repeat(3, 1fr); } }
-.led-kpi { display: grid; gap: 0.1rem; padding: 0.9rem 1rem; border-radius: 1.2rem; color: var(--color-ink); border: 2px solid transparent; animation: led-pop 500ms var(--ease-out-quint);
-  background: radial-gradient(120% 80% at 50% 0%, rgb(24 212 106 / 0.2), transparent 60%) padding-box, linear-gradient(180deg, #0f2a1c, #06110b) padding-box, linear-gradient(135deg, #f6e08a, #b98a2c 50%, #f6e08a) border-box; }
-.led-kpi span { font-size: 0.72rem; color: var(--color-muted); }
-.led-kpi b { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.1; color: var(--color-em-hi); }
-.led-kpi small { font-size: 0.68rem; color: var(--color-muted); }
+.led-kpis { display: grid; gap: 0.5rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+ @media (min-width: 640px) { .led-kpis { gap: 0.7rem; } }
+ .led-kpi { display: grid; align-content: start; gap: 0.2rem; min-width: 0; padding: 0.65rem 0.55rem; border-radius: 0.85rem; color: var(--color-ink); border: 1px solid var(--fy-border, rgb(255 255 255 / 0.12)); animation: led-pop 500ms var(--ease-out-quint); background: var(--fy-card, #0A120E); box-shadow: none; }
+ .led-kpi span { font-size: 0.68rem; line-height: 1.25; color: var(--color-muted); }
+ .led-kpi b { min-width: 0; overflow-wrap: anywhere; font-family: var(--font-display); font-size: clamp(0.95rem, 4.2vw, 1.35rem); line-height: 1.15; color: var(--color-em-hi); }
+ .led-kpi small { display: none; font-size: 0.68rem; color: var(--color-muted); }
+ @media (min-width: 640px) { .led-kpi { gap: 0.3rem; padding: 0.9rem 1rem; border-radius: 1rem; } .led-kpi b { font-size: 1.5rem; } .led-kpi small { display: block; } }
 .led-kpi.is-out b { color: #ff9d6b; }
 .led-kpi.is-net b { color: var(--color-gold); }
 .led-kpi.is-neg b { color: #ff7a7a; }

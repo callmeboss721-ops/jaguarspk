@@ -28,7 +28,7 @@ type CostLine = {
 
 const COST_CATS: { id: string; label: string; ledgerCat: string; icon: BadgeIconName }[] = [
   { id: "leaf", label: "ใบสมุนไพร / แก๊ส", ledgerCat: "ใบสมุนไพร/แก๊ส", icon: "raw-leaf" },
-  { id: "mixer", label: "มิกเซอร์ / ไซรัป", ledgerCat: "มิกเซอร์/ไซรัป", icon: "raw-syrup" },
+  { id: "mixer", label: "มิกเซอร์ / ไซรัป", ledgerCat: "มิกเซอร์/ไซรัป", icon: "raw-mixer" },
   { id: "ice", label: "น้ำแข็ง", ledgerCat: "ค่าน้ำแข็ง", icon: "raw-ice" },
   { id: "pack", label: "ขวด / บรรจุภัณฑ์", ledgerCat: "ค่าของ/สต๊อก", icon: "raw-bottles" },
   { id: "delivery", label: "ค่าขนส่ง", ledgerCat: "ค่าขนส่ง", icon: "staff-delivery" },

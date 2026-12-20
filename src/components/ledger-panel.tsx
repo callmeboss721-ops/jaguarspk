@@ -167,6 +167,8 @@ export function StaffLedgerPanel({
   const [linkProduct, setLinkProduct] = useState<string>("");
   const [completedReceipt, setCompletedReceipt] = useState<SaleReceiptData | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [ocrError, setOcrError] = useState<string | null>(null);
+  const [historySearch, setHistorySearch] = useState("");
 
   // expense pocket selection + explicit นอต / หนอน payer
   const [exPocket1, setExPocket1] = useState<ExpensePocket>("counter_cash");
@@ -558,6 +560,7 @@ export function StaffLedgerPanel({
     setLinkOrder("");
     setLinkProduct("");
     setCompletedReceipt(null);
+    setOcrError(null);
     setPreview((prev) => {
       if (prev) URL.revokeObjectURL(prev);
       return URL.createObjectURL(file);
@@ -584,7 +587,9 @@ export function StaffLedgerPanel({
       }
     } catch (e) {
       playSfx("error");
-      setToast({ msg: `อ่านสลิปไม่สำเร็จ: ${e instanceof Error ? e.message : "ลองถ่ายใหม่"}`, error: true });
+      const message = e instanceof Error ? e.message : "ลองถ่ายใหม่";
+      setOcrError(`อ่านสลิปไม่สำเร็จ: ${message}`);
+      setToast({ msg: `อ่านสลิปไม่สำเร็จ: ${message}`, error: true });
       setSlip({ amount: null, ref: null, bank: null, dateIso: null, raw: "" });
     } finally {
       setOcrBusy(false);
@@ -631,7 +636,10 @@ export function StaffLedgerPanel({
         setToast({ msg: "บันทึกรายรับจากสลิป และเพิ่มเข้าเงินพักทุนอัตโนมัติแล้ว" });
       }
       setSlip(null);
-      setPreview(null);
+      setPreview((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
       setMatches([]);
       setProdMatches([]);
       setLinkOrder("");
@@ -655,7 +663,11 @@ export function StaffLedgerPanel({
     setLinkProduct("");
     setSlipAmt("");
     setSlipRef("");
-    setPreview(null);
+    setOcrError(null);
+    setPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
   };
 
   const exportLedgerCsv = useCallback(
@@ -794,13 +806,16 @@ export function StaffLedgerPanel({
 
   return (
     <div className="grid grid-cols-1 min-w-0 gap-4" data-panel="ledger">
-      {/* Global Ecosystem Date Filter (Synced across every back-office view) */}
-      <EcosystemFilterBar showBranch showGranularity />
-
-      {/* Clean Color-Coded Tab Strip + Workflow Shortcuts */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Compact ledger navigation */}
+      <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="shrink-0 text-sm font-black text-white">Ledger</span>
+          <span className="hidden text-xs text-[#94A3B8] sm:inline">รอบกะ</span>
+        </div>
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <div
-          className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/10 bg-[#0A120E] p-1"
+          className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/10 bg-[#0A120E] p-1 sm:flex-wrap"
           role="tablist"
           aria-label="หมวดงานบัญชี"
         >
@@ -839,7 +854,10 @@ export function StaffLedgerPanel({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto pb-1">
+          <details className="shrink-0">
+            <summary className="min-h-10 cursor-pointer list-none rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-extrabold text-white">เครื่องมือเพิ่มเติม</summary>
+            <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-[#0A120E] p-2">
           <button
             type="button"
             id="ledger-open-finance-controls"
@@ -868,6 +886,8 @@ export function StaffLedgerPanel({
               <span>คำนวณหม้อต้ม &amp; ต้นทุน</span>
             </button>
           )}
+            </div>
+          </details>
           {onOpenShift && (
             <button
               type="button"
@@ -883,26 +903,6 @@ export function StaffLedgerPanel({
               <span>ปิดกะ</span>
             </button>
           )}
-          <button
-            type="button"
-            id="ledger-export-csv"
-            disabled={!s?.feed?.length}
-            aria-label="ส่งออกบัญชีรายรับรายจ่าย CSV"
-            onClick={() => exportLedgerCsv()}
-            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition active:scale-95 disabled:opacity-45 ${DOMAIN_STYLES.system.idleChipCls}`}
-          >
-            <img
-              src={BRAND_ASSETS.extra_ops.export_csv}
-              alt=""
-              aria-hidden="true"
-              width={16}
-              height={16}
-              loading="lazy"
-              decoding="async"
-              className="size-4 shrink-0 object-contain"
-            />
-            <span>CSV</span>
-          </button>
           <span className={`led-live whitespace-nowrap ${live ? "" : "is-off"}`}>
             <i />
             {live ? "สด" : "ออฟไลน์"}
@@ -914,15 +914,11 @@ export function StaffLedgerPanel({
       <div key={flash} className="led-kpis">
         <div className="led-kpi is-in">
           <BadgeIcon name="ui-ledger" size="xs" />
-          <span>รายรับ ({s?.rangeLabel ?? eco.range.label})</span>
+          <span>รายรับ</span>
           <b className="!text-[#00A651]">{baht(s?.income ?? 0)}</b>
           <small className="inline-flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1">
-              <BadgeIcon name="ui-cash" size="2xs" /> สด {baht(s?.incomeByMethod.cash ?? 0)}
-            </span>
-            <span className="inline-flex items-center gap-1 text-[#38BDF8]">
-              <BadgeIcon name="ui-qr-scan" size="2xs" /> โอน {baht(s?.incomeByMethod.qr ?? 0)}
-            </span>
+            <span className="inline-flex items-center gap-1"><BadgeIcon name="ui-cash" size="2xs" /> สด</span>
+            <span className="inline-flex items-center gap-1 text-[#38BDF8]"><BadgeIcon name="ui-qr-scan" size="2xs" /> โอน / QR</span>
           </small>
         </div>
         <div className="led-kpi is-out">
@@ -939,8 +935,42 @@ export function StaffLedgerPanel({
         </div>
       </div>
 
-      {/* ── 3-Pocket Live Wallet Bar (`สดหน้าเคาน์เตอร์` / `เงินพักทุน` / `สำรองจ่าย นอต-หนอน`) ── */}
-      <section className="fy-card grid gap-3 p-4" id="expense-pockets-bar">
+      <section className="grid min-w-0 gap-2 rounded-xl border border-white/10 bg-[#0A120E] p-2.5 sm:grid-cols-[auto_minmax(180px,1fr)_auto] sm:items-center sm:p-3" aria-label="การทำรายการบัญชี">
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <button type="button" onClick={() => { unlockSfx(); playSfx("tap"); setTab("expense"); }} className="min-h-11 rounded-xl bg-[#A6FF00] px-3 text-xs font-black text-[#0A1F14] active:scale-[.98]"><BadgeIcon name="ui-new-bill" size="xs" /> เพิ่มรายการ</button>
+          <button type="button" onClick={() => { unlockSfx(); playSfx("tap"); setTab("history"); window.setTimeout(() => ocrInputRef.current?.click(), 0); }} className="min-h-11 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-extrabold text-white active:scale-[.98]">สแกนสลิป OCR</button>
+        </div>
+        <label className="sr-only" htmlFor="ledger-quick-search">ค้นหารายการบัญชี</label>
+        <input id="ledger-quick-search" type="search" value={historySearch} onChange={(event) => { setHistorySearch(event.target.value); setTab("history"); }} placeholder="ค้นหารายการ / หมวดหมู่" className="h-11 min-w-0 rounded-xl border border-white/15 bg-black/20 px-3 text-sm text-white placeholder:text-white/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A6FF00]" />
+        <div className="grid grid-cols-[1fr_auto] gap-2 sm:flex sm:items-center">
+          <div className="grid grid-cols-3 rounded-xl border border-white/10 bg-black/20 p-1" aria-label="ช่วงเวลาส่งออก">
+            {([{ id: "today", label: "วันนี้" }, { id: "7d", label: "7 วัน" }, { id: "30d", label: "30 วัน" }] as const).map((period) => (
+              <button key={period.id} type="button" aria-pressed={eco.query.preset === period.id} onClick={() => eco.set({ preset: period.id, from: null, to: null })} className={`min-h-9 rounded-lg px-2 text-[11px] font-bold ${eco.query.preset === period.id ? "bg-[#A6FF00] text-[#0A1F14]" : "text-white/75 hover:bg-white/10"}`}>{period.label}</button>
+            ))}
+          </div>
+          <button type="button" id="ledger-export-csv-main" disabled={!s?.feed?.length} aria-label="ส่งออกบัญชี CSV ตามช่วงเวลาที่เลือก" onClick={() => exportLedgerCsv()} className="min-h-11 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-extrabold text-white disabled:opacity-45">
+            <BadgeIcon name="ui-export" size="xs" /> CSV
+          </button>
+        </div>
+      </section>
+
+      <details className="fy-card group" id="ledger-filter-details">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-xs font-bold text-white/80 [&::-webkit-details-marker]:hidden">
+          <span>ตัวกรองรายงานเพิ่มเติม · สาขา / ความละเอียด</span>
+          <span className="text-xs text-white/50 group-open:hidden">แตะเพื่อเปิด</span>
+          <span className="hidden text-xs text-white/50 group-open:inline">แตะเพื่อย่อ</span>
+        </summary>
+        <div className="border-t border-white/10 p-2 sm:p-3"><EcosystemFilterBar showBranch showGranularity /></div>
+      </details>
+
+      {/* ── Expandable wallet details ── */}
+      <details className="fy-card group" id="expense-pockets-bar">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-extrabold text-white [&::-webkit-details-marker]:hidden">
+          <span>รายละเอียดกระเป๋าเงิน · เงินสด เงินพักทุน และสำรองจ่าย</span>
+          <span className="text-xs font-bold text-[#94A3B8] group-open:hidden">แตะเพื่อดู</span>
+          <span className="hidden text-xs font-bold text-[#94A3B8] group-open:inline">แตะเพื่อย่อ</span>
+        </summary>
+        <div className="grid gap-3 border-t border-white/10 p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-extrabold text-white">
             กระเป๋าเงิน 3 ส่วนแบบ Real-time (เงินพักทุนขึ้นอัตโนมัติตามยอดลูกค้าโอน)
@@ -1138,7 +1168,8 @@ export function StaffLedgerPanel({
             </button>
           </form>
         )}
-      </section>
+        </div>
+      </details>
 
       {!canEdit && (
         <div
@@ -1167,7 +1198,13 @@ export function StaffLedgerPanel({
           TAB 1: OVERVIEW & WORKING CAPITAL TRANSFER AUDIT
          ═══════════════════════════════════════════════════════════════════════ */}
       {tab === "overview" && (
-        <div className="grid grid-cols-1 gap-4">
+        <details className="fy-card group">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-extrabold text-white [&::-webkit-details-marker]:hidden">
+            <span>วิเคราะห์ย้อนหลังและรายละเอียดเงินพักทุน</span>
+            <span className="text-xs font-bold text-[#94A3B8] group-open:hidden">กางรายงาน</span>
+            <span className="hidden text-xs font-bold text-[#94A3B8] group-open:inline">ย่อรายงาน</span>
+          </summary>
+          <div className="grid grid-cols-1 gap-4 border-t border-white/10 p-3 sm:p-4">
           {/* Working Capital Transfer Audit Table */}
           <section className="led-card" id="working-capital-audit">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
@@ -1339,7 +1376,8 @@ export function StaffLedgerPanel({
               <ThaiCashBreakdownStrip amount={s.incomeByMethod.cash} maxChips={6} size="sm" />
             </div>
           )}
-        </div>
+          </div>
+        </details>
       )}
 
       {/* ═══════════════════════════════════════════════════════════════════════
@@ -1529,7 +1567,7 @@ export function StaffLedgerPanel({
                     id="ledger-log-expense-submit"
                     type="submit"
                     disabled={!canEdit || busy || !(Number(exAmt) > 0)}
-                    className="jg-staff-btn-danger-cyber min-h-[48px] w-full px-4 text-xs disabled:opacity-45 sm:text-sm"
+                    className="min-h-[48px] w-full rounded-xl border border-emerald-500/50 bg-emerald-600 px-4 text-xs font-extrabold text-white transition hover:bg-emerald-500 disabled:opacity-45 sm:text-sm"
                   >
                     {busy ? (
                       <Loader2 size={15} className="animate-spin" />
@@ -1958,6 +1996,11 @@ export function StaffLedgerPanel({
                   }}
                 />
               </label>
+              {(!slip || ocrError) && !ocrBusy && (
+                <p role={ocrError ? "alert" : undefined} className={`mt-2 rounded-xl border px-3 py-2 text-xs ${ocrError ? "border-rose-400/40 bg-rose-950/30 text-rose-200" : "border-white/10 bg-white/[.03] text-white/60"}`}>
+                  {ocrError ?? "ยังไม่มีรูปสลิป · เลือกหรือถ่ายภาพเพื่อเริ่มอ่าน OCR"}
+                </p>
+              )}
 
               {completedReceipt && (
                 <div
@@ -2144,8 +2187,9 @@ export function StaffLedgerPanel({
             </section>
           )}
 
-          <TransactionHistoryList
-            items={s?.feed ?? []}
+              <TransactionHistoryList
+                items={s?.feed ?? []}
+                searchQuery={historySearch}
             canEdit={canEdit}
             onEdit={handleEditTx}
             onDelete={handleDeleteTx}

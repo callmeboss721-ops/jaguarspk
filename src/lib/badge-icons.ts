@@ -1,5 +1,3 @@
-import { JAGUAR_MINI_ICONS } from "./iconMap.ts";
-
 export const BADGE_ICON_NAMES = [
   // 826.png (1x4)
   "smk-vess-red",
@@ -40,8 +38,12 @@ export const BADGE_ICON_NAMES = [
   "raw-leaf",
   "pot-boil",
   "raw-ice",
+  "raw-sugar",
+  "raw-mixer",
   "raw-syrup",
   "raw-bottles",
+  "raw-herbal-1l",
+  "ui-new-bill",
   // 831.png (2x4)
   "cnb-cat",
   "cnb-top-bud",
@@ -97,6 +99,23 @@ export const BADGE_ICON_NAMES = [
 export type BadgeIconName = (typeof BADGE_ICON_NAMES)[number];
 export type BadgeIconSize = "2xs" | "xs" | "sm" | "md" | "lg" | "xl";
 
+const LEDGER_MINI_ICON_PATHS: Partial<Record<BadgeIconName, string>> = {
+  "raw-ice": "/icons/3d/ledger/raw-ice.webp",
+  "raw-sugar": "/icons/3d/ledger/raw-sugar.webp",
+  "raw-mixer": "/icons/3d/ledger/raw-mixer.webp",
+  "raw-syrup": "/icons/3d/ledger/raw-syrup.webp",
+  "raw-leaf": "/icons/3d/ledger/raw-leaf.webp",
+  "raw-bottles": "/icons/3d/ledger/raw-bottles.webp",
+  "pot-boil": "/icons/3d/ledger/pot-boil.webp",
+  "raw-herbal-1l": "/icons/3d/ledger/raw-herbal-1l.webp",
+  "ui-new-bill": "/icons/3d/ledger/ui-new-bill.webp",
+  "ui-trash-red": "/icons/3d/ledger/ui-trash-red.webp",
+  "ui-verify": "/icons/3d/ledger/ui-verify.webp",
+  "cnb-scale": "/icons/3d/ledger/cnb-scale.webp",
+  "ui-telegram": "/icons/3d/ledger/ui-telegram.webp",
+  "ui-export": "/icons/3d/ledger/ui-export.webp",
+};
+
 /** Maps every catalog SKU & combo to its matching 3D gold-neon medallion in `/icons/3d/*.webp`. */
 export const PRODUCT_BADGE_ICON: Record<string, BadgeIconName> = {
   red: "krt-red",
@@ -125,10 +144,7 @@ export const PRODUCT_BADGE_ICON: Record<string, BadgeIconName> = {
 };
 
 export function badgeIconSrc(name: BadgeIconName): string {
-  if (name === "raw-ice") return JAGUAR_MINI_ICONS.ICE_CUBE;
-  if (name === "raw-syrup") return JAGUAR_MINI_ICONS.BAR_MIXER_SET;
-  if (name === "raw-leaf") return JAGUAR_MINI_ICONS.KRAFT_HERB_BAG;
-  return `/icons/3d/${name}.webp`;
+  return LEDGER_MINI_ICON_PATHS[name] ?? `/icons/3d/${name}.webp`;
 }
 
 export function productBadgeIconName(itemId: string, cat?: string): BadgeIconName {
@@ -145,8 +161,11 @@ export function productBadgeIconName(itemId: string, cat?: string): BadgeIconNam
 export function expenseCategoryIcon(category?: string | null, note?: string | null): BadgeIconName {
   const s = `${category ?? ""} ${note ?? ""}`.toLowerCase();
   if (s.includes("น้ำแข็ง")) return "raw-ice";
+  if (s.includes("น้ำสมุนไพร") && s.includes("ขวด")) return "raw-herbal-1l";
   if (s.includes("ใบ") || s.includes("แก๊ส") || s.includes("ท่อม")) return "raw-leaf";
-  if (s.includes("มิกเซอร์") || s.includes("ไซรัป") || s.includes("น้ำตาล") || s.includes("ติ่งฟง") || s.includes("syrup")) return "raw-syrup";
+  if (s.includes("น้ำตาล")) return "raw-sugar";
+  if (s.includes("มิกเซอร์")) return "raw-mixer";
+  if (s.includes("ไซรัป") || s.includes("ติ่งฟง") || s.includes("syrup")) return "raw-syrup";
   if (s.includes("ฟาเทค")) return "pro-fatech";
   if (s.includes("แคปซูล")) return "pro-cap-gy";
   if (s.includes("เซฟ")) return "fin-safe-edit";

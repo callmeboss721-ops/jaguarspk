@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   Banknote,
   CheckCircle2,
@@ -208,6 +208,7 @@ export function TransactionHistoryList({
   onDelete,
   title = "รายการบิล",
   emptyText = "ยังไม่มีรายการบิลในช่วงเวลานี้",
+  searchQuery,
 }: {
   items: FeedItem[];
   canEdit?: boolean;
@@ -215,12 +216,18 @@ export function TransactionHistoryList({
   onDelete?: (id: number) => void;
   title?: string;
   emptyText?: string;
+  searchQuery?: string;
 }) {
   const [filter, setFilter] = useState<TxFilter>("all");
   const [viewMode, setViewMode] = useState<TxViewMode>("grouped");
   const [q, setQ] = useState("");
   const [showNotesOnAll, setShowNotesOnAll] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
+  useEffect(() => {
+    if (searchQuery === undefined) return;
+    setQ(searchQuery);
+    if (searchQuery.trim()) setCollapsed(false);
+  }, [searchQuery]);
   // Density toggle: "compact" hides secondary badges/remarks for a faster scan
   const [density, setDensity] = useState<"comfy" | "compact">("comfy");
   // Only one bill shows its hidden action row at a time

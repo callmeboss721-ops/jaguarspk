@@ -102,9 +102,9 @@
   box-shadow: 0 0 20px rgba(166,255,0,0.15), inset 0 0 16px rgba(166,255,0,0.08);
 }
 
-/* Safe-area bottom padding so Bottom Nav never overlaps last ticket */
+/* Reserve room for the raised mobile dock and device safe area. */
 .jg-safe-scroll-pad {
-  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  padding-bottom: calc(128px + env(safe-area-inset-bottom));
 }
 
 /* Notched Bill Ticket */
