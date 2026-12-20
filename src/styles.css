@@ -3,6 +3,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./styles/jaguar-executive-dark-v3.css";
+@import "./styles/jaguar-motion-engine-v3.css";
 @custom-variant dark (&:where(.fy-dark, .fy-dark *));
 
 /* ─────────────────────────────────────────────────────────────
@@ -6339,4 +6340,19 @@ button:disabled,
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Jaguar one-shot action FX bursts (GPU-only) */
+@keyframes jg-action-fx-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.35); }
+  18% { opacity: 0.95; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.55); }
+}
+.jg-action-fx-burst {
+  animation-name: jg-action-fx-pop;
+  animation-timing-function: cubic-bezier(0.22, 1.18, 0.36, 1);
+  animation-fill-mode: forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jg-action-fx-burst { animation-duration: 0.01ms !important; opacity: 0; }
 }
