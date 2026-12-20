@@ -196,10 +196,18 @@ export default defineConfig(({ command, isPreview }) => ({
             // manifest + head-tag middleware). Nitro v3 defaults serverDir to
             // false, so removing this silently unwires /?install=1 on deploys.
             serverDir: "./server",
-            rollupConfig: {
-              external: ["@electric-sql/pglite"],
-            },
-            traceDeps: ["@electric-sql/pglite*"],
+            // Netlify functions cannot resolve packages left external at runtime
+            // (502: Cannot find package '@electric-sql/pglite'). Bundle/inline on
+            // Netlify; keep external+traceDeps on Vercel where node_modules ship.
+            ...(process.env.NETLIFY === "true"
+              ? {
+                  noExternals: true,
+                  externals: { inline: ["@electric-sql/pglite", "@electric-sql/pglite/**"] },
+                }
+              : {
+                  rollupConfig: { external: ["@electric-sql/pglite"] },
+                  traceDeps: ["@electric-sql/pglite*"],
+                }),
           }),
         ]
       : []),
