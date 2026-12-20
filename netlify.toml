@@ -7,22 +7,22 @@
 [build]
   command = "npm run build"
   publish = "dist"
-  # functions directory is produced by Nitro; do not point publish there
 
 [build.environment]
   NODE_VERSION = "22"
   NETLIFY = "true"
   NPM_FLAGS = "--no-audit --no-fund"
-  # Ensure Vite/Nitro production output
   NODE_ENV = "production"
 
 [functions]
   node_bundler = "esbuild"
   directory = ".netlify/functions-internal"
-  external_node_modules = ["@electric-sql/pglite", "sharp", "pg"]
+  # Do not externalize @electric-sql/pglite — Netlify runtime cannot resolve it
+  # and returns 502. Bundle via Nitro noExternals/inline on Netlify builds.
+  external_node_modules = ["sharp", "pg"]
+  included_files = ["node_modules/@electric-sql/**"]
 
-# Do NOT add SPA /* → /index.html: Nitro SSR + API must stay on the server
-# function. The netlify preset emits the correct catch-all.
+# Do NOT add SPA /* → /index.html: Nitro SSR + API must stay on the server function.
 
 [context.production]
   command = "npm run build"
