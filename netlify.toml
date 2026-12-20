@@ -1,11 +1,7 @@
 "$schema" = "https://open-api.netlify.com/netlify.schema.json"
 
-# JAGUAR SPK — Netlify build settings
-# Nitro switches to preset "netlify" when NETLIFY=true (see vite.config.ts).
-# Static assets → dist; SSR/API → .netlify/functions-internal (Nitro).
-
 [build]
-  command = "npm run build"
+  command = "npm run build && node scripts/netlify-pack-pglite.mjs"
   publish = "dist"
 
 [build.environment]
@@ -17,23 +13,19 @@
 [functions]
   node_bundler = "esbuild"
   directory = ".netlify/functions-internal"
-  # Do not externalize @electric-sql/pglite — Netlify runtime cannot resolve it
-  # and returns 502. Bundle via Nitro noExternals/inline on Netlify builds.
-  external_node_modules = ["sharp", "pg"]
+  external_node_modules = ["@electric-sql/pglite", "sharp", "pg"]
   included_files = ["node_modules/@electric-sql/**"]
 
-# Do NOT add SPA /* → /index.html: Nitro SSR + API must stay on the server function.
-
 [context.production]
-  command = "npm run build"
+  command = "npm run build && node scripts/netlify-pack-pglite.mjs"
   environment = { NODE_ENV = "production", NETLIFY = "true", NODE_VERSION = "22" }
 
 [context.deploy-preview]
-  command = "npm run build"
+  command = "npm run build && node scripts/netlify-pack-pglite.mjs"
   environment = { NODE_ENV = "production", NETLIFY = "true", NODE_VERSION = "22" }
 
 [context.branch-deploy]
-  command = "npm run build"
+  command = "npm run build && node scripts/netlify-pack-pglite.mjs"
   environment = { NODE_ENV = "production", NETLIFY = "true", NODE_VERSION = "22" }
 
 [dev]
