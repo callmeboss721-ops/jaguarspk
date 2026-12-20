@@ -2,7 +2,7 @@
 
 /**
  * StaffOverviewRadial — 1-layer Radial Money Ring (Concept D)
- * Inline SVG only. No new chart deps. Zero emoji on action buttons.
+ * Function ownership: POS/ลงรายจ่าย/WRITE = FAB+header only; this owns rings + ซื้อของ + ปิดกะ
  */
 
 import { useMemo } from 'react';
@@ -60,8 +60,6 @@ function MiniSparkline({ points, color = SAFE }: { points: number[]; color?: str
 
 export interface StaffOverviewRadialProps {
   writeEnabled: boolean;
-  onToggleWrite?: () => void;
-  onRefresh?: () => void;
   onExpense?: () => void;
   onPurchase?: () => void;
   onCloseShift?: () => void;
@@ -82,15 +80,11 @@ export interface StaffOverviewRadialProps {
   safeTotal: number | null;
   safeSparkline?: number[];
   latestBill?: { id: string; amount: number } | null;
-  mascotSrc?: string;
   loading?: boolean;
 }
 
 export function StaffOverviewRadial({
   writeEnabled,
-  onToggleWrite,
-  onRefresh,
-  onExpense,
   onPurchase,
   onCloseShift,
   onViewAllBills,
@@ -110,19 +104,17 @@ export function StaffOverviewRadial({
   safeTotal,
   safeSparkline = [],
   latestBill = null,
-  mascotSrc,
-  loading = false,
 }: StaffOverviewRadialProps) {
   const rings = useMemo(() => {
-    const total = Math.max(0, totalSales);
     const cash = Math.max(0, cashSales);
     const transfer = Math.max(0, transferSales);
     const channelSum = cash + transfer;
     const cashRatio = channelSum > 0 ? clamp01(cash / channelSum) : 0;
     const transferRatio = channelSum > 0 ? clamp01(transfer / channelSum) : 0;
     const profit = netProfit == null ? 0 : Math.max(0, netProfit);
+    const total = Math.max(0, totalSales);
     const profitRatio = total > 0 ? clamp01(profit / total) : 0;
-    return { cashRatio, transferRatio, profitRatio, channelSum };
+    return { cashRatio, transferRatio, profitRatio };
   }, [totalSales, cashSales, transferSales, netProfit]);
 
   const cx = 100;
@@ -144,67 +136,16 @@ export function StaffOverviewRadial({
     <section
       id="staff-overview-radial"
       className="relative mx-auto flex w-full max-w-[420px] flex-col gap-3 px-1 pb-28"
-      aria-label="ภาพรวมเงิน 1 ชั้น Radial Money Ring"
+      aria-label="ภาพรวมเงิน Radial Money Ring"
     >
-      <header className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          id="staff-radial-write-toggle"
-          onClick={onToggleWrite}
-          disabled={!onToggleWrite}
-          className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-black tracking-wide ${
-            writeEnabled
-              ? 'border-[#A6FF00]/50 bg-[#A6FF00]/12 text-[#A6FF00]'
-              : 'border-white/20 bg-white/5 text-white/70'
-          }`}
-          aria-pressed={writeEnabled}
-        >
-          <span
-            className={`size-1.5 rounded-full ${
-              writeEnabled ? 'bg-[#A6FF00] shadow-[0_0_8px_#A6FF00]' : 'bg-white/40'
-            }`}
-            aria-hidden
-          />
-          {writeEnabled ? 'WRITE · LIVE SYNC' : 'READ ONLY · SYNC'}
-        </button>
-        <div className="flex items-center gap-1.5">
-          {mascotSrc ? (
-            <img
-              src={mascotSrc}
-              alt=""
-              width={28}
-              height={28}
-              className="size-7 rounded-full object-cover ring-1 ring-white/15"
-              decoding="async"
-            />
-          ) : (
-            <span
-              className="inline-flex size-7 items-center justify-center rounded-full bg-white/10 text-[10px] font-black text-[#A6FF00]"
-              aria-hidden
-            >
-              JG
-            </span>
-          )}
-          <button
-            type="button"
-            id="staff-radial-refresh"
-            onClick={onRefresh}
-            disabled={loading || !onRefresh}
-            className="inline-flex size-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-xs font-bold text-white/80 disabled:opacity-40"
-            aria-label="รีเฟรชข้อมูล"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
-              <path
-                d="M4 12a8 8 0 0 1 13.66-5.66M20 12a8 8 0 0 1-13.66 5.66M4 4v4h4M20 20v-4h-4"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-        </div>
-      </header>
+      <div className="flex items-center justify-between gap-2 text-[10px] font-semibold text-white/45">
+        <span>
+          ขอบเขตยอดขาย: <span className="text-white/70">{salesPeriodLabel}</span>
+        </span>
+        <span className={writeEnabled ? 'text-[#A6FF00]' : 'text-[#FF5A5F]'}>
+          {writeEnabled ? 'โหมดเขียนเปิด' : 'อ่านอย่างเดียว'}
+        </span>
+      </div>
 
       <div className="relative mx-auto aspect-square w-full max-w-[280px]">
         <span className="absolute left-0 top-2 z-10 rounded-md bg-black/40 px-1.5 py-0.5 text-[10px] font-bold text-[#A6FF00]">
@@ -250,7 +191,6 @@ export function StaffOverviewRadial({
           <p className="font-mono text-2xl font-black tabular-nums tracking-tight text-white">
             {baht(totalSales)}
           </p>
-          <p className="mt-0.5 text-[10px] font-medium text-white/50">{salesPeriodLabel}</p>
           <p className="mt-1 text-[11px] font-semibold text-white/70">
             {billCount} บิล · กำไร{' '}
             <span className="font-mono tabular-nums text-[#FFC400]">
@@ -287,23 +227,14 @@ export function StaffOverviewRadial({
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
-        <button
-          type="button"
-          id="staff-radial-expense"
-          onClick={onExpense}
-          className="min-h-11 rounded-xl px-2 py-2 text-xs font-extrabold text-[#0B1114]"
-          style={{ backgroundColor: PROFIT }}
-        >
-          ลงจ่าย
-        </button>
+      <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           id="staff-radial-purchase"
           onClick={onPurchase}
           className="min-h-11 rounded-xl border border-white/25 bg-transparent px-2 py-2 text-xs font-extrabold text-white/90"
         >
-          ซื้อของ
+          ซื้อของเข้าสต็อก
         </button>
         <button
           type="button"
@@ -312,7 +243,7 @@ export function StaffOverviewRadial({
           className="min-h-11 rounded-xl px-2 py-2 text-xs font-extrabold text-white"
           style={{ backgroundColor: TRANSFER }}
         >
-          ปิดกะ
+          ปิดกะ / นับเงิน
         </button>
       </div>
 
