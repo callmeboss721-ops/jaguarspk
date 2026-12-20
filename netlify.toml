@@ -1,5 +1,32 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# JAGUAR SPK — Netlify build
+# Nitro switches to preset "netlify" when NETLIFY=true (see vite.config.ts).
+# Static assets → dist; server handlers → .netlify/functions-internal (auto).
+
 [build]
   command = "npm run build"
-  # Nitro's Netlify preset writes static assets here and the server handler to
-  # .netlify/functions-internal (picked up automatically).
   publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NETLIFY = "true"
+  NPM_FLAGS = "--no-audit --no-fund"
+
+[functions]
+  node_bundler = "esbuild"
+  # Nitro netlify preset output
+  directory = ".netlify/functions-internal"
+  external_node_modules = ["@electric-sql/pglite", "sharp", "pg"]
+
+# Do NOT add SPA /* → /index.html here: Nitro SSR + API routes must stay on the
+# server function. The netlify preset emits the correct redirects.
+
+[context.production]
+  command = "npm run build"
+
+[context.deploy-preview]
+  command = "npm run build"
+
+[context.branch-deploy]
+  command = "npm run build"
