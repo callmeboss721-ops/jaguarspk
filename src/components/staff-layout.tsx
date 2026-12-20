@@ -23,6 +23,8 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { AnimatedMoney } from "@/components/ui/animated-money";
 import { prefetchStaffTab } from "@/lib/staff-query";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { playActionFx } from "@/lib/jaguar-action-fx";
+import { JaguarActionFxLayer } from "@/components/ui/JaguarActionFxLayer";
 import { announceVoice, preloadHotVoices, useVoiceAnnouncer } from "@/lib/voice";
 import type { LegacyOwnerView, OwnerView } from "@/lib/staff-views";
 import "@/styles/backoffice-cyber.css";
@@ -613,6 +615,9 @@ export function StaffLayout({
         {children}
       </main>
 
+      {/* Global action FX bursts (menu keys editable via ACTION_KEY_FX) */}
+      <JaguarActionFxLayer />
+
       {/* ── Mobile bottom dock: 5 slots with notched neon-green POS FAB in the center ── */}
       <div className="md:hidden">
         <Suspense fallback={null}>
@@ -623,9 +628,11 @@ export function StaffLayout({
             onOpenActionSheet={() => {
               unlockSfx();
               playSfx("tap");
+              playActionFx("menu");
               setDrawerOpen((o) => !o);
             }}
             onSelectTab={(slot) => {
+              if (!(slot as { isCenterFab?: boolean }).isCenterFab) playActionFx(slot.key);
               const view: LegacyOwnerView | null =
                 slot.key === "overview" ? "dash" : slot.key === "orders" ? "orders" : slot.key === "pos" ? "pos" : slot.key === "shift" ? "shift" : null;
               if (view) handleSelect(view);
@@ -644,6 +651,7 @@ export function StaffLayout({
             onSelectAction={(key) => {
               unlockSfx();
               playSfx("tap");
+              playActionFx(key);
               switch (key) {
                 case "pos-new":
                   return handleSelect("pos");
