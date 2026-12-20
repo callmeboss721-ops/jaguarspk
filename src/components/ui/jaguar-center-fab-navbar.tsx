@@ -1,4 +1,5 @@
 import React from "react";
+import { playActionFx } from "@/lib/jaguar-action-fx";
 import {
   STAFF_CENTER_FAB_NAV_ITEMS,
   MEMBER_CENTER_FAB_NAV_ITEMS,
@@ -48,10 +49,14 @@ export function JaguarCenterFabNavbar({
                 <button
                   type="button"
                   id={mode === "staff" ? `staff-bottom-tab-${slot.key}` : undefined}
-                  onClick={() => onSelectTab(slot)}
+                  onClick={(e) => {
+                    playActionFx(slot.key, { x: e.clientX, y: e.clientY, durationMs: 520 });
+                    onSelectTab(slot);
+                  }}
                   aria-label={slot.labelTh}
                   aria-current={isActive ? "page" : undefined}
-                  className="group relative -mt-8 flex flex-col items-center focus:outline-none"
+                  data-jg-fx={slot.key}
+                  className="group relative -mt-8 flex flex-col items-center focus:outline-none jg-fab-bounce"
                 >
                   <span className="relative rounded-full p-1 bg-[#050816]/90 ring-2 ring-white/[0.12]">
                     <JaguarIcon3D
