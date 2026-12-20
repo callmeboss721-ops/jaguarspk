@@ -133,20 +133,19 @@ export function KpiBentoGrid({ cards }: { cards: KpiBentoCard[] }) {
   );
 }
 
-/** Thumb-friendly quick actions: 4 short labels, never truncated. */
+/** Thumb-friendly quick actions (no POS — Center FAB owns sales). */
 export function QuickActionsRow({
   onNavigate,
 }: {
-  onNavigate: (view: "pos" | "ledger" | "stock" | "shift") => void;
+  onNavigate: (view: "ledger" | "stock" | "shift") => void;
 }) {
   const actions = [
-    { view: "pos" as const, label: "ขาย/POS", variant: "jg-btn-lime" },
     { view: "ledger" as const, label: "ลงจ่าย", variant: "jg-btn-gold" },
     { view: "stock" as const, label: "ซื้อของ", variant: "jg-btn-orbit" },
     { view: "shift" as const, label: "ปิดกะ", variant: "jg-btn-blue" },
   ];
   return (
-    <div id="staff-quick-actions" className="grid grid-cols-4 gap-2">
+    <div id="staff-quick-actions" className="grid grid-cols-3 gap-2">
       {actions.map((a) => (
         <button
           key={a.view}
