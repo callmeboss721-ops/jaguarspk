@@ -1,5 +1,9 @@
 "$schema" = "https://open-api.netlify.com/netlify.schema.json"
 
+# JAGUAR SPK — Netlify build
+# Nitro preset=netlify when NETLIFY=true. pglite is only packed when DATABASE_URL
+# is unset (preview/local fallback). Production with Neon skips the pack.
+
 [build]
   command = "npm run build && node scripts/netlify-pack-pglite.mjs"
   publish = "dist"
@@ -13,8 +17,11 @@
 [functions]
   node_bundler = "esbuild"
   directory = ".netlify/functions-internal"
+  # Keep native/heavy packages external; slim packer ships only pglite runtime.
   external_node_modules = ["@electric-sql/pglite", "sharp", "pg"]
-  included_files = ["node_modules/@electric-sql/**"]
+  # Do NOT use included_files for whole @electric-sql — it ships ~26MB of
+  # extensions, maps, and dual builds. scripts/netlify-pack-pglite.mjs is the
+  # sole source of pglite files in the function.
 
 [context.production]
   command = "npm run build && node scripts/netlify-pack-pglite.mjs"
