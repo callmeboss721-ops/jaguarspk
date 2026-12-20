@@ -958,6 +958,21 @@ function JaguarOwnerDashboardInner({
         .map((o) => ({ code: o.orderCode, total: o.total, area: o.area, at: o.createdAt })),
     [orders],
   );
+
+  const radialSafeSparkline = useMemo(
+    () => (dash?.weeklyBars ?? []).map((bar) => bar.revenue),
+    [dash?.weeklyBars],
+  );
+  const radialLatestBill = useMemo(
+    () =>
+      recentBills[0]
+        ? { id: recentBills[0].code, amount: recentBills[0].total }
+        : null,
+    [recentBills],
+  );
+  const onRadialPurchase = useCallback(() => onViewChange("stock"), [onViewChange]);
+  const onRadialCloseShift = useCallback(() => onViewChange("shift"), [onViewChange]);
+  const onRadialViewAllBills = useCallback(() => onViewChange("orders"), [onViewChange]);
   const staffAlertItems = useMemo(() => {
     const items: { severity: "error" | "warn"; text: string }[] = [];
     const counter = quickPockets?.counterCash.available;
@@ -1028,9 +1043,9 @@ function JaguarOwnerDashboardInner({
             <StaffAlertStrip items={staffAlertItems} />
             <StaffOverviewRadial
               writeEnabled={canManageFinance}
-              onPurchase={() => onViewChange("stock")}
-              onCloseShift={() => onViewChange("shift")}
-              onViewAllBills={() => onViewChange("orders")}
+              onPurchase={onRadialPurchase}
+              onCloseShift={onRadialCloseShift}
+              onViewAllBills={onRadialViewAllBills}
               totalSales={salesTotals.net}
               cashSales={salesTotals.cash}
               transferSales={salesTotals.transfer}
@@ -1045,12 +1060,8 @@ function JaguarOwnerDashboardInner({
               withdrawOut={shiftSummary?.counterWithdrawalsOut ?? 0}
               cashExpected={shiftSummary?.cashExpected ?? null}
               safeTotal={quickPockets?.safe?.available ?? null}
-              safeSparkline={(dash?.weeklyBars ?? []).map((bar) => bar.revenue)}
-              latestBill={
-                recentBills[0]
-                  ? { id: recentBills[0].code, amount: recentBills[0].total }
-                  : null
-              }
+              safeSparkline={radialSafeSparkline}
+              latestBill={radialLatestBill}
               loading={loading}
             />
           </div>
