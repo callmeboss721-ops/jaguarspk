@@ -188,7 +188,10 @@ export default defineConfig(({ command, isPreview }) => ({
     ...(command === "build" || isPreview
       ? [
           nitro({
-            preset: "vercel",
+            // Netlify sets NETLIFY=true during its builds; it needs Netlify's
+            // output layout (publish `dist`, functions in `.netlify/`), while
+            // every other build keeps the Vercel output.
+            preset: process.env.NETLIFY === "true" ? "netlify" : "vercel",
             // Auto-registers server/middleware/* (the PWA install page +
             // manifest + head-tag middleware). Nitro v3 defaults serverDir to
             // false, so removing this silently unwires /?install=1 on deploys.
