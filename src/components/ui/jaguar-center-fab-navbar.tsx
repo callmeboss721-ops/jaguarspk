@@ -37,9 +37,13 @@ export function JaguarCenterFabNavbar({
     <nav
       id={mode === "staff" ? "staff-bottom-tabbar" : undefined}
       aria-label={mode === "staff" ? "แถบนำทางพนักงาน" : "แถบนำทางหน้าร้าน"}
-      className={`fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[430px] px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 pointer-events-none ${className}`.trim()}
+      className={`fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[430px] px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 pointer-events-none ${mode === "staff" ? "jg-bottom-nav" : ""} ${className}`.trim()}
     >
-      <div className="pointer-events-auto relative grid grid-cols-5 items-end rounded-[22px] border border-emerald-300/[0.16] bg-[linear-gradient(180deg,rgba(12,27,20,0.96),rgba(5,11,8,0.98))] px-1.5 pb-1.5 pt-2 shadow-[0_-8px_32px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-2xl">
+      <div className={`pointer-events-auto relative grid grid-cols-5 items-end rounded-[22px] px-1.5 pb-1.5 pt-2 backdrop-blur-2xl ${
+        mode === "staff"
+          ? "border-0 bg-transparent shadow-none"
+          : "border border-emerald-300/[0.16] bg-[linear-gradient(180deg,rgba(12,27,20,0.96),rgba(5,11,8,0.98))] shadow-[0_-8px_32px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.14)]"
+      }`}>
         {slots.map((slot) => {
           const isActive = activeKey === slot.key;
 
@@ -59,7 +63,13 @@ export function JaguarCenterFabNavbar({
                   data-jg-fx={slot.key}
                   className="group relative -mt-8 flex flex-col items-center focus:outline-none jg-fab-bounce"
                 >
-                  <span className="relative rounded-full p-1 bg-[#050816]/90 ring-2 ring-white/[0.12]">
+                  <span
+                    className={`relative rounded-full p-1 ${
+                      mode === "staff"
+                        ? "bg-[var(--jg-canvas)] ring-2 ring-[var(--jg-border-strong)]"
+                        : "bg-[#050816]/90 ring-2 ring-white/[0.12]"
+                    }`}
+                  >
                     <JaguarIcon3D
                       name={slot.icon}
                       size={52}
@@ -76,8 +86,8 @@ export function JaguarCenterFabNavbar({
                   <span
                     className={`mt-1 text-[11px] font-extrabold tracking-tight ${
                       mode === "staff"
-                        ? "text-[#A6FF00]"
-                        : "text-[#FFC400]"
+                        ? "text-[var(--jg-pos-emerald)]"
+                        : "text-[var(--jg-safe-gold)]"
                     }`}
                   >
                     {slot.labelTh}
@@ -104,8 +114,12 @@ export function JaguarCenterFabNavbar({
               aria-current={isActive ? "page" : undefined}
               className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl py-1 transition-colors ${
                 isActive
-                  ? "bg-white/[0.08] text-[#A6FF00]"
-                  : "text-white/70 hover:text-white"
+                  ? mode === "staff"
+                    ? "bg-[var(--jg-card-elevated)] text-[var(--jg-pos-emerald)]"
+                    : "bg-white/[0.08] text-[#A6FF00]"
+                  : mode === "staff"
+                    ? "text-[var(--jg-text-secondary)] hover:text-[var(--jg-text-primary)]"
+                    : "text-white/70 hover:text-white"
               }`}
             >
               <span className="relative inline-flex">

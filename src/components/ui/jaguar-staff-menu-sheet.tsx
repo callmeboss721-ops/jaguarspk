@@ -28,7 +28,7 @@ export function JaguarBottomActionSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--jg-canvas)]/70 backdrop-blur-sm"
       id="staff-menu-drawer"
       role="dialog"
       aria-modal="true"
@@ -36,17 +36,17 @@ export function JaguarBottomActionSheet({
       onClick={onClose}
     >
       <div
-        id="staff-channel-grid" className="max-h-[92dvh] w-full max-w-[430px] overflow-y-auto overscroll-contain rounded-t-[28px] border-t border-white/[0.16] bg-gradient-to-b from-[#0D1F10]/98 to-[#050816]/98 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_48px_rgba(0,0,0,0.85)]"
+        id="staff-channel-grid" className="max-h-[92dvh] w-full max-w-[430px] overflow-y-auto overscroll-contain rounded-t-[28px] border-t border-[var(--jg-border)] bg-[var(--jg-card)] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_48px_rgba(0,0,0,0.85)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drag Handle & Header */}
-        <div className="mx-auto mb-2.5 h-1.5 w-11 rounded-full bg-white/20" />
+        <div className="mx-auto mb-2.5 h-1.5 w-11 rounded-full bg-[var(--jg-card-elevated)]" />
         <div className="mb-3 flex items-center justify-between">
           <div>
-            <h2 className="text-base font-extrabold tracking-tight text-white">
+            <h2 className="text-base font-extrabold tracking-tight text-[var(--jg-text-primary)]">
               เมนูระบบหลังร้าน · JAGUAR SPK
             </h2>
-            <p className="text-xs text-white/60">
+            <p className="text-xs text-[var(--jg-text-secondary)]">
               {headerNote ?? "แยก 3 หมวดหลัก (9 คำสั่งด่วน ไม่มีปุ่มซ้ำ)"}
             </p>
           </div>
@@ -54,7 +54,7 @@ export function JaguarBottomActionSheet({
             type="button"
             onClick={onClose}
             aria-label="ปิดเมนู"
-            className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-bold text-white/80 hover:bg-white/10"
+            className="rounded-full border border-[var(--jg-border)] bg-[var(--jg-card-elevated)] px-3 py-1 text-xs font-bold text-[var(--jg-text-secondary)] hover:bg-[var(--jg-card-elevated)]"
           >
             ปิด
           </button>
@@ -67,7 +67,7 @@ export function JaguarBottomActionSheet({
             return (
               <section
                 key={group.groupKey}
-                className="rounded-2xl border border-white/[0.10] bg-white/[0.03] p-2.5"
+                className="rounded-2xl border border-[var(--jg-border)] bg-[var(--jg-card-elevated)] p-2.5"
               >
                 <div className="mb-2 flex items-center gap-1.5 px-1">
                   <span
@@ -90,7 +90,7 @@ export function JaguarBottomActionSheet({
                         onSelectAction(item.key);
                         onClose();
                       }}
-                      className="flex min-w-0 flex-col items-center rounded-2xl border border-white/[0.10] bg-white/[0.05] px-2 py-2.5 text-center transition-transform active:scale-95 hover:border-white/25 hover:bg-white/[0.09]"
+                      className="flex min-w-0 flex-col items-center rounded-2xl border border-[var(--jg-border)] bg-[var(--jg-card-elevated)] px-2 py-2.5 text-center transition-transform active:scale-95 hover:border-[var(--jg-border)] hover:bg-[var(--jg-card-elevated)]"
                     >
                       <JaguarIcon3D
                         name={item.icon}
@@ -98,10 +98,10 @@ export function JaguarBottomActionSheet({
                         variant="glass-well"
                         alt=""
                       />
-                      <span className="mt-1.5 line-clamp-1 text-xs font-bold leading-tight text-white">
+                      <span className="mt-1.5 line-clamp-1 text-xs font-bold leading-tight text-[var(--jg-text-primary)]">
                         {item.labelTh}
                       </span>
-                      <span className="mt-0.5 line-clamp-1 text-[10px] leading-tight text-white/60">
+                      <span className="mt-0.5 line-clamp-1 text-[10px] leading-tight text-[var(--jg-text-secondary)]">
                         {item.sublabelTh}
                       </span>
                     </button>

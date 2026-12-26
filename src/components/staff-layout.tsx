@@ -340,8 +340,8 @@ export function StaffLayout({
       <header
         className={`sticky top-0 z-30 border-b backdrop-blur-md transition-all duration-150 ${
           isDark
-            ? "border-white/10 bg-[#0B1114]/88 text-[#F1F6F4]"
-            : "border-[#0B1114]/10 bg-[#F6FAF7]/86 text-[#0B1114]"
+            ? "border-[var(--jg-border)] bg-[var(--jg-shell)] text-[var(--jg-text-primary)]"
+            : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)]"
         }`}
       >
         {activeChannel && (
