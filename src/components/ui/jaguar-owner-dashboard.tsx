@@ -93,6 +93,7 @@ import {
 } from "@/lib/staff-views";
 import { SFX_CATALOG, playSfx, unlockSfx, useSfxMuted } from "@/lib/sfx";
 import { VOICE_PREVIEW_LIST, announceVoice, useVoiceAnnouncer } from "@/lib/voice";
+import { playStaffSound } from "@/lib/staffSound";
 import { formatDateTime, formatNumber, relativeTime } from "@/components/admin/admin-ui";
 import { StaffLayout } from "@/components/staff-layout";
 import { JaguarFixedStaffBackdrop, JaguarStaffActionFxStage } from "@/components/staff/JaguarStaffActionFxStage";
@@ -808,6 +809,9 @@ function JaguarOwnerDashboardInner({
     };
   }, []);
 
+  const [newOrdersHi, setNewOrdersHi] = useState(false);
+  const newOrdersHiTimer = useRef<number | null>(null);
+
   const loadData = useCallback(
     async (silent = false, force = !silent) => {
       if (silent && inFlightRef.current) return;
@@ -828,6 +832,10 @@ function JaguarOwnerDashboardInner({
           if (fresh.length > 0) {
             playSfx("newOrder");
             announceVoice("order_new", { delayMs: 220 });
+            playStaffSound("lounge_order");
+            setNewOrdersHi(true);
+            if (newOrdersHiTimer.current) window.clearTimeout(newOrdersHiTimer.current);
+            newOrdersHiTimer.current = window.setTimeout(() => setNewOrdersHi(false), 2600);
             setToast({ msg: `บิลสั่งจองหน้าร้านใหม่! ${fresh[0].orderCode} (฿${fresh[0].total})` });
           }
         }
@@ -1075,7 +1083,7 @@ function JaguarOwnerDashboardInner({
             return (
               <div
                 id="staff-incoming-order-banner"
-                className="fy-card mb-4 flex flex-wrap items-center justify-between gap-3 border-amber-500/35 px-4 py-3"
+                className={`fy-card mb-4 flex flex-wrap items-center justify-between gap-3 border-amber-500/35 px-4 py-3 ${newOrdersHi ? "staff-new-bill" : ""}`}
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <BrandStatusBadge kind="pending" size="sm" />

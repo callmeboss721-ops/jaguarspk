@@ -1,0 +1,187 @@
+/* ============================================================================
+   JAGUAR SPK /staff ops upgrade
+   Design tokens (#050816 background, #0D1F10 cards, Jaguar Green / Neon Green /
+   Royal Gold / Danger), card + button hierarchy, zone spacing and micro-effects.
+   Imported last by src/components/staff-layout.tsx so it wins over the older
+   backoffice-cyber.css / jaguar-staff-ops-bugfix-v43.css rules.
+   ========================================================================== */
+
+.fy-root.fy-dark,
+.fy-root[data-staff-theme="dark"] {
+  --staff-bg: #050816;
+  --staff-card: #0d1f10;
+  --staff-card-2: #0b1220;
+  --staff-green: #00a651;
+  --staff-neon: #a6ff00;
+  --staff-gold: #ffc400;
+  --staff-danger: #ef4444;
+  --staff-ink: #050816;
+  --staff-card-border: rgba(0, 166, 81, 0.35);
+  background-color: var(--staff-bg);
+}
+
+/* 1. Background: #050816 + subtle dark radial gradients concentrated on the
+      top edge only (never a flat fill, never glowing shadows on cards). */
+.staff-fixed-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% -12%, rgba(0, 166, 81, 0.18), transparent 70%),
+    radial-gradient(ellipse 55% 38% at 10% -4%, rgba(0, 166, 81, 0.1), transparent 70%),
+    radial-gradient(ellipse 45% 32% at 92% -4%, rgba(255, 196, 0, 0.07), transparent 70%),
+    linear-gradient(180deg, rgba(5, 8, 22, 0) 45%, rgba(5, 8, 22, 0.55) 100%);
+}
+
+/* Fallback when no fixed backdrop is mounted (e.g. light → dark transitions). */
+.fy-root.fy-dark[data-v43-backdrop="true"]::before {
+  background-image: none !important;
+}
+
+/* 2. Cards: single flat surface + one 1px green border. No stacked glow. */
+.staff-card {
+  background-color: var(--staff-card, #0d1f10);
+  border: 1px solid var(--staff-card-border, rgba(0, 166, 81, 0.35));
+  box-shadow: none;
+}
+
+.staff-card-alt {
+  background-color: var(--staff-card-2, #0b1220);
+  border: 1px solid var(--staff-card-border, rgba(0, 166, 81, 0.35));
+  box-shadow: none;
+}
+
+/* 3. Zone layout: clear gap/padding between POS / Stock / Orders / Lounge,
+      touch-friendly (min 44px targets via .staff-btn). */
+.staff-zone {
+  display: grid;
+  gap: 1rem;
+  padding: 0.25rem;
+  min-width: 0;
+}
+
+.staff-zone-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* 4. Button hierarchy */
+.staff-btn {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding: 0.5rem 1rem;
+  font-weight: 800;
+  transition:
+    transform 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+.staff-btn:active {
+  transform: scale(0.95);
+}
+
+/* Primary: เปิดบิล / ยืนยัน / รับออเดอร์ — neon green fill, dark ink text */
+.staff-btn-primary {
+  background-color: var(--staff-neon, #a6ff00);
+  border: 1px solid var(--staff-neon, #a6ff00);
+  color: var(--staff-ink, #050816);
+}
+
+.staff-btn-primary:hover {
+  background-color: #b8ff26;
+}
+
+/* Secondary: เติมสต็อก / นับจริง / โอน — translucent light fill + clear border */
+.staff-btn-secondary {
+  background-color: rgba(166, 255, 0, 0.08);
+  border: 1px solid rgba(0, 166, 81, 0.55);
+  color: #e7f5e9;
+}
+
+.staff-btn-secondary:hover {
+  background-color: rgba(166, 255, 0, 0.16);
+  border-color: rgba(166, 255, 0, 0.65);
+}
+
+/* Danger: ตัดเสีย / ยกลบิล — dark red fill + red border.
+      Always rendered in its own zone, separated from confirm buttons. */
+.staff-btn-danger {
+  background-color: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.65);
+  color: #fca5a5;
+}
+
+.staff-btn-danger:hover {
+  background-color: rgba(239, 68, 68, 0.28);
+  border-color: #ef4444;
+}
+
+.staff-danger-zone {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  border-top: 1px dashed rgba(239, 68, 68, 0.35);
+  padding-top: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+/* Gold accent for VIP / Lounge / totals */
+.staff-gold {
+  color: var(--staff-gold, #ffc400);
+}
+
+.staff-gold-border {
+  border-color: rgba(255, 196, 0, 0.45) !important;
+}
+
+/* 5. Micro-effects */
+.staff-pressable {
+  transition: transform 120ms ease;
+}
+
+.staff-pressable:active {
+  transform: scale(0.95);
+}
+
+/* Temporary highlight border when a new bill arrives */
+@keyframes staff-new-bill-pulse {
+  0% {
+    border-color: #a6ff00;
+    box-shadow: 0 0 0 2px rgba(166, 255, 0, 0.45);
+  }
+  100% {
+    border-color: var(--staff-card-border, rgba(0, 166, 81, 0.35));
+    box-shadow: 0 0 0 0 rgba(166, 255, 0, 0);
+  }
+}
+
+.staff-new-bill {
+  animation: staff-new-bill-pulse 1.2s ease-out 2;
+}
+
+/* Respect reduced-motion: no scaling / pulsing, keep a static highlight. */
+@media (prefers-reduced-motion: reduce) {
+  .staff-btn,
+  .staff-pressable {
+    transition: none;
+  }
+
+  .staff-btn:active,
+  .staff-pressable:active {
+    transform: none;
+  }
+
+  .staff-new-bill {
+    animation: none;
+    border-color: #a6ff00;
+  }
+}
