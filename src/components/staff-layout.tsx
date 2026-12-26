@@ -57,8 +57,8 @@ export const PRIMARY_5_NAV: readonly StaffBottomTabMeta[] = [
     label: "ภาพรวม",
     short: "ภาพรวม",
     icon: BRAND_ASSETS.extra_ops.overview,
-    staffIcon: "staff-chart",
-    staffIconVariant: "solid",
+    staffIcon: "award-2026",
+    staffIconVariant: "gold",
     targetView: "dash",
   },
   {
