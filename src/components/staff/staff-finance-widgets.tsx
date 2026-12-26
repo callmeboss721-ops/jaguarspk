@@ -101,6 +101,7 @@ export function KpiBentoGrid({ cards }: { cards: KpiBentoCard[] }) {
             value={card.valueThb == null ? "—" : baht(card.valueThb)}
             period={card.periodLabel}
             tone={KPI_TONES[card.tone ?? "lime"]}
+            className="jg-staff-kpi"
           >
             {card.description && (
               <p className="mt-1 font-sans text-[10px] leading-snug text-[var(--jg-text-secondary)]">
@@ -163,7 +164,7 @@ export function SalesBreakdownDonut({ data }: { data: SalesBreakdownData | null 
   const sum = parts.reduce((acc, p) => acc + p.value, 0);
   let offset = 0;
   return (
-    <JgCard id="staff-sales-breakdown" className="jg-card--compact" aria-label="สรุปสัดส่วนรายรับ">
+    <JgCard id="staff-sales-breakdown" className="jg-staff-panel jg-card--compact" aria-label="สรุปสัดส่วนรายรับ">
       <JgSectionHeader
         title="สรุปสัดส่วนรายรับ (Sales Breakdown)"
         action={<JgPill tone="slate">24 ชม.</JgPill>}
@@ -250,8 +251,8 @@ export function QuickActionsRow({
           key={a.view}
           tone="ghost"
           onClick={() => onNavigate(a.view)}
-          style={{ borderColor: a.accent, color: a.accent }}
-          className="jg-btn--compact min-h-12 whitespace-normal px-1 text-center text-[11px] font-bold leading-snug"
+          style={{ "--jg-staff-accent": a.accent } as React.CSSProperties}
+          className="jg-staff-btn jg-btn--compact min-h-12 whitespace-normal px-1 text-center text-[11px] font-bold leading-snug"
         >
           {a.label}
         </JgButton>
@@ -276,13 +277,13 @@ export function BillTicketList({ bills, onViewAll }: { bills: BillTicketItem[]; 
       <JgSectionHeader
         title="บิลล่าสุด"
         action={
-          <JgButton tone="ghost" onClick={onViewAll} className="jg-btn--compact min-h-8 px-2 text-xs">
+          <JgButton tone="ghost" onClick={onViewAll} className="jg-staff-btn jg-btn--compact min-h-8 px-2 text-xs">
             ดูทั้งหมด
           </JgButton>
         }
       />
       {bills.length === 0 ? (
-        <JgCard className="jg-card--compact text-center font-sans text-xs text-[var(--jg-text-secondary)]">
+        <JgCard className="jg-staff-panel jg-card--compact text-center font-sans text-xs text-[var(--jg-text-secondary)]">
           ยังไม่มีบิล
         </JgCard>
       ) : (
@@ -292,7 +293,7 @@ export function BillTicketList({ bills, onViewAll }: { bills: BillTicketItem[]; 
             return (
               <li
                 key={bill.code}
-                className="jg-ticket flex items-center justify-between gap-2 px-3 py-2.5"
+                className="jg-staff-ticket jg-ticket flex items-center justify-between gap-2 px-3 py-2.5"
                 style={{ "--ticket-accent": TICKET_CHANNEL_COLORS[channel] } as React.CSSProperties}
               >
                 <div className="flex min-w-0 items-center gap-2">
@@ -337,7 +338,7 @@ export function ShiftCashReconcile(p: ShiftCashReconcileProps) {
     ["− เบิกเคาน์เตอร์", baht(p.counterWithdrawalsOut)],
   ];
   return (
-    <JgCard id="staff-shift-cash-reconcile" className="jg-card--compact" aria-label="กระทบยอดเงินสดปิดกะ">
+    <JgCard id="staff-shift-cash-reconcile" className="jg-staff-panel jg-card--compact" aria-label="กระทบยอดเงินสดปิดกะ">
       <JgSectionHeader
         title="ตรวจสอบสถานะการการเงิน (Reconciliation)"
         action={

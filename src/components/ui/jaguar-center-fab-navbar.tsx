@@ -35,11 +35,11 @@ export function JaguarCenterFabNavbar({
     <nav
       id={mode === "staff" ? "staff-bottom-tabbar" : undefined}
       aria-label={mode === "staff" ? "แถบนำทางพนักงาน" : "แถบนำทางหน้าร้าน"}
-      className={`fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[430px] px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 pointer-events-none ${mode === "staff" ? "jg-bottom-nav" : ""} ${className}`.trim()}
+      className={`fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[430px] px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 pointer-events-none ${mode === "staff" ? "jg-bottom-nav jg-staff-bottom-nav" : ""} ${className}`.trim()}
     >
       <div className={`pointer-events-auto relative grid grid-cols-5 items-end rounded-[22px] px-1.5 pb-1.5 pt-2 backdrop-blur-2xl ${
         mode === "staff"
-          ? "border-0 bg-transparent shadow-none"
+          ? "jg-staff-dock border-0 bg-transparent shadow-none"
           : "border border-emerald-300/[0.16] bg-[linear-gradient(180deg,rgba(12,27,20,0.96),rgba(5,11,8,0.98))] shadow-[0_-8px_32px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.14)]"
       }`}>
         {slots.map((slot) => {
@@ -60,7 +60,7 @@ export function JaguarCenterFabNavbar({
                   <span
                     className={`relative rounded-full p-1 ${
                       mode === "staff"
-                        ? "bg-[var(--jg-canvas)] ring-2 ring-[var(--jg-border-strong)]"
+                        ? "jg-staff-fab bg-[var(--jg-canvas)] ring-2 ring-[var(--jg-border-strong)]"
                         : "bg-[#050816]/90 ring-2 ring-white/[0.12]"
                     }`}
                   >
@@ -105,7 +105,7 @@ export function JaguarCenterFabNavbar({
                 }
               }}
               aria-current={isActive ? "page" : undefined}
-              className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl py-1 transition-colors ${
+              className={`${mode === "staff" ? "jg-staff-nav-item " : ""}relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl py-1 transition-colors ${
                 isActive
                   ? mode === "staff"
                     ? "bg-[var(--jg-card-elevated)] text-[var(--jg-pos-emerald)]"
