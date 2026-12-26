@@ -21,7 +21,7 @@ function RootDocument() {
   const gtmId = getGtmId();
 
   return (
-    <html lang="th" suppressHydrationWarning>
+    <html lang="th" data-theme="executive-dark" suppressHydrationWarning>
       <head>
         {gtmId ? (
           <script

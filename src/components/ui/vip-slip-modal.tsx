@@ -277,7 +277,7 @@ export function VipSlipModal({ data, token, onClose, setToast }: VipSlipModalPro
     <div
       ref={dialogRef}
       tabIndex={-1}
-      className="jg-overlay-scrim fixed inset-0 z-50 flex items-center justify-center p-3 backdrop-blur-xs sm:p-5 outline-none"
+      className="fy-dark jg-overlay-scrim fixed inset-0 z-50 flex items-center justify-center p-3 backdrop-blur-xs sm:p-5 outline-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby="vip-slip-modal-title"

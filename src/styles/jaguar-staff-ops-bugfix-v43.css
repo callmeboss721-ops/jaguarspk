@@ -37,26 +37,33 @@ img[src*="/assets/ui/user-style/"] {
 .led-chip.is-on,
 .led-match.is-on,
 .led-save:not(.is-out) {
-  color: #041208 !important;
+  color: var(--jg-text-on-emerald) !important;
 }
 
 .bg-\[\#FFC400\],
 .bg-\[\#F59E0B\] {
-  color: #170F00 !important;
+  color: var(--jg-text-on-gold) !important;
 }
 
 /* 4. Fix Dark-Mode Portal & Category Chip White-Flash Leak (Quick Working Capital Modal, Suspense Loader & bottle/promo_gy chips) */
 .jspk-dark-portal,
 .fy-root.fy-dark .jspk-dark-surface {
-  --fy-bg: #050816;
-  --fy-card: #0D1F10;
-  --fy-muted: #112615;
-  --fy-fg: #FFFFFF;
-  --fy-fg-m: #94A3B8;
-  --fy-border: rgba(0, 166, 81, 0.32);
-  background-color: #0D1F10 !important;
-  color: #FFFFFF !important;
-  border-color: rgba(166, 255, 0, 0.28) !important;
+  --fy-bg: var(--jg-canvas);
+  --fy-card: var(--jg-card);
+  --fy-muted: var(--jg-card-elevated);
+  --fy-fg: var(--jg-text-primary);
+  --fy-fg-m: var(--jg-text-secondary);
+  --fy-border: var(--jg-border);
+  color: var(--jg-text-primary) !important;
+  border-color: var(--jg-border) !important;
+}
+
+.jspk-dark-portal {
+  background-color: var(--jg-canvas) !important;
+}
+
+.fy-root.fy-dark .jspk-dark-surface {
+  background-color: var(--jg-card) !important;
 }
 
 /* 5. Mobile 390x844 Horizontal Overflow & Scroll Virtualization Performance */
@@ -79,7 +86,7 @@ img[src*="/assets/ui/user-style/"] {
 .jspk-dark-portal [class*="bg-[#F5F7FB]"],
 .jspk-dark-portal [class*="bg-[#FFFBEB]"],
 .jspk-dark-portal [class*="bg-[#FEF3C7]"] {
-  background-color: #0D1F10 !important;
+  background-color: var(--jg-card) !important;
 }
 
 .jspk-dark-portal [class*="text-[#0A1F14]"],
@@ -87,7 +94,7 @@ img[src*="/assets/ui/user-style/"] {
 .jspk-dark-portal [class*="text-amber-900"],
 .jspk-dark-portal [class*="text-sky-800"],
 .jspk-dark-portal [class*="text-emerald-800"] {
-  color: #E0F4FF !important;
+  color: var(--jg-text-primary) !important;
 }
 
 .jspk-dark-portal [class*="border-slate-"] {
@@ -97,18 +104,18 @@ img[src*="/assets/ui/user-style/"] {
 .jspk-dark-portal input,
 .jspk-dark-portal select,
 .jspk-dark-portal textarea {
-  background-color: #050816 !important;
-  color: #E0F4FF !important;
-  border-color: rgba(166, 255, 0, 0.28) !important;
+  background-color: var(--jg-canvas) !important;
+  color: var(--jg-text-primary) !important;
+  border-color: var(--jg-border) !important;
 }
 
 .jspk-dark-portal [class*="bg-[#A6FF00]"] {
-  color: #041208 !important;
+  color: var(--jg-text-on-emerald) !important;
 }
 
 .jspk-dark-portal [class*="bg-[#FFC400]"],
 .jspk-dark-portal [class*="bg-[#F59E0B]"] {
-  color: #170F00 !important;
+  color: var(--jg-text-on-gold) !important;
 }
 
 .jg-notched-bill {
