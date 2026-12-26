@@ -225,7 +225,7 @@ export const JaguarFixedStaffBackdrop: React.FC<{ activeView: string; theme?: st
       : "/assets/ui/backgrounds/sections-mobile/bg-06-staff-pos-command-grid-mobile.webp";
 
     return (
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#050816]">
+      <div aria-hidden="true" className="staff-fixed-backdrop pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#050816]">
         <picture>
           <source media="(max-width: 767px)" srcSet={mobileWebp} type="image/webp" />
           <img

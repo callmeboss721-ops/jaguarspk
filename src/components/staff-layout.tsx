@@ -23,12 +23,15 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { AnimatedMoney } from "@/components/ui/animated-money";
 import { prefetchStaffTab } from "@/lib/staff-query";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { useStaffSound } from "@/lib/staffSound";
+import { StaffIcon, type StaffIconVariant } from "@/components/staff/StaffIcon";
 import { playActionFx } from "@/lib/jaguar-action-fx";
 import { JaguarActionFxLayer } from "@/components/ui/JaguarActionFxLayer";
 import { announceVoice, preloadHotVoices, useVoiceAnnouncer } from "@/lib/voice";
 import type { LegacyOwnerView, OwnerView } from "@/lib/staff-views";
 import "@/styles/backoffice-cyber.css";
 import "@/styles/jaguar-staff-ops-bugfix-v43.css";
+import "@/styles/staff-ops-upgrade.css";
 
 // Sheet + channel grid carry the motion runtime — load only when the menu first opens.
 const JaguarStaffMenuSheet = lazy(() => import("@/components/ui/jaguar-staff-menu-sheet"));
@@ -43,6 +46,8 @@ export interface StaffBottomTabMeta {
   label: string;
   short: string;
   icon: string;
+  staffIcon: string;
+  staffIconVariant: StaffIconVariant;
   targetView?: LegacyOwnerView;
 }
 
@@ -52,6 +57,8 @@ export const PRIMARY_5_NAV: readonly StaffBottomTabMeta[] = [
     label: "ภาพรวม",
     short: "ภาพรวม",
     icon: BRAND_ASSETS.extra_ops.overview,
+    staffIcon: "staff-chart",
+    staffIconVariant: "solid",
     targetView: "dash",
   },
   {
@@ -59,6 +66,8 @@ export const PRIMARY_5_NAV: readonly StaffBottomTabMeta[] = [
     label: "ออเดอร์",
     short: "ออเดอร์",
     icon: BRAND_ASSETS.ops_modern.orders_list,
+    staffIcon: "ui-list",
+    staffIconVariant: "gold",
     targetView: "orders",
   },
   {
@@ -66,6 +75,8 @@ export const PRIMARY_5_NAV: readonly StaffBottomTabMeta[] = [
     label: "POS ขาย",
     short: "POS ขาย",
     icon: BRAND_ASSETS.ops_modern.pos_tablet,
+    staffIcon: "staff-pos",
+    staffIconVariant: "neon",
     targetView: "pos",
   },
   {
@@ -73,6 +84,8 @@ export const PRIMARY_5_NAV: readonly StaffBottomTabMeta[] = [
     label: "ปิดกะ/เงิน",
     short: "ปิดกะ/เงิน",
     icon: BRAND_ASSETS.ops_modern.shift_safe,
+    staffIcon: "ui-shift",
+    staffIconVariant: "gold",
     targetView: "shift",
   },
   {
@@ -80,6 +93,8 @@ export const PRIMARY_5_NAV: readonly StaffBottomTabMeta[] = [
     label: "เมนู",
     short: "เมนู",
     icon: BRAND_ASSETS.extra_ops.settings,
+    staffIcon: "ui-menu",
+    staffIconVariant: "solid",
   },
 ];
 
@@ -175,6 +190,7 @@ export function StaffLayout({
   const [compactHeader, setCompactHeader] = useState(false);
   const [landmarks, setLandmarks] = useState<SmartLandmark[]>([]);
   const { speakingText, voiceMuted, toggleVoice } = useVoiceAnnouncer();
+  const staffSound = useStaffSound();
   const activeBottomTab = drawerOpen ? "menu" : resolveActiveBottomTab(activeView);
   const isDark = theme === "dark";
   const isWriteOn = writeEnabled ?? (isOwner || shiftRunning);
@@ -446,14 +462,11 @@ export function StaffLayout({
                         : "border border-transparent text-[#40544B] hover:bg-black/5 hover:text-[#0B1114]"
                   }`}
                 >
-                  <img
-                    src={tab.icon}
-                    alt=""
-                    aria-hidden="true"
-                    width={20}
-                    height={20}
-                    decoding="async"
-                    className={`size-4.5 shrink-0 object-contain transition-transform ${active ? "scale-110" : ""}`}
+                  <StaffIcon
+                    name={tab.staffIcon}
+                    variant={tab.staffIconVariant}
+                    size="sm"
+                    className={`transition-transform ${active ? "scale-110" : ""}`}
                   />
                   <span className="whitespace-nowrap">{tab.label}</span>
                   {badge > 0 && (
@@ -500,6 +513,49 @@ export function StaffLayout({
               <AnimatedMoney value={cashDisplay} className="font-sans font-black" />
               <CyberSparkleGif size={12} className="hidden sm:block" />
             </button>
+
+            {/* Staff transaction sounds (Web Audio chime + Thai speech): mute + volume */}
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                id="staff-sound-toggle"
+                onClick={() => {
+                  unlockSfx();
+                  staffSound.toggleMuted();
+                }}
+                title={
+                  staffSound.muted
+                    ? "เสียงทำรายการปิดอยู่ (แตะเพื่อเปิด)"
+                    : "เสียงทำรายการเปิดอยู่ (แตะเพื่อปิด)"
+                }
+                aria-label={staffSound.muted ? "เปิดเสียงทำรายการ" : "ปิดเสียงทำรายการ"}
+                aria-pressed={!staffSound.muted}
+                className={`jg-action-spring inline-flex size-8 items-center justify-center rounded-xl border sm:size-8.5 ${
+                  staffSound.muted
+                    ? "border-[var(--fy-border)] bg-[var(--fy-card)] opacity-75"
+                    : "border-[#A6FF00]/45 bg-[#A6FF00]/12"
+                }`}
+              >
+                <StaffIcon
+                  name="ui-sound"
+                  variant={staffSound.muted ? "solid" : "neon"}
+                  size="sm"
+                  className={staffSound.muted ? "opacity-45 grayscale" : ""}
+                />
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={Math.round(staffSound.volume * 100)}
+                disabled={staffSound.muted}
+                onChange={(e) => staffSound.setVolume(Number(e.target.value) / 100)}
+                aria-label="ระดับเสียงทำรายการ"
+                title="ระดับเสียงทำรายการ"
+                className="hidden w-14 accent-[#A6FF00] sm:block"
+              />
+            </div>
 
             <button
               type="button"
