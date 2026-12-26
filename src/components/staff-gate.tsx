@@ -370,8 +370,8 @@ export function StaffGate({
         <BadgeIcon name="ui-back" size="sm" />
         <span>กลับหน้าหลัก</span>
       </a>
-      <div className="hidden md:block">
-        <CleanWordmark showAvatar showCrown />
+      <div className="flex justify-center">
+        <CleanWordmark compact showAvatar showCrown avatarSize={32} />
       </div>
       <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#00D4FF]/35 bg-[#131C20]/90 px-3 py-1 text-[11px] font-extrabold text-[#00D4FF] md:mt-4">
         <BadgeIcon name="ui-unlock" size="2xs" />

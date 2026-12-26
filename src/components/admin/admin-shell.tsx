@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { logoutStaffSession, readStaffSession } from "@/components/staff-gate";
 import { Spinner } from "@/components/admin/admin-ui";
+import { CleanWordmark } from "@/components/ui/badge-icon";
 import { playSfx, unlockSfx, useSfxMuted } from "@/lib/sfx";
 import type { LegacyOwnerView } from "@/lib/staff-views";
 
@@ -192,15 +193,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           className="flex min-h-[44px] items-center gap-2.5 px-2 text-zinc-100 no-underline"
           aria-label="กลับหน้าร้าน"
         >
-          <img
-            src="/icons/icon-192.png"
-            alt="JAGUAR SPK"
-            width={32}
-            height={32}
-            decoding="async"
-            className="size-8 rounded-xl border border-white/10 object-cover"
-          />
-          <span className="font-display text-sm font-bold tracking-tight">JAGUAR SPK</span>
+          <CleanWordmark compact showAvatar showCrown avatarSize={32} />
         </Link>
         <p className="mt-2 px-2 text-[11px] font-medium text-zinc-400">ศูนย์จัดการร้าน</p>
         <div className="mt-3 flex-1 overflow-y-auto">
@@ -254,15 +247,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 className="flex min-h-[40px] items-center gap-2 text-zinc-100 no-underline lg:hidden"
                 aria-label="กลับหน้าร้าน"
               >
-                <img
-                  src="/icons/icon-192.png"
-                  alt="JAGUAR SPK"
-                  width={30}
-                  height={30}
-                  decoding="async"
-                  className="size-7.5 rounded-xl border border-white/10 object-cover"
-                />
-                <span className="font-display text-sm font-bold">JAGUAR</span>
+                <CleanWordmark compact showAvatar showCrown avatarSize={28} />
               </Link>
               <span className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-[#101714] px-3 py-1 text-[11px] font-semibold text-zinc-300 lg:inline-flex">
                 <ShieldCheck size={12} className="text-emerald-400" /> ระบบหลังบ้าน

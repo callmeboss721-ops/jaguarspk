@@ -566,9 +566,14 @@ export async function renderVipSlipCardPng(data: VipSlipCardData): Promise<Rende
 
   // ── 3. Header Block ──
   if (logoImg) {
-    const logoH = 92;
-    const logoW = Math.round((logoImg.naturalWidth / Math.max(1, logoImg.naturalHeight)) * logoH);
-    ctx.drawImage(logoImg, padX, y, Math.min(240, logoW), logoH);
+    const logoScale = Math.min(
+      240 / Math.max(1, logoImg.naturalWidth),
+      92 / Math.max(1, logoImg.naturalHeight),
+      1,
+    );
+    const logoW = Math.round(logoImg.naturalWidth * logoScale);
+    const logoH = Math.round(logoImg.naturalHeight * logoScale);
+    ctx.drawImage(logoImg, padX, y, logoW, logoH);
   } else {
     ctx.fillStyle = "#fde68a";
     ctx.font = `900 italic 42px ${DISPLAY_FONT}`;
