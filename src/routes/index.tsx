@@ -342,8 +342,8 @@ function Home() {
               src="/brand/logo-hd-2026/logo-clean-2026.webp"
               alt="JAGUAR SPK · สมุทรปราการ · ซอยบุญศิริ 6"
               className="hero-logo"
-              width={720}
-              height={360}
+              width={678}
+              height={255}
               fetchPriority="high"
               decoding="async"
             />

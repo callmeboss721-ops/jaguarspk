@@ -341,7 +341,7 @@ export function JaguarShiftClose({
         img.crossOrigin = "anonymous";
         img.onload = () => resolve(img);
         img.onerror = reject;
-        img.src = "/icons/icon-192.png";
+        img.src = "/brand/jaguar-spk-brand-id-2026-emblem.png";
       });
       ctx.save();
       ctx.beginPath();

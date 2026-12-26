@@ -389,10 +389,10 @@ export function StaffLayout({
               <img
                 src="/brand/logo-hd-2026/logo-clean-2026.webp"
                 alt="JAGUAR SPK"
-                width={120}
-                height={60}
+                width={678}
+                height={255}
                 decoding="async"
-                className={`w-auto shrink-0 object-contain transition-all ${compactHeader ? "h-6.5" : "h-7.5"}`}
+                className={`w-auto shrink-0 object-contain transition-all ${compactHeader ? "h-7" : "h-8"}`}
               />
               <div className="hidden min-w-0 lg:block">
                 <p className="truncate text-xs font-extrabold tracking-tight">
