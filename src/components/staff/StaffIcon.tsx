@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Trophy } from "lucide-react";
 
 /**
  * JAGUAR SPK — /staff icon system.
@@ -237,6 +238,35 @@ export function StaffIcon({
   const px = SIZE_PX[size];
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const src3d = STAFF_3D_ICONS.has(name) ? `/icons/3d/${name}.webp` : null;
+
+  if (name === "award-2026") {
+    return (
+      <span
+        role={alt ? "img" : undefined}
+        aria-hidden={alt ? undefined : true}
+        aria-label={alt || undefined}
+        title="Best Websites Award 2026"
+        data-staff-icon={name}
+        data-variant={variant}
+        className={`pointer-events-none relative inline-flex shrink-0 select-none items-center justify-center ${className}`.trim()}
+        style={{ width: px, height: px }}
+      >
+        <Trophy
+          size={px}
+          strokeWidth={1.8}
+          fill="currentColor"
+          className="text-[#FFC400] drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
+          aria-hidden="true"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute -right-1 -bottom-1 rounded-full bg-[#FFC400] px-1 py-px font-mono text-[5px] leading-none font-black text-[#0A0A0A] ring-1 ring-[#0A0A0A]/30"
+        >
+          2026
+        </span>
+      </span>
+    );
+  }
 
   if (src3d && failedSrc !== src3d) {
     return (

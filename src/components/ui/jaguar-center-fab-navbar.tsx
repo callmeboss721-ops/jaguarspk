@@ -6,6 +6,7 @@ import {
   type JaguarNavSlot,
 } from "../../lib/asset-map";
 import { JaguarIcon3D } from "./jaguar-icon-3d";
+import { StaffIcon } from "@/components/staff/StaffIcon";
 
 export interface JaguarCenterFabNavbarProps {
   mode: "staff" | "member";
@@ -108,13 +109,17 @@ export function JaguarCenterFabNavbar({
               }`}
             >
               <span className="relative inline-flex">
-                <JaguarIcon3D
-                  name={slot.icon}
-                  size={26}
-                  alt=""
-                  active={isActive}
-                  glow={isActive}
-                />
+                {mode === "staff" && slot.key === "overview" ? (
+                  <StaffIcon name="award-2026" variant="gold" size="md" />
+                ) : (
+                  <JaguarIcon3D
+                    name={slot.icon}
+                    size={26}
+                    alt=""
+                    active={isActive}
+                    glow={isActive}
+                  />
+                )}
                 {showOrdersBadge && (
                   <span className="absolute -right-2 -top-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#0088FF] px-1 py-0.5 font-mono text-[10px] font-extrabold leading-none text-white">
                     {orderBadgeCount}
