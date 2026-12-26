@@ -112,7 +112,7 @@ export function GreenYellowChips({
 export function CleanWordmark({
   showAvatar = false,
   showCrown = true,
-  avatarSize = 36,
+  avatarSize,
   compact = false,
   className,
 }: {
@@ -122,24 +122,25 @@ export function CleanWordmark({
   compact?: boolean;
   className?: string;
 }) {
+  const resolvedAvatarSize = avatarSize ?? (compact ? 30 : 36);
   return (
-    <span className={cn("inline-flex items-center gap-2.5 select-none", className)}>
+    <span className={cn("inline-flex items-center select-none", compact ? "gap-2" : "gap-2.5", className)}>
       {showAvatar && (
         <img
           src="/brand/mascot/avatar-medallion-2026.webp"
           alt="JAGUAR SPK"
-          width={avatarSize}
-          height={avatarSize}
+          width={resolvedAvatarSize}
+          height={resolvedAvatarSize}
           loading="lazy"
           decoding="async"
           className="shrink-0 rounded-full object-contain drop-shadow-[0_2px_4px_rgba(10,31,20,0.18)]"
-          style={{ width: avatarSize, height: avatarSize }}
+          style={{ width: resolvedAvatarSize, height: resolvedAvatarSize }}
         />
       )}
       <span className="inline-flex items-center gap-1.5 leading-none">
         <span
           className={cn(
-            "font-display font-black italic tracking-wider bg-gradient-to-b from-[#00B858] to-[#007538] bg-clip-text text-transparent",
+            "font-display font-black italic tracking-wide bg-gradient-to-b from-[#00B858] to-[#007538] bg-clip-text text-transparent",
             compact ? "text-base sm:text-lg" : "text-lg sm:text-xl",
           )}
         >
@@ -147,7 +148,7 @@ export function CleanWordmark({
         </span>
         <span
           className={cn(
-            "font-display font-black italic tracking-wider text-[#C88700]",
+            "font-display font-black italic tracking-wide text-[#C88700]",
             compact ? "text-base sm:text-lg" : "text-lg sm:text-xl",
           )}
         >
