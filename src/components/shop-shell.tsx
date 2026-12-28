@@ -20,6 +20,7 @@ import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { signOut } from "@/lib/auth/client";
 import { hasGateSessionMarker } from "@/lib/auth/gate-session-marker";
 import { getStorefrontHref, isMemberPortalMode } from "@/lib/domain-mode";
+import { captureReferralCode } from "@/lib/referral";
 import { Jaguar3DPill } from "@/components/ui/jaguar-3d-kit";
 import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
 
@@ -43,6 +44,14 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
   const routerHash = useRouterState({ select: (s) => s.location.hash });
   const [hash, setHash] = useState("");
   useEffect(() => setHash(routerHash), [routerHash]);
+
+  useEffect(() => {
+    try {
+      captureReferralCode(window.location.search, localStorage);
+    } catch {
+      /* ignore private browsing / storage quota errors */
+    }
+  }, []);
 
   const shop = useShop();
   const { user, isPending } = useCurrentUserState();

@@ -136,14 +136,6 @@ export function cleanPromoCode(raw: unknown): string {
     .slice(0, 20);
 }
 
-export function cleanReferralCode(raw: unknown): string {
-  if (typeof raw !== "string") return "";
-  return raw
-    .trim()
-    .replace(/[^a-zA-Z0-9ก-๙_-]/g, "")
-    .slice(0, 24);
-}
-
 export async function evaluatePromoCodeInDb(
   sql: Sql,
   rawCode: unknown,

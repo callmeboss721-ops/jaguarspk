@@ -15,7 +15,7 @@ import { LINE_ID, lineMessage, lineOrderUrl } from "@/lib/catalog";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { pushDataLayer, toGtmItem } from "@/lib/gtm";
 import { useShop, type CartLine } from "@/lib/loyalty";
-import { cleanReferralCode } from "@/lib/marketing-api";
+import { cleanReferralCode, REFERRAL_STORAGE_KEY } from "@/lib/referral";
 import { createGuestOrder, createMemberOrder, type OrderView } from "@/lib/ops-api";
 import { LAST_ORDER_KEY } from "@/routes/track";
 import { playSfx, unlockSfx } from "@/lib/sfx";
@@ -25,7 +25,6 @@ import { BadgeIcon } from "@/components/ui/badge-icon";
 
 const LAST_CART_KEY = "jg-last-cart";
 const ACTIVE_PROMO_STORAGE_KEY = "jg-active-promo-code";
-const REFERRAL_STORAGE_KEY = "jg-referral-code";
 
 export function CartSheet() {
   const shop = useShop();
@@ -110,6 +109,8 @@ export function CartSheet() {
       setLastCart(shop.cart);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "สร้างรหัสออเดอร์ไม่สำเร็จ");
+      // The order may be refused because the menu changed: show current prices and items.
+      shop.refreshMenu();
     } finally {
       setCreating(false);
     }

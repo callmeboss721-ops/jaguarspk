@@ -28,9 +28,10 @@ import {
   parseStrictFiniteInt,
   validateOrderInput,
 } from "./ops-validators.ts";
+import { rankHotSellers, type HotSeller } from "./hot-sellers.ts";
+import { resolvePublicOrderItems, type PublicMenuOverride } from "./public-order.ts";
 import {
   DEFAULT_STOREFRONT_VISIBILITY,
-  assertPublicOrderItemsAllowed,
   normalizeStorefrontVisibility,
   parseStorefrontVisibilityJson,
   type StorefrontVisibilityConfig,
@@ -332,21 +333,30 @@ async function insertOrder(
 
 // ── Customer / Public Order Tracking ─────────────────────────────────────
 
+async function resolveOrderAgainstLiveMenu(sql: Sql, items: OrderLine[]) {
+  await ensureMenuCustomSchema(sql);
+  const overrides = await sql<PublicMenuOverride>`
+    select id, name, price, cat, image, coalesce(is_deleted, false) as "isDeleted"
+    from menu_items_custom
+    where id = any(${items.map((item) => item.id)})`;
+  return resolvePublicOrderItems(items, overrides);
+}
+
 export const createGuestOrder = createServerFn({ method: "POST" })
   .validator(validateOrderInput)
   .handler(async ({ data }): Promise<OrderView> => {
-    assertPublicOrderItemsAllowed(data.items, MENU);
     const sql = await getSql();
-    return insertOrder(sql, null, data);
+    const trusted = await resolveOrderAgainstLiveMenu(sql, data.items);
+    return insertOrder(sql, null, { ...data, ...trusted });
   });
 
 export const createMemberOrder = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(validateOrderInput)
   .handler(async ({ context, data }): Promise<OrderView> => {
-    assertPublicOrderItemsAllowed(data.items, MENU);
     const sql = await getSql();
-    return insertOrder(sql, context.userId, data);
+    const trusted = await resolveOrderAgainstLiveMenu(sql, data.items);
+    return insertOrder(sql, context.userId, { ...data, ...trusted });
   });
 
 export const trackOrder = createServerFn({ method: "POST" })
@@ -930,6 +940,7 @@ export const staffPeakHourHeatmap = createServerFn({ method: "POST" })
 // ── Live Menu / Price Overrides ──────────────────────────────────────────
 
 export type { StorefrontVisibilityConfig };
+export type { HotSeller };
 export { DEFAULT_STOREFRONT_VISIBILITY };
 
 export type StorefrontBootstrap = {
@@ -939,42 +950,10 @@ export type StorefrontBootstrap = {
   visibility: StorefrontVisibilityConfig;
 };
 
-const DEFAULT_HOT_IDS = ["red", "superboof", "kai"];
-export type HotSeller = { id: string; sold: number; rank: number };
-
 const STOREFRONT_VISIBILITY_KEY = "storefront_visibility";
 let cachedBootstrap: { epoch: number; expiresAt: number; data: StorefrontBootstrap } | null = null;
 const BOOTSTRAP_CACHE_TTL_MS = 5_000;
 const ensuredMenuCatSql = new WeakSet<object>();
-
-function rankHotSellersFromOrderRows(rows: { items_json: string }[]): HotSeller[] {
-  const counts = new Map<string, number>();
-  for (const r of rows) {
-    try {
-      const list = JSON.parse(r.items_json);
-      if (!Array.isArray(list)) continue;
-      for (const line of list) {
-        const id = typeof line?.id === "string" ? line.id : "";
-        const qty = typeof line?.qty === "number" && line.qty > 0 ? line.qty : 1;
-        if (!id || id === "combo-night") continue;
-        counts.set(id, (counts.get(id) ?? 0) + qty);
-      }
-    } catch {
-      /* ignore malformed row */
-    }
-  }
-  const ranked = [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 4)
-    .map(([id, sold], i) => ({ id, sold, rank: i + 1 }));
-  for (const fallbackId of DEFAULT_HOT_IDS) {
-    if (ranked.length >= 3) break;
-    if (!ranked.some((r) => r.id === fallbackId)) {
-      ranked.push({ id: fallbackId, sold: 0, rank: ranked.length + 1 });
-    }
-  }
-  return ranked;
-}
 
 async function ensureMenuCustomSchema(sql: Awaited<ReturnType<typeof getSql>>) {
   const key = sql as unknown as object;
@@ -1039,6 +1018,7 @@ export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
 
     const deletedIds = new Set(overrideRows.filter((r) => r.is_deleted).map((r) => r.id));
 
+    const visibility = parseStorefrontVisibilityJson(visRows[0]?.value);
     const data: StorefrontBootstrap = {
       overrides: overrideRows.map((r) => ({
         id: r.id,
@@ -1053,8 +1033,12 @@ export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
         updatedAt: r.updated_at,
       })),
       stock: toPublicPackStock(stockRows, deletedIds),
-      hot: rankHotSellersFromOrderRows(hotRows).filter((h) => !deletedIds.has(h.id)),
-      visibility: parseStorefrontVisibilityJson(visRows[0]?.value),
+      hot: rankHotSellers(
+        hotRows,
+        overrideRows.map((r) => ({ ...r, isDeleted: Boolean(r.is_deleted) })),
+        visibility,
+      ),
+      visibility,
     };
 
     cachedBootstrap = {
@@ -1119,21 +1103,6 @@ export const getMenuOverrides = createServerFn({ method: "GET" }).handler(async 
     isDeleted: Boolean(r.is_deleted),
     updatedAt: r.updated_at,
   }));
-});
-
-/** Real top-selling items ranked by total quantity ordered (non-cancelled), with fallback defaults. */
-export const getHotSellers = createServerFn({ method: "GET" }).handler(async (): Promise<HotSeller[]> => {
-  try {
-    const sql = await getSql();
-    const rows = await sql<{ items_json: string }>`
-      select items_json from orders
-      where status <> 'cancelled'
-      order by created_at desc
-      limit 250`;
-    return rankHotSellersFromOrderRows(rows);
-  } catch {
-    return rankHotSellersFromOrderRows([]);
-  }
 });
 
 export const staffSaveMenuItem = createServerFn({ method: "POST" })

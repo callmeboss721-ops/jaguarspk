@@ -100,18 +100,15 @@ describe("complete-flow-e2e (Storefront + POS/Auto-VIP/Quota + 3-Pocket/Boil/Vau
     globalThis.fetch = origFetch;
   });
 
-  it("Flow 1: Storefront Visibility defaults Combo 150 OFF, toggles sections/items cleanly, and enforces symmetrical order stock", async () => {
-    assert.equal(DEFAULT_STOREFRONT_VISIBILITY.showComboPromo, false);
+  it("Flow 1: Storefront Visibility toggles sections/items cleanly, and enforces symmetrical order stock", async () => {
     assert.equal(DEFAULT_STOREFRONT_VISIBILITY.showVipClub, true);
 
     const custom = normalizeStorefrontVisibility({
-      showComboPromo: true,
       showVipClub: false,
       hiddenCategories: ["smoke"],
       hiddenItemIds: ["combo-150", "red"],
     });
     const parsed = parseStorefrontVisibilityJson(JSON.stringify(custom));
-    assert.equal(parsed.showComboPromo, true);
     assert.equal(parsed.showVipClub, false);
     assert.deepEqual(parsed.hiddenCategories, ["smoke"]);
     assert.deepEqual(parsed.hiddenItemIds, ["combo-150", "red"]);

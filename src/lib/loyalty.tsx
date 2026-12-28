@@ -18,6 +18,7 @@ import {
   normalizeStorefrontVisibility,
   type StorefrontVisibilityConfig,
 } from "@/lib/storefront-visibility";
+import { RETIRED_SKU_IDS } from "@/lib/public-order";
 import { isBackofficePath } from "@/lib/domain-mode";
 import type { PublicStock } from "@/lib/stock-api";
 import { playSfx } from "@/lib/sfx";
@@ -60,8 +61,6 @@ const MODERN_BOTTLE_IMAGES: Record<string, string> = {
   silver: "/brand/products_modern/kratom-silver-1l.webp",
   kai: "/brand/products_modern/kratom-kai-1l.webp",
 };
-
-const RETIRED_SKU_IDS = new Set(["ice-cup", "roll-kit"]);
 
 function mergeMenuWithDeleted(
   overrides: MenuOverride[],
@@ -193,7 +192,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [stock, setStock] = useState<PublicStock>({});
   const [hot, setHot] = useState<HotSeller[]>([
     { id: "red", sold: 0, rank: 1 },
-    { id: "superboof", sold: 0, rank: 2 },
+    { id: "silver", sold: 0, rank: 2 },
     { id: "kai", sold: 0, rank: 3 },
   ]);
 
