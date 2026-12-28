@@ -100,9 +100,16 @@ export function JaguarShiftClose({
     .map((d) => `฿${d.value}×${denomCounts[d.value]}`)
     .join(" ");
 
+  // The cash field is prefilled with the expected amount, so an untouched field is not a count.
+  const closeBlocker = !cashTouched
+    ? "นับเงินสดในเก๊ะก่อน แล้วกรอกยอดที่นับได้จริง"
+    : diff !== 0 && !note.trim()
+      ? "ยอดไม่ตรง ใส่เหตุผลในช่องหมายเหตุก่อนปิดกะ"
+      : null;
+
   const submitClose = async (e: FormEvent) => {
     e.preventDefault();
-    if (busy) return;
+    if (busy || closeBlocker) return;
     unlockSfx();
     setBusy(true);
     try {
@@ -136,6 +143,7 @@ export function JaguarShiftClose({
       const fresh = await fetchStaffShift(token, true);
       setSummary(fresh);
       setCashCounted(String(fresh.cashExpected));
+      setCashTouched(false);
     } catch (err) {
       onError(err);
     } finally {
@@ -823,9 +831,9 @@ export function JaguarShiftClose({
               min={0}
               max={1000000}
               value={cashCounted}
-              onFocus={() => setCashTouched(true)}
+              onFocus={(e) => e.currentTarget.select()}
               onChange={(e) => {
-                setCashTouched(true);
+                setCashTouched(e.target.value !== "");
                 setCashCounted(e.target.value);
                 setDenomCounts({});
               }}
@@ -893,7 +901,7 @@ export function JaguarShiftClose({
             <FintechAmountKeypad
               value={cashCounted}
               onChange={(next) => {
-                setCashTouched(true);
+                setCashTouched(next !== "");
                 setDenomCounts({});
                 setCashCounted(next);
               }}
@@ -952,7 +960,6 @@ export function JaguarShiftClose({
                   aria-pressed={active}
                   title={preset.disabled ? `เงินในเก๊ะ ฿${countedNum.toLocaleString("th-TH")} ไม่ถึงยอดนี้` : undefined}
                   onClick={() => {
-                    setCashTouched(true);
                     setSafeTouched(true);
                     if (preset.id === "shift-safe-keep-200") applyKeepFloat(200);
                     else if (preset.id === "shift-safe-keep-500") applyKeepFloat(500);
@@ -1032,10 +1039,16 @@ export function JaguarShiftClose({
           </label>
 
           <div className="flex flex-wrap items-center gap-2 lg:col-span-6 lg:justify-end">
+            {closeBlocker && (
+              <p id="shift-close-blocker" role="status" className="w-full text-sm font-semibold text-[#FFC400] lg:text-right">
+                {closeBlocker}
+              </p>
+            )}
             <button
               id="shift-close-submit"
               type="submit"
-              disabled={busy}
+              disabled={busy || closeBlocker !== null}
+              aria-describedby={closeBlocker ? "shift-close-blocker" : undefined}
               className="jg-staff-btn-gold-cyber jg-step-cta-beacon min-h-[46px] px-5 text-xs disabled:opacity-45 sm:text-sm"
             >
               {busy ? (
