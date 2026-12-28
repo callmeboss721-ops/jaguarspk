@@ -27,6 +27,8 @@ import {
 } from "@/lib/ops-api";
 import {
   STOREFRONT_SECTION_TOGGLES,
+  isItemVisibleOnStorefront,
+  isPublicProductAllowed,
   type StorefrontVisibilityConfig,
 } from "@/lib/storefront-visibility";
 import { playSfx, unlockSfx } from "@/lib/sfx";
@@ -83,7 +85,6 @@ const VISUAL_MINI_ICON_OPTIONS: { label: string; value: string; cat: MenuCat }[]
   { label: "น้ำตาลสด / มิกเซอร์", value: BRAND_ASSETS.real_icons.ice_palm, cat: "addon" },
   { label: "ชุดคอมโบ", value: BRAND_ASSETS.real_icons.combo_150, cat: "addon" },
   { label: "ดอกคราฟต์ (ไร้กรอบ)", value: BRAND_ASSETS.real_icons.craft_bud, cat: "flower" },
-  { label: "ใบกระท่อม (ไร้กรอบ)", value: BRAND_ASSETS.real_icons.kratom_leaf, cat: "bottle" },
   { label: "หม้อต้ม JG01", value: BRAND_ASSETS.real_icons.brew_pot, cat: "addon" },
   { label: "มินิ ขวดแดง", value: BRAND_ASSETS.real_icons.mini.bottle_red, cat: "bottle" },
   { label: "มินิ ขวดอำพัน", value: BRAND_ASSETS.real_icons.mini.bottle_amber, cat: "bottle" },
@@ -123,12 +124,15 @@ const ICON_BTN_CLS =
 export function StaffMenuPanel({
   token,
   canEdit = true,
+  canManageSubcats = canEdit,
   onRequestOwnerUnlock,
   onError,
   setToast,
 }: {
   token: string;
   canEdit?: boolean;
+  /** Subcategories are owner-only on the server. */
+  canManageSubcats?: boolean;
   onRequestOwnerUnlock?: () => void;
   onError: (e: unknown) => void;
   setToast: (t: Toast) => void;
@@ -289,7 +293,7 @@ export function StaffMenuPanel({
           qty: parsedQty,
         },
       });
-      if (wantedSubcat !== storedSubcat) {
+      if (canManageSubcats && wantedSubcat !== storedSubcat) {
         const snap = await staffAssignMenuSubcat({ data: { token, itemId: id, subcatId: wantedSubcat } });
         setSubcatSnapshot(snap);
       }
@@ -428,7 +432,7 @@ export function StaffMenuPanel({
     okMsg: string,
     sfx: "save" | "remove" = "save",
   ): Promise<boolean> => {
-    if (!canEdit || actionLockRef.current) return false;
+    if (!canManageSubcats || actionLockRef.current) return false;
     actionLockRef.current = true;
     unlockSfx();
     setBusy(true);
@@ -558,11 +562,7 @@ export function StaffMenuPanel({
   const activeWebSectionsCount = STOREFRONT_SECTION_TOGGLES.filter(
     (s) => shop.visibility[s.key],
   ).length;
-  const visibleWebItemsCount = shop.menu.filter(
-    (m) =>
-      !shop.visibility.hiddenCategories.includes(m.cat) &&
-      !shop.visibility.hiddenItemIds.includes(m.id),
-  ).length;
+  const visibleWebItemsCount = shop.menu.filter((m) => isItemVisibleOnStorefront(m, shop.visibility)).length;
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-3" id="staff-menu-panel">
@@ -597,11 +597,11 @@ export function StaffMenuPanel({
                   ควบคุมการแสดงผลหน้าเว็บ (เลือกสิ่งที่จะโชว์หน้าบ้าน)
                 </p>
                 <span className="rounded-full border border-[#00E676]/45 bg-[#00E676]/14 px-2 py-0.5 font-sans tabular-nums text-[10px] font-black text-[#00E676]">
-                  โชว์ {visibleWebItemsCount}/{shop.menu.length} เมนู · {activeWebSectionsCount}/6 โซน
+                  โชว์ {visibleWebItemsCount}/{shop.menu.length} เมนู · {activeWebSectionsCount}/{STOREFRONT_SECTION_TOGGLES.length} โซน
                 </span>
               </div>
               <p className="truncate text-[11px] text-[var(--fy-fg-m)]">
-                โปรชุดคอมโบ ฿150 ถูกปิดจากหน้าเว็บตามค่าเริ่มต้นแล้ว · เลือกเปิด-ปิดโซน หมวด หรือรายสินค้าได้ทันที
+                เลือกเปิด-ปิดโซน หมวด หรือรายสินค้าได้ทันที
               </p>
             </div>
           </div>
@@ -922,7 +922,7 @@ export function StaffMenuPanel({
                 className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-sm text-[var(--fy-fg)] focus:border-[#00D4FF] focus:outline-none disabled:opacity-60"
                 value={subcatId}
                 onChange={(e) => setSubcatId(e.target.value)}
-                disabled={formSubcats.length === 0}
+                disabled={!canManageSubcats || formSubcats.length === 0}
                 id="menu-edit-subcat"
               >
                 <option value="">
@@ -949,6 +949,16 @@ export function StaffMenuPanel({
               />
             </label>
           </div>
+
+          {!isPublicProductAllowed({ id, cat, name, image }) && (
+            <p
+              className="rounded-xl border border-[#FFC400]/45 bg-[#FFC400]/10 px-3 py-2 text-xs font-bold text-[var(--fy-fg)]"
+              role="status"
+              id="menu-edit-web-blocked"
+            >
+              สินค้านี้จะไม่แสดงบนหน้าเว็บลูกค้า เพราะหมวด ชื่อ หรือรูปเข้าข่ายสินค้าควบคุม (ยังขายใน POS ได้)
+            </p>
+          )}
 
           {/* Visual Mini-Icon Picker + Fallback Select */}
           <div className="grid gap-2">
@@ -1094,6 +1104,7 @@ export function StaffMenuPanel({
             items={items}
             snapshot={subcatSnap}
             canEdit={canEdit}
+            canManageSubcats={canManageSubcats}
             busy={busy}
             collapsed={Boolean(collapsedZones[zone.id]) && !query.trim()}
             onToggleCollapse={() => {
@@ -1262,6 +1273,7 @@ function MenuZoneSection({
   items,
   snapshot,
   canEdit,
+  canManageSubcats,
   busy,
   collapsed = false,
   onToggleCollapse,
@@ -1278,6 +1290,7 @@ function MenuZoneSection({
   items: LiveMenuItem[];
   snapshot: MenuSubcatSnapshot;
   canEdit: boolean;
+  canManageSubcats: boolean;
   busy: boolean;
   collapsed?: boolean;
   onToggleCollapse?: () => void;
@@ -1406,21 +1419,23 @@ function MenuZoneSection({
                 <Plus size={12} />
                 <span>เพิ่ม</span>
               </button>
-              <button
-                type="button"
-                id={`staff-subcat-add-${zone.id}`}
-                disabled={busy}
-                onClick={() => {
-                  unlockSfx();
-                  playSfx("tap");
-                  setAdding((v) => !v);
-                  setNewIcon(SUBCAT_DEFAULT_ICON[zone.id]);
-                }}
-                className="jg-action-spring inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-muted)] px-2 text-[11px] font-bold text-[var(--fy-fg)] disabled:opacity-50"
-              >
-                <BadgeIcon name="ui-plus" size="xs" />
-                <span className="hidden sm:inline">หมวดย่อย</span>
-              </button>
+              {canManageSubcats && (
+                <button
+                  type="button"
+                  id={`staff-subcat-add-${zone.id}`}
+                  disabled={busy}
+                  onClick={() => {
+                    unlockSfx();
+                    playSfx("tap");
+                    setAdding((v) => !v);
+                    setNewIcon(SUBCAT_DEFAULT_ICON[zone.id]);
+                  }}
+                  className="jg-action-spring inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-muted)] px-2 text-[11px] font-bold text-[var(--fy-fg)] disabled:opacity-50"
+                >
+                  <BadgeIcon name="ui-plus" size="xs" />
+                  <span className="hidden sm:inline">หมวดย่อย</span>
+                </button>
+              )}
             </>
           )}
           <button
@@ -1438,7 +1453,7 @@ function MenuZoneSection({
       {!collapsed && (
         <>
           {/* Create subcat inline form */}
-          {canEdit && adding && (
+          {canManageSubcats && adding && (
             <form
               onSubmit={submitNew}
               className="grid min-w-0 gap-2.5 border-b border-[var(--fy-border)] bg-[var(--fy-card-muted)] p-3.5 sm:px-4"
@@ -1567,7 +1582,7 @@ function MenuZoneSection({
                         {group.items.length}
                       </span>
                     </div>
-                    {canEdit && sc && (
+                    {canManageSubcats && sc && (
                       <div className="flex shrink-0 items-center gap-1">
                         <button
                           type="button"
@@ -1647,10 +1662,12 @@ function MenuZoneSection({
                 <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3 text-[11px] text-[var(--fy-fg-m)] sm:px-4">
                   <span>
                     {sc
-                      ? "ยังไม่มีสินค้าในหมวดย่อยนี้ · เลือกหมวดย่อยที่แถวสินค้าเพื่อย้ายเข้ามา"
+                      ? canManageSubcats
+                        ? "ยังไม่มีสินค้าในหมวดย่อยนี้ · เลือกหมวดย่อยที่แถวสินค้าเพื่อย้ายเข้ามา"
+                        : "ยังไม่มีสินค้าในหมวดย่อยนี้"
                       : "ทุกสินค้าอยู่ในหมวดย่อยแล้ว"}
                   </span>
-                  {canEdit && sc && (
+                  {canManageSubcats && sc && (
                     <button
                       type="button"
                       onClick={() => onAddItem(sc.id)}
@@ -1673,6 +1690,7 @@ function MenuZoneSection({
                       index={rowIndex}
                       accent={zone.accent}
                       canEdit={canEdit}
+                      canManageSubcats={canManageSubcats}
                       hiddenOnWeb={isCatHiddenOnWeb || hiddenItemIds.includes(item.id)}
                       onToggleWeb={() => onToggleItemWeb(item)}
                       subcats={subcats}
@@ -1710,6 +1728,7 @@ function MenuItemRow({
   index,
   accent,
   canEdit,
+  canManageSubcats,
   hiddenOnWeb = false,
   onToggleWeb,
   subcats,
@@ -1726,6 +1745,7 @@ function MenuItemRow({
   index: number;
   accent: string;
   canEdit: boolean;
+  canManageSubcats: boolean;
   hiddenOnWeb?: boolean;
   onToggleWeb?: () => void;
   subcats: MenuSubcat[];
@@ -1889,7 +1909,7 @@ function MenuItemRow({
         </div>
       </div>
 
-      {canEdit && subcats.length > 0 && (
+      {canManageSubcats && subcats.length > 0 && (
         <label className="mt-2 flex min-w-0 items-center gap-2 pl-0 sm:pl-[106px]">
           <BadgeIcon name="ui-list" size="xs" />
           <span className="shrink-0 text-[11px] font-semibold text-[var(--fy-fg-m)]">หมวดย่อย</span>

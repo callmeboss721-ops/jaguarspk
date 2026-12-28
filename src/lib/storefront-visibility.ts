@@ -9,12 +9,8 @@ export const VALID_MENU_CATS: readonly MenuCat[] = [
 ] as const;
 
 export interface StorefrontVisibilityConfig {
-  /** โปรชุดคอมโบ ฿150 (ปุ่ม Hero + แบนเนอร์สไลด์ + การ์ดในตารางเมนู + โซนจับคู่คอมโบด้านล่าง) — ปิดเป็นค่าเริ่มต้น */
-  showComboPromo: boolean;
   /** แบนเนอร์โปรโมชันด้านบน (VIP 10 แถม 1) */
   showPromoBanner: boolean;
-  /** แถบผู้ช่วย AI จัดเซต & โปรด่วน */
-  showAiConciergeBar: boolean;
   /** โซนวิธีแวะรับหน้าร้าน 3 ขั้นตอน */
   showHowItWorks: boolean;
   /** โซนคลับสมาชิกบัตรสะสมแต้ม VIP 10+1 */
@@ -28,9 +24,7 @@ export interface StorefrontVisibilityConfig {
 }
 
 export const DEFAULT_STOREFRONT_VISIBILITY: StorefrontVisibilityConfig = {
-  showComboPromo: false,
   showPromoBanner: true,
-  showAiConciergeBar: true,
   showHowItWorks: true,
   showVipClub: true,
   showStoreMap: true,
@@ -41,9 +35,7 @@ export const DEFAULT_STOREFRONT_VISIBILITY: StorefrontVisibilityConfig = {
 export const STOREFRONT_SECTION_TOGGLES: readonly {
   key: keyof Pick<
     StorefrontVisibilityConfig,
-    | "showComboPromo"
     | "showPromoBanner"
-    | "showAiConciergeBar"
     | "showHowItWorks"
     | "showVipClub"
     | "showStoreMap"
@@ -52,24 +44,14 @@ export const STOREFRONT_SECTION_TOGGLES: readonly {
   sub: string;
 }[] = [
   {
-    key: "showComboPromo",
-    label: "โปรชุดคอมโบ ฿150",
-    sub: "ปุ่มคอมโบ แบนเนอร์ และโซนจับคู่คอมโบหน้าเว็บ",
-  },
-  {
     key: "showPromoBanner",
     label: "แบนเนอร์โปรโมชันด้านบน",
     sub: "ป้ายแบนเนอร์ใหญ่ VIP 10 แถม 1 ใต้ Hero",
   },
   {
-    key: "showAiConciergeBar",
-    label: "แถบ AI จัดเซต & โปรด่วน",
-    sub: "แถบแนะนำเซตตามงบและปุ่มชวนเพื่อน",
-  },
-  {
     key: "showVipClub",
     label: "โซนบัตรสะสมแต้ม VIP 10+1",
-    sub: "แสดงตัวอย่างบัตรน้ำกระท่อม & บัตรกัญชาหน้าเว็บ",
+    sub: "แสดงตัวอย่างบัตรสะสมแต้มหน้าเว็บ",
   },
   {
     key: "showHowItWorks",
@@ -117,9 +99,7 @@ export function normalizeStorefrontVisibility(raw: unknown): StorefrontVisibilit
     : [];
 
   return {
-    showComboPromo: boolOr(obj.showComboPromo, DEFAULT_STOREFRONT_VISIBILITY.showComboPromo),
     showPromoBanner: boolOr(obj.showPromoBanner, DEFAULT_STOREFRONT_VISIBILITY.showPromoBanner),
-    showAiConciergeBar: boolOr(obj.showAiConciergeBar, DEFAULT_STOREFRONT_VISIBILITY.showAiConciergeBar),
     showHowItWorks: boolOr(obj.showHowItWorks, DEFAULT_STOREFRONT_VISIBILITY.showHowItWorks),
     showVipClub: boolOr(obj.showVipClub, DEFAULT_STOREFRONT_VISIBILITY.showVipClub),
     showStoreMap: boolOr(obj.showStoreMap, DEFAULT_STOREFRONT_VISIBILITY.showStoreMap),

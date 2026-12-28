@@ -192,7 +192,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [stock, setStock] = useState<PublicStock>({});
   const [hot, setHot] = useState<HotSeller[]>([
     { id: "red", sold: 0, rank: 1 },
-    { id: "superboof", sold: 0, rank: 2 },
+    { id: "silver", sold: 0, rank: 2 },
     { id: "kai", sold: 0, rank: 3 },
   ]);
 

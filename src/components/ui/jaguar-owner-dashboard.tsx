@@ -2266,6 +2266,7 @@ function JaguarOwnerDashboardInner({
                     <StaffMenuPanel
                       token={token}
                       canEdit={true}
+                      canManageSubcats={isOwner}
                       onRequestOwnerUnlock={requestOwnerUnlock}
                       onError={onError}
                       setToast={setToast}

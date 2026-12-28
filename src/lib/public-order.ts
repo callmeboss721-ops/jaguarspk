@@ -15,6 +15,26 @@ export type PublicMenuOverride = {
   isDeleted: boolean;
 };
 
+type LiveProduct = {
+  id: string;
+  name: string;
+  price: number;
+  cat?: string;
+  image?: string;
+  isDeleted?: boolean;
+};
+
+/** Default catalog and combos, replaced or extended by back-office rows. */
+export function buildLiveCatalog(overrides: readonly PublicMenuOverride[]): Map<string, LiveProduct> {
+  const catalog = new Map<string, LiveProduct>(
+    [...MENU, COMBO, COMBO_TRIO, COMBO_DUO].map((product) => [product.id, product]),
+  );
+  for (const row of overrides) {
+    if (!RETIRED_SKU_IDS.has(row.id)) catalog.set(row.id, row);
+  }
+  return catalog;
+}
+
 /**
  * Turns client-submitted order lines into trusted ones. The live menu (default
  * catalog + back-office overrides) decides what may be ordered, its name and its
@@ -25,14 +45,7 @@ export function resolvePublicOrderItems(
   items: readonly PublicOrderLine[],
   overrides: readonly PublicMenuOverride[],
 ): { items: PublicOrderLine[]; total: number } {
-  const catalog = new Map<
-    string,
-    { id: string; name: string; price: number; cat?: string; image?: string; isDeleted?: boolean }
-  >([...MENU, COMBO, COMBO_TRIO, COMBO_DUO].map((product) => [product.id, product]));
-  for (const row of overrides) {
-    if (!RETIRED_SKU_IDS.has(row.id)) catalog.set(row.id, row);
-  }
-
+  const catalog = buildLiveCatalog(overrides);
   assertPublicOrderItemsAllowed(items, [...catalog.values()]);
 
   const resolved = items.map((item) => {
