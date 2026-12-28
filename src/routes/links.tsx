@@ -109,25 +109,6 @@ function CustomerLinksPage() {
           <ArrowUpRight size={19} />
         </Link>
 
-        <Link to="/cannabis-card" className="panel flex min-h-16 items-center justify-between gap-3 p-4 transition active:scale-[0.98]" id="hub-cannabis-card">
-          <span className="flex items-center gap-3">
-            <img
-              src="/brand/ui/ic-cannabis-pass.webp"
-              alt=""
-              width={44}
-              height={44}
-              loading="lazy"
-              decoding="async"
-              className="size-11 shrink-0 object-contain"
-            />
-            <span>
-              <span className="block text-base font-bold text-ink">บัตรกัญชา</span>
-              <span className="block text-xs text-muted">แต้มดอก · สิทธิพิเศษสายเขียว</span>
-            </span>
-          </span>
-          <ArrowUpRight size={18} className="text-muted" />
-        </Link>
-
         <Link to="/track" className="panel flex min-h-16 items-center justify-between gap-3 p-4 transition active:scale-[0.98]" id="hub-track">
           <span className="flex items-center gap-3">
             <img

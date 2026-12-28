@@ -72,9 +72,9 @@ async function invalidate() {
   invalidatePublicCaches();
 }
 
-async function requireOwner(token: string) {
-  const { assertStaff } = await import("./staff.server.ts");
-  assertStaff(token);
+export async function requireOwner(token: string) {
+  const { assertOwner } = await import("./staff.server.ts");
+  assertOwner(token);
 }
 
 /** Public: all subcats + item→subcat assignments (storefront, POS, back-office). */

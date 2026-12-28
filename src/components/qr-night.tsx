@@ -1,14 +1,8 @@
 import { useEffect, useState } from "react";
-import { qrPayload, STAMP_GOAL, type StampKind } from "@/lib/loyalty-api";
-
-const TITLES: Record<StampKind, string> = {
-  kratom: "บัตรกระท่อม",
-  cannabis: "บัตรกัญชา",
-};
+import { qrPayload, STAMP_GOAL } from "@/lib/loyalty-api";
 
 /** Full-screen white QR for scanning in the dark. Live: re-renders as staff stamps. */
 export function QrNight({
-  kind,
   points,
   memberLabel,
   qrKey,
@@ -16,7 +10,6 @@ export function QrNight({
   flash,
   onClose,
 }: {
-  kind: StampKind;
   points: number;
   memberLabel: string;
   qrKey: string;
@@ -67,7 +60,7 @@ export function QrNight({
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-scan text-scan-ink" role="dialog" aria-modal="true" aria-label="คิวอาร์สแกนกลางคืน">
       <div className="flex min-h-full flex-col items-center justify-center gap-4 px-5 py-8">
-        <p className="font-display text-2xl font-extrabold">{TITLES[kind]}</p>
+        <p className="font-display text-2xl font-extrabold">บัตรน้ำสมุนไพร</p>
         <p className="text-center text-sm font-semibold">ให้พนักงานสแกนเพื่อปั๊มแต้ม · หรือบอกชื่อเล่น / เบอร์โทร / รหัส 6 หลัก</p>
         {src ? (
           <img src={src} alt={`คิวอาร์สมาชิก ${memberLabel}`} className="w-full max-w-xs bg-scan" />

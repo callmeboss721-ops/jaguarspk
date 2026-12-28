@@ -6,7 +6,7 @@ import { computeDeliveryRouteEta, type DeliveryEtaResult } from "@/lib/marketing
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export const SHOP_LOCATION = {
-  title: "Jaguar spk กระท่อม กัญชา น้ำท่อม ใกล้ฉัน",
+  title: "JAGUAR SPK · น้ำสมุนไพร สมุทรปราการ",
   address1: "97 56 ซอย บุญศิริ 6 ตำบลปากน้ำ",
   address2: "อ.เมืองสมุทรปราการ จ.สมุทรปราการ",
   lat: 13.6078933,

@@ -11,7 +11,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { COMBO, LINE_ID, lineMessage, lineOrderUrl } from "@/lib/catalog";
+import { LINE_ID, lineMessage, lineOrderUrl } from "@/lib/catalog";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { pushDataLayer, toGtmItem } from "@/lib/gtm";
 import { useShop, type CartLine } from "@/lib/loyalty";
@@ -20,14 +20,12 @@ import { createGuestOrder, createMemberOrder, type OrderView } from "@/lib/ops-a
 import { LAST_ORDER_KEY } from "@/routes/track";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice } from "@/lib/voice";
-import {
-  ACTIVE_PROMO_STORAGE_KEY,
-  REFERRAL_STORAGE_KEY,
-} from "@/components/tesla-marketing-showcase";
 import { Steps } from "@/components/ui/step-indicator";
 import { BadgeIcon } from "@/components/ui/badge-icon";
 
 const LAST_CART_KEY = "jg-last-cart";
+const ACTIVE_PROMO_STORAGE_KEY = "jg-active-promo-code";
+const REFERRAL_STORAGE_KEY = "jg-referral-code";
 
 export function CartSheet() {
   const shop = useShop();
@@ -251,25 +249,14 @@ export function CartSheet() {
                         <RotateCcw size={16} /> สั่งซ้ำรายการล่าสุด ({lastCart.reduce((s, l) => s + l.qty, 0)} ชิ้น)
                       </button>
                     )}
-                    {shop.visibility.showComboPromo ? (
-                      <button
-                        type="button"
-                        className="btn btn-gold w-full max-w-xs"
-                        onClick={() => shop.add(COMBO.id)}
-                        id="cart-add-combo"
-                      >
-                        ใส่ชุดคอมโบหน้าร้าน ฿{COMBO.price}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn btn-gold w-full max-w-xs"
-                        onClick={() => shop.setCartOpen(false)}
-                        id="cart-browse-menu"
-                      >
-                        เลือกดูเมนูยอดนิยมหน้าร้าน
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className="btn btn-gold w-full max-w-xs"
+                      onClick={() => shop.setCartOpen(false)}
+                      id="cart-browse-menu"
+                    >
+                      เลือกดูเมนูยอดนิยมหน้าร้าน
+                    </button>
                   </div>
                 </div>
               ) : (

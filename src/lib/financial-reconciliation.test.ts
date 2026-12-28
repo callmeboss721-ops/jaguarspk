@@ -41,6 +41,14 @@ describe("financial reconciliation invariants (PGLite)", () => {
     assert.equal(expectedShiftCash({ openingFloat: 100, cashSales: 50, cashExpenses: 500 }), -350);
   });
 
+  it("2b. shift close preserves a raw negative expected cash balance", async () => {
+    const { expectedShiftCloseCash } = await import("./sales-totals.ts");
+    assert.equal(
+      expectedShiftCloseCash({ openingFloat: 100, cashSales: 50, cashExpenses: 500 }),
+      -350,
+    );
+  });
+
   it("3. cashDiscrepancy flags cash > income; cash itself is never clamped", async () => {
     const { cashDiscrepancy } = await import("./sales-totals.ts");
     assert.equal(cashDiscrepancy(100, 150), 50);
