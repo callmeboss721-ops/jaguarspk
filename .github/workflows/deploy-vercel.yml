@@ -1,7 +1,6 @@
 name: Deploy to Vercel
+# Netlify is the primary host; run this by hand only if the shop moves back to Vercel.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 concurrency:
   group: vercel-prod

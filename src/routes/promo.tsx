@@ -14,7 +14,7 @@ export const Route = createFileRoute("/promo")({
         content: "รวมโปรโมชันหน้าร้าน JAGUAR SPK: โปรเขียว-เหลือง เซต 150 / เซต 200, ซุปเปอร์บูฟ 3 กรัม 100฿ และสะสม 10 แถม 1",
       },
     ],
-    links: [{ rel: "canonical", href: "https://jaguarspk.vercel.app/promo" }],
+    links: [{ rel: "canonical", href: "https://jaguarspk420.netlify.app/promo" }],
   }),
   component: PromoPage,
 });

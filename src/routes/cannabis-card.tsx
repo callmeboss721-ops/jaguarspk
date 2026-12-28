@@ -11,7 +11,7 @@ export const Route = createFileRoute("/cannabis-card")({
           "บัตรสะสมแต้มดอกกัญชาคัดเกรด JAGUAR SPK ซื้อ 1 ถุง (ทุกพันธุ์) รับ 1 แต้ม ครบ 10 แต้มฟรี 1 สิทธิพิเศษสำหรับสมาชิกอายุ 20 ปีขึ้นไป",
       },
     ],
-    links: [{ rel: "canonical", href: "https://jaguarspk.vercel.app/cannabis-card" }],
+    links: [{ rel: "canonical", href: "https://jaguarspk420.netlify.app/cannabis-card" }],
   }),
   component: CannabisCardPage,
 });

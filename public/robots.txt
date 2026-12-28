@@ -6,4 +6,4 @@ Disallow: /owner
 Disallow: /admin
 Disallow: /console
 
-Sitemap: https://jaguarspk.vercel.app/sitemap.xml
+Sitemap: https://jaguarspk420.netlify.app/sitemap.xml

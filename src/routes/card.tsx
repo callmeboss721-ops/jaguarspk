@@ -11,7 +11,7 @@ export const Route = createFileRoute("/card")({
           "บัตรสะสมแต้มน้ำกระท่อม 1 ลิตร JAGUAR SPK ซื้อ 1 ขวด รับ 1 แต้ม ครบ 10 แต้มฟรี 1 ขวด แต้มเก็บในบัญชีใช้ได้ทุกเครื่อง",
       },
     ],
-    links: [{ rel: "canonical", href: "https://jaguarspk.vercel.app/card" }],
+    links: [{ rel: "canonical", href: "https://jaguarspk420.netlify.app/card" }],
   }),
   component: KratomCardPage,
 });

@@ -105,6 +105,7 @@ const explicitMemberHost = env("VITE_MEMBER_HOST")
 
 const MEMBER_PORTAL_HOST_PATTERNS: string[] = [
   "*.vercel.app",
+  "jaguarspk420.netlify.app",
   "card.*",
   "member.*",
   "vip.*",

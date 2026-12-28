@@ -26,7 +26,7 @@ export const Route = createFileRoute("/track")({
           "ตรวจสถานะคิวรับสินค้าที่หน้าร้าน JAGUAR SPK แบบเรียลไทม์ด้วยรหัส SPK-XXXX ซอยบุญศิริ 6 สมุทรปราการ เปิด 24 ชม.",
       },
     ],
-    links: [{ rel: "canonical", href: "https://jaguarspk.vercel.app/track" }],
+    links: [{ rel: "canonical", href: "https://jaguarspk420.netlify.app/track" }],
   }),
   component: TrackPage,
 });

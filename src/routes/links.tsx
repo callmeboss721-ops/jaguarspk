@@ -10,7 +10,7 @@ export const Route = createFileRoute("/links")({
       { title: "JAGUAR SPK · ลิงก์ลูกค้า" },
       { name: "description", content: "ลิงก์สำหรับลูกค้า JAGUAR SPK สั่งของ ดูเมนู บัตรสะสมแต้ม ติดตามออเดอร์ แชท LINE และแผนที่ร้าน" },
     ],
-    links: [{ rel: "canonical", href: "https://jaguarspk.vercel.app/links" }],
+    links: [{ rel: "canonical", href: "https://jaguarspk420.netlify.app/links" }],
   }),
   component: CustomerLinksPage,
 });
@@ -20,7 +20,7 @@ function CustomerLinksPage() {
 
   const copyHubUrl = async () => {
     try {
-      const url = typeof window !== "undefined" ? `${window.location.origin}/links` : "https://jaguarspk.vercel.app/links";
+      const url = typeof window !== "undefined" ? `${window.location.origin}/links` : "https://jaguarspk420.netlify.app/links";
       await navigator.clipboard.writeText(url);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
