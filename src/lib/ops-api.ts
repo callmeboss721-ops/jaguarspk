@@ -28,9 +28,9 @@ import {
   parseStrictFiniteInt,
   validateOrderInput,
 } from "./ops-validators.ts";
+import { resolvePublicOrderItems, type PublicMenuOverride } from "./public-order.ts";
 import {
   DEFAULT_STOREFRONT_VISIBILITY,
-  assertPublicOrderItemsAllowed,
   normalizeStorefrontVisibility,
   parseStorefrontVisibilityJson,
   type StorefrontVisibilityConfig,
@@ -332,21 +332,30 @@ async function insertOrder(
 
 // ── Customer / Public Order Tracking ─────────────────────────────────────
 
+async function resolveOrderAgainstLiveMenu(sql: Sql, items: OrderLine[]) {
+  await ensureMenuCustomSchema(sql);
+  const overrides = await sql<PublicMenuOverride>`
+    select id, name, price, cat, image, coalesce(is_deleted, false) as "isDeleted"
+    from menu_items_custom
+    where id = any(${items.map((item) => item.id)})`;
+  return resolvePublicOrderItems(items, overrides);
+}
+
 export const createGuestOrder = createServerFn({ method: "POST" })
   .validator(validateOrderInput)
   .handler(async ({ data }): Promise<OrderView> => {
-    assertPublicOrderItemsAllowed(data.items, MENU);
     const sql = await getSql();
-    return insertOrder(sql, null, data);
+    const trusted = await resolveOrderAgainstLiveMenu(sql, data.items);
+    return insertOrder(sql, null, { ...data, ...trusted });
   });
 
 export const createMemberOrder = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(validateOrderInput)
   .handler(async ({ context, data }): Promise<OrderView> => {
-    assertPublicOrderItemsAllowed(data.items, MENU);
     const sql = await getSql();
-    return insertOrder(sql, context.userId, data);
+    const trusted = await resolveOrderAgainstLiveMenu(sql, data.items);
+    return insertOrder(sql, context.userId, { ...data, ...trusted });
   });
 
 export const trackOrder = createServerFn({ method: "POST" })

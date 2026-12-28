@@ -63,6 +63,7 @@ export function StampCard() {
   const [cardLinkCopied, setCardLinkCopied] = useState(false);
   const my = useMyCard(night ? 3000 : 20000);
   const points = my.card?.balances[kind] ?? 0;
+  const legacyPoints = my.card?.balances.cannabis ?? 0;
   const pct = Math.min(100, Math.round((points / STAMP_GOAL) * 100));
   const ready = points >= STAMP_GOAL;
   const tier = getTier(points);
@@ -420,6 +421,23 @@ export function StampCard() {
             />
           </div>
         </div>
+
+        {/* Read-only balance left on the retired second card, so members can still claim it */}
+        {legacyPoints > 0 && (
+          <div className="panel flex items-center justify-between gap-3 p-4" id="card-legacy-points">
+            <div className="min-w-0">
+              <p className="font-display text-sm font-bold text-ink">แต้มสะสมจากบัตรเดิม</p>
+              <p className="mt-0.5 text-xs text-muted">
+                {legacyPoints >= STAMP_GOAL
+                  ? "ครบแล้ว · แจ้งพนักงานที่หน้าร้านเพื่อใช้สิทธิ์"
+                  : "แต้มยังอยู่ครบ · สอบถามพนักงานที่หน้าร้านได้เลย"}
+              </p>
+            </div>
+            <span className="price shrink-0 text-lg font-extrabold text-gold">
+              {legacyPoints}/{STAMP_GOAL}
+            </span>
+          </div>
+        )}
 
         {/* Stamp History (Detailed Timeline) */}
         <div className="panel p-4">

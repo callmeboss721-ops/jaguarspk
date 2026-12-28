@@ -15,15 +15,14 @@ import {
 import { COMBO_TRIO, LINE_URL } from "@/lib/catalog";
 import {
   askNightConciergeAi,
-  cleanReferralCode,
   type ConciergeRecommendation,
 } from "@/lib/marketing-api";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { useShopCart } from "@/lib/loyalty";
+import { cleanReferralCode, REFERRAL_STORAGE_KEY } from "@/lib/referral";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export const ACTIVE_PROMO_STORAGE_KEY = "jg-active-promo-code";
-export const REFERRAL_STORAGE_KEY = "jg-referral-code";
 export const PROMO_APPLY_EVENT = "jg-promo-apply";
 
 type PromoSlide = {
