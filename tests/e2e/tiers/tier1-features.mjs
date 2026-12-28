@@ -852,6 +852,8 @@ export const tier1Tests = [
             await waitVisible(shiftSubmit, 8000),
             "[T1-04] Expected #shift-close-submit button on /staff?view=shift.",
           );
+          // Closing now requires a typed cash count; the note covers any difference.
+          await page.locator("#shift-cash-input").first().fill("0");
           const shiftNote = page.locator("#shift-note-input").first();
           if (await waitVisible(shiftNote, 2000)) {
             await shiftNote.fill("E2E ทดสอบเสียงปิดกะ");
