@@ -101,10 +101,14 @@ export function getMemberPortalUrl(path = "/card", hostname?: string): string {
   }
   const host = resolveHostname(hostname);
   if (!host || host === "localhost" || host === "127.0.0.1" || host.endsWith(".grok-sandbox.com")) {
-    const origin = typeof window !== "undefined" ? window.location.origin : "https://jaguarspk.vercel.app";
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://jaguarspk420.netlify.app";
     return `${origin}${cleanPath}`;
   }
   if (isMemberCardHost(host)) {
+    return `https://${host}${cleanPath}`;
+  }
+  // Netlify has no sibling `card.` subdomain, so the portal stays on the same host.
+  if (host.endsWith(".netlify.app")) {
     return `https://${host}${cleanPath}`;
   }
   if (host.endsWith(".vercel.app")) {
@@ -137,5 +141,5 @@ export function getStorefrontHref(path = "/", hostname?: string): string {
       return `https://${host.slice(p.length)}${cleanPath}`;
     }
   }
-  return `https://jaguarspk.vercel.app${cleanPath}`;
+  return `https://jaguarspk420.netlify.app${cleanPath}`;
 }

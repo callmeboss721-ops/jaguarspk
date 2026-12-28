@@ -173,7 +173,7 @@ export function TeslaMarketingShowcase({ showComboPromo = false }: { showComboPr
     cleanReferralCode(myRefInput) ||
     cleanReferralCode(user?.displayName) ||
     "VIPSPK";
-  const shareUrl = `https://jaguarspk.vercel.app/?ref=${encodeURIComponent(derivedRefCode)}`;
+  const shareUrl = `https://jaguarspk420.netlify.app/?ref=${encodeURIComponent(derivedRefCode)}`;
 
   const copyReferralLink = async () => {
     unlockSfx();

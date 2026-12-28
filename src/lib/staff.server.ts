@@ -38,7 +38,8 @@ export class StaffError extends Error {
 }
 
 function isPreview() {
-  return dbSource === "pglite" && !process.env.VERCEL;
+  // Netlify sets SITE_ID at runtime: a deployed site must never accept the public preview PIN.
+  return dbSource === "pglite" && !process.env.VERCEL && !process.env.SITE_ID;
 }
 
 export function staffPin(): string | null {

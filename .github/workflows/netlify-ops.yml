@@ -1,0 +1,28 @@
+name: Netlify ops
+# Vercel Cron does not run on Netlify, so GitHub sends the daily Telegram summary (21:00 Bangkok).
+# Run by hand with task=setup to point the Telegram bot at the Netlify site.
+on:
+  schedule:
+    - cron: "0 14 * * *"
+  workflow_dispatch:
+    inputs:
+      task:
+        type: choice
+        options: [setup, daily]
+        default: setup
+permissions: {}
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    env:
+      SITE_URL: https://jaguarspk420.netlify.app
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      TASK: ${{ inputs.task || 'daily' }}
+    steps:
+      - name: Call the site
+        run: |
+          if [ "$TASK" = setup ]; then
+            curl -fsS --get --data-urlencode "key=${CRON_SECRET}" "$SITE_URL/api/cron/setup"
+          else
+            curl -fsS -H "Authorization: Bearer ${CRON_SECRET}" "$SITE_URL/api/cron/daily"
+          fi

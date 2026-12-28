@@ -26,6 +26,10 @@ describe("domain-mode (Storefront vs Member Stamp Card Domain vs Backoffice Doma
 
   it("derives dedicated Member Stamp Card Portal URLs and Storefront return URLs", () => {
     assert.equal(
+      getMemberPortalUrl("/card", "jaguarspk420.netlify.app"),
+      "https://jaguarspk420.netlify.app/card",
+    );
+    assert.equal(
       getMemberPortalUrl("/card", "jaguarspk.vercel.app"),
       "https://jaguarspk-card.vercel.app/card",
     );
