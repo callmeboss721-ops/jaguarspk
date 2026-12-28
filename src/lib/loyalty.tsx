@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { COMBO, COMBO_DUO, COMBO_TRIO, FREE_SHIP, MENU, type MenuItem, type Priced } from "@/lib/catalog";
+import { COMBO, COMBO_DUO, COMBO_TRIO, MENU, type MenuItem, type Priced } from "@/lib/catalog";
 import { pushDataLayer, toGtmItem } from "@/lib/gtm";
 import { getStorefrontBootstrap, type HotSeller, type MenuOverride } from "@/lib/ops-api";
 import {
@@ -22,6 +22,8 @@ import { isBackofficePath } from "@/lib/domain-mode";
 import type { PublicStock } from "@/lib/stock-api";
 import { playSfx } from "@/lib/sfx";
 import { fireActionFx } from "@/lib/action-fx";
+
+export { shipCopy } from "@/lib/shipping-policy";
 
 /**
  * Cart state (device-local). Stamp cards live on the server — see
@@ -512,10 +514,4 @@ export function useShop(): ShopApi {
     () => ({ ...menuCtx, ...cartCtx, ...uiCtx }),
     [menuCtx, cartCtx, uiCtx],
   );
-}
-
-export function shipCopy(total: number) {
-  if (total >= FREE_SHIP) return "ครบหลอดแล้ว · ส่งฟรีบางเมือง–ปากน้ำ";
-  if (total <= 0) return "เลือกสินค้าครบ 150฿ ส่งฟรีบางเมือง–ปากน้ำ";
-  return `ขาดอีก ${FREE_SHIP - total}฿ ถึงหลอดส่งฟรี`;
 }

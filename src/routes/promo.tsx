@@ -2,7 +2,8 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Check } from "lucide-react";
 import { FREE_SHIP, MENU, STAMP_GOAL } from "@/lib/catalog";
-import { useShopCart } from "@/lib/loyalty";
+import { useShopCart, useShopMenu } from "@/lib/loyalty";
+import { countShippingBottles, FREE_SHIP_BOTTLE_QTY, shipCopy } from "@/lib/shipping-policy";
 import { BrandDisplay, BrandEyebrow } from "@/components/ui/brand-typography";
 
 export const Route = createFileRoute("/promo")({
@@ -34,9 +35,19 @@ function useAdded() {
 
 function PromoPage() {
   const shop = useShopCart();
+  const { findLiveProduct } = useShopMenu();
   const { added, flash } = useAdded();
   const [bottle, setBottle] = useState(BOTTLES[0].id);
-  const fill = Math.min(100, (shop.total / FREE_SHIP) * 100);
+  const bottleQty = countShippingBottles(
+    shop.cart.flatMap((line) => {
+      const product = findLiveProduct(line.id);
+      return product ? [{ id: line.id, name: product.name, qty: line.qty }] : [];
+    }),
+  );
+  const fill = Math.min(
+    100,
+    Math.max(0, (shop.total / FREE_SHIP) * 100, (bottleQty / FREE_SHIP_BOTTLE_QTY) * 100),
+  );
   const pick = BOTTLES.find((b) => b.id === bottle)!;
 
   const addMany = (id: string, n: number, key: string) => {
@@ -89,6 +100,7 @@ function PromoPage() {
           <div className="meter mt-2.5">
             <div style={{ width: `${fill}%` }} />
           </div>
+          <p className="mt-2 text-xs font-semibold text-[#475569]">{shipCopy(shop.total, bottleQty)}</p>
         </div>
 
         {/* ── Deals ── */}

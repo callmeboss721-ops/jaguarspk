@@ -4,11 +4,12 @@ import { JaguarInteractiveShopMap } from "@/components/delivery-pin-picker";
 import { BrandDisplay, BrandEyebrow } from "@/components/ui/brand-typography";
 import { computeDeliveryRouteEta, type DeliveryEtaResult } from "@/lib/marketing-api";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { STORE_ADDRESS } from "@/lib/store-info";
 
 export const SHOP_LOCATION = {
   title: "JAGUAR SPK · น้ำสมุนไพร สมุทรปราการ",
-  address1: "97 56 ซอย บุญศิริ 6 ตำบลปากน้ำ",
-  address2: "อ.เมืองสมุทรปราการ จ.สมุทรปราการ",
+  address1: STORE_ADDRESS.line1,
+  address2: STORE_ADDRESS.line2,
   lat: 13.6078933,
   lng: 100.6027725,
   placeId: "ChIJDxvJJHuh4jARidTbyNYu1S0",

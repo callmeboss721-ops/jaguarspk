@@ -106,7 +106,7 @@ import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/laz
 import type { PocketBalances } from "@/lib/batch-constants";
 import { MENU } from "@/lib/catalog";
 import { ORDER_FILTER_COLORS } from "@/lib/domain-colors";
-import { classifyOrderPayment, summarizeOrderTotals } from "@/lib/sales-totals";
+import { classifyOrderPayment, paymentChannelLabel, summarizeOrderTotals } from "@/lib/sales-totals";
 import {
   fetchStaffDashboard,
   fetchStaffOrders,
@@ -1628,14 +1628,17 @@ function JaguarOwnerDashboardInner({
                               const isBusy = busyCode === o.orderCode;
                               const isEditingThis = editingOrder?.code === o.orderCode;
                               const areaStr = o.area || "เดลิเวอรี่";
-                              const isTransfer = classifyOrderPayment(o.area) === "transfer";
+                              const paymentChannel = classifyOrderPayment(o.area);
+                              const isTransfer = paymentChannel === "transfer";
                               const isPosOrPaid =
                                 isTransfer || /หน้าร้าน|pos|เงินสด|cash/i.test(areaStr) || o.status === "delivered";
-                              const payShortLabel = isTransfer ? "เงินโอน" : "เงินสด";
+                              const payShortLabel = paymentChannelLabel(paymentChannel);
                               const paySubChannel = /หน้าร้าน|เคาน์เตอร์|pos/i.test(areaStr)
                                 ? isTransfer
                                   ? "QR / ธนาคาร"
-                                  : "รับสดเคาน์เตอร์"
+                                  : paymentChannel === "cash"
+                                    ? "รับสดเคาน์เตอร์"
+                                    : paymentChannelLabel(paymentChannel)
                                 : shortenBillItemName(areaStr.replace(/\s*\(.*?\)\s*/g, "").trim() || "เดลิเวอรี่");
                               const actorName = o.staffLabel?.trim() || "พนักงานกะ";
 

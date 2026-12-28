@@ -4,7 +4,7 @@ import { getSql, withTransaction, type Sql } from "./db.ts";
 import { MENU, type MenuCat, type MenuItem } from "./catalog.ts";
 import type { PosMemberSnapshot } from "./loyalty-api.ts";
 import { resolveProductUnitMeta } from "./sales-analysis.ts";
-import { isCategoryGroup } from "./category-normalization.ts";
+import { isCategoryGroup, resolveCashMovementKind } from "./category-normalization.ts";
 import { classifyPaymentChannel, expectedShiftCloseCash } from "./sales-totals.ts";
 import {
   clampInactiveDays,
@@ -1581,7 +1581,7 @@ type ShiftPrevCloseSeed = {
   float_configured: boolean;
 };
 
-async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseSeed | null): Promise<Omit<ShiftSummary, "recentCloses">> {
+export async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseSeed | null): Promise<Omit<ShiftSummary, "recentCloses">> {
   const { ensureBatchAndWithdrawalTables, getFinanceConfig } = await import("./batch.server.ts");
   await Promise.all([ensureShiftCloseCols(sql), ensureBatchAndWithdrawalTables(sql)]);
 
@@ -1652,15 +1652,16 @@ async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseS
       where kind = 'expense'
         and ((${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
              or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz))`,
-    sql<{ kind: string; label: string; amount: number; at: string }>`
-      select 'income' as kind, coalesce(note, category) as label, amount::float8 as amount, created_at::text as at
+    sql<{ kind: "income" | "expense" | "adjust"; category: string | null; label: string; amount: number; at: string }>`
+      select 'income' as kind, null as category, coalesce(note, category) as label, amount::float8 as amount, created_at::text as at
       from ledger_entries
       where kind = 'income' and counts and method = 'cash'
         and ((${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
              or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz))
       union all
       select
-        case when category in ('พนักงานเบิก', 'draw') then 'withdrawal' else 'expense' end as kind,
+        'expense' as kind,
+        category,
         concat(category, case when note is not null then concat(' · ', note) else '' end) as label,
         -((case when coalesce(pocket, 'counter_cash') = 'counter_cash' then coalesce(pocket_amount, amount) else 0 end) +
           (case when pocket2 = 'counter_cash' then coalesce(pocket2_amount, 0) else 0 end))::float8 as amount,
@@ -1671,7 +1672,7 @@ async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseS
         and ((${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
              or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz))
       union all
-      select 'adjust' as kind, coalesce(note, 'ปรับเงินทอนหน้าเก๊ะ') as label, delta::float8 as amount, created_at::text as at
+      select 'adjust' as kind, null as category, coalesce(note, 'ปรับเงินทอนหน้าเก๊ะ') as label, delta::float8 as amount, created_at::text as at
       from pocket_adjustments
       where pocket = 'counter_cash'
         and ((${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
@@ -1787,7 +1788,7 @@ async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseS
     ...cashMoveRows
       .filter((m) => Math.round(m.amount) !== 0)
       .map<ShiftCashMovement>((m) => ({
-        kind: m.kind as ShiftCashMovement["kind"],
+        kind: resolveCashMovementKind(m.kind, m.category),
         label: m.label,
         amount: Math.round(m.amount),
         at: m.at,

@@ -31,6 +31,12 @@ export function classifyPaymentChannel(area: string | null | undefined): Payment
 /** @deprecated use classifyPaymentChannel — kept as an alias for existing callers. */
 export const classifyOrderPayment = classifyPaymentChannel;
 
+export function paymentChannelLabel(channel: PaymentChannel): string {
+  if (channel === "cash") return "เงินสด";
+  if (channel === "transfer") return "เงินโอน";
+  return "อื่นๆ";
+}
+
 export interface OrderLike {
   area?: string | null;
   total: number;
