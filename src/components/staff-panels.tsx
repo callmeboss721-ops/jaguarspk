@@ -1781,7 +1781,7 @@ function MenuItemRow({
 
         <div className="flex min-w-0 items-center gap-2">
           <span
-            className="jg-mini-icon-pod grid size-9.5 shrink-0 place-items-center rounded-xl border p-1"
+            className="jg-mini-icon-pod grid size-12 shrink-0 place-items-center rounded-2xl border p-1.5"
             style={{ borderColor: `${accent}58` } as CSSProperties}
           >
             <img
@@ -1792,7 +1792,7 @@ function MenuItemRow({
               height={34}
               loading="lazy"
               decoding="async"
-              className="jg-mini-icon-img size-7.5 object-contain"
+              className="jg-mini-icon-img size-10 object-contain"
             />
           </span>
           <div className="min-w-0">

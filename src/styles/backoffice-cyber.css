@@ -425,26 +425,51 @@ html:has(.fy-root:not(.fy-dark)) {
   animation: jgCardPopIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* ── Crystal-Clear Mini-Icon Framing Pod ("ขอมินิไอคอนชัดเจน") ── */
+/* ── Vivid Premium Mini-Icon Pod ("ไอคอนใหญ่ สดใส ไม่กลวง") ── */
 .jg-mini-icon-pod {
   position: relative;
-  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.14), rgba(6, 13, 18, 0.92) 78%);
+  background:
+    radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.26), rgba(10, 26, 22, 0.95) 72%),
+    linear-gradient(145deg, rgba(0, 212, 255, 0.16), rgba(229, 192, 74, 0.12));
+  border-color: rgba(166, 255, 0, 0.4);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 4px 10px -4px rgba(0, 0, 0, 0.7);
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 0 12px rgba(0, 230, 118, 0.1),
+    0 0 14px -2px rgba(0, 212, 255, 0.35),
+    0 5px 14px -5px rgba(0, 0, 0, 0.75);
+  transition: box-shadow 180ms ease, transform 180ms ease;
+}
+.jg-mini-icon-pod::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.28), transparent 42%);
+  opacity: 0.8;
+  pointer-events: none;
+}
+.jg-mini-icon-pod:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 0 16px rgba(166, 255, 0, 0.14),
+    0 0 20px -1px rgba(0, 230, 118, 0.5),
+    0 7px 18px -6px rgba(0, 0, 0, 0.8);
+  transform: translateY(-1px) scale(1.03);
 }
 .fy-root:not(.fy-dark) .jg-mini-icon-pod {
-  background: radial-gradient(circle at 30% 25%, #ffffff, #e6f4ec 82%);
+  background: radial-gradient(circle at 30% 25%, #ffffff, #e2f8e9 78%);
+  border-color: rgba(0, 150, 80, 0.35);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 3px 8px -3px rgba(15, 23, 42, 0.16);
+    0 0 12px -3px rgba(0, 177, 79, 0.28),
+    0 4px 10px -4px rgba(15, 23, 42, 0.18);
 }
 .jg-mini-icon-img {
   image-rendering: -webkit-optimize-contrast;
-  filter: drop-shadow(0 1.5px 2.5px rgba(0, 0, 0, 0.55)) contrast(1.06) saturate(1.1);
+  filter: drop-shadow(0 2px 3.5px rgba(0, 0, 0, 0.6)) contrast(1.12) saturate(1.32) brightness(1.05);
 }
 .fy-root:not(.fy-dark) .jg-mini-icon-img {
-  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.22)) contrast(1.05) saturate(1.08);
+  filter: drop-shadow(0 1.5px 2px rgba(15, 23, 42, 0.22)) contrast(1.08) saturate(1.2);
 }
 
 /* ── Step-Guided Living Glow & Shimmer Motion ("ขยับ/เรืองแสงนำทางแต่ละขั้น") ── */
