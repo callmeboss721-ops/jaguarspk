@@ -1082,7 +1082,7 @@ export function JaguarPosCounter({
                           aria-hidden="true"
                           className={`pointer-events-none absolute inset-y-1.5 left-0 w-[3px] rounded-r-full ${catColor.sectionBarCls}`}
                         />
-                        <span className="jg-mini-icon-pod grid size-9 shrink-0 place-items-center rounded-xl border border-white/15 p-1 sm:size-10">
+                        <span className="jg-mini-icon-pod grid size-12 shrink-0 place-items-center rounded-2xl border border-white/15 p-1.5 sm:size-14">
                           <img
                             src={item.image}
                             alt={normalizeJaguarProductName(item.name)}
@@ -1090,7 +1090,7 @@ export function JaguarPosCounter({
                             height={40}
                             loading="eager"
                             decoding="async"
-                            className="jg-mini-icon-img size-7 shrink-0 object-contain sm:size-8"
+                            className="jg-mini-icon-img size-9.5 shrink-0 object-contain sm:size-11.5"
                           />
                         </span>
                         <div className="w-full min-w-0 flex-1">
@@ -1144,8 +1144,8 @@ export function JaguarPosCounter({
                       : "!border-white/[0.12] !bg-white/[0.06] !text-white/90 backdrop-blur-md"
                   }`}
                 >
-                  <span className="jg-mini-icon-pod grid size-5.5 shrink-0 place-items-center rounded-md border border-white/15 p-0.5">
-                    <img src={t.icon} alt="" width={18} height={18} loading="lazy" decoding="async" className="jg-mini-icon-img size-4 shrink-0 object-contain" />
+                  <span className="jg-mini-icon-pod grid size-8 shrink-0 place-items-center rounded-lg border border-white/15 p-1">
+                    <img src={t.icon} alt="" width={18} height={18} loading="lazy" decoding="async" className="jg-mini-icon-img size-5.5 shrink-0 object-contain" />
                   </span>
                   <span>{t.label}</span>
                   {t.gy && <GreenYellowChips size="xs" />}
@@ -1203,8 +1203,8 @@ export function JaguarPosCounter({
                         aria-hidden="true"
                         className={`h-4 w-1 shrink-0 rounded-full ${gc.sectionBarCls}`}
                       />
-                      <span className="jg-mini-icon-pod grid size-6.5 shrink-0 place-items-center rounded-lg border border-white/15 p-0.5">
-                        <img src={group.meta.icon} alt="" width={22} height={22} loading="lazy" decoding="async" className="jg-mini-icon-img size-5 shrink-0 object-contain" />
+                      <span className="jg-mini-icon-pod grid size-9 shrink-0 place-items-center rounded-xl border border-white/15 p-1">
+                        <img src={group.meta.icon} alt="" width={22} height={22} loading="lazy" decoding="async" className="jg-mini-icon-img size-6.5 shrink-0 object-contain" />
                       </span>
                       <h2 className={`flex items-center gap-1.5 truncate text-xs font-extrabold ${gc.sectionTextCls}`}>
                         <span>{group.meta.title}</span>
@@ -1265,13 +1265,13 @@ export function JaguarPosCounter({
                               </span>
                             )}
 
-                            <span className="jg-mini-icon-pod grid size-10 shrink-0 place-items-center rounded-xl border border-white/15 p-1 sm:size-11">
+                            <span className="jg-mini-icon-pod grid size-13 shrink-0 place-items-center rounded-2xl border border-white/15 p-1.5 sm:size-15">
                               <img
                                 src={item.image}
                                 alt={normalizeJaguarProductName(item.name)}
                                 width={44}
                                 height={44}
-                                className="jg-mini-icon-img size-8 shrink-0 object-contain transition-transform duration-150 group-hover:scale-108 sm:size-9"
+                                className="jg-mini-icon-img size-11 shrink-0 object-contain transition-transform duration-150 group-hover:scale-108 sm:size-13"
                                 loading="lazy"
                                 decoding="async"
                               />
@@ -1480,14 +1480,14 @@ export function JaguarPosCounter({
                   key={item.id}
                   className="jg-notched-bill flex items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card-muted)] p-1.5"
                 >
-                  <span className="jg-mini-icon-pod grid size-9 shrink-0 place-items-center rounded-lg border border-white/15 p-0.5">
+                  <span className="jg-mini-icon-pod grid size-12 shrink-0 place-items-center rounded-xl border border-white/15 p-1">
                     <img
                       src={item.image}
                       alt=""
                       width={36}
                       height={36}
                       decoding="async"
-                      className="jg-mini-icon-img size-7.5 shrink-0 object-contain"
+                      className="jg-mini-icon-img size-10 shrink-0 object-contain"
                     />
                   </span>
                   <div className="min-w-0 flex-1">

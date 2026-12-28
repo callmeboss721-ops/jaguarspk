@@ -374,9 +374,6 @@ export function VipSlipModal({ data, token, onClose, setToast }: VipSlipModalPro
                   className="mx-auto block h-auto w-full max-w-[420px] select-auto"
                 />
               </div>
-              <p className="text-center text-[11px] text-emerald-200/75">
-                บนมือถือสามารถกดค้างที่รูปเพื่อบันทึกลงอัลบั้ม หรือกดปุ่มแชร์ด้านล่างส่งเข้า LINE ได้ทันที
-              </p>
             </div>
           ) : null}
         </div>
