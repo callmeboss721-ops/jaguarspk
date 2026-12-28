@@ -14,6 +14,7 @@ import { useMenuSubcats } from "@/lib/menu-subcats-store";
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { CyberLiveRadarGif } from "@/components/ui/cyber-motion-badges";
 import { isItemVisibleOnStorefront } from "@/lib/storefront-visibility";
+import { STORE_ADDRESS } from "@/lib/store-info";
 
 const TeslaMarketingShowcase = lazy(() =>
   import("@/components/tesla-marketing-showcase").then((m) => ({ default: m.TeslaMarketingShowcase })),
@@ -109,10 +110,9 @@ const STORE_JSON_LD = JSON.stringify({
   ],
   address: {
     "@type": "PostalAddress",
-    streetAddress: "97/56 ซอยบุญศิริ 6 ต.บางเมือง",
-    addressLocality: "อำเภอเมืองสมุทรปราการ",
-    addressRegion: "สมุทรปราการ",
-    postalCode: "10270",
+    streetAddress: STORE_ADDRESS.streetAddress,
+    addressLocality: STORE_ADDRESS.addressLocality,
+    addressRegion: STORE_ADDRESS.addressRegion,
     addressCountry: "TH",
   },
   geo: {

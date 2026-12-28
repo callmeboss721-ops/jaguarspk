@@ -42,3 +42,10 @@ export function normalizeCategory(category: string | null | undefined): string {
 export function isCategoryGroup(category: string | null | undefined, group: CategoryGroup): boolean {
   return categoryGroupOf(category) === group;
 }
+
+export function resolveCashMovementKind(
+  kind: "income" | "expense" | "adjust",
+  category: string | null | undefined,
+): "income" | "expense" | "withdrawal" | "adjust" {
+  return kind === "expense" && isCategoryGroup(category, "draw") ? "withdrawal" : kind;
+}

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classifyOrderPayment, shiftSalesBreakdown, summarizeOrderTotals } from "./sales-totals.ts";
+import { classifyOrderPayment, paymentChannelLabel, shiftSalesBreakdown, summarizeOrderTotals } from "./sales-totals.ts";
 
 test("classifyOrderPayment detects cash, transfer and other", () => {
   assert.equal(classifyOrderPayment("หน้าร้าน · เงินสด"), "cash");
@@ -10,6 +10,12 @@ test("classifyOrderPayment detects cash, transfer and other", () => {
   assert.equal(classifyOrderPayment("เดลิเวอรี่ บ้านสวน"), "other");
   assert.equal(classifyOrderPayment(""), "other");
   assert.equal(classifyOrderPayment(null), "other");
+});
+
+test("paymentChannelLabel keeps unclassified channels distinct from cash", () => {
+  assert.equal(paymentChannelLabel("cash"), "เงินสด");
+  assert.equal(paymentChannelLabel("transfer"), "เงินโอน");
+  assert.equal(paymentChannelLabel("other"), "อื่นๆ");
 });
 
 test("summarizeOrderTotals: net always equals cash + transfer + other", () => {
