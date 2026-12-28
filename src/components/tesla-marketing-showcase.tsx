@@ -12,18 +12,17 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { COMBO, COMBO_TRIO, LINE_URL } from "@/lib/catalog";
+import { COMBO_TRIO, LINE_URL } from "@/lib/catalog";
 import {
   askNightConciergeAi,
-  cleanReferralCode,
   type ConciergeRecommendation,
 } from "@/lib/marketing-api";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { useShopCart } from "@/lib/loyalty";
+import { cleanReferralCode, REFERRAL_STORAGE_KEY } from "@/lib/referral";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export const ACTIVE_PROMO_STORAGE_KEY = "jg-active-promo-code";
-export const REFERRAL_STORAGE_KEY = "jg-referral-code";
 export const PROMO_APPLY_EVENT = "jg-promo-apply";
 
 type PromoSlide = {
@@ -39,17 +38,6 @@ type PromoSlide = {
 };
 
 const PROMO_SLIDES: readonly PromoSlide[] = [
-  {
-    id: "combo-150",
-    badge: "HOT DEAL",
-    title: "ชุดคอมโบหน้าร้าน ฿150",
-    highlight: "น้ำ 1L + ดอกคัดเกรด · รับที่ร้าน 24 ชม.",
-    desc: "เลือกสูตรน้ำสมุนไพร 1L (แดง/เงิน/ไก่) คู่ดอกคัดเกรด (ซุปเปอร์บูฟ/โมชิ/คิง/ไมอามี่/ทริม) รับที่หน้าร้านซอยบุญศิริ 6",
-    addSku: COMBO.id,
-    ctaLabel: "หยิบชุดคอมโบ ฿150",
-    image: "/assets/icons/products_modern/ic-combo-150.png",
-    accentCls: "from-[#f6faf7] via-[#ffffff] to-[#fef9e7] border-emerald-500/35",
-  },
   {
     id: "promo-gy-150",
     badge: "PROMO SET",
@@ -77,17 +65,14 @@ const PROMO_SLIDES: readonly PromoSlide[] = [
 const CONCIERGE_PRESETS = [
   "งบ 150 คุ้มสุด แวะรับหน้าร้านคืนนี้",
   "จัดเซตโปรเขียว-เหลือง คุ้มๆ",
-  "สายเขียวคัดเกรด เน้นหอมคุ้ม",
   "สายดื่มง่าย ผสมน้ำตาลสดเย็นๆ",
 ] as const;
 
-export function TeslaMarketingShowcase({ showComboPromo = false }: { showComboPromo?: boolean }) {
+export function TeslaMarketingShowcase() {
   const cart = useShopCart();
   const { user } = useCurrentUserState();
   const [slideIdx, setSlideIdx] = useState(0);
-  const visibleSlides = showComboPromo
-    ? PROMO_SLIDES
-    : PROMO_SLIDES.filter((s) => s.id !== "combo-150");
+  const visibleSlides = PROMO_SLIDES;
 
   // Modals: "concierge" | "referral" | null
   const [activeModal, setActiveModal] = useState<"concierge" | "referral" | null>(null);
@@ -180,7 +165,7 @@ export function TeslaMarketingShowcase({ showComboPromo = false }: { showComboPr
     playSfx("tap");
     try {
       await navigator.clipboard.writeText(
-        `แวะรับน้ำสมุนไพร 1L โปรเขียว-เหลือง & ดอกคัดเกรด 24 ชม. ที่หน้าร้าน JAGUAR SPK ซอยบุญศิริ 6 (${derivedRefCode}) สะสม 10 แถม 1!\n${shareUrl}`,
+        `แวะรับน้ำสมุนไพร 1L และโปรเขียว-เหลือง 24 ชม. ที่หน้าร้าน JAGUAR SPK ซอยบุญศิริ 6 (${derivedRefCode}) สะสม 10 แถม 1!\n${shareUrl}`,
       );
       setRefCopied(true);
       window.setTimeout(() => setRefCopied(false), 2000);

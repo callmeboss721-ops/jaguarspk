@@ -41,6 +41,14 @@ describe("financial reconciliation invariants (PGLite)", () => {
     assert.equal(expectedShiftCash({ openingFloat: 100, cashSales: 50, cashExpenses: 500 }), -350);
   });
 
+  it("2b. shift close preserves a raw negative expected cash balance", async () => {
+    const { expectedShiftCloseCash } = await import("./sales-totals.ts");
+    assert.equal(
+      expectedShiftCloseCash({ openingFloat: 100, cashSales: 50, cashExpenses: 500 }),
+      -350,
+    );
+  });
+
   it("3. cashDiscrepancy flags cash > income; cash itself is never clamped", async () => {
     const { cashDiscrepancy } = await import("./sales-totals.ts");
     assert.equal(cashDiscrepancy(100, 150), 50);
@@ -49,7 +57,7 @@ describe("financial reconciliation invariants (PGLite)", () => {
   });
 
   it("4. category normalization unifies 'stock' and 'ค่าของ/สต๊อก' (and draw spellings)", async () => {
-    const { normalizeCategory, categoryGroupOf, isCategoryGroup } = await import("./category-normalization.ts");
+    const { normalizeCategory, categoryGroupOf, isCategoryGroup, resolveCashMovementKind } = await import("./category-normalization.ts");
     assert.equal(normalizeCategory("stock"), "ค่าของ/สต๊อก");
     assert.equal(normalizeCategory("ค่าของ/สต๊อก"), "ค่าของ/สต๊อก");
     assert.equal(normalizeCategory("draw"), "พนักงานเบิก");
@@ -57,7 +65,32 @@ describe("financial reconciliation invariants (PGLite)", () => {
     assert.equal(categoryGroupOf("stock"), "stock");
     assert.equal(categoryGroupOf("ค่าของ/สต๊อก"), "stock");
     assert.equal(isCategoryGroup("draw", "draw"), true);
+    assert.equal(resolveCashMovementKind("expense", "draw"), "withdrawal");
+    assert.equal(resolveCashMovementKind("expense", "พนักงานเบิก"), "withdrawal");
+    assert.equal(resolveCashMovementKind("expense", "เบิกพนักงาน"), "withdrawal");
+    assert.equal(resolveCashMovementKind("expense", "ค่าเช่า"), "expense");
+    assert.equal(resolveCashMovementKind("income", "draw"), "income");
     assert.equal(normalizeCategory("ค่าเช่า"), "ค่าเช่า");
+  });
+
+  it("4b. shift window uses shared withdrawal aliases in totals and cash movements", async () => {
+    const { getSql } = await import("./db.ts");
+    const { computeShiftWindow } = await import("./ops-api.ts");
+    const sql = await getSql();
+    await sql`delete from ledger_entries`;
+    await sql`delete from pocket_adjustments`;
+    await sql`
+      insert into ledger_entries (kind, amount, category, note, method, counts, pocket, pocket_amount) values
+        ('expense', 40, 'draw', 'test draw alias', 'cash', true, 'counter_cash', 40),
+        ('expense', 60, 'เบิกพนักงาน', 'test thai alias', 'cash', true, 'counter_cash', 60),
+        ('expense', 25, 'ค่าเช่า', 'test ordinary expense', 'cash', true, 'counter_cash', 25)
+    `;
+    const summary = await computeShiftWindow(sql, null);
+    assert.equal(summary.counterWithdrawalsOut, 100);
+    assert.equal(summary.cashExpensesOut, 25);
+    assert.equal(summary.cashMovements.find((m) => m.label.includes("test draw alias"))?.kind, "withdrawal");
+    assert.equal(summary.cashMovements.find((m) => m.label.includes("test thai alias"))?.kind, "withdrawal");
+    assert.equal(summary.cashMovements.find((m) => m.label.includes("test ordinary expense"))?.kind, "expense");
   });
 
   it("5. ledgerSnapshot: orders vs ledger never double-count; cash returned raw with discrepancy field", async () => {

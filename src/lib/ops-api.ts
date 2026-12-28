@@ -4,8 +4,8 @@ import { getSql, withTransaction, type Sql } from "./db.ts";
 import { MENU, type MenuCat, type MenuItem } from "./catalog.ts";
 import type { PosMemberSnapshot } from "./loyalty-api.ts";
 import { resolveProductUnitMeta } from "./sales-analysis.ts";
-import { isCategoryGroup } from "./category-normalization.ts";
-import { classifyPaymentChannel, expectedShiftCash } from "./sales-totals.ts";
+import { isCategoryGroup, resolveCashMovementKind } from "./category-normalization.ts";
+import { classifyPaymentChannel, expectedShiftCloseCash } from "./sales-totals.ts";
 import {
   clampInactiveDays,
   normalizeHeatmapRange,
@@ -28,6 +28,8 @@ import {
   parseStrictFiniteInt,
   validateOrderInput,
 } from "./ops-validators.ts";
+import { rankHotSellers, type HotSeller } from "./hot-sellers.ts";
+import { resolvePublicOrderItems, type PublicMenuOverride } from "./public-order.ts";
 import {
   DEFAULT_STOREFRONT_VISIBILITY,
   normalizeStorefrontVisibility,
@@ -331,11 +333,21 @@ async function insertOrder(
 
 // ── Customer / Public Order Tracking ─────────────────────────────────────
 
+async function resolveOrderAgainstLiveMenu(sql: Sql, items: OrderLine[]) {
+  await ensureMenuCustomSchema(sql);
+  const overrides = await sql<PublicMenuOverride>`
+    select id, name, price, cat, image, coalesce(is_deleted, false) as "isDeleted"
+    from menu_items_custom
+    where id = any(${items.map((item) => item.id)})`;
+  return resolvePublicOrderItems(items, overrides);
+}
+
 export const createGuestOrder = createServerFn({ method: "POST" })
   .validator(validateOrderInput)
   .handler(async ({ data }): Promise<OrderView> => {
     const sql = await getSql();
-    return insertOrder(sql, null, data);
+    const trusted = await resolveOrderAgainstLiveMenu(sql, data.items);
+    return insertOrder(sql, null, { ...data, ...trusted });
   });
 
 export const createMemberOrder = createServerFn({ method: "POST" })
@@ -343,7 +355,8 @@ export const createMemberOrder = createServerFn({ method: "POST" })
   .validator(validateOrderInput)
   .handler(async ({ context, data }): Promise<OrderView> => {
     const sql = await getSql();
-    return insertOrder(sql, context.userId, data);
+    const trusted = await resolveOrderAgainstLiveMenu(sql, data.items);
+    return insertOrder(sql, context.userId, { ...data, ...trusted });
   });
 
 export const trackOrder = createServerFn({ method: "POST" })
@@ -927,6 +940,7 @@ export const staffPeakHourHeatmap = createServerFn({ method: "POST" })
 // ── Live Menu / Price Overrides ──────────────────────────────────────────
 
 export type { StorefrontVisibilityConfig };
+export type { HotSeller };
 export { DEFAULT_STOREFRONT_VISIBILITY };
 
 export type StorefrontBootstrap = {
@@ -936,42 +950,10 @@ export type StorefrontBootstrap = {
   visibility: StorefrontVisibilityConfig;
 };
 
-const DEFAULT_HOT_IDS = ["red", "superboof", "kai"];
-export type HotSeller = { id: string; sold: number; rank: number };
-
 const STOREFRONT_VISIBILITY_KEY = "storefront_visibility";
 let cachedBootstrap: { epoch: number; expiresAt: number; data: StorefrontBootstrap } | null = null;
 const BOOTSTRAP_CACHE_TTL_MS = 5_000;
 const ensuredMenuCatSql = new WeakSet<object>();
-
-function rankHotSellersFromOrderRows(rows: { items_json: string }[]): HotSeller[] {
-  const counts = new Map<string, number>();
-  for (const r of rows) {
-    try {
-      const list = JSON.parse(r.items_json);
-      if (!Array.isArray(list)) continue;
-      for (const line of list) {
-        const id = typeof line?.id === "string" ? line.id : "";
-        const qty = typeof line?.qty === "number" && line.qty > 0 ? line.qty : 1;
-        if (!id || id === "combo-night") continue;
-        counts.set(id, (counts.get(id) ?? 0) + qty);
-      }
-    } catch {
-      /* ignore malformed row */
-    }
-  }
-  const ranked = [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 4)
-    .map(([id, sold], i) => ({ id, sold, rank: i + 1 }));
-  for (const fallbackId of DEFAULT_HOT_IDS) {
-    if (ranked.length >= 3) break;
-    if (!ranked.some((r) => r.id === fallbackId)) {
-      ranked.push({ id: fallbackId, sold: 0, rank: ranked.length + 1 });
-    }
-  }
-  return ranked;
-}
 
 async function ensureMenuCustomSchema(sql: Awaited<ReturnType<typeof getSql>>) {
   const key = sql as unknown as object;
@@ -1036,6 +1018,7 @@ export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
 
     const deletedIds = new Set(overrideRows.filter((r) => r.is_deleted).map((r) => r.id));
 
+    const visibility = parseStorefrontVisibilityJson(visRows[0]?.value);
     const data: StorefrontBootstrap = {
       overrides: overrideRows.map((r) => ({
         id: r.id,
@@ -1050,8 +1033,12 @@ export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
         updatedAt: r.updated_at,
       })),
       stock: toPublicPackStock(stockRows, deletedIds),
-      hot: rankHotSellersFromOrderRows(hotRows).filter((h) => !deletedIds.has(h.id)),
-      visibility: parseStorefrontVisibilityJson(visRows[0]?.value),
+      hot: rankHotSellers(
+        hotRows,
+        overrideRows.map((r) => ({ ...r, isDeleted: Boolean(r.is_deleted) })),
+        visibility,
+      ),
+      visibility,
     };
 
     cachedBootstrap = {
@@ -1116,21 +1103,6 @@ export const getMenuOverrides = createServerFn({ method: "GET" }).handler(async 
     isDeleted: Boolean(r.is_deleted),
     updatedAt: r.updated_at,
   }));
-});
-
-/** Real top-selling items ranked by total quantity ordered (non-cancelled), with fallback defaults. */
-export const getHotSellers = createServerFn({ method: "GET" }).handler(async (): Promise<HotSeller[]> => {
-  try {
-    const sql = await getSql();
-    const rows = await sql<{ items_json: string }>`
-      select items_json from orders
-      where status <> 'cancelled'
-      order by created_at desc
-      limit 250`;
-    return rankHotSellersFromOrderRows(rows);
-  } catch {
-    return rankHotSellersFromOrderRows([]);
-  }
 });
 
 export const staffSaveMenuItem = createServerFn({ method: "POST" })
@@ -1578,7 +1550,7 @@ type ShiftPrevCloseSeed = {
   float_configured: boolean;
 };
 
-async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseSeed | null): Promise<Omit<ShiftSummary, "recentCloses">> {
+export async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseSeed | null): Promise<Omit<ShiftSummary, "recentCloses">> {
   const { ensureBatchAndWithdrawalTables, getFinanceConfig } = await import("./batch.server.ts");
   await Promise.all([ensureShiftCloseCols(sql), ensureBatchAndWithdrawalTables(sql)]);
 
@@ -1649,15 +1621,16 @@ async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseS
       where kind = 'expense'
         and ((${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
              or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz))`,
-    sql<{ kind: string; label: string; amount: number; at: string }>`
-      select 'income' as kind, coalesce(note, category) as label, amount::float8 as amount, created_at::text as at
+    sql<{ kind: "income" | "expense" | "adjust"; category: string | null; label: string; amount: number; at: string }>`
+      select 'income' as kind, null as category, coalesce(note, category) as label, amount::float8 as amount, created_at::text as at
       from ledger_entries
       where kind = 'income' and counts and method = 'cash'
         and ((${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
              or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz))
       union all
       select
-        case when category in ('พนักงานเบิก', 'draw') then 'withdrawal' else 'expense' end as kind,
+        'expense' as kind,
+        category,
         concat(category, case when note is not null then concat(' · ', note) else '' end) as label,
         -((case when coalesce(pocket, 'counter_cash') = 'counter_cash' then coalesce(pocket_amount, amount) else 0 end) +
           (case when pocket2 = 'counter_cash' then coalesce(pocket2_amount, 0) else 0 end))::float8 as amount,
@@ -1668,7 +1641,7 @@ async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseS
         and ((${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
              or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz))
       union all
-      select 'adjust' as kind, coalesce(note, 'ปรับเงินทอนหน้าเก๊ะ') as label, delta::float8 as amount, created_at::text as at
+      select 'adjust' as kind, null as category, coalesce(note, 'ปรับเงินทอนหน้าเก๊ะ') as label, delta::float8 as amount, created_at::text as at
       from pocket_adjustments
       where pocket = 'counter_cash'
         and ((${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
@@ -1767,15 +1740,13 @@ async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseS
   const cashExpensesOut = Math.round(cashExpOut);
   const counterWithdrawalsOut = Math.round(withdrawOut);
   // Exact Cash Drawer Formula: opening + cashSales + manualCashIn - cashExpenses - withdrawals
-  const cashExpected = Math.round(
-    expectedShiftCash({
-      openingFloat: netFloat,
-      cashSales: posCashSales,
-      manualCashIn: drawerRow?.cash_led_in ?? 0,
-      cashExpenses: cashExpOut,
-      withdrawals: withdrawOut,
-    }),
-  );
+  const cashExpected = expectedShiftCloseCash({
+    openingFloat: netFloat,
+    cashSales: posCashSales,
+    manualCashIn: drawerRow?.cash_led_in ?? 0,
+    cashExpenses: cashExpOut,
+    withdrawals: withdrawOut,
+  });
 
   const topItems = Array.from(itemAgg.values())
     .sort((a, b) => b.displayQty - a.displayQty || b.revenue - a.revenue)
@@ -1786,7 +1757,7 @@ async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseS
     ...cashMoveRows
       .filter((m) => Math.round(m.amount) !== 0)
       .map<ShiftCashMovement>((m) => ({
-        kind: m.kind as ShiftCashMovement["kind"],
+        kind: resolveCashMovementKind(m.kind, m.category),
         label: m.label,
         amount: Math.round(m.amount),
         at: m.at,
@@ -1896,10 +1867,12 @@ export const staffCloseShift = createServerFn({ method: "POST" })
     const sql = await getSql();
     const cur = await computeShiftWindow(sql);
     const openingFloat = data.openingFloatOverride !== null ? data.openingFloatOverride : cur.openingFloat;
-    const cashExpected = Math.max(
-      0,
-      openingFloat + cur.cashSalesIn - (cur.cashExpensesOut + cur.counterWithdrawalsOut),
-    );
+    const cashExpected = expectedShiftCloseCash({
+      openingFloat,
+      cashSales: cur.cashSalesIn,
+      cashExpenses: cur.cashExpensesOut,
+      withdrawals: cur.counterWithdrawalsOut,
+    });
     const cashDiff = data.cashCounted - cashExpected;
     const safeTransferAmount = Math.min(data.cashCounted, Math.max(0, data.safeTransferAmount));
     const nextOpeningFloat = Math.max(0, data.cashCounted - safeTransferAmount);

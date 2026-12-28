@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { pushDataLayer } from "@/lib/gtm";
+import { isAgeGateRequired } from "@/lib/age-gate-policy";
 
 export const AGE_OK_KEY = "jaguar-spk-age-ok-v1";
 export const AGE_OK_EXP_KEY = "jaguar-spk-age-ok-exp-v1";
@@ -25,32 +26,16 @@ function readAgeAcceptedSync(): boolean {
   }
 }
 
-/** Thai law: cannabis & kratom sales are 20+ only. Cyber-Chill 20+ Age Gate modal. */
 export function AgeGate() {
   const [open, setOpen] = useState(false);
   const [denied, setDenied] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    if (typeof window !== "undefined") {
-      const p = window.location.pathname;
-      const h = window.location.hostname.toLowerCase();
-      const onCardPortal =
-        p === "/card" ||
-        p === "/cannabis-card" ||
-        p === "/login" ||
-        p === "/qr" ||
-        p.startsWith("/staff") ||
-        h.startsWith("card.") ||
-        h.startsWith("member.") ||
-        h.startsWith("vip.") ||
-        h.startsWith("stamp.") ||
-        h.includes("-card.") ||
-        h.includes("-member.") ||
-        h.includes("-vip.");
-      if (onCardPortal) return;
+    if (typeof window === "undefined") return;
+    if (isAgeGateRequired(window.location.pathname, window.location.hostname) && !readAgeAcceptedSync()) {
+      setOpen(true);
     }
-    if (!readAgeAcceptedSync()) setOpen(true);
   }, []);
 
   useEffect(() => {

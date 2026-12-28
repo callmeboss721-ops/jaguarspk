@@ -1554,7 +1554,7 @@ export const tier1Tests = [
       const sitemap = await safeFetch(`${storefrontUrl}/sitemap.xml`);
       assertEqual(sitemap.status, 200, "[T1-10] /sitemap.xml must return HTTP 200");
       assertMatch(sitemap.text, /<urlset/i, "[T1-10] /sitemap.xml must be valid XML <urlset>");
-      for (const route of ["/promo", "/links", "/card", "/cannabis-card", "/track"]) {
+      for (const route of ["/promo", "/links", "/card", "/track"]) {
         assert(
           sitemap.text.includes(route),
           `[T1-10] /sitemap.xml missing expected public route "${route}".`,

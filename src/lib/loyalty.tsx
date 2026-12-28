@@ -9,17 +9,22 @@ import {
   type ReactNode,
 } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { COMBO, COMBO_DUO, COMBO_TRIO, FREE_SHIP, MENU, type MenuItem, type Priced } from "@/lib/catalog";
+import { COMBO, COMBO_DUO, COMBO_TRIO, MENU, type MenuItem, type Priced } from "@/lib/catalog";
 import { pushDataLayer, toGtmItem } from "@/lib/gtm";
 import { getStorefrontBootstrap, type HotSeller, type MenuOverride } from "@/lib/ops-api";
 import {
   DEFAULT_STOREFRONT_VISIBILITY,
+  isPublicProductAllowed,
   normalizeStorefrontVisibility,
   type StorefrontVisibilityConfig,
 } from "@/lib/storefront-visibility";
+import { RETIRED_SKU_IDS } from "@/lib/public-order";
+import { isBackofficePath } from "@/lib/domain-mode";
 import type { PublicStock } from "@/lib/stock-api";
 import { playSfx } from "@/lib/sfx";
 import { fireActionFx } from "@/lib/action-fx";
+
+export { shipCopy } from "@/lib/shipping-policy";
 
 /**
  * Cart state (device-local). Stamp cards live on the server — see
@@ -56,8 +61,6 @@ const MODERN_BOTTLE_IMAGES: Record<string, string> = {
   silver: "/brand/products_modern/kratom-silver-1l.webp",
   kai: "/brand/products_modern/kratom-kai-1l.webp",
 };
-
-const RETIRED_SKU_IDS = new Set(["ice-cup", "roll-kit"]);
 
 function mergeMenuWithDeleted(
   overrides: MenuOverride[],
@@ -178,6 +181,7 @@ const ShopUiContext = createContext<ShopUiApi | null>(null);
 
 export function ShopProvider({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const publicComplianceEnabled = !isBackofficePath(pathname);
   const [state, setState] = useState<ShopState>(EMPTY);
   const [ready, setReady] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
@@ -188,7 +192,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [stock, setStock] = useState<PublicStock>({});
   const [hot, setHot] = useState<HotSeller[]>([
     { id: "red", sold: 0, rank: 1 },
-    { id: "superboof", sold: 0, rank: 2 },
+    { id: "silver", sold: 0, rank: 2 },
     { id: "kai", sold: 0, rank: 3 },
   ]);
 
@@ -250,6 +254,10 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const { active: menu, deleted: deletedMenu } = useMemo(
     () => mergeMenuWithDeleted(overrides, stock, hot),
     [overrides, stock, hot],
+  );
+  const compliantMenu = useMemo(
+    () => (publicComplianceEnabled ? menu.filter(isPublicProductAllowed) : menu),
+    [menu, publicComplianceEnabled],
   );
 
   const optimisticUpsertMenu = useCallback((ov: MenuOverride, stockQty?: number | null) => {
@@ -325,13 +333,19 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const findLiveProduct = useCallback(
-    (id: string): (Priced & { image?: string; cat?: string }) | undefined => {
-      if (id === COMBO.id) return { ...COMBO, cat: "combo", image: "/assets/icons/products_modern/ic-combo-150.png" };
-      if (id === COMBO_TRIO.id) return { ...COMBO_TRIO, cat: "combo", image: "/assets/icons/products_modern/ic-kratom-red-1l.png" };
-      if (id === COMBO_DUO.id) return { ...COMBO_DUO, cat: "combo", image: "/assets/icons/products_modern/ic-combo-150.png" };
-      return menu.find((item) => item.id === id);
+    (id: string): (Priced & { image?: string; cat?: string; name?: string }) | undefined => {
+      const product =
+        id === COMBO.id
+          ? { ...COMBO, cat: "combo", image: "/assets/icons/products_modern/ic-combo-150.png" }
+          : id === COMBO_TRIO.id
+            ? { ...COMBO_TRIO, cat: "combo", image: "/assets/icons/products_modern/ic-kratom-red-1l.png" }
+            : id === COMBO_DUO.id
+              ? { ...COMBO_DUO, cat: "combo", image: "/assets/icons/products_modern/ic-combo-150.png" }
+              : menu.find((item) => item.id === id);
+      if (publicComplianceEnabled && product && !isPublicProductAllowed(product)) return undefined;
+      return product;
     },
-    [menu],
+    [menu, publicComplianceEnabled],
   );
 
   const findLiveProductRef = useRef(findLiveProduct);
@@ -339,10 +353,14 @@ export function ShopProvider({ children }: { children: ReactNode }) {
 
   const cartRef = useRef(state.cart);
   cartRef.current = state.cart;
+  const visibleCart = useMemo(
+    () => (publicComplianceEnabled ? state.cart.filter((line) => findLiveProduct(line.id)) : state.cart),
+    [state.cart, findLiveProduct, publicComplianceEnabled],
+  );
 
   const qty = useCallback(
-    (id: string) => state.cart.find((line) => line.id === id)?.qty ?? 0,
-    [state.cart],
+    (id: string) => visibleCart.find((line) => line.id === id)?.qty ?? 0,
+    [visibleCart],
   );
 
   const add = useCallback((id: string) => {
@@ -393,17 +411,17 @@ export function ShopProvider({ children }: { children: ReactNode }) {
 
   const total = useMemo(
     () =>
-      state.cart.reduce((sum, line) => {
+      visibleCart.reduce((sum, line) => {
         const product = findLiveProduct(line.id);
         return sum + (product ? product.price * line.qty : 0);
       }, 0),
-    [state.cart, findLiveProduct],
+    [visibleCart, findLiveProduct],
   );
 
   const prevCartOpenRef = useRef(false);
   useEffect(() => {
     if (cartOpen && !prevCartOpenRef.current && !pathname.startsWith("/staff")) {
-      const cartItems = state.cart.flatMap((line) => {
+      const cartItems = visibleCart.flatMap((line) => {
         const product = findLiveProduct(line.id);
         return product ? [toGtmItem(product, line.qty)] : [];
       });
@@ -414,17 +432,17 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       });
     }
     prevCartOpenRef.current = cartOpen;
-  }, [cartOpen, pathname, state.cart, total, findLiveProduct]);
+  }, [cartOpen, pathname, visibleCart, total, findLiveProduct]);
 
   const count = useMemo(
-    () => state.cart.reduce((sum, line) => sum + line.qty, 0),
-    [state.cart],
+    () => visibleCart.reduce((sum, line) => sum + line.qty, 0),
+    [visibleCart],
   );
 
   const menuApi = useMemo<ShopMenuApi>(
     () => ({
       ready,
-      menu,
+      menu: compliantMenu,
       deletedMenu,
       visibility,
       findLiveProduct,
@@ -437,7 +455,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     }),
     [
       ready,
-      menu,
+      compliantMenu,
       deletedMenu,
       visibility,
       findLiveProduct,
@@ -451,8 +469,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   );
 
   const cartApi = useMemo<ShopCartApi>(
-    () => ({ cart: state.cart, total, count, qty, setCartOpen, add, remove, clear }),
-    [state.cart, total, count, qty, add, remove, clear],
+    () => ({ cart: visibleCart, total, count, qty, setCartOpen, add, remove, clear }),
+    [visibleCart, total, count, qty, add, remove, clear],
   );
 
   const uiApi = useMemo<ShopUiApi>(
@@ -495,10 +513,4 @@ export function useShop(): ShopApi {
     () => ({ ...menuCtx, ...cartCtx, ...uiCtx }),
     [menuCtx, cartCtx, uiCtx],
   );
-}
-
-export function shipCopy(total: number) {
-  if (total >= FREE_SHIP) return "ครบหลอดแล้ว · ส่งฟรีบางเมือง–ปากน้ำ";
-  if (total <= 0) return "เลือกสินค้าครบ 150฿ ส่งฟรีบางเมือง–ปากน้ำ";
-  return `ขาดอีก ${FREE_SHIP - total}฿ ถึงหลอดส่งฟรี`;
 }

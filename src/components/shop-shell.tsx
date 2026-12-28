@@ -20,6 +20,7 @@ import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { signOut } from "@/lib/auth/client";
 import { hasGateSessionMarker } from "@/lib/auth/gate-session-marker";
 import { getStorefrontHref, isMemberPortalMode } from "@/lib/domain-mode";
+import { captureReferralCode } from "@/lib/referral";
 import { Jaguar3DPill } from "@/components/ui/jaguar-3d-kit";
 import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
 
@@ -43,6 +44,14 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
   const routerHash = useRouterState({ select: (s) => s.location.hash });
   const [hash, setHash] = useState("");
   useEffect(() => setHash(routerHash), [routerHash]);
+
+  useEffect(() => {
+    try {
+      captureReferralCode(window.location.search, localStorage);
+    } catch {
+      /* ignore private browsing / storage quota errors */
+    }
+  }, []);
 
   const shop = useShop();
   const { user, isPending } = useCurrentUserState();
@@ -103,7 +112,6 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
   }, [shop.cartOpen]);
 
   const kratomPts = myCard.card?.balances.kratom ?? 0;
-  const cannabisPts = myCard.card?.balances.cannabis ?? 0;
   const onHome = path === "/";
   const menuOn = (onHome && hash === "menu") || path === "/links";
   const isStaffPath = false;
@@ -166,7 +174,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                       <LogOut size={14} />
                       <span>ออกจากระบบ</span>
                     </button>
-                  ) : !isPending && !user && path !== "/card" && path !== "/cannabis-card" && path !== "/login" ? (
+                  ) : !isPending && !user && path !== "/card" && path !== "/login" ? (
                     <Link
                       to="/card"
                       id="portal-header-signin"
@@ -272,7 +280,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
           )}
           {memberPortal ? (
             <nav
-              className="nav nav-crown-dock !grid-cols-4"
+              className="nav nav-crown-dock !grid-cols-3"
               aria-label="เมนูบัตรสะสมแต้ม"
               onClick={(e) => {
                 if ((e.target as HTMLElement).closest("a")) playSfx("tap");
@@ -292,23 +300,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                     </span>
                   )}
                 </span>
-                <span>บัตรกระท่อม</span>
-              </Link>
-              <Link
-                to="/cannabis-card"
-                aria-current={path === "/cannabis-card" ? "page" : undefined}
-                className={`nav-link ${path === "/cannabis-card" ? "is-on" : ""}`}
-                id="dock-cannabis"
-              >
-                <span className="relative inline-flex items-center justify-center">
-                  <img src="/brand/ui/ic-cannabis-pass.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
-                  {cannabisPts > 0 && (
-                    <span className={`nav-vip-badge ${cannabisPts >= STAMP_GOAL ? "is-free" : ""}`}>
-                      {cannabisPts >= STAMP_GOAL ? "ฟรี!" : `${cannabisPts}/${STAMP_GOAL}`}
-                    </span>
-                  )}
-                </span>
-                <span>บัตรสายดอก</span>
+                <span>บัตรน้ำสมุนไพร</span>
               </Link>
               <a
                 href={storefrontMenuHref}
@@ -331,7 +323,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
             </nav>
           ) : (
             <nav
-              className="nav nav-crown-dock !grid-cols-5"
+              className="nav nav-crown-dock !grid-cols-4"
               aria-label="เมนูหลัก"
               onClick={(e) => {
                 if ((e.target as HTMLElement).closest("a")) playSfx("tap");
@@ -372,22 +364,6 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                   )}
                 </span>
                 <span>บัตรแต้ม</span>
-              </Link>
-              <Link
-                to="/cannabis-card"
-                aria-current={path === "/cannabis-card" ? "page" : undefined}
-                className={`nav-link ${path === "/cannabis-card" ? "is-on" : ""}`}
-                id="dock-cannabis"
-              >
-                <span className="relative inline-flex items-center justify-center">
-                  <img src="/brand/ui/ic-cannabis-pass.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
-                  {cannabisPts > 0 && (
-                    <span className={`nav-vip-badge ${cannabisPts >= STAMP_GOAL ? "is-free" : ""}`}>
-                      {cannabisPts >= STAMP_GOAL ? "ฟรี!" : `${cannabisPts}/${STAMP_GOAL}`}
-                    </span>
-                  )}
-                </span>
-                <span>บัตรกัญชา</span>
               </Link>
               <a
                 href={LINE_URL}
@@ -450,7 +426,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                                 {user.displayName || "สมาชิก JAGUAR"}
                               </p>
                               <p className="truncate text-[11px] font-medium text-[#475569]">
-                                แต้มสมุนไพร {kratomPts}/{STAMP_GOAL} · กัญชา {cannabisPts}/{STAMP_GOAL}
+                                แต้มน้ำสมุนไพร {kratomPts}/{STAMP_GOAL}
                               </p>
                             </div>
                             {canSignOut && (
@@ -515,7 +491,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                         }`}
                       >
                         <img src="/brand/ui/ic-menu.webp" alt="" width={24} height={24} loading="lazy" decoding="async" className="size-6 object-contain" />
-                        <span>รายการสินค้าทั้งหมด (18 เมนู)</span>
+                        <span>รายการสินค้าทั้งหมด ({shop.menu.length} เมนู)</span>
                       </Link>
                       <Link
                         to="/card"
@@ -533,24 +509,6 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                         </span>
                         <span className="rounded-full border border-amber-500/35 bg-amber-100/80 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-900">
                           {kratomPts}/{STAMP_GOAL}
-                        </span>
-                      </Link>
-                      <Link
-                        to="/cannabis-card"
-                        id="dock-cannabis-card"
-                        onClick={() => setDrawerOpen(false)}
-                        className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl border px-3 text-xs font-bold no-underline transition active:scale-[0.985] ${
-                          path === "/cannabis-card"
-                            ? "border-[#00A651]/45 bg-[#E8F8EE] text-[#007A3D]"
-                            : "border-transparent text-[#0A1F14] hover:border-[#00A651]/25 hover:bg-[#F2F8F4]"
-                        }`}
-                      >
-                        <span className="inline-flex items-center gap-3">
-                          <BadgeIcon name="cnb-cat" size="sm" />
-                          <span>บัตรแต้มดอกกัญชา</span>
-                        </span>
-                        <span className="rounded-full border border-[#00A651]/35 bg-[#E8F8EE] px-2 py-0.5 font-mono text-[10px] font-bold text-[#007A3D]">
-                          {cannabisPts}/{STAMP_GOAL}
                         </span>
                       </Link>
                       <Link

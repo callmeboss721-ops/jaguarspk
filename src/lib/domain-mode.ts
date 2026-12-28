@@ -11,6 +11,22 @@ const BACKOFFICE_INFIXES = ["-ops.", "-pos.", "-staff."];
 const MEMBER_PREFIXES = ["card.", "member.", "vip.", "stamp.", "club."];
 const MEMBER_INFIXES = ["-card.", "-member.", "-vip.", "-stamp."];
 
+export const BACKOFFICE_PATHS = [
+  "/staff",
+  "/dashboard",
+  "/products",
+  "/orders",
+  "/bot-settings",
+  "/customers",
+  "/inventory",
+  "/reports",
+  "/logs",
+] as const;
+
+export function isBackofficePath(pathname: string): boolean {
+  return BACKOFFICE_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+}
+
 function readViteEnv(key: string): string | undefined {
   const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
   if (metaEnv && typeof metaEnv[key] === "string") return metaEnv[key];

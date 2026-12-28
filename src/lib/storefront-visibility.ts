@@ -9,12 +9,8 @@ export const VALID_MENU_CATS: readonly MenuCat[] = [
 ] as const;
 
 export interface StorefrontVisibilityConfig {
-  /** โปรชุดคอมโบ ฿150 (ปุ่ม Hero + แบนเนอร์สไลด์ + การ์ดในตารางเมนู + โซนจับคู่คอมโบด้านล่าง) — ปิดเป็นค่าเริ่มต้น */
-  showComboPromo: boolean;
   /** แบนเนอร์โปรโมชันด้านบน (VIP 10 แถม 1) */
   showPromoBanner: boolean;
-  /** แถบผู้ช่วย AI จัดเซต & โปรด่วน */
-  showAiConciergeBar: boolean;
   /** โซนวิธีแวะรับหน้าร้าน 3 ขั้นตอน */
   showHowItWorks: boolean;
   /** โซนคลับสมาชิกบัตรสะสมแต้ม VIP 10+1 */
@@ -28,9 +24,7 @@ export interface StorefrontVisibilityConfig {
 }
 
 export const DEFAULT_STOREFRONT_VISIBILITY: StorefrontVisibilityConfig = {
-  showComboPromo: false,
   showPromoBanner: true,
-  showAiConciergeBar: true,
   showHowItWorks: true,
   showVipClub: true,
   showStoreMap: true,
@@ -41,9 +35,7 @@ export const DEFAULT_STOREFRONT_VISIBILITY: StorefrontVisibilityConfig = {
 export const STOREFRONT_SECTION_TOGGLES: readonly {
   key: keyof Pick<
     StorefrontVisibilityConfig,
-    | "showComboPromo"
     | "showPromoBanner"
-    | "showAiConciergeBar"
     | "showHowItWorks"
     | "showVipClub"
     | "showStoreMap"
@@ -52,24 +44,14 @@ export const STOREFRONT_SECTION_TOGGLES: readonly {
   sub: string;
 }[] = [
   {
-    key: "showComboPromo",
-    label: "โปรชุดคอมโบ ฿150",
-    sub: "ปุ่มคอมโบ แบนเนอร์ และโซนจับคู่คอมโบหน้าเว็บ",
-  },
-  {
     key: "showPromoBanner",
     label: "แบนเนอร์โปรโมชันด้านบน",
     sub: "ป้ายแบนเนอร์ใหญ่ VIP 10 แถม 1 ใต้ Hero",
   },
   {
-    key: "showAiConciergeBar",
-    label: "แถบ AI จัดเซต & โปรด่วน",
-    sub: "แถบแนะนำเซตตามงบและปุ่มชวนเพื่อน",
-  },
-  {
     key: "showVipClub",
     label: "โซนบัตรสะสมแต้ม VIP 10+1",
-    sub: "แสดงตัวอย่างบัตรน้ำกระท่อม & บัตรกัญชาหน้าเว็บ",
+    sub: "แสดงตัวอย่างบัตรสะสมแต้มหน้าเว็บ",
   },
   {
     key: "showHowItWorks",
@@ -117,9 +99,7 @@ export function normalizeStorefrontVisibility(raw: unknown): StorefrontVisibilit
     : [];
 
   return {
-    showComboPromo: boolOr(obj.showComboPromo, DEFAULT_STOREFRONT_VISIBILITY.showComboPromo),
     showPromoBanner: boolOr(obj.showPromoBanner, DEFAULT_STOREFRONT_VISIBILITY.showPromoBanner),
-    showAiConciergeBar: boolOr(obj.showAiConciergeBar, DEFAULT_STOREFRONT_VISIBILITY.showAiConciergeBar),
     showHowItWorks: boolOr(obj.showHowItWorks, DEFAULT_STOREFRONT_VISIBILITY.showHowItWorks),
     showVipClub: boolOr(obj.showVipClub, DEFAULT_STOREFRONT_VISIBILITY.showVipClub),
     showStoreMap: boolOr(obj.showStoreMap, DEFAULT_STOREFRONT_VISIBILITY.showStoreMap),
@@ -137,11 +117,54 @@ export function parseStorefrontVisibilityJson(jsonStr: string | null | undefined
   }
 }
 
+const PUBLIC_COMPLIANCE_HIDDEN_CATEGORIES: readonly MenuCat[] = ["flower", "smoke"];
+const PUBLIC_COMPLIANCE_HIDDEN_ITEM_IDS = new Set([
+  "king",
+  "superboof",
+  "superboof1",
+  "mochi",
+  "miami",
+  "trim",
+  "vess-red",
+  "vess-green",
+  "kruengthip",
+  "texas-blue",
+  "combo-150",
+  "combo-120",
+]);
+const PUBLIC_COMPLIANCE_TEXT_RE =
+  /cannabis|marijuana|cigarette|smoke|smk-|cnb-|leaf|leaves|กัญชา|บุหรี่|ดอกคัด|ใบกระท่อม|ใบสมุนไพร/i;
+
+export function isPublicProductAllowed(item: {
+  id: string;
+  cat?: string;
+  name?: string;
+  image?: string;
+}): boolean {
+  const id = item.id.trim().toLowerCase();
+  if (item.cat && (PUBLIC_COMPLIANCE_HIDDEN_CATEGORIES as readonly string[]).includes(item.cat)) return false;
+  if (PUBLIC_COMPLIANCE_HIDDEN_ITEM_IDS.has(id)) return false;
+  return !PUBLIC_COMPLIANCE_TEXT_RE.test(`${item.name ?? ""} ${item.image ?? ""}`);
+}
+
 export function isItemVisibleOnStorefront(
-  item: { id: string; cat: MenuCat },
+  item: { id: string; cat: MenuCat; name?: string; image?: string },
   cfg: StorefrontVisibilityConfig,
 ): boolean {
+  if (!isPublicProductAllowed(item)) return false;
   if (cfg.hiddenCategories.includes(item.cat)) return false;
   if (cfg.hiddenItemIds.includes(item.id)) return false;
   return true;
+}
+
+export function assertPublicOrderItemsAllowed(
+  items: readonly { id: string; name?: string }[],
+  catalog: readonly { id: string; cat?: string; name?: string; image?: string }[],
+): void {
+  for (const item of items) {
+    const canonical = catalog.find((product) => product.id === item.id);
+    if (!isPublicProductAllowed(item) || (canonical && !isPublicProductAllowed(canonical))) {
+      throw new Error("รายการสินค้านี้ไม่พร้อมจำหน่ายผ่านช่องทางออนไลน์");
+    }
+  }
 }

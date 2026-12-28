@@ -11,12 +11,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestIP } from "@tanstack/react-start/server";
 import { getSql, type Sql } from "./db.ts";
-import { COMBO, COMBO_DUO, COMBO_TRIO, FREE_SHIP, MENU, type MenuCat } from "./catalog.ts";
+import { COMBO, COMBO_DUO, COMBO_TRIO, MENU, type MenuCat } from "./catalog.ts";
+import { countShippingBottles, isFreeShippingUnlocked } from "./shipping-policy.ts";
+import { STORE_ADDRESS } from "./store-info.ts";
 
 export const SHOP_COORDS = {
   lat: 13.6078933,
   lng: 100.6027725,
-  label: "ซอยบุญศิริ 6 · ปากน้ำ สมุทรปราการ",
+  label: STORE_ADDRESS.mapLabel,
 } as const;
 
 export type PromoCampaign = {
@@ -132,14 +134,6 @@ export function cleanPromoCode(raw: unknown): string {
     .toUpperCase()
     .replace(/[^A-Z0-9_-]/g, "")
     .slice(0, 20);
-}
-
-export function cleanReferralCode(raw: unknown): string {
-  if (typeof raw !== "string") return "";
-  return raw
-    .trim()
-    .replace(/[^a-zA-Z0-9ก-๙_-]/g, "")
-    .slice(0, 24);
 }
 
 export async function evaluatePromoCodeInDb(
@@ -626,7 +620,7 @@ export const askNightConciergeAi = createServerFn({ method: "POST" })
     let providerLabel = "JAGUAR Smart Curator";
 
     const systemPrompt =
-      "คุณคือบาร์เทนเดอร์และบัดดี้แนะนำเซตสินค้ากะดึกของร้าน JAGUAR SPK สมุทรปราการ (ส่งฟรีเมื่อยอดก่อนลดครบ ฿150)\n" +
+      "คุณคือบาร์เทนเดอร์และบัดดี้แนะนำเซตสินค้ากะดึกของร้าน JAGUAR SPK สมุทรปราการ (ส่งฟรีบางเมือง–ปากน้ำเมื่อยอดก่อนลดครบ ฿150 หรือครบ 3 ขวด)\n" +
       "เลือกจัดเซต 2-4 รายการจากเมนูที่มีจริงเท่านั้น ให้ตรงกับงบและสไตล์ของลูกค้า\n" +
       'ตอบเป็น JSON ล้วนเท่านั้น ห้ามมีข้อความอื่น: {"headline":"ชื่อเซตเท่ๆสั้นๆ","reason":"เหตุผลภาษาไทยชวนสั่ง 1-2 ประโยค","items":[{"id":"รหัสสินค้า","qty":จำนวนเต็ม_1_ถึง_5}]}';
     const userPrompt =
@@ -716,6 +710,7 @@ export const askNightConciergeAi = createServerFn({ method: "POST" })
         : [];
     });
     const subtotal = items.reduce((s, it) => s + it.price * it.qty, 0);
+    const bottleQty = countShippingBottles(items);
     void promoRows;
 
     return {
@@ -726,7 +721,7 @@ export const askNightConciergeAi = createServerFn({ method: "POST" })
       suggestedPromoCode: null,
       promoDiscountThb: 0,
       finalTotal: subtotal,
-      freeShippingUnlocked: subtotal >= FREE_SHIP,
+      freeShippingUnlocked: isFreeShippingUnlocked(subtotal, bottleQty),
       aiPowered,
       providerLabel,
     };

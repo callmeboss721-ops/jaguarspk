@@ -2,27 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { Delete, Loader2 } from "lucide-react";
 import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
-import { getStorefrontHref } from "@/lib/domain-mode";
+import { BACKOFFICE_PATHS, getStorefrontHref, isBackofficePath } from "@/lib/domain-mode";
 import { safeSessionStorageSet } from "@/lib/ops-validators";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { StatusPill } from "@/components/ui/status-pill";
 
-// Staff backoffice pages are PIN-locked; every customer page is public.
-export const BACKOFFICE_PATHS = [
-  "/staff",
-  "/dashboard",
-  "/products",
-  "/orders",
-  "/bot-settings",
-  "/customers",
-  "/inventory",
-  "/reports",
-  "/logs",
-];
-
-export function isBackofficePath(pathname: string) {
-  return BACKOFFICE_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-}
+export { BACKOFFICE_PATHS, isBackofficePath };
 
 export const STAFF_TOKEN_KEY = "jg-staff-token";
 export const STAFF_EVENT = "jg-staff-change";

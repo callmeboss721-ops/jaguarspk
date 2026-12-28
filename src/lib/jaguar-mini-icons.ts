@@ -68,7 +68,8 @@ export type JaguarMotionIconKey =
   | "wallet-gold-reserve"
   | "wallet-safe"
   | "drawer-balanced"
-  | "telegram-sync";
+  | "telegram-sync"
+  | "product-generic";
 
 export const JAGUAR_MINI_ICON_SHORT_NAMES: Record<string, string> = {
   red: "ฝาแดง 1L",
@@ -173,8 +174,9 @@ export function resolveJaguarMiniIconKey(nameOrNote: string, unit?: string): Jag
   const s = normalizeJaguarProductName(nameOrNote).toLowerCase();
   if (unit === "ซอง" || /กรองทิพย์|vess|บุหรี่|ซอง/.test(s)) return "cigarette-pack";
   if (/ฝาแดง/.test(s)) return "bottle-red";
-  if (/ฝาไก่|ขวด|1l/.test(s) || unit === "ขวด") return "bottle-gold";
+  if (/ฝาไก่/.test(s)) return "bottle-gold";
   if (unit === "กรัม" || /กรัม|ดอก|กัญชา|สมุนไพร/.test(s)) return "herb-gram";
+  if (/ขวด|1l/.test(s) || unit === "ขวด") return "product-generic";
   if (unit === "ชุด" || /ชุด|โปร|คอมโบ/.test(s)) return "combo-set";
   if (/telegram|เทเลแกรม/.test(s)) return "telegram-sync";
   if (/ตรงเป๊ะ|balanced/.test(s)) return "drawer-balanced";
