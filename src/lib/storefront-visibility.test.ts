@@ -3,7 +3,9 @@ import { describe, it } from "node:test";
 import {
   DEFAULT_STOREFRONT_VISIBILITY,
   STOREFRONT_SECTION_TOGGLES,
+  assertPublicOrderItemsAllowed,
   isItemVisibleOnStorefront,
+  isPublicProductAllowed,
   normalizeStorefrontVisibility,
   parseStorefrontVisibilityJson,
 } from "./storefront-visibility.ts";
@@ -72,6 +74,45 @@ describe("storefront-visibility", () => {
     );
     assert.equal(
       isItemVisibleOnStorefront({ id: "sms-green", cat: "smoke" }, cfg),
+      false,
+    );
+  });
+
+  it("rejects prohibited customer order items against both submitted and canonical catalog data", () => {
+    const catalog = [
+      { id: "red", cat: "bottle", name: "สูตรแดง 1L", image: "/icons/red.png" },
+      { id: "custom-flower", cat: "flower", name: "รายการภายใน", image: "/icons/internal.png" },
+    ];
+    assert.doesNotThrow(() =>
+      assertPublicOrderItemsAllowed([{ id: "red", name: "สูตรแดง 1L" }], catalog),
+    );
+    assert.throws(() =>
+      assertPublicOrderItemsAllowed([{ id: "custom-flower", name: "ชื่อที่ส่งจากลูกค้า" }], catalog),
+    );
+    assert.throws(() =>
+      assertPublicOrderItemsAllowed([{ id: "red", name: "บุหรี่" }], catalog),
+    );
+    assert.throws(() =>
+      assertPublicOrderItemsAllowed([{ id: "combo-150", name: "ชุดคอมโบ" }], catalog),
+    );
+  });
+
+  it("enforces public compliance even when visibility settings allow an item", () => {
+    const cfg = normalizeStorefrontVisibility({ hiddenCategories: [], hiddenItemIds: [] });
+    assert.equal(isPublicProductAllowed({ id: "red", cat: "bottle", name: "สูตรแดง 1L" }), true);
+    assert.equal(isPublicProductAllowed({ id: "king", cat: "flower", name: "คิง 1G" }), false);
+    assert.equal(isPublicProductAllowed({ id: "vess-red", cat: "smoke", name: "บุหรี่ VESS แดง" }), false);
+    assert.equal(isPublicProductAllowed({ id: "combo-150", cat: "combo", name: "ชุดคอมโบ 150฿" }), false);
+    assert.equal(
+      isPublicProductAllowed({ id: "custom-1", cat: "bottle", name: "สูตรพิเศษ", image: "/brand/menu/cannabis-king.webp" }),
+      false,
+    );
+    assert.equal(
+      isItemVisibleOnStorefront({ id: "custom-2", cat: "addon", name: "ใบสมุนไพร" }, cfg),
+      false,
+    );
+    assert.equal(
+      isItemVisibleOnStorefront({ id: "king", cat: "flower", name: "คิง 1G" }, cfg),
       false,
     );
   });

@@ -137,11 +137,54 @@ export function parseStorefrontVisibilityJson(jsonStr: string | null | undefined
   }
 }
 
+const PUBLIC_COMPLIANCE_HIDDEN_CATEGORIES: readonly MenuCat[] = ["flower", "smoke"];
+const PUBLIC_COMPLIANCE_HIDDEN_ITEM_IDS = new Set([
+  "king",
+  "superboof",
+  "superboof1",
+  "mochi",
+  "miami",
+  "trim",
+  "vess-red",
+  "vess-green",
+  "kruengthip",
+  "texas-blue",
+  "combo-150",
+  "combo-120",
+]);
+const PUBLIC_COMPLIANCE_TEXT_RE =
+  /cannabis|marijuana|cigarette|smoke|smk-|cnb-|leaf|leaves|กัญชา|บุหรี่|ดอกคัด|ใบกระท่อม|ใบสมุนไพร/i;
+
+export function isPublicProductAllowed(item: {
+  id: string;
+  cat?: string;
+  name?: string;
+  image?: string;
+}): boolean {
+  const id = item.id.trim().toLowerCase();
+  if (item.cat && (PUBLIC_COMPLIANCE_HIDDEN_CATEGORIES as readonly string[]).includes(item.cat)) return false;
+  if (PUBLIC_COMPLIANCE_HIDDEN_ITEM_IDS.has(id)) return false;
+  return !PUBLIC_COMPLIANCE_TEXT_RE.test(`${item.name ?? ""} ${item.image ?? ""}`);
+}
+
 export function isItemVisibleOnStorefront(
-  item: { id: string; cat: MenuCat },
+  item: { id: string; cat: MenuCat; name?: string; image?: string },
   cfg: StorefrontVisibilityConfig,
 ): boolean {
+  if (!isPublicProductAllowed(item)) return false;
   if (cfg.hiddenCategories.includes(item.cat)) return false;
   if (cfg.hiddenItemIds.includes(item.id)) return false;
   return true;
+}
+
+export function assertPublicOrderItemsAllowed(
+  items: readonly { id: string; name?: string }[],
+  catalog: readonly { id: string; cat?: string; name?: string; image?: string }[],
+): void {
+  for (const item of items) {
+    const canonical = catalog.find((product) => product.id === item.id);
+    if (!isPublicProductAllowed(item) || (canonical && !isPublicProductAllowed(canonical))) {
+      throw new Error("รายการสินค้านี้ไม่พร้อมจำหน่ายผ่านช่องทางออนไลน์");
+    }
+  }
 }

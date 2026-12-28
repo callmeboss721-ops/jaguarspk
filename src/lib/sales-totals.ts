@@ -150,6 +150,10 @@ export function expectedShiftCash(input: ShiftCashFormulaInput): number {
   );
 }
 
+export function expectedShiftCloseCash(input: ShiftCashFormulaInput): number {
+  return Math.round(expectedShiftCash(input));
+}
+
 /**
  * Discrepancy between the cash actually classified and total income.
  * Never clamps the real cash figure: a positive result means cash > income

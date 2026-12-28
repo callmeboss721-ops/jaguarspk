@@ -37,7 +37,7 @@ const STEPS: (StepItem & { id: OrderStatus })[] = [
   {
     id: "received",
     label: "รับรายการจองแล้ว",
-    sub: "ร้านรับออเดอร์และกำลังเตรียมขวด/ดอกคัดเกรด",
+    sub: "ร้านรับออเดอร์และกำลังเตรียมน้ำสมุนไพรแช่เย็น",
     icon: ClipboardList,
     imageSrc: BRAND_ASSETS.screens_front.status_received,
   },
@@ -391,7 +391,7 @@ function TrackPage() {
       )}
 
       <section className="mt-7" id="track-vip-stamp-section" aria-label="บัตรสะสมแต้ม VIP 10 แถม 1">
-        <StampCard kind="kratom" />
+        <StampCard />
       </section>
     </div>
   );

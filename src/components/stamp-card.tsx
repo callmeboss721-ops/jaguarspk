@@ -1,46 +1,30 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Check, Copy, Crown, Gift, History, Loader2, LogOut, QrCode, RefreshCw, ShoppingBag, Sparkles } from "lucide-react";
+import { Check, Copy, Crown, Gift, History, Loader2, LogOut, QrCode, RefreshCw, ShoppingBag } from "lucide-react";
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { QrNight } from "@/components/qr-night";
 import { MemberAuthForm } from "@/components/member-auth-form";
-import { BadgeIcon } from "@/components/ui/badge-icon";
 import { useHoloTilt } from "@/components/ui/holo-tilt";
 import { signOut } from "@/lib/auth/client";
 import { hasGateSessionMarker } from "@/lib/auth/gate-session-marker";
 import { getMemberPortalUrl, getStorefrontHref, isMemberCardHost } from "@/lib/domain-mode";
-import { STAMP_GOAL, type StampEvent, type StampKind } from "@/lib/loyalty-api";
+import { STAMP_GOAL, type StampEvent } from "@/lib/loyalty-api";
 import { useMyCard } from "@/lib/use-my-card";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
-const COPY: Record<
-  StampKind,
-  { title: string; kicker: string; unit: string; skin: string; otherLabel: string; otherTo: "/card" | "/cannabis-card" }
-> = {
-  kratom: {
-    title: "บัตรกระท่อม 1L",
-    kicker: "บัตร VIP น้ำกระท่อม",
-    unit: "ขวด",
-    skin: "skin-kratom",
-    otherLabel: "บัตรสายดอก",
-    otherTo: "/cannabis-card",
-  },
-  cannabis: {
-    title: "บัตรสายดอก",
-    kicker: "บัตร VIP กัญชา",
-    unit: "กรัม",
-    skin: "skin-flower",
-    otherLabel: "บัตรกระท่อม 1L",
-    otherTo: "/card",
-  },
+const COPY = {
+  title: "บัตรน้ำสมุนไพร 1L",
+  kicker: "บัตร VIP น้ำสมุนไพร",
+  unit: "ขวด",
+  skin: "skin-kratom",
 };
 
 function getTier(points: number) {
   if (points >= STAMP_GOAL) return { name: "VIP แลกฟรี", cls: "tier-vip", hint: "ครบ 10 แล้ว! กดแสดง QR รับฟรีได้เลยค่ะ" };
   if (points >= 7) return { name: "VIP ทอง", cls: "tier-gold", hint: `ใกล้ครบแล้ว! อีกแค่ ${STAMP_GOAL - points} แต้มรับฟรี 1 ค่ะ` };
   if (points >= 4) return { name: "ระดับเงิน", cls: "tier-silver", hint: `มาครึ่งทางแล้ว อีก ${STAMP_GOAL - points} แต้มรับฟรี 1 ค่ะ` };
-  return { name: "สมาชิก", cls: "tier-member", hint: `น้ำ 1 ขวด / กัญชา 1 ถุง = 1 แต้ม · อีก ${STAMP_GOAL - points} แต้มรับฟรี 1 ค่ะ` };
+  return { name: "สมาชิก", cls: "tier-member", hint: `น้ำสมุนไพร 1 ขวด = 1 แต้ม · อีก ${STAMP_GOAL - points} แต้มรับฟรี 1 ค่ะ` };
 }
 
 function coinSrc(index: number, points: number) {
@@ -67,8 +51,9 @@ function when(ts: string) {
   }).format(d);
 }
 
-export function StampCard({ kind }: { kind: StampKind }) {
-  const copy = COPY[kind];
+export function StampCard() {
+  const kind = "kratom" as const;
+  const copy = COPY;
   const holo = useHoloTilt<HTMLDivElement>(6);
   const [night, setNight] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -116,7 +101,7 @@ export function StampCard({ kind }: { kind: StampKind }) {
     unlockSfx();
     playSfx("tap");
     setSigningOut(true);
-    const returnTo = kind === "cannabis" ? "/cannabis-card" : "/card";
+    const returnTo = "/card";
     try {
       await signOut(returnTo);
     } catch {
@@ -127,7 +112,7 @@ export function StampCard({ kind }: { kind: StampKind }) {
   const handleCopyCardLink = async () => {
     unlockSfx();
     playSfx("tap");
-    const cardPath = kind === "cannabis" ? "/cannabis-card" : "/card";
+    const cardPath = "/card";
     const targetUrl = getMemberPortalUrl(cardPath);
     try {
       await navigator.clipboard.writeText(targetUrl);
@@ -186,7 +171,7 @@ export function StampCard({ kind }: { kind: StampKind }) {
         <div className="relative z-10 mt-5">
           <MemberAuthForm onDone={() => window.location.reload()} />
         </div>
-        <p className="relative z-10 mt-3 text-xs text-muted">น้ำ 1 ขวด / กัญชา 1 ถุง = 1 แต้ม · ครบ {STAMP_GOAL} ฟรี 1 · พนักงานเป็นผู้ปั๊มแต้ม</p>
+        <p className="relative z-10 mt-3 text-xs text-muted">น้ำสมุนไพร 1 ขวด = 1 แต้ม · ครบ {STAMP_GOAL} ฟรี 1 · พนักงานเป็นผู้ปั๊มแต้ม</p>
       </section>
     );
   }
@@ -209,20 +194,6 @@ export function StampCard({ kind }: { kind: StampKind }) {
     <section className="grid items-start gap-6 lg:grid-cols-2">
       {/* ── Left Column: VIP Card Switcher + Mascot + Holographic Card ── */}
       <div className="grid gap-4">
-        {/* Instant 1-tap switcher between Kratom & Cannabis cards */}
-        <div className="vip-switch" role="tablist" aria-label="เลือกประเภทบัตรสะสมแต้ม">
-          <Link to="/card" className={`vip-switch-btn ${kind === "kratom" ? "is-on" : ""}`} id="switch-kratom">
-            <BadgeIcon name="krt-red" size="xs" />
-            บัตรกระท่อม 1L
-            <span className="vip-switch-count">{my.card.balances.kratom}/{STAMP_GOAL}</span>
-          </Link>
-          <Link to="/cannabis-card" className={`vip-switch-btn ${kind === "cannabis" ? "is-on" : ""}`} id="switch-cannabis">
-            <BadgeIcon name="cnb-cat" size="xs" />
-            บัตรสายดอก
-            <span className="vip-switch-count">{my.card.balances.cannabis}/{STAMP_GOAL}</span>
-          </Link>
-        </div>
-
         {/* New VIP Holographic Tiered Card */}
         <div
           ref={holo.ref}
@@ -384,7 +355,7 @@ export function StampCard({ kind }: { kind: StampKind }) {
             <QrCode size={20} className="mr-2" /> {ready ? "แสดง QR รับของฟรีทันที!" : "แสดง QR ให้พนักงานสแกนปั๊มแต้ม"}
           </button>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 gap-2.5">
             {onMemberDomain ? (
               <a href={getStorefrontHref("/#menu")} className="btn btn-gold !min-h-11 !text-sm" id="card-order-more">
                 <ShoppingBag size={16} /> สั่งของหน้าร้าน
@@ -394,9 +365,6 @@ export function StampCard({ kind }: { kind: StampKind }) {
                 <ShoppingBag size={16} /> สั่งเพิ่มสะสมแต้ม
               </Link>
             )}
-            <Link to={copy.otherTo} className="btn btn-ghost !min-h-11 !text-sm" id="card-other">
-              <Sparkles size={15} className="text-gold" /> {copy.otherLabel}
-            </Link>
           </div>
 
           {/* Dedicated Stamp Card Direct Link + Easy Account Exit Bar */}
@@ -464,7 +432,7 @@ export function StampCard({ kind }: { kind: StampKind }) {
             </span>
           </div>
           {history.length === 0 ? (
-            <p className="mt-2.5 text-sm text-muted">ยังไม่มีรายการ — ซื้อน้ำ 1 ขวดหรือกัญชา 1 ถุง แล้วให้พนักงานสแกน QR ได้เลยค่ะ</p>
+            <p className="mt-2.5 text-sm text-muted">ยังไม่มีรายการ — ซื้อน้ำสมุนไพร 1 ขวดแล้วให้พนักงานสแกน QR ได้เลยค่ะ</p>
           ) : (
             <ul className="mt-3 grid gap-2 text-sm" id="card-history">
               {history.map((e) => {
@@ -542,7 +510,6 @@ export function StampCard({ kind }: { kind: StampKind }) {
       )}
 
       <QrNight
-        kind={kind}
         points={points}
         memberLabel={my.card.memberCode}
         qrKey={my.card.qrKey}

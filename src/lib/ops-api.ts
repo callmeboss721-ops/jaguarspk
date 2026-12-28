@@ -5,7 +5,7 @@ import { MENU, type MenuCat, type MenuItem } from "./catalog.ts";
 import type { PosMemberSnapshot } from "./loyalty-api.ts";
 import { resolveProductUnitMeta } from "./sales-analysis.ts";
 import { isCategoryGroup } from "./category-normalization.ts";
-import { classifyPaymentChannel, expectedShiftCash } from "./sales-totals.ts";
+import { classifyPaymentChannel, expectedShiftCloseCash } from "./sales-totals.ts";
 import {
   clampInactiveDays,
   normalizeHeatmapRange,
@@ -30,6 +30,7 @@ import {
 } from "./ops-validators.ts";
 import {
   DEFAULT_STOREFRONT_VISIBILITY,
+  assertPublicOrderItemsAllowed,
   normalizeStorefrontVisibility,
   parseStorefrontVisibilityJson,
   type StorefrontVisibilityConfig,
@@ -334,6 +335,7 @@ async function insertOrder(
 export const createGuestOrder = createServerFn({ method: "POST" })
   .validator(validateOrderInput)
   .handler(async ({ data }): Promise<OrderView> => {
+    assertPublicOrderItemsAllowed(data.items, MENU);
     const sql = await getSql();
     return insertOrder(sql, null, data);
   });
@@ -342,6 +344,7 @@ export const createMemberOrder = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(validateOrderInput)
   .handler(async ({ context, data }): Promise<OrderView> => {
+    assertPublicOrderItemsAllowed(data.items, MENU);
     const sql = await getSql();
     return insertOrder(sql, context.userId, data);
   });
@@ -1767,15 +1770,13 @@ async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseS
   const cashExpensesOut = Math.round(cashExpOut);
   const counterWithdrawalsOut = Math.round(withdrawOut);
   // Exact Cash Drawer Formula: opening + cashSales + manualCashIn - cashExpenses - withdrawals
-  const cashExpected = Math.round(
-    expectedShiftCash({
-      openingFloat: netFloat,
-      cashSales: posCashSales,
-      manualCashIn: drawerRow?.cash_led_in ?? 0,
-      cashExpenses: cashExpOut,
-      withdrawals: withdrawOut,
-    }),
-  );
+  const cashExpected = expectedShiftCloseCash({
+    openingFloat: netFloat,
+    cashSales: posCashSales,
+    manualCashIn: drawerRow?.cash_led_in ?? 0,
+    cashExpenses: cashExpOut,
+    withdrawals: withdrawOut,
+  });
 
   const topItems = Array.from(itemAgg.values())
     .sort((a, b) => b.displayQty - a.displayQty || b.revenue - a.revenue)
@@ -1896,10 +1897,12 @@ export const staffCloseShift = createServerFn({ method: "POST" })
     const sql = await getSql();
     const cur = await computeShiftWindow(sql);
     const openingFloat = data.openingFloatOverride !== null ? data.openingFloatOverride : cur.openingFloat;
-    const cashExpected = Math.max(
-      0,
-      openingFloat + cur.cashSalesIn - (cur.cashExpensesOut + cur.counterWithdrawalsOut),
-    );
+    const cashExpected = expectedShiftCloseCash({
+      openingFloat,
+      cashSales: cur.cashSalesIn,
+      cashExpenses: cur.cashExpensesOut,
+      withdrawals: cur.counterWithdrawalsOut,
+    });
     const cashDiff = data.cashCounted - cashExpected;
     const safeTransferAmount = Math.min(data.cashCounted, Math.max(0, data.safeTransferAmount));
     const nextOpeningFloat = Math.max(0, data.cashCounted - safeTransferAmount);
