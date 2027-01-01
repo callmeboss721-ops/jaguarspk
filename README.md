@@ -2,8 +2,8 @@
 
 ระบบหน้าร้าน + หลังบ้าน 24 ชม. จังหวัดสมุทรปราการ
 
-- **Storefront:** https://jaguarspk.vercel.app
-- **Back-office (staff):** https://jaguarspk-ops.vercel.app/staff
+- **Storefront:** https://jaguarspk420.netlify.app
+- **Back-office (staff):** https://jaguarspk420.netlify.app/staff
 
 ## Tech Stack
 
